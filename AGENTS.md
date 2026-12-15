@@ -15,3 +15,4 @@ Personal coffee recipe app. Monorepo; read `README.md` for layout and commands.
 - App builds need JDK 21 (Gradle 9.9.4; AGP 9 with built-in Kotlin, so `shared` uses `com.android.kotlin.multiplatform.library` and `androidApp` is a plain Android application module; the Kotlin/Android targets are set to 21). Verified: `./gradlew :androidApp:assembleDebug` and `:adminWeb:wasmJsBrowserDevelopmentWebpack` with the pinned versions in `app/gradle/libs.versions.toml`.
 - Pin GitHub Actions to full commit SHAs with a version comment (e.g. `# v7.0.1`).
 - Do not add `Claude-Session` links or other session/thread links to commit messages, files or PR bodies.
+- Changes go through pull requests, not direct pushes to `main` (the initial scaffolding was the exception).
