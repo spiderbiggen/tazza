@@ -6,6 +6,7 @@ plugins {
 }
 
 kotlin {
+    jvmToolchain(21)
     androidTarget()
     sourceSets {
         androidMain.dependencies {
@@ -16,6 +17,10 @@ kotlin {
 }
 
 android {
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
     namespace = "dev.tazza.android"
     compileSdk = 36
     defaultConfig {
