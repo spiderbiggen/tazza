@@ -12,4 +12,4 @@ Personal coffee recipe app. Monorepo; read `README.md` for layout and commands.
 - The container is distroless (no shell, no system packages): use pure-Rust or statically linked dependencies.
 - Personal tables carry `owner_id`; shared catalog tables carry `created_by`. Ids are client-generated UUIDv7; deletes are soft.
 - Keep code minimal and match the specs; do not add features that are not in a spec or change.
-- App versions in `app/gradle/libs.versions.toml` are unverified; the app skeleton has not been built yet.
+- App builds need a JDK 17-21 (Gradle 8.14 cannot run on JDK 25). Verified: `./gradlew :androidApp:assembleDebug` and `:adminWeb:wasmJsBrowserDevelopmentWebpack` with the pinned versions in `app/gradle/libs.versions.toml`.

@@ -1,4 +1,4 @@
-# Versions are a starting point; bump to the latest stable when the first real build runs.
+# Versions verified with Gradle 8.14.3 on JDK 17: androidApp:assembleDebug and adminWeb:wasmJsBrowserDevelopmentWebpack.
 [versions]
 kotlin = "2.2.20"
 agp = "8.11.1"
