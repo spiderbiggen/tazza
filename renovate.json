@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":semanticCommitTypeAll(chore)"
+  ],
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "description": "Disable minimum release age for androidx, google, and kotlin dependencies.",
+      "matchManagers": ["maven", "gradle"],
+      "matchPackageNames": [
+        "/^androidx\\./",
+        "/^com\\.google\\./",
+        "/^org\\.jetbrains\\.kotlin:/",
+        "/^org\\.jetbrains\\.kotlin\\./",
+        "/^org\\.jetbrains\\.kotlinx:/",
+        "/^org\\.jetbrains\\.kotlinx\\./"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Group non-major updates. Keep above the more specific groups, which must override this one.",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "groupName": "non-major dependencies"
+    },
+    {
+      "description": "Update Kotlin and Compose Multiplatform together, as each Compose release targets specific Kotlin versions.",
+      "groupName": "kotlin and compose",
+      "matchManagers": ["maven", "gradle"],
+      "matchPackageNames": [
+        "/^org\\.jetbrains\\.kotlin:/",
+        "/^org\\.jetbrains\\.kotlin\\./",
+        "/^org\\.jetbrains\\.compose:/",
+        "/^org\\.jetbrains\\.compose\\./"
+      ]
+    },
+    {
+      "description": "Group GitHub Actions updates, including SHA digest bumps.",
+      "groupName": "github actions",
+      "matchManagers": ["github-actions"]
+    }
+  ]
+}
