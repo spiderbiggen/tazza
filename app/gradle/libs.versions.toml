@@ -1,12 +1,18 @@
-# Versions verified with Gradle 8.14.3 on JDK 21: androidApp:assembleDebug and adminWeb:wasmJsBrowserDevelopmentWebpack.
+# Versions verified with Gradle 9.9.4 on JDK 21: androidApp:assembleDebug and adminWeb:wasmJsBrowserDevelopmentWebpack.
 [versions]
-kotlin = "2.2.20"
-agp = "8.11.1"
-compose = "1.9.0"
+kotlin = "2.5.0"
+agp = "9.5.3"
+compose = "1.13.0"
 
 [plugins]
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "compose" }
 androidApplication = { id = "com.android.application", version.ref = "agp" }
-androidLibrary = { id = "com.android.library", version.ref = "agp" }
+androidKotlinMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+
+[libraries]
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
