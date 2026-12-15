@@ -6,6 +6,7 @@ plugins {
 }
 
 kotlin {
+    jvmToolchain(21)
     androidTarget()
     wasmJs { browser() }
 
@@ -19,6 +20,10 @@ kotlin {
 }
 
 android {
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
     namespace = "dev.tazza.shared"
     compileSdk = 36
     defaultConfig { minSdk = 26 }
