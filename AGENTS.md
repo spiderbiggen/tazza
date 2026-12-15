@@ -13,3 +13,4 @@ Personal coffee recipe app. Monorepo; read `README.md` for layout and commands.
 - Personal tables carry `owner_id`; shared catalog tables carry `created_by`. Ids are client-generated UUIDv7; deletes are soft.
 - Keep code minimal and match the specs; do not add features that are not in a spec or change.
 - App builds need JDK 21 (Gradle 8.14 cannot run on JDK 25; the Kotlin/Android targets are set to 21). Verified: `./gradlew :androidApp:assembleDebug` and `:adminWeb:wasmJsBrowserDevelopmentWebpack` with the pinned versions in `app/gradle/libs.versions.toml`.
+- Pin GitHub Actions to full commit SHAs with a version comment (e.g. `# v7.0.1`).
