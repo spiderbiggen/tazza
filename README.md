@@ -8,7 +8,7 @@ Early scaffolding: the API only serves `/v1/health`. Specs in `openspec/specs` d
 
 ## Prerequisites
 
-Rust (stable), JDK 21 and the Android SDK for the app, Node 20.19+ for the OpenSpec CLI (`npm i -g @fission-ai/openspec`), Docker for the API image.
+Rust (stable), JDK 21 and the Android SDK for the app, Node 26 (LTS) for the OpenSpec CLI (`npm i -g @fission-ai/openspec`), Docker for the API image.
 
 ## Layout
 
