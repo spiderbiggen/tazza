@@ -16,3 +16,4 @@ Personal coffee recipe app. Monorepo; read `README.md` for layout and commands.
 - Pin GitHub Actions to full commit SHAs with a version comment (e.g. `# v7.0.1`).
 - Do not add `Claude-Session` links or other session/thread links to commit messages, files or PR bodies.
 - Changes go through pull requests, not direct pushes to `main`.
+- Use Conventional Commits for commit messages and PR titles (e.g. `feat(api): add bean endpoints`, `fix(app): ...`, `chore(deps): ...`) so a changelog can be generated later. Scopes: `api`, `app`, `openspec`, `ci`, `deps`.
