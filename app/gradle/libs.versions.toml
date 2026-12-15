@@ -1,8 +1,8 @@
 # Versions verified with Gradle 8.14.3 on JDK 21: androidApp:assembleDebug and adminWeb:wasmJsBrowserDevelopmentWebpack.
 [versions]
-kotlin = "2.2.20"
+kotlin = "2.5.0"
 agp = "8.11.1"
-compose = "1.9.0"
+compose = "1.13.0"
 
 [plugins]
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
