@@ -1,0 +1,15 @@
+# Tazza: notes for coding agents
+
+Personal coffee recipe app. Monorepo; read `README.md` for layout and commands.
+
+## Workflow
+- Behaviour lives in `openspec/specs/`. Non-trivial changes start as a proposal in `openspec/changes/<name>/` (proposal, spec deltas, tasks); implement, then archive. Run `openspec validate --all --strict` before committing.
+- There are no separate ADR docs; decisions go in specs, proposals and design.md files.
+
+## Rules
+- `api/openapi.json` is generated from the Rust code (`cd api && cargo run -q -- openapi > openapi.json`). Never hand-edit it; CI fails on drift. Kotlin client types are generated from it.
+- API checks: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
+- The container is distroless (no shell, no system packages): use pure-Rust or statically linked dependencies.
+- Personal tables carry `owner_id`; shared catalog tables carry `created_by`. Ids are client-generated UUIDv7; deletes are soft.
+- Keep code minimal and match the specs; do not add features that are not in a spec or change.
+- App versions in `app/gradle/libs.versions.toml` are unverified; the app skeleton has not been built yet.

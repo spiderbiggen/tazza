@@ -2,6 +2,14 @@
 
 Personal coffee recipe app: pick a bean, a grinder and a brew method, and get a recipe plus a starting grind setting that improves from your own brew log.
 
+## Status
+
+Early scaffolding: the API only serves `/v1/health`. Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
+
+## Prerequisites
+
+Rust (stable), JDK 17+ and the Android SDK for the app, Node 20.19+ for the OpenSpec CLI (`npm i -g @fission-ai/openspec`), Docker for the API image.
+
 ## Layout
 
 | Path | What |
@@ -32,3 +40,11 @@ cd app
 ```
 
 The app skeleton has not been built yet (it needs the Android SDK); expect to bump versions in `app/gradle/libs.versions.toml`.
+
+## Container
+
+```
+docker build -t tazza-api api
+```
+
+Distroless image; it runs migrations at startup (once there are any) and has a `healthcheck` subcommand instead of curl.
