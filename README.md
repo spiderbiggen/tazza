@@ -4,7 +4,7 @@ Personal coffee recipe app: pick a bean, a grinder and a brew method, and get a 
 
 ## Status
 
-Early scaffolding: the API only serves `/v1/health`. Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
+Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, and roasters and beans. Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
 
 ## Prerequisites
 
@@ -26,9 +26,11 @@ Behaviour is described in `openspec/specs`. To change it, propose a change under
 
 ```
 cd api
-cargo run                         # serves on :8080 (TAZZA_BIND to change)
+export DATABASE_URL=postgres://user:pass@localhost/tazza
+export TAZZA_ADMIN_USERNAME=admin TAZZA_ADMIN_PASSWORD=...   # first admin, only used while there are no users
+cargo run                         # migrates, then serves on :8080 (TAZZA_BIND to change)
 cargo run -q -- openapi > openapi.json   # regenerate the committed spec
-cargo test
+cargo test                        # needs DATABASE_URL pointing at a Postgres it may create databases in
 ```
 
 ## App

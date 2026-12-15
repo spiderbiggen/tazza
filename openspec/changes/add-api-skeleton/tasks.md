@@ -10,5 +10,5 @@
 - [x] 2.3 CI job for the app
 
 ## 3. Next changes
-- [ ] 3.1 Postgres, migrations, auth tokens
+- [x] 3.1 Postgres, migrations, auth tokens (change `add-postgres-and-auth`)
 - [ ] 3.2 OTLP export
