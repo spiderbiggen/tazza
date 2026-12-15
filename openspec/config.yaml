@@ -1,0 +1,12 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Tazza is a personal coffee recipe app. Monorepo: api/ (Rust, axum, Postgres),
+  app/ (Kotlin/Compose Multiplatform: Android first, Kotlin/Wasm admin view),
+  openspec/. The OpenAPI spec (api/openapi.json) is generated from Rust code and
+  is the contract; Kotlin client types are generated from it.
+  Decisions live in specs and proposals; there are no separate ADR documents.
+rules:
+  proposal:
+    - State what is out of scope.
