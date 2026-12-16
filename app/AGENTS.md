@@ -14,7 +14,7 @@ Kotlin/Compose Multiplatform client. Read the root `AGENTS.md` first for the wor
 - `shared/` holds the UI and logic used by every target (`commonMain`), plus the API client and sync later. Use `expect`/`actual` only when common code cannot do it.
 - `androidApp/` is the Android entry point and `adminWeb/` the Kotlin/Wasm admin view. Keep them thin: no business logic outside `shared`.
 - API types and the client are generated from `api/openapi.json`. Never hand-edit generated code or the spec; change the Rust API and regenerate.
-- When `shared` grows, split it the way manhwa-reader does: `domain` (business logic, no project dependencies), `data` (repositories, depends on domain), `design` (theme and reusable components, knows no domain models) and `presentation` (screens and view models, depends on design and domain). Dependencies point inward only.
+- When `shared` grows, split it the way manhwa-reader does: `domain` (a plain Kotlin module: business logic and domain types, no project dependencies and no platform or UI libraries), `data` (repositories and platform or network integration, depends on domain), `design` (theme and reusable components, knows no domain models) and `presentation` (screens, view models and navigation, depends on design and domain). Mapping domain types to design types, such as a roast level to a roast step or a brew method to a `BrewAccent`, happens in `presentation`. Dependencies point inward only.
 
 ## Conventions
 
