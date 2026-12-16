@@ -1,5 +1,6 @@
 //! Rows read from and written to the database.
 
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 /// A user as needed to check a password.
@@ -32,4 +33,76 @@ pub struct NewToken {
 pub struct Caller {
     pub id: Uuid,
     pub is_admin: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Roaster {
+    pub id: Uuid,
+    pub name: String,
+    pub country: Option<String>,
+    pub website: Option<String>,
+    pub created_by: Uuid,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// A roaster to add; `created_by` is passed separately.
+#[derive(Debug, Clone)]
+pub struct NewRoaster {
+    pub id: Uuid,
+    pub name: String,
+    pub country: Option<String>,
+    pub website: Option<String>,
+}
+
+/// A slug and name from the fixed flavour vocabulary.
+#[derive(Debug, Clone)]
+pub struct FlavorTag {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct Bean {
+    pub id: Uuid,
+    pub roaster_id: Option<Uuid>,
+    pub name: String,
+    pub origin_country: Option<String>,
+    pub process: Option<String>,
+    pub variety: Option<String>,
+    pub roast_level: Option<String>,
+    /// Free-text tasting notes.
+    pub flavor_notes: Vec<String>,
+    /// Slugs of [`FlavorTag`]s, sorted.
+    pub flavor_tags: Vec<String>,
+    pub is_blend: bool,
+    pub barcode: Option<String>,
+    pub created_by: Uuid,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// The editable fields of a bean, except its tags, which are set separately.
+#[derive(Debug, Clone)]
+pub struct BeanFields {
+    pub roaster_id: Option<Uuid>,
+    pub name: String,
+    pub origin_country: Option<String>,
+    pub process: Option<String>,
+    pub variety: Option<String>,
+    pub roast_level: Option<String>,
+    pub flavor_notes: Vec<String>,
+    pub is_blend: bool,
+    pub barcode: Option<String>,
+}
+
+/// Filters for listing beans; `None` means no filter.
+#[derive(Debug, Clone, Default)]
+pub struct BeanFilter {
+    pub barcode: Option<String>,
+    pub roast_level: Option<String>,
+    pub origin_country: Option<String>,
+    pub process: Option<String>,
+    /// A bean matches if it has any of these tags.
+    pub flavor_tags: Option<Vec<String>>,
 }

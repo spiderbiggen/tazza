@@ -1,0 +1,26 @@
+-- A NULL parameter means "no filter". $5 matches beans that have any of the tags.
+SELECT id,
+       roaster_id,
+       name,
+       origin_country,
+       process,
+       variety,
+       roast_level,
+       flavor_notes,
+       ARRAY(SELECT tag_id FROM bean_flavor_tag t WHERE t.bean_id = bean.id ORDER BY tag_id) AS "flavor_tags!",
+       is_blend,
+       barcode,
+       created_by,
+       created_at,
+       updated_at
+FROM bean
+WHERE deleted_at IS NULL
+  AND ($1::text IS NULL OR barcode = $1)
+  AND ($2::text IS NULL OR roast_level = $2)
+  AND ($3::text IS NULL OR origin_country = $3)
+  AND ($4::text IS NULL OR process = $4)
+  AND ($5::text[] IS NULL OR EXISTS (SELECT 1
+                                     FROM bean_flavor_tag t
+                                     WHERE t.bean_id = bean.id
+                                       AND t.tag_id = ANY ($5)))
+ORDER BY name, id

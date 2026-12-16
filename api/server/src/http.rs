@@ -8,6 +8,9 @@ use serde::Serialize;
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::{Modify, OpenApi, ToSchema};
 
+mod beans;
+mod flavor_tags;
+mod roasters;
 pub mod session;
 mod tokens;
 
@@ -47,6 +50,14 @@ impl Modify for BearerAuth {
         health,
         tokens::create,
         tokens::revoke,
+        roasters::list,
+        roasters::get,
+        roasters::create,
+        flavor_tags::list,
+        beans::list,
+        beans::get,
+        beans::create,
+        beans::update,
     ),
     components(schemas(Health, crate::error::ErrorBody)),
     modifiers(&BearerAuth)
@@ -63,5 +74,10 @@ pub fn router(state: AppState) -> Router {
             post(tokens::create).layer(DefaultBodyLimit::max(TOKEN_BODY_LIMIT)),
         )
         .route("/v1/auth/tokens/{id}", delete(tokens::revoke))
+        .route("/v1/roasters", get(roasters::list).post(roasters::create))
+        .route("/v1/roasters/{id}", get(roasters::get))
+        .route("/v1/flavor-tags", get(flavor_tags::list))
+        .route("/v1/beans", get(beans::list).post(beans::create))
+        .route("/v1/beans/{id}", get(beans::get).put(beans::update))
         .with_state(state)
 }

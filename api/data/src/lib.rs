@@ -25,7 +25,10 @@ use sqlx::Postgres;
 use sqlx::error::{DatabaseError, ErrorKind};
 use sqlx::postgres::{PgConnectOptions, PgDatabaseError, PgPoolOptions};
 
+pub mod beans;
+pub mod flavor_tags;
 pub mod models;
+pub mod roasters;
 pub mod tokens;
 pub mod users;
 

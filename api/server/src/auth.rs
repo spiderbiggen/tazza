@@ -10,10 +10,14 @@ pub mod token;
 #[derive(Debug, Clone, Copy)]
 pub struct SessionUser {
     pub id: Uuid,
+    pub is_admin: bool,
 }
 
 impl From<data::models::Caller> for SessionUser {
     fn from(caller: data::models::Caller) -> Self {
-        Self { id: caller.id }
+        Self {
+            id: caller.id,
+            is_admin: caller.is_admin,
+        }
     }
 }

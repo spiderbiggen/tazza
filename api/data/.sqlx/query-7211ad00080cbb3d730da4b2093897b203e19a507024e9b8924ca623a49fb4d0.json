@@ -1,0 +1,183 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- A NULL parameter means \"no filter\". $5 matches beans that have any of the tags.\nSELECT id,\n       roaster_id,\n       name,\n       origin_country,\n       process,\n       variety,\n       roast_level,\n       flavor_notes,\n       ARRAY(SELECT tag_id FROM bean_flavor_tag t WHERE t.bean_id = bean.id ORDER BY tag_id) AS \"flavor_tags!\",\n       is_blend,\n       barcode,\n       created_by,\n       created_at,\n       updated_at\nFROM bean\nWHERE deleted_at IS NULL\n  AND ($1::text IS NULL OR barcode = $1)\n  AND ($2::text IS NULL OR roast_level = $2)\n  AND ($3::text IS NULL OR origin_country = $3)\n  AND ($4::text IS NULL OR process = $4)\n  AND ($5::text[] IS NULL OR EXISTS (SELECT 1\n                                     FROM bean_flavor_tag t\n                                     WHERE t.bean_id = bean.id\n                                       AND t.tag_id = ANY ($5)))\nORDER BY name, id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "roaster_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "roaster_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "origin_country",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "origin_country"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "process",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "process"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "variety",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "variety"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "roast_level",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "roast_level"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "flavor_notes",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "flavor_notes"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "flavor_tags!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "is_blend",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "is_blend"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "barcode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "barcode"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "created_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "created_by"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      null,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7211ad00080cbb3d730da4b2093897b203e19a507024e9b8924ca623a49fb4d0"
+}
