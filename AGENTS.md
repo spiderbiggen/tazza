@@ -13,7 +13,7 @@ Personal coffee recipe app. Monorepo; read `README.md` for layout and commands.
 - The container is distroless (no shell, no system packages): use pure-Rust or statically linked dependencies.
 - Personal tables carry `owner_id`; shared catalog tables carry `created_by`. Ids are client-generated UUIDv7; deletes are soft.
 - Keep code minimal and match the specs; do not add features that are not in a spec or change.
-- App builds need JDK 21 (Gradle 9.9.4; AGP 9 with built-in Kotlin, so `shared` uses `com.android.kotlin.multiplatform.library` and `androidApp` is a plain Android application module; the Kotlin/Android targets are set to 21). Verified: `./gradlew :androidApp:assembleDebug` and `:adminWeb:wasmJsBrowserDevelopmentWebpack` with the pinned versions in `app/gradle/libs.versions.toml`.
+- App: see `app/AGENTS.md` (build setup, layout and conventions).
 - Pin GitHub Actions to full commit SHAs with a version comment (e.g. `# v7.0.1`).
 - Do not add `Claude-Session` links or other session/thread links to commit messages, files or PR bodies.
 - Changes go through pull requests, not direct pushes to `main`.
