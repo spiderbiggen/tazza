@@ -8,11 +8,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tazza.designsystem.Tabular
-import dev.tazza.designsystem.preview.ThemePreviews
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import dev.tazza.designsystem.preview.PreviewSurface
 
 /** A recipe value such as "15 g dose". Numbers use the body font in bold with tabular figures. */
 @Composable
@@ -23,10 +24,11 @@ fun StatValue(value: String, label: String, modifier: Modifier = Modifier) {
     }
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
 @Composable
 private fun StatValuePreview() {
-    ThemePreviews {
+    PreviewSurface {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             StatValue("15 g", "dose")
             StatValue("250 g", "water")

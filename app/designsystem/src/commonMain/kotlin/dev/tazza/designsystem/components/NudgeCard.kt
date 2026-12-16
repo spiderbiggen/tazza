@@ -12,9 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import dev.tazza.designsystem.preview.ThemePreviews
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import dev.tazza.designsystem.preview.PreviewSurface
 
 /** Info card with a curved accent line that follows the card's left contour. */
 @Composable
@@ -29,10 +29,10 @@ fun NudgeCard(
     }
 }
 
-@Preview
+@PreviewLightDark
 @Composable
 private fun NudgeCardPreview() {
-    ThemePreviews {
+    PreviewSurface {
         NudgeCard {
             Column {
                 Text("Grind finer: try 22 clicks", fontWeight = FontWeight.Bold)

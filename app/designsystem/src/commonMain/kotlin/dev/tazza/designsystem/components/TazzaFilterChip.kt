@@ -9,10 +9,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import dev.tazza.designsystem.TazzaTheme
-import dev.tazza.designsystem.preview.ThemePreviews
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import dev.tazza.designsystem.preview.PreviewSurface
 
 /** Choice chip. Selected: solid [accent] with a check mark. Unselected: tonal, no border. */
 @Composable
@@ -40,10 +41,11 @@ fun TazzaFilterChip(
     )
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
 @Composable
 private fun TazzaFilterChipPreview() {
-    ThemePreviews {
+    PreviewSurface {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TazzaFilterChip(selected = true, onClick = {}, label = "Pour-over")
             TazzaFilterChip(selected = false, onClick = {}, label = "Espresso")

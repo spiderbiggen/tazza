@@ -14,11 +14,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tazza.designsystem.Tabular
-import dev.tazza.designsystem.preview.ThemePreviews
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import dev.tazza.designsystem.preview.PreviewSurface
 
 /** Minus and plus around a value, for grind settings. */
 @Composable
@@ -43,10 +43,10 @@ private fun RowScope.StepButton(symbol: String, onClick: () -> Unit) {
 }
 
 
-@Preview
+@PreviewLightDark
 @Composable
 private fun TazzaStepperPreview() {
-    ThemePreviews {
+    PreviewSurface {
         TazzaStepper(value = "24 clicks", onDecrease = {}, onIncrease = {})
     }
 }

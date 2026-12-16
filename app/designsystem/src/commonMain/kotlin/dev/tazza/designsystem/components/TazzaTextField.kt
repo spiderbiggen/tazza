@@ -9,9 +9,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import dev.tazza.designsystem.preview.ThemePreviews
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import dev.tazza.designsystem.preview.PreviewSurface
 
 /** Outlined text field: 12 dp corners, label on the border, crema border and caret on focus. */
 @Composable
@@ -42,10 +43,11 @@ fun TazzaTextField(
     )
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
 @Composable
 private fun TazzaTextFieldPreview() {
-    ThemePreviews {
+    PreviewSurface {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TazzaTextField(value = "", onValueChange = {}, label = "Notes", placeholder = "Aroma, water, anything odd")
             TazzaTextField(value = "Dry and floral", onValueChange = {}, label = "Notes")

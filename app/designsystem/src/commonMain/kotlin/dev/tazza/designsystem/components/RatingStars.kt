@@ -16,13 +16,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.tazza.designsystem.preview.ThemePreviews
+import dev.tazza.designsystem.preview.PreviewSurface
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /** Rating of 0 to 5 stars in the brew accent. */
 @Composable
@@ -48,10 +48,10 @@ fun RatingStars(rating: Int, modifier: Modifier = Modifier, size: Dp = 14.dp, co
     }
 }
 
-@Preview
+@PreviewLightDark
 @Composable
 private fun RatingStarsPreview() {
-    ThemePreviews {
+    PreviewSurface {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             RatingStars(rating = 4)
             RatingStars(rating = 2)

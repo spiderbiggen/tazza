@@ -15,11 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import dev.tazza.designsystem.RoastLevel
 import dev.tazza.designsystem.TazzaTheme
-import dev.tazza.designsystem.preview.ThemePreviews
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import dev.tazza.designsystem.preview.PreviewSurface
 
 /** Five-segment roast meter, readable without colour. */
 @Composable
@@ -36,10 +36,10 @@ fun RoastMeter(level: RoastLevel, modifier: Modifier = Modifier) {
     }
 }
 
-@Preview
+@PreviewLightDark
 @Composable
 private fun RoastMeterPreview() {
-    ThemePreviews {
+    PreviewSurface {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             RoastMeter(RoastLevel.Light)
             RoastMeter(RoastLevel.Medium)

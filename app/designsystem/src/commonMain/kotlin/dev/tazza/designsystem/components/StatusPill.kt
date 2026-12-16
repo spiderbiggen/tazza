@@ -9,11 +9,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tazza.designsystem.TazzaTheme
-import dev.tazza.designsystem.preview.ThemePreviews
-import org.jetbrains.compose.ui.tooling.preview.Preview
+import dev.tazza.designsystem.preview.PreviewSurface
 
 enum class PillTone { Ok, Rest, Warn }
 
@@ -36,10 +37,11 @@ fun StatusPill(text: String, tone: PillTone, modifier: Modifier = Modifier) {
     }
 }
 
-@Preview
+@PreviewLightDark
+@PreviewFontScale
 @Composable
 private fun StatusPillPreview() {
-    ThemePreviews {
+    PreviewSurface {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             StatusPill("In peak window", PillTone.Ok)
             StatusPill("Resting \u00B7 ready in 3 d", PillTone.Rest)
