@@ -14,17 +14,25 @@ use uuid::Uuid;
 #[derive(Serialize, ToSchema)]
 pub struct Bean {
     id: Uuid,
+    #[serde(skip_serializing_if = "Option::is_none")]
     roaster_id: Option<Uuid>,
     name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     origin_country: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     process: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     variety: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     roast_level: Option<String>,
     /// Free-text tasting notes.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     flavor_notes: Vec<String>,
     /// Slugs from `GET /v1/flavor-tags`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     flavor_tags: Vec<String>,
     is_blend: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
     barcode: Option<String>,
     created_by: Uuid,
     created_at: DateTime<Utc>,

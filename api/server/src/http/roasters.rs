@@ -15,7 +15,9 @@ use uuid::Uuid;
 pub struct Roaster {
     id: Uuid,
     name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     country: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     website: Option<String>,
     created_by: Uuid,
     created_at: DateTime<Utc>,

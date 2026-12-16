@@ -543,8 +543,6 @@
         "required": [
           "id",
           "name",
-          "flavor_notes",
-          "flavor_tags",
           "is_blend",
           "created_by",
           "created_at",
