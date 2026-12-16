@@ -1,6 +1,6 @@
 # Tazza: notes for coding agents
 
-Personal coffee recipe app. Monorepo; read `README.md` for layout and commands.
+Personal coffee recipe app. Monorepo; read `README.md` for layout, commands and configuration.
 
 ## Workflow
 - Behaviour lives in `openspec/specs/`. Non-trivial changes start as a proposal in `openspec/changes/<name>/` (proposal, spec deltas, tasks); implement, then archive. Run `openspec validate --all --strict` before committing.

@@ -8,16 +8,12 @@ Per-device bearer tokens tied to a user, with admin and user roles.
 ### Requirement: Device tokens
 `POST /v1/auth/tokens` SHALL issue a bearer token per device, tied to a user. Tokens MUST be stored hashed. `DELETE /v1/auth/tokens/{id}` revokes one token.
 
-Status: planned.
-
 #### Scenario: Revocation
 - **WHEN** a token is revoked
 - **THEN** requests using it respond 401
 
 ### Requirement: Roles
 Each user SHALL have role `admin` or `user`. No finer roles exist.
-
-Status: planned.
 
 #### Scenario: Admin edit
 - **WHEN** an admin edits a shared row created by another user
@@ -26,8 +22,26 @@ Status: planned.
 ### Requirement: Public surface
 Without a token, only catalog reads, public recipes, public images and the health check SHALL be reachable. Token endpoints MUST have stricter rate limits; uploads MUST have a size limit.
 
-Status: planned.
+Status: partial. Only the health check and password login are public so far; catalog reads, rate limits on token endpoints, public recipes, public images and the upload size limit are not built.
 
 #### Scenario: Personal read
 - **WHEN** an anonymous client requests `GET /v1/brews`
 - **THEN** the system responds 401
+
+### Requirement: Password login
+`POST /v1/auth/tokens` SHALL accept a username, password and device name and, when the credentials match an active user, respond 201 with the token, shown once. Wrong credentials MUST respond 401 without revealing whether the username exists. The first admin SHALL be created at startup from `TAZZA_ADMIN_USERNAME` and `TAZZA_ADMIN_PASSWORD` when no users exist.
+
+#### Scenario: Wrong password
+- **WHEN** a client posts a wrong password
+- **THEN** the system responds 401
+
+### Requirement: Bearer authentication
+Routes that need a caller SHALL read `Authorization: Bearer <token>` and respond 401 when it is missing, unknown or revoked. Only the SHA-256 hash of a token MUST be stored. A user MAY revoke only their own tokens.
+
+#### Scenario: Anonymous revoke
+- **WHEN** a client without a token sends `DELETE /v1/auth/tokens/{id}`
+- **THEN** the system responds 401
+
+#### Scenario: Foreign token
+- **WHEN** a user revokes another user's token
+- **THEN** the system responds 404

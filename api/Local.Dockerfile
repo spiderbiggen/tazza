@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Builds the API from source for a local `docker build -f Local.Dockerfile -t tazza-api .` (run in
-# `api/`).
+# `api/`). The queries are checked against the committed `.sqlx/` cache, so no database is needed.
 FROM --platform=$BUILDPLATFORM rust:1.100.1-bookworm AS builder
 
 ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
