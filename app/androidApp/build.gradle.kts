@@ -8,12 +8,12 @@ kotlin {
 }
 
 android {
-    namespace = "dev.tazza.android"
+    namespace = "com.spiderbiggen.tazza.android"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
     defaultConfig {
-        applicationId = "dev.tazza"
+        applicationId = "com.spiderbiggen.tazza"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
