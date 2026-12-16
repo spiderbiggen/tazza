@@ -9,6 +9,8 @@ workspace = true
 [dependencies]
 data = { path = "../data" }
 
+jiff.workspace = true
+
 anyhow = "1.0.86"
 argon2 = "0.6"
 axum = "0.8.0"

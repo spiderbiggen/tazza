@@ -2,3 +2,4 @@
 //! see `layering.rs`.
 
 pub mod auth;
+pub mod catalog;

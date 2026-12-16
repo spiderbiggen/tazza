@@ -105,6 +105,295 @@
         ]
       }
     },
+    "/v1/beans": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List beans, optionally filtered by barcode, roast level, origin country, process or flavour\ntags.",
+        "operationId": "list_beans",
+        "parameters": [
+          {
+            "name": "barcode",
+            "in": "query",
+            "description": "Only beans with this barcode (may match several or none).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "roast_level",
+            "in": "query",
+            "description": "Only beans with this roast level.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "origin_country",
+            "in": "query",
+            "description": "Only beans from this origin country.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "process",
+            "in": "query",
+            "description": "Only beans with this process.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "flavor_tags",
+            "in": "query",
+            "description": "Comma-separated flavour tag slugs; a bean matches if it has any of them.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Bean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Add a bean to the shared catalog.",
+        "operationId": "create_bean",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBean"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bean"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/beans/{id}": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Get one bean.",
+        "operationId": "get_bean",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bean"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Edit a bean. Allowed for its creator and for admins.",
+        "description": "The rule that blocks edits once another user's bag references the bean arrives with bags.",
+        "operationId": "update_bean",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeanFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bean"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/flavor-tags": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List the fixed flavour tags beans can carry.",
+        "operationId": "list_flavor_tags",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FlavorTag"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/health": {
       "get": {
         "tags": [],
@@ -122,10 +411,285 @@
           }
         }
       }
+    },
+    "/v1/roasters": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List roasters.",
+        "operationId": "list_roasters",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Roaster"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Add a roaster to the shared catalog.",
+        "operationId": "create_roaster",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRoaster"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Roaster"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/roasters/{id}": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Get one roaster.",
+        "operationId": "get_roaster",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Roaster"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Bean": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "is_blend",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "barcode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flavor_notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Free-text tasting notes."
+          },
+          "flavor_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Slugs from `GET /v1/flavor-tags`."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_blend": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "origin_country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "process": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roast_level": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roaster_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "variety": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "BeanFields": {
+        "type": "object",
+        "description": "The editable fields of a bean.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "barcode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Not unique: several products may share a barcode."
+          },
+          "flavor_notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "flavor_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Slugs from `GET /v1/flavor-tags`; unknown slugs are rejected."
+          },
+          "is_blend": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "origin_country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "process": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roast_level": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roaster_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "variety": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "CreateToken": {
         "type": "object",
         "required": [
@@ -158,6 +722,22 @@
           }
         }
       },
+      "FlavorTag": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable slug, e.g. `nutty_cocoa`."
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "Health": {
         "type": "object",
         "required": [
@@ -166,6 +746,55 @@
         "properties": {
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "NewBean": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BeanFields"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Client-generated `UUIDv7`."
+              }
+            }
+          }
+        ]
+      },
+      "NewRoaster": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated `UUIDv7`."
+          },
+          "name": {
+            "type": "string"
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -187,6 +816,49 @@
           "token": {
             "type": "string",
             "description": "The bearer token. Shown once; only its hash is stored."
+          }
+        }
+      },
+      "Roaster": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       }

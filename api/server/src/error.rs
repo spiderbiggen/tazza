@@ -1,4 +1,5 @@
 use crate::application::auth::{CreateUserError, LoginError, RevokeError};
+use crate::application::catalog::CatalogError;
 use crate::auth::password::PasswordError;
 use axum::Json;
 use axum::http::{StatusCode, header};
@@ -12,6 +13,8 @@ use utoipa::ToSchema;
 pub enum Error {
     #[error("Authentication required")]
     Unauthorized,
+    #[error("Not allowed")]
+    Forbidden,
     #[error("Not found")]
     NotFound,
     #[error("{0}")]
@@ -60,10 +63,23 @@ impl From<CreateUserError> for Error {
     }
 }
 
+impl From<CatalogError> for Error {
+    fn from(error: CatalogError) -> Self {
+        match error {
+            CatalogError::Invalid(message) => Error::Invalid(message),
+            CatalogError::NotFound => Error::NotFound,
+            CatalogError::Forbidden => Error::Forbidden,
+            CatalogError::AlreadyExists => Error::Conflict("Already exists"),
+            CatalogError::Data(error) => error.into(),
+        }
+    }
+}
+
 impl IntoResponse for Error {
     fn into_response(self) -> Response {
         let status = match &self {
             Error::Unauthorized => StatusCode::UNAUTHORIZED,
+            Error::Forbidden => StatusCode::FORBIDDEN,
             Error::NotFound => StatusCode::NOT_FOUND,
             Error::Conflict(_) => StatusCode::CONFLICT,
             Error::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
