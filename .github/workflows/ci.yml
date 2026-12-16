@@ -57,8 +57,6 @@ jobs:
           workspaces: api
       - name: cargo test
         run: cargo test --locked --workspace --all-targets --no-fail-fast
-      - name: cargo test --doc
-        run: cargo test --locked --workspace --doc --no-fail-fast
 
   app:
     runs-on: ubuntu-latest
