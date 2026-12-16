@@ -1,4 +1,4 @@
-package dev.tazza.designsystem.components
+package dev.tazza.design.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,15 +14,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.tazza.designsystem.preview.PreviewSurface
-import dev.tazza.designsystem.resources.Res
-import dev.tazza.designsystem.resources.ic_star
+import dev.tazza.design.preview.PreviewSurface
+import dev.tazza.design.resources.Res
+import dev.tazza.design.resources.ic_star
 import org.jetbrains.compose.resources.painterResource
 
 /** Rating of 0 to 5 stars in the brew accent. */
 @Composable
 fun RatingStars(rating: Int, modifier: Modifier = Modifier, size: Dp = 14.dp, color: Color = MaterialTheme.colorScheme.tertiary) {
-    val stars = rating.coerceIn(0, 5)
+    val stars = clampRating(rating)
     val empty = color.copy(alpha = 0.25f)
     Row(modifier.semantics { contentDescription = "$stars of 5" }, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
         for (i in 1..5) {
@@ -35,6 +35,9 @@ fun RatingStars(rating: Int, modifier: Modifier = Modifier, size: Dp = 14.dp, co
         }
     }
 }
+
+/** Clamps a rating to the number of stars shown, 0 to 5. */
+internal fun clampRating(rating: Int): Int = rating.coerceIn(0, 5)
 
 @PreviewLightDark
 @Composable

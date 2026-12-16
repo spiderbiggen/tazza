@@ -9,12 +9,13 @@ kotlin {
     jvmToolchain(21)
 
     android {
-        namespace = "dev.tazza.designsystem"
+        namespace = "dev.tazza.design"
         compileSdk {
             version = release(37) { minorApiLevel = 1 }
         }
         minSdk = 26
         androidResources { enable = true }
+        withHostTest {}
     }
     wasmJs { browser() }
 
@@ -27,11 +28,14 @@ kotlin {
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.compose.components.resources)
         }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.kotlin.test)
+        }
     }
 }
 
 compose.resources {
-    packageOfResClass = "dev.tazza.designsystem.resources"
+    packageOfResClass = "dev.tazza.design.resources"
 }
 
 dependencies {

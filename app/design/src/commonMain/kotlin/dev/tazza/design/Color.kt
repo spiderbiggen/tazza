@@ -1,4 +1,4 @@
-package dev.tazza.designsystem
+package dev.tazza.design
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
@@ -11,22 +11,32 @@ internal val Crema = Color(0xFFE0A265)
 
 private val EspressoBrown = Color(0xFF2A1608)
 
-/** Brew method accents. In the light theme they are mixed toward espresso brown for contrast. */
-enum class BrewMethod(val raw: Color) {
-    PourOver(Color(0xFFE3B25A)),
-    Espresso(Color(0xFFD9824A)),
-    AeroPress(Color(0xFFD4796B)),
-    FrenchPress(Color(0xFF9DB07A)),
+/**
+ * Accent colours for the `tertiary` role, named by hue so the design layer knows no domain models. In the light theme
+ * they are mixed toward espresso brown for contrast. Mapping a brew method to an accent belongs to the presentation
+ * layer.
+ */
+enum class BrewAccent(val raw: Color) {
+    Amber(Color(0xFFE3B25A)),
+    Orange(Color(0xFFD9824A)),
+    Rose(Color(0xFFD4796B)),
+    Sage(Color(0xFF9DB07A)),
 }
 
-/** Roast levels, light to dark. The meter shows level without relying on colour. */
-enum class RoastLevel(val label: String, val raw: Color) {
-    Light("Light", Color(0xFFE4BE72)),
-    MediumLight("Medium-light", Color(0xFFD6A05C)),
-    Medium("Medium", Color(0xFFC48650)),
-    MediumDark("Medium-dark", Color(0xFFB07049)),
-    Dark("Dark", Color(0xFF9A5E45)),
-}
+/** Number of steps on the roast scale, from step 0 (light) to the last step (dark). */
+const val ROAST_STEPS = 5
+
+/** Clamps a roast step into 0 until [ROAST_STEPS]. */
+internal fun clampRoastStep(step: Int): Int = step.coerceIn(0, ROAST_STEPS - 1)
+
+/** Raw roast colours, light to dark. The meter shows the step without relying on colour. */
+private val RoastRaw = listOf(
+    Color(0xFFE4BE72),
+    Color(0xFFD6A05C),
+    Color(0xFFC48650),
+    Color(0xFFB07049),
+    Color(0xFF9A5E45),
+)
 
 internal fun accent(raw: Color, dark: Boolean): Color = if (dark) raw else lerp(EspressoBrown, raw, 0.58f)
 
@@ -35,7 +45,7 @@ data class TazzaExtraColors(
     val success: Color,
     val warning: Color,
     val onAccent: Color,
-    /** Roast colours already adjusted for the current theme. */
+    /** One colour per roast step ([ROAST_STEPS]), already adjusted for the current theme. */
     val roast: List<Color>,
 )
 
@@ -43,12 +53,12 @@ internal fun extraColors(dark: Boolean) = TazzaExtraColors(
     success = if (dark) Color(0xFF7FBF8A) else Color(0xFF3F7A4B),
     warning = if (dark) Color(0xFFE0B15A) else Color(0xFF9A6414),
     onAccent = if (dark) Color(0xFF2B1708) else Color(0xFFFFF8F0),
-    roast = RoastLevel.entries.map { accent(it.raw, dark) },
+    roast = RoastRaw.map { accent(it, dark) },
 )
 
-internal fun tazzaColorScheme(dark: Boolean, method: BrewMethod): ColorScheme {
+internal fun tazzaColorScheme(dark: Boolean, brewAccent: BrewAccent): ColorScheme {
     val primary = accent(Crema, dark)
-    val brew = accent(method.raw, dark)
+    val brew = accent(brewAccent.raw, dark)
     return if (dark) {
         val low = Color(0xFF1F1814)
         darkColorScheme(

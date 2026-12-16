@@ -1,4 +1,4 @@
-package dev.tazza.designsystem.preview
+package dev.tazza.design.preview
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -7,7 +7,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.tazza.designsystem.TazzaTheme
+import dev.tazza.design.TazzaTheme
 
 /** Wraps a preview in [TazzaTheme] and a surface. The theme follows the preview's UI mode (`@PreviewLightDark`). */
 @Composable

@@ -1,4 +1,4 @@
-package dev.tazza.designsystem.components
+package dev.tazza.design.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import dev.tazza.designsystem.preview.PreviewSurface
+import dev.tazza.design.preview.PreviewSurface
 
 /** Outlined text field: 12 dp corners, label on the border, crema border and caret on focus. */
 @Composable

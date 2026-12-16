@@ -1,4 +1,4 @@
-package dev.tazza.designsystem.components
+package dev.tazza.design.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,8 +12,8 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.tazza.designsystem.Tabular
-import dev.tazza.designsystem.preview.PreviewSurface
+import dev.tazza.design.Tabular
+import dev.tazza.design.preview.PreviewSurface
 
 /** A recipe value such as "15 g dose". Numbers use the body font in bold with tabular figures. */
 @Composable

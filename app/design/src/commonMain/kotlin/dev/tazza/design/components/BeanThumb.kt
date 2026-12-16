@@ -1,4 +1,4 @@
-package dev.tazza.designsystem.components
+package dev.tazza.design.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,25 +15,25 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.tazza.designsystem.RoastLevel
-import dev.tazza.designsystem.TazzaTheme
-import dev.tazza.designsystem.preview.PreviewSurface
-import dev.tazza.designsystem.resources.Res
-import dev.tazza.designsystem.resources.ic_bean
+import dev.tazza.design.clampRoastStep
+import dev.tazza.design.TazzaTheme
+import dev.tazza.design.preview.PreviewSurface
+import dev.tazza.design.resources.Res
+import dev.tazza.design.resources.ic_bean
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Bean thumbnail: a bean glyph on a tint of the roast colour. Pass [photo] to replace the glyph with the bean's
+ * Bean thumbnail: a bean glyph on a tint of the colour for [roastStep] (0 light to 4 dark, coerced). Pass [photo] to replace the glyph with the bean's
  * single optional photo.
  */
 @Composable
 fun BeanThumb(
-    roast: RoastLevel,
+    roastStep: Int,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     photo: (@Composable () -> Unit)? = null,
 ) {
-    val roastColor = TazzaTheme.extra.roast[roast.ordinal]
+    val roastColor = TazzaTheme.extra.roast[clampRoastStep(roastStep)]
     val tint = lerp(MaterialTheme.colorScheme.surfaceContainerLow, roastColor, 0.24f)
     Box(
         modifier.size(size).clip(if (size > 60.dp) MaterialTheme.shapes.large else MaterialTheme.shapes.medium).background(tint),
@@ -57,10 +57,10 @@ fun BeanThumb(
 private fun BeanThumbPreview() {
     PreviewSurface {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BeanThumb(RoastLevel.Light)
-            BeanThumb(RoastLevel.Medium)
-            BeanThumb(RoastLevel.Dark)
-            BeanThumb(RoastLevel.Medium, size = 72.dp)
+            BeanThumb(roastStep = 0)
+            BeanThumb(roastStep = 2)
+            BeanThumb(roastStep = 4)
+            BeanThumb(roastStep = 2, size = 72.dp)
         }
     }
 }

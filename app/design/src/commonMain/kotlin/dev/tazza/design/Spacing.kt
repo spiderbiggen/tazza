@@ -1,4 +1,4 @@
-package dev.tazza.designsystem
+package dev.tazza.design
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp

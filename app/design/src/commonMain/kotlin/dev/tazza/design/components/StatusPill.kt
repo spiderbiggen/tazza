@@ -1,4 +1,4 @@
-package dev.tazza.designsystem.components
+package dev.tazza.design.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,9 +14,10 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.tazza.designsystem.TazzaTheme
-import dev.tazza.designsystem.preview.PreviewSurface
+import dev.tazza.design.TazzaTheme
+import dev.tazza.design.preview.PreviewSurface
 
+/** Tone of a [StatusPill]: [Ok] is positive, [Rest] neutral and [Warn] needs attention. */
 enum class PillTone { Ok, Rest, Warn }
 
 /** Bag state as text, so state never depends on colour alone ("In peak window", "Resting", "Past peak"). */

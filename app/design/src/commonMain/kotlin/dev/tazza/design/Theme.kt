@@ -1,4 +1,4 @@
-package dev.tazza.designsystem
+package dev.tazza.design
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -20,17 +20,18 @@ object TazzaTheme {
 
 /**
  * Wraps content in the Tazza Material 3 theme.
- * [brewMethod] sets the `tertiary` accent (recipe card, timer, ratings); `primary` stays crema.
+ * [brewAccent] sets the `tertiary` accent (recipe card, timer, ratings); `primary` stays crema. The caller chooses the
+ * accent, for example from the current brew method.
  */
 @Composable
 fun TazzaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    brewMethod: BrewMethod = BrewMethod.PourOver,
+    brewAccent: BrewAccent = BrewAccent.Amber,
     displayFont: FontFamily = FontFamily.Default,
     bodyFont: FontFamily = FontFamily.Default,
     content: @Composable () -> Unit,
 ) {
-    val colors = remember(darkTheme, brewMethod) { tazzaColorScheme(darkTheme, brewMethod) }
+    val colors = remember(darkTheme, brewAccent) { tazzaColorScheme(darkTheme, brewAccent) }
     val extra = remember(darkTheme) { extraColors(darkTheme) }
     val typography = remember(displayFont, bodyFont) { tazzaTypography(displayFont, bodyFont) }
     CompositionLocalProvider(LocalExtra provides extra, LocalSpacing provides TazzaSpacing()) {

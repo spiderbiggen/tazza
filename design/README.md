@@ -11,15 +11,15 @@ Visual design for the app: tokens, components and clickable phone mockups. `mock
 
 ## Accent (hybrid)
 
-One crema accent for app chrome (`primary`). The brew context (recipe card, start button, timer ring, rating stars, taste chips, grind nudge) takes `tertiary` from the brew method. Roast level is data, not a theme.
+One crema accent for app chrome (`primary`). The brew context (recipe card, start button, timer ring, rating stars, taste chips, grind nudge) takes `tertiary` from a brew accent the caller picks (a presentation-layer mapping from the brew method; the design module knows no domain models). Roast level is data, not a theme.
 
-| Method | Raw | | Roast | Raw |
+| Accent | Raw | | Roast step | Raw |
 | --- | --- | --- | --- | --- |
-| Pour-over | `#E3B25A` | | Light | `#E4BE72` |
-| Espresso | `#D9824A` | | Medium-light | `#D6A05C` |
-| AeroPress | `#D4796B` | | Medium | `#C48650` |
-| French press | `#9DB07A` | | Medium-dark | `#B07049` |
-| Crema (chrome) | `#E0A265` | | Dark | `#9A5E45` |
+| Amber (pour-over) | `#E3B25A` | | 0 light | `#E4BE72` |
+| Orange (espresso) | `#D9824A` | | 1 | `#D6A05C` |
+| Rose (AeroPress) | `#D4796B` | | 2 medium | `#C48650` |
+| Sage (French press) | `#9DB07A` | | 3 | `#B07049` |
+| Crema (chrome) | `#E0A265` | | 4 dark | `#9A5E45` |
 
 In the light theme every accent is mixed toward `#2A1608` (58% accent) so text and fills keep contrast. Text on an accent is `onPrimary`: `#2B1708` in dark, `#FFF8F0` in light.
 

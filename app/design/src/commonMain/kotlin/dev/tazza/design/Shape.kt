@@ -1,4 +1,4 @@
-package dev.tazza.designsystem
+package dev.tazza.design
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes

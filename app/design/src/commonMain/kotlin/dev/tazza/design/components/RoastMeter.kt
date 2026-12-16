@@ -1,4 +1,4 @@
-package dev.tazza.designsystem.components
+package dev.tazza.design.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,21 +17,26 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import dev.tazza.designsystem.RoastLevel
-import dev.tazza.designsystem.TazzaTheme
-import dev.tazza.designsystem.preview.PreviewSurface
+import dev.tazza.design.ROAST_STEPS
+import dev.tazza.design.TazzaTheme
+import dev.tazza.design.clampRoastStep
+import dev.tazza.design.preview.PreviewSurface
 
-/** Five-segment roast meter, readable without colour. */
+/**
+ * Five-segment roast meter, readable without colour. [step] runs from 0 (light) to 4 (dark) and is coerced into that
+ * range. [contentDescription] is read by screen readers, for example "Medium roast".
+ */
 @Composable
-fun RoastMeter(level: RoastLevel, modifier: Modifier = Modifier) {
-    val color = TazzaTheme.extra.roast[level.ordinal]
+fun RoastMeter(step: Int, contentDescription: String, modifier: Modifier = Modifier) {
+    val filled = clampRoastStep(step)
+    val color = TazzaTheme.extra.roast[filled]
     val empty = MaterialTheme.colorScheme.surfaceContainerHighest
     Row(
-        modifier.semantics { contentDescription = "${level.label} roast" },
+        modifier.semantics { this.contentDescription = contentDescription },
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        RoastLevel.entries.forEach { l ->
-            Box(Modifier.size(width = 12.dp, height = 6.dp).clip(RoundedCornerShape(2.dp)).background(if (l.ordinal <= level.ordinal) color else empty))
+        repeat(ROAST_STEPS) { i ->
+            Box(Modifier.size(width = 12.dp, height = 6.dp).clip(RoundedCornerShape(2.dp)).background(if (i <= filled) color else empty))
         }
     }
 }
@@ -41,9 +46,9 @@ fun RoastMeter(level: RoastLevel, modifier: Modifier = Modifier) {
 private fun RoastMeterPreview() {
     PreviewSurface {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            RoastMeter(RoastLevel.Light)
-            RoastMeter(RoastLevel.Medium)
-            RoastMeter(RoastLevel.Dark)
+            RoastMeter(step = 0, contentDescription = "Light roast")
+            RoastMeter(step = 2, contentDescription = "Medium roast")
+            RoastMeter(step = 4, contentDescription = "Dark roast")
         }
     }
 }
