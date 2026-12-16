@@ -15,8 +15,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -36,14 +38,14 @@ fun BeanThumb(
     photo: (@Composable () -> Unit)? = null,
 ) {
     val roastColor = TazzaTheme.extra.roast[roast.ordinal]
-    val tint = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surfaceContainerLow, roastColor, 0.24f)
+    val tint = lerp(MaterialTheme.colorScheme.surfaceContainerLow, roastColor, 0.24f)
     Box(
         modifier.size(size).clip(if (size > 60.dp) MaterialTheme.shapes.large else MaterialTheme.shapes.medium).background(tint),
         contentAlignment = Alignment.Center,
     ) {
         if (photo != null) photo() else Box(Modifier.size(size * 0.56f).drawBehind {
             val w = this.size.width
-            val stroke = Stroke(width = w * 0.075f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            val stroke = Stroke(width = w * 0.075f, cap = StrokeCap.Round)
             rotate(40f) {
                 drawOval(roastColor, topLeft = Offset(w * 0.2f, w * 0.0f), size = Size(w * 0.6f, w * 1.0f), style = stroke)
             }

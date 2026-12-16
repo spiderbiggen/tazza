@@ -8,6 +8,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -26,7 +27,7 @@ fun StatusPill(text: String, tone: PillTone, modifier: Modifier = Modifier) {
         PillTone.Warn -> TazzaTheme.extra.warning
         PillTone.Rest -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val bg = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surfaceContainerLow, base, if (tone == PillTone.Rest) 0.10f else 0.16f)
+    val bg = lerp(MaterialTheme.colorScheme.surfaceContainerLow, base, if (tone == PillTone.Rest) 0.10f else 0.16f)
     Surface(modifier, shape = MaterialTheme.shapes.small, color = bg) {
         Text(
             text,

@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,7 +32,7 @@ fun TazzaStepper(
     Surface(modifier, shape = RoundedCornerShape(percent = 50), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
         Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StepButton("−", onDecrease)
-            Text(value, Modifier.width(84.dp), style = Tabular.merge(MaterialTheme.typography.labelLarge), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(value, Modifier.width(84.dp), style = Tabular.merge(MaterialTheme.typography.labelLarge), textAlign = TextAlign.Center)
             StepButton("+", onIncrease)
         }
     }
