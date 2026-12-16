@@ -1,0 +1,11 @@
+[package]
+name = "tazza-data"
+version = "0.1.0"
+edition = "2024"
+description = "Postgres access for Tazza: migrations and checked queries."
+
+[dependencies]
+sqlx = { workspace = true }
+time = { workspace = true }
+tracing = "0.1.45"
+uuid = { workspace = true }

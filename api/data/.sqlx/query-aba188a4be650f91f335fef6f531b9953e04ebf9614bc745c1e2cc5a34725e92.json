@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update api_token set deleted_at = now(), updated_at = now()\nwhere id = $1 and owner_id = $2 and deleted_at is null\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aba188a4be650f91f335fef6f531b9953e04ebf9614bc745c1e2cc5a34725e92"
+}

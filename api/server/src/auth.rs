@@ -12,7 +12,7 @@ use axum::{
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use sqlx::PgPool;
+use tazza_data::{PgPool, tokens, users};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -44,22 +44,12 @@ impl FromRequestParts<AppState> for AuthUser {
                     .then_some(token.trim())
             })
             .ok_or(ApiError::Unauthorized)?;
-        let row: Option<(Uuid, String)> = sqlx::query_as(
-            "with t as (
-                 update api_token set last_used_at = now()
-                 where token_hash = $1 and deleted_at is null
-                 returning id, owner_id
-             )
-             select u.id, u.role from t
-             join app_user u on u.id = t.owner_id and u.deleted_at is null",
-        )
-        .bind(hash_token(token))
-        .fetch_optional(&state.pool)
-        .await?;
-        let (id, role) = row.ok_or(ApiError::Unauthorized)?;
+        let caller = tokens::authenticate(&state.pool, &hash_token(token))
+            .await?
+            .ok_or(ApiError::Unauthorized)?;
         Ok(AuthUser {
-            id,
-            is_admin: role == "admin",
+            id: caller.id,
+            is_admin: caller.is_admin,
         })
     }
 }
@@ -105,13 +95,7 @@ pub async fn create_user(
         .await
         .map_err(|_| ApiError::Internal)??;
     let id = Uuid::now_v7();
-    sqlx::query("insert into app_user (id, username, password_hash, role) values ($1, $2, $3, $4)")
-        .bind(id)
-        .bind(username)
-        .bind(hash)
-        .bind(if admin { "admin" } else { "user" })
-        .execute(pool)
-        .await?;
+    users::create(pool, id, &username, &hash, admin).await?;
     Ok(id)
 }
 
@@ -121,10 +105,7 @@ pub async fn bootstrap_admin(
     username: &str,
     password: &str,
 ) -> Result<(), ApiError> {
-    let (users,): (i64,) = sqlx::query_as("select count(*) from app_user")
-        .fetch_one(pool)
-        .await?;
-    if users == 0 {
+    if users::count(pool).await? == 0 {
         create_user(pool, username, password, true).await?;
         tracing::info!(username, "created bootstrap admin");
     }
@@ -165,15 +146,9 @@ pub async fn create_token(
     if req.device_name.trim().is_empty() {
         return Err(ApiError::Invalid("device_name is required"));
     }
-    let user: Option<(Uuid, String)> = sqlx::query_as(
-        "select id, password_hash from app_user
-         where lower(username) = lower($1) and deleted_at is null",
-    )
-    .bind(&req.username)
-    .fetch_optional(&state.pool)
-    .await?;
-    let (user_id, hash) = match &user {
-        Some((id, hash)) => (Some(*id), hash.clone()),
+    let user = users::find_login(&state.pool, &req.username).await?;
+    let (user_id, hash) = match user {
+        Some(u) => (Some(u.id), u.password_hash),
         None => (None, dummy_hash().to_owned()),
     };
     // Bound concurrent hashing; the permit is held until verification ends.
@@ -191,13 +166,14 @@ pub async fn create_token(
     rand::fill(&mut bytes);
     let token = format!("tzz_{}", URL_SAFE_NO_PAD.encode(bytes));
     let id = Uuid::now_v7();
-    sqlx::query("insert into api_token (id, owner_id, name, token_hash) values ($1, $2, $3, $4)")
-        .bind(id)
-        .bind(user_id)
-        .bind(&req.device_name)
-        .bind(hash_token(&token))
-        .execute(&state.pool)
-        .await?;
+    tokens::create(
+        &state.pool,
+        id,
+        user_id,
+        &req.device_name,
+        &hash_token(&token),
+    )
+    .await?;
     Ok((
         StatusCode::CREATED,
         Json(NewToken {
@@ -221,16 +197,6 @@ pub async fn revoke_token(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    let done = sqlx::query(
-        "update api_token set deleted_at = now(), updated_at = now()
-         where id = $1 and owner_id = $2 and deleted_at is null",
-    )
-    .bind(id)
-    .bind(user.id)
-    .execute(&state.pool)
-    .await?;
-    if done.rows_affected() == 0 {
-        return Err(ApiError::NotFound);
-    }
+    tokens::revoke(&state.pool, id, user.id).await?;
     Ok(StatusCode::NO_CONTENT)
 }

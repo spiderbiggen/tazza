@@ -6,7 +6,7 @@ use axum::{
     routing::{delete, get, post},
 };
 use serde::Serialize;
-use sqlx::PgPool;
+use tazza_data::PgPool;
 use tokio::sync::Semaphore;
 use utoipa::{
     Modify, OpenApi, ToSchema,
@@ -15,7 +15,6 @@ use utoipa::{
 
 mod auth;
 mod catalog;
-mod db;
 mod error;
 #[cfg(test)]
 mod tests;
@@ -148,7 +147,7 @@ async fn main() {
                 .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
                 .init();
             let url = env::var("DATABASE_URL").expect("DATABASE_URL is required");
-            let pool = db::connect(&url).await.expect("database");
+            let pool = tazza_data::connect(&url).await.expect("database");
             match (
                 env::var("TAZZA_ADMIN_USERNAME"),
                 env::var("TAZZA_ADMIN_PASSWORD"),

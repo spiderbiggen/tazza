@@ -21,17 +21,16 @@ pub struct ErrorBody {
     error: String,
 }
 
-impl From<sqlx::Error> for ApiError {
-    fn from(err: sqlx::Error) -> Self {
-        let code = err
-            .as_database_error()
-            .and_then(|e| e.code())
-            .map(|c| c.into_owned());
-        match code.as_deref() {
-            Some("23505") => ApiError::Conflict("already exists"),
-            Some("23503") => ApiError::Invalid("references a row that does not exist"),
-            _ => {
-                tracing::error!(error = %err, "database error");
+impl From<tazza_data::Error> for ApiError {
+    fn from(err: tazza_data::Error) -> Self {
+        use tazza_data::Error as E;
+        match err {
+            E::Conflict => ApiError::Conflict("already exists"),
+            E::MissingReference => ApiError::Invalid("references a row that does not exist"),
+            E::NotFound => ApiError::NotFound,
+            E::Forbidden => ApiError::Forbidden,
+            E::Database(e) => {
+                tracing::error!(error = %e, "database error");
                 ApiError::Internal
             }
         }

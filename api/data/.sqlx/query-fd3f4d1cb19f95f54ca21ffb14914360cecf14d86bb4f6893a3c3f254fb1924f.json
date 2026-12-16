@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from bean_flavor_tag where bean_id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fd3f4d1cb19f95f54ca21ffb14914360cecf14d86bb4f6893a3c3f254fb1924f"
+}

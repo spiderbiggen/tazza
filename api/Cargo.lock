@@ -1427,12 +1427,23 @@ dependencies = [
  "serde_json",
  "sha2",
  "sqlx",
+ "tazza-data",
  "time",
  "tokio",
  "tower",
  "tracing",
  "tracing-subscriber",
  "utoipa",
+ "uuid",
+]
+
+[[package]]
+name = "tazza-data"
+version = "0.1.0"
+dependencies = [
+ "sqlx",
+ "time",
+ "tracing",
  "uuid",
 ]
 

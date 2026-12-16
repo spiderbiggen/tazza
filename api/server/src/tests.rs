@@ -5,7 +5,7 @@ use axum::{
 };
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use tazza_data::PgPool;
 use tower::ServiceExt;
 use uuid::Uuid;
 
@@ -56,7 +56,7 @@ fn bean(name: &str) -> Value {
     json!({"id": Uuid::now_v7(), "name": name, "barcode": "123", "flavor_notes": ["berry"]})
 }
 
-#[sqlx::test]
+#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
 async fn token_lifecycle(pool: PgPool) {
     create_user(&pool, "stefan", "secret", false).await.unwrap();
     let app = router(AppState::new(pool.clone()));
@@ -119,7 +119,7 @@ async fn token_lifecycle(pool: PgPool) {
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
-#[sqlx::test]
+#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
 async fn tokens_belong_to_their_owner(pool: PgPool) {
     create_user(&pool, "a", "pw", false).await.unwrap();
     create_user(&pool, "b", "pw", false).await.unwrap();
@@ -137,7 +137,7 @@ async fn tokens_belong_to_their_owner(pool: PgPool) {
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
-#[sqlx::test]
+#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
 async fn public_reads_and_authenticated_writes(pool: PgPool) {
     create_user(&pool, "stefan", "secret", false).await.unwrap();
     let app = router(AppState::new(pool));
@@ -190,7 +190,7 @@ async fn public_reads_and_authenticated_writes(pool: PgPool) {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
-#[sqlx::test]
+#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
 async fn edit_rules(pool: PgPool) {
     create_user(&pool, "owner", "pw", false).await.unwrap();
     create_user(&pool, "other", "pw", false).await.unwrap();
@@ -223,7 +223,7 @@ async fn edit_rules(pool: PgPool) {
     assert_eq!(status, StatusCode::OK);
 }
 
-#[sqlx::test]
+#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
 async fn bootstrap_admin_only_when_empty(pool: PgPool) {
     crate::auth::bootstrap_admin(&pool, "root", "pw")
         .await
@@ -239,7 +239,7 @@ async fn bootstrap_admin_only_when_empty(pool: PgPool) {
     assert_eq!((n, admins), (1, 1));
 }
 
-#[sqlx::test]
+#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
 async fn health_is_public(pool: PgPool) {
     let app = router(AppState::new(pool));
     let (status, body) = call(&app, "GET", "/v1/health", None, None).await;
@@ -249,7 +249,7 @@ async fn health_is_public(pool: PgPool) {
     );
 }
 
-#[sqlx::test]
+#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
 async fn bean_filters(pool: PgPool) {
     create_user(&pool, "stefan", "secret", false).await.unwrap();
     let app = router(AppState::new(pool));
@@ -284,7 +284,7 @@ async fn bean_filters(pool: PgPool) {
     assert_eq!(names(v).len(), 3);
 }
 
-#[sqlx::test]
+#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
 async fn flavor_tags(pool: PgPool) {
     create_user(&pool, "stefan", "secret", false).await.unwrap();
     let app = router(AppState::new(pool));
@@ -386,7 +386,7 @@ async fn flavor_tags(pool: PgPool) {
     assert_eq!(edited["flavor_tags"], json!(["spicy"]));
 }
 
-#[sqlx::test]
+#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
 async fn bearer_scheme_is_case_insensitive(pool: PgPool) {
     create_user(&pool, "stefan", "secret", false).await.unwrap();
     let app = router(AppState::new(pool));
@@ -406,7 +406,7 @@ async fn bearer_scheme_is_case_insensitive(pool: PgPool) {
     );
 }
 
-#[sqlx::test]
+#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
 async fn oversized_login_body_is_rejected(pool: PgPool) {
     let app = router(AppState::new(pool));
     let big = "x".repeat(100 * 1024);

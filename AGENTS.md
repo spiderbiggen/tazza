@@ -9,6 +9,7 @@ Personal coffee recipe app. Monorepo; read `README.md` for layout and commands.
 
 ## Rules
 - `api/openapi.json` is generated from the Rust code (`cd api && cargo run -q -- openapi > openapi.json`). Never hand-edit it; CI fails on drift. Kotlin client types are generated from it.
+- SQL lives in `api/data` (migrations and `queries/*.sql`, run with `query_file!`/`query_file_as!`); the server crate never writes SQL. After changing a query or migration, refresh the `api/data/.sqlx` cache (see README); CI fails if it is stale.
 - API checks: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
 - The container is distroless (no shell, no system packages): use pure-Rust or statically linked dependencies.
 - Personal tables carry `owner_id`; shared catalog tables carry `created_by`. Ids are client-generated UUIDv7; deletes are soft.

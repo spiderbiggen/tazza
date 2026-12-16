@@ -14,7 +14,7 @@ Rust (stable), JDK 21 and the Android SDK for the app, Node 26 (LTS) for the Ope
 
 | Path | What |
 | --- | --- |
-| `api/` | Rust (axum) REST API on Postgres. `openapi.json` is generated from the code and checked in CI. |
+| `api/` | Rust workspace: `server` (axum REST API) and `data` (migrations and checked SQL queries on Postgres). `openapi.json` is generated from the code and checked in CI. |
 | `app/` | Kotlin/Compose Multiplatform: `shared` (UI, later API client and sync), `androidApp`, `adminWeb` (Kotlin/Wasm admin view). |
 | `openspec/` | Specs (`specs/`) and change proposals (`changes/`), managed with [OpenSpec](https://github.com/Fission-AI/OpenSpec). |
 
@@ -32,6 +32,15 @@ cargo run                         # migrates, then serves on :8080 (TAZZA_BIND t
 cargo run -q -- openapi > openapi.json   # regenerate the committed spec
 cargo test                        # needs DATABASE_URL pointing at a Postgres it may create databases in
 ```
+
+Queries in `api/data/queries/*.sql` are checked against the schema at compile time, so building needs `DATABASE_URL` pointing at a database with the migrations applied (`psql "$DATABASE_URL" -f api/data/migrations/<file>.sql`), or `SQLX_OFFLINE=true` to use the committed cache in `api/data/.sqlx`. After changing a query or migration, refresh the cache:
+
+```
+touch data/src/lib.rs
+SQLX_OFFLINE_DIR=$PWD/data/.sqlx cargo check -p tazza-data
+```
+
+(Delete stale files in `data/.sqlx` first when a query is removed or renamed; CI fails on drift.)
 
 ## App
 

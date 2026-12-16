@@ -1,0 +1,4 @@
+update bean
+set roaster_id = $2, name = $3, origin_country = $4, process = $5, variety = $6,
+    roast_level = $7, flavor_notes = $8, is_blend = $9, barcode = $10, updated_at = now()
+where id = $1

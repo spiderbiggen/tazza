@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update bean\nset roaster_id = $2, name = $3, origin_country = $4, process = $5, variety = $6,\n    roast_level = $7, flavor_notes = $8, is_blend = $9, barcode = $10, updated_at = now()\nwhere id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "TextArray",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b716e95692b8f7e1b96e26d9f0157b4f5a3ac5a25ec9e36e27eb0af3a3eb2b5e"
+}

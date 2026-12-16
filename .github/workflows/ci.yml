@@ -31,9 +31,19 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: api
+      - name: Apply migrations (queries are checked against this database)
+        run: for f in data/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"; done
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+      - name: sqlx query cache is up to date and sufficient offline
+        run: |
+          mkdir -p "$RUNNER_TEMP/sqlx"
+          touch data/src/lib.rs
+          SQLX_OFFLINE_DIR="$RUNNER_TEMP/sqlx" cargo check -p tazza-data
+          diff -r data/.sqlx "$RUNNER_TEMP/sqlx"
+          touch data/src/lib.rs
+          env -u DATABASE_URL SQLX_OFFLINE=true cargo check --workspace
       - name: OpenAPI spec is up to date
         run: cargo run -q -- openapi | diff -u openapi.json -
 

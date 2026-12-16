@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into bean_flavor_tag (bean_id, tag_id)\nselect $1, tag from unnest($2::text[]) as tag group by tag\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "16a13399cc070bae76dd2f3052ad72adb664e2fb82340c9772aebd0d270ab202"
+}
