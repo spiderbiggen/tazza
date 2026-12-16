@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tazza design system</title>
+<meta name="claude:search" content="Design system and clickable mockups for Tazza, a coffee recipe and brew log app. Shows dark and light color tokens, type, spacing, components and phone screens for home, bags, brew timer, brew log, gear setup and catalog. Switch theme and accent behaviour to compare.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a tool bar over two views. Mockups = screen list + phone frame. System = token tables and live components.
+   Tokens are named after Compose roles so they port 1:1 into a TazzaColors / MaterialTheme. */
+:root{
+  --font-display:"Fredoka","Nunito",system-ui,sans-serif;
+  --font-body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  /* light */
+  --bg:#FBF5EE; --surface:#F5ECE1; --surface-2:#EDE1D2; --surface-3:#E3D4C2;
+  --text:#2A1E16; --text-2:#6B5848; --outline:#D6C6B4;
+  --ok:#3F7A4B; --warn:#9A6414; --err:#B3412F;
+  --tone:58%; --on-accent:#FFF8F0; --scrim:rgba(42,30,22,.45);
+  --brand-raw:#E0A265;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#16100D; --surface:#1F1814; --surface-2:#2A211B; --surface-3:#352A22;
+    --text:#F2E7DB; --text-2:#B8A797; --outline:#4A3C32;
+    --ok:#7FBF8A; --warn:#E0B15A; --err:#E5806E;
+    --tone:100%; --on-accent:#2B1708; --scrim:rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16100D; --surface:#1F1814; --surface-2:#2A211B; --surface-3:#352A22;
+  --text:#F2E7DB; --text-2:#B8A797; --outline:#4A3C32;
+  --ok:#7FBF8A; --warn:#E0B15A; --err:#E5806E;
+  --tone:100%; --on-accent:#2B1708; --scrim:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+/* Accent derivation. Any element with .t recomputes these from its own --p-raw / --b-raw.
+   primary = app chrome accent, brew = accent used on recipe cards, timer and start button. */
+.t{
+  --p-raw:var(--brand-raw); --b-raw:var(--brand-raw);
+  --primary:color-mix(in oklab,var(--p-raw) var(--tone),#2a1608);
+  --primary-c:color-mix(in oklab,var(--primary) 20%,var(--surface));
+  --brew:color-mix(in oklab,var(--b-raw) var(--tone),#2a1608);
+  --brew-c:color-mix(in oklab,var(--brew) 20%,var(--surface));
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:16px;line-height:1.5}
+body{min-height:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);font-weight:500;margin:0;text-wrap:balance;letter-spacing:-.01em}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+header.top{padding:24px 0 8px}
+header.top h1{font-size:32px;line-height:1.1}
+header.top p{margin:6px 0 0;color:var(--text-2);max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:12px 0 16px;border-bottom:1px solid var(--outline);position:sticky;top:0;background:var(--bg);z-index:5}
+.seg{display:inline-flex;border:1px solid var(--outline);border-radius:999px;padding:2px;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:999px;font-size:14px;color:var(--text-2)}
+.seg button[aria-pressed="true"]{background:var(--primary);color:var(--on-accent);font-weight:700}
+.lbl{font-size:12px;color:var(--text-2);text-transform:uppercase;letter-spacing:.08em;margin-right:6px}
+.ctl{display:flex;align-items:center}
+.views>section{display:none;padding:24px 0 64px}
+.views>section.on{display:block}
+
+/* ---------- mockups view ---------- */
+.stage{display:grid;grid-template-columns:240px minmax(0,1fr) 300px;gap:32px;align-items:start}
+@media (max-width:980px){.stage{grid-template-columns:minmax(0,1fr)}.phone-col{order:-1}}
+.screens{display:flex;flex-direction:column;gap:4px}
+.screens button{text-align:left;border:1px solid transparent;background:transparent;padding:10px 12px;border-radius:12px}
+.screens button small{display:block;color:var(--text-2);font-size:13px}
+.screens button[aria-current="true"]{background:var(--surface-2)}
+@media (max-width:980px){.screens{flex-direction:row;overflow-x:auto}.screens button{flex:0 0 auto}}
+.phone-col{display:flex;justify-content:center}
+.phone{width:372px;height:760px;border-radius:44px;border:10px solid #0b0806;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.status{height:32px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;color:var(--text-2);font-weight:700}
+.screen{flex:1;overflow-y:auto;padding:8px 16px 24px;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.nav{flex:none;display:flex;background:var(--surface);padding:8px 8px 14px}
+.nav button{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--text-2);padding:2px 0}
+.nav button .pill{width:64px;height:32px;border-radius:16px;display:grid;place-items:center}
+.nav button[aria-current="true"]{color:var(--text);font-weight:700}
+.nav button[aria-current="true"] .pill{background:var(--primary);color:var(--on-accent)}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.notes-col h3{font-size:16px;margin-bottom:6px}
+.notes-col p,.notes-col li{font-size:14px;color:var(--text-2)}
+.notes-col ul{padding-left:18px;margin:6px 0 16px}
+
+/* in-phone components */
+.appbar{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:4px}
+.appbar h2{font-size:24px;flex:1}
+.iconbtn{width:40px;height:40px;border-radius:20px;border:0;background:var(--surface-2);display:grid;place-items:center;color:var(--text)}
+.eyebrow{font-size:12px;color:var(--text-2);text-transform:uppercase;letter-spacing:.08em}
+.card{background:var(--surface);border-radius:12px;padding:16px}
+.card.raised{background:var(--surface-2)}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.muted{color:var(--text-2)}
+.small{font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:0;background:var(--surface-3);border-radius:8px;padding:0 12px;min-height:32px;display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:1.2}
+button.chip[aria-pressed="true"]{background:var(--primary);color:var(--on-accent);font-weight:700}
+button.chip[aria-pressed="true"]::before{content:"✓";font-size:13px}
+.scrollx{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.scrollx .chip{flex:none}
+.chip.brew[aria-pressed="true"]{background:var(--brew)}
+.chip.static{background:var(--surface-3);color:var(--text-2);min-height:28px}
+.btn{border:0;border-radius:999px;padding:14px 22px;font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--primary);color:var(--on-accent)}
+.btn.brew{background:var(--brew)}
+.btn.tonal{background:var(--surface-3);color:var(--text)}
+.btn.ghost{background:transparent;border:1px solid var(--outline);color:var(--text)}
+.btn.block{width:100%}
+.btn.sm{padding:8px 16px;font-size:14px}
+.stat{display:flex;flex-direction:column}
+.stat b{font-weight:800;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--text-2)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.roast{display:inline-flex;gap:3px;vertical-align:middle}
+.roast i{width:12px;height:6px;border-radius:2px;background:var(--surface-3)}
+.roast i.f{background:var(--roast)}
+.thumb{overflow:hidden;width:48px;height:48px;border-radius:12px;flex:none;display:grid;place-items:center;color:color-mix(in oklab,var(--roast) var(--tone),#2a1608);background:color-mix(in oklab,var(--roast) 24%,var(--surface))}
+.thumb svg.ph{width:100%;height:100%;stroke:none}
+.thumb svg{width:56%;height:56%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.status-pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:8px;background:var(--surface-3)}
+.status-pill.ok{color:var(--ok);background:color-mix(in oklab,var(--ok) 16%,var(--surface))}
+.status-pill.warn{color:var(--warn);background:color-mix(in oklab,var(--warn) 16%,var(--surface))}
+.status-pill.rest{color:var(--text-2)}
+.list>*+*{border-top:1px solid var(--outline)}
+.item{display:flex;align-items:center;gap:12px;padding:12px 0;background:transparent;border:0;width:100%;text-align:left}
+.stars{display:flex;gap:4px}
+.stars button{border:0;background:transparent;padding:2px;color:var(--surface-3)}
+.stars button.on{color:var(--brew)}
+.stars svg{width:34px;height:34px;fill:currentColor}
+.stars.s svg{width:14px;height:14px}
+.stars.s{gap:1px;color:var(--brew)}
+.field{background:var(--surface-3);border:0;border-bottom:2px solid var(--text-2);border-radius:4px 4px 0 0;padding:14px 16px;width:100%;color:var(--text);font:inherit}
+.field:focus-visible{outline:none;border-bottom-color:var(--primary)}
+.tf{--tf-bg:var(--bg);position:relative;display:flex;align-items:center;gap:8px;min-height:56px;margin-top:8px;border:1.5px solid color-mix(in oklab,var(--text-2) 75%,transparent);border-radius:12px;padding:0 14px 0 16px;color:var(--text-2)}
+.panel .tf{--tf-bg:var(--surface)}
+.tf:focus-within{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary);color:var(--primary)}
+.tf span{position:absolute;left:12px;top:-9px;padding:0 4px;background:var(--tf-bg);font-size:12px;font-weight:700;color:inherit}
+.tf input{flex:1;min-width:0;background:transparent;border:0;color:var(--text);font:inherit;padding:14px 0;caret-color:var(--primary)}
+.tf input:focus-visible{outline:none}
+.tf input::placeholder{color:var(--text-2);opacity:.8}
+.field::placeholder{color:var(--text-2)}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface-3);min-height:52px;border-radius:999px;padding:0 14px}
+.search input{flex:1;background:transparent;border:0;color:var(--text);font:inherit;padding:12px 0;min-width:0}
+.search input:focus-visible{outline:none}
+.search:focus-within{outline:2px solid var(--primary)}
+.stepper{display:inline-flex;align-items:center;gap:8px;background:var(--surface-3);border-radius:999px;padding:4px}
+.stepper button{width:36px;height:36px;flex:none;border-radius:50%;border:0;background:var(--surface-2);font-size:18px}
+.stepper output{min-width:84px;white-space:nowrap;padding:0 4px;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
+.sheet-scrim{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end;z-index:4}
+.sheet{background:var(--surface);width:100%;border-radius:28px 28px 0 0;padding:12px 16px 24px;max-height:80%;overflow:auto}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--outline);margin:0 auto 12px}
+.toast{position:absolute;left:16px;right:16px;bottom:84px;background:var(--text);color:var(--bg);border-radius:14px;padding:12px 16px;font-size:14px;z-index:5}
+.dg{display:inline-block;width:.6em;text-align:center}.dg.c{width:.32em}
+.timer{font-family:var(--font-display);font-size:60px;line-height:1;font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:-.02em}
+.ring{position:relative;display:grid;place-items:center;margin:4px auto}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring .in{text-align:center}
+.steps li{display:flex;gap:12px;padding:10px 0;list-style:none;align-items:flex-start}
+.steps{margin:0;padding:0}
+.steps .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--outline);flex:none;display:grid;place-items:center;font-size:11px;margin-top:2px}
+.steps .done .dot{background:var(--brew);border-color:var(--brew);color:var(--on-accent)}
+.steps .now .dot{border-color:var(--brew);box-shadow:0 0 0 4px var(--brew-c)}
+.steps .done{color:var(--text-2)}
+.steps .now b{color:var(--text)}
+.bar-track{height:8px;border-radius:4px;background:var(--surface-3);overflow:hidden}
+.bar-track i{display:block;height:100%;background:var(--brew);border-radius:4px}
+.nudge{border-left:4px solid var(--brew);background:var(--brew-c);border-radius:12px;padding:12px 14px}
+
+/* ---------- system view ---------- */
+.ds h2{font-size:24px;margin:40px 0 4px}
+.ds h2:first-child{margin-top:0}
+.ds .lead{color:var(--text-2);max-width:68ch;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.sw{border-radius:12px;overflow:hidden;background:var(--surface);font-size:13px}
+.sw .c{height:56px}
+.sw div:last-child{padding:8px 10px}
+.sw b{display:block;font-size:13px}
+.sw code{color:var(--text-2);font-size:12px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.panel{border-radius:12px;padding:20px;background:var(--surface)}
+.type-row{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--outline)}
+.type-row:first-child{border-top:0}
+.type-row code,.mono{font-size:12px;color:var(--text-2);font-family:ui-monospace,Menlo,Consolas,monospace}
+.space{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.space div{background:var(--primary);border-radius:3px;min-width:4px}
+.radii{display:flex;flex-wrap:wrap;gap:16px}
+.radii div{width:96px;height:64px;background:var(--surface-3);display:grid;place-items:center;font-size:12px}
+pre{background:var(--surface);border-radius:12px;padding:16px;overflow-x:auto;font-size:12.5px;line-height:1.5;margin:0}
+.comp{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.comp>div{display:flex;flex-direction:column;gap:10px;min-width:240px;flex:1}
+.callout{border-left:4px solid var(--primary);background:var(--primary-c);padding:16px;border-radius:12px;max-width:72ch}
+.callout p{margin:0 0 8px}.callout p:last-child{margin:0}
+</style>
+</head>
+<body class="t" id="root">
+<div class="wrap">
+  <header class="top">
+    <h1>Tazza design system</h1>
+    <p>Dark-first, warm and roasted. Tokens use Compose role names so they port straight into a theme. Everything below is live: flip theme and accent behaviour and click through the screens.</p>
+  </header>
+  <div class="bar" role="toolbar" aria-label="Preview controls">
+    <div class="ctl"><span class="lbl">View</span><div class="seg" id="seg-view"><button data-v="mockups" aria-pressed="true">Mockups</button><button data-v="system" aria-pressed="false">Design system</button></div></div>
+    <div class="ctl"><span class="lbl">Theme</span><div class="seg" id="seg-theme"><button data-v="dark" aria-pressed="true">Dark</button><button data-v="light" aria-pressed="false">Light</button></div></div>
+    <div class="ctl"><span class="lbl">Accent</span><div class="seg" id="seg-accent"><button data-v="hybrid" aria-pressed="true">Hybrid</button><button data-v="brand" aria-pressed="false">One brand</button><button data-v="method" aria-pressed="false">By method</button><button data-v="roast" aria-pressed="false">By roast</button></div></div>
+    <div class="ctl"><span class="lbl">Timer</span><div class="seg" id="seg-speed"><button data-v="1" aria-pressed="false">1×</button><button data-v="6" aria-pressed="true">6×</button></div></div>
+  </div>
+
+  <div class="views">
+  <section id="v-mockups" class="on">
+    <div class="stage">
+      <nav class="screens" id="screens" aria-label="Screens"></nav>
+      <div class="phone-col"><div class="phone t" id="phone"><div class="status"><span>21:04</span><span>5G ▮▮▮</span></div><div class="screen" id="screen"></div><div class="nav" id="nav"></div></div></div>
+      <aside class="notes-col" id="notes"></aside>
+    </div>
+  </section>
+
+  <section id="v-system" class="ds">
+    <h2>Accent: one colour, or one per brew?</h2>
+    <p class="lead">Stefan asked whether the warm tone should depend on the coffee. My take, and the reason the toolbar has four modes.</p>
+    <div class="callout">
+      <p><b>Recommended: Hybrid.</b> App chrome (nav, chips, buttons) keeps one crema accent, so the app feels like one thing. The brew context (recipe card, start button, timer, rating stars) takes a colour from the brew method.</p>
+      <p><b>Why not by roast:</b> a bean gets brewed several ways, and roast level is data to read, not a mood. It stays as a five-segment roast meter and a swatch on bean thumbnails.</p>
+      <p><b>Why not method everywhere:</b> the whole UI changing hue between pour-over and espresso reads as a bug, and every accent needs its own contrast checks in two themes. Try "By method" and "By roast" to compare.</p>
+    </div>
+
+    <h2>Color roles</h2>
+    <p class="lead">Material 3 roles with brown-leaning neutrals so surfaces never go grey or blue. No card borders: depth comes from tonal surface containers, lighter as they rise in dark theme, darker in light theme.</p>
+    <div class="grid" id="sw-core"></div>
+
+    <h2>Accents</h2>
+    <p class="lead">Raw values below. In light theme the app mixes each toward espresso brown so contrast holds (<span class="mono">primary = mix(raw, #2A1608, 58%)</span>). Text on an accent uses <span class="mono">onAccent</span>.</p>
+    <div class="two">
+      <div class="panel"><h3 style="font-size:16px;margin-bottom:12px">Brew method</h3><div class="grid" id="sw-method" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))"></div></div>
+      <div class="panel"><h3 style="font-size:16px;margin-bottom:12px">Roast level</h3><div class="grid" id="sw-roast" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))"></div></div>
+    </div>
+
+    <h2>Type</h2>
+    <p class="lead">Fredoka (rounded, friendly) for display, titles and the timer; Nunito for text and for data values (dose, water, temp, grind), which read better in a plainer face. Both are on Google Fonts and load as downloadable fonts in Compose. Type roles follow the Material 3 scale. Timer digits sit in fixed-width cells so they do not jitter.</p>
+    <div class="panel" id="type"></div>
+
+    <h2>Spacing, shape</h2>
+    <div class="two">
+      <div class="panel"><h3 style="font-size:16px;margin-bottom:12px">Spacing (dp), 4-point base</h3><div class="space" id="space"></div></div>
+      <div class="panel"><h3 style="font-size:16px;margin-bottom:12px">Corner radius (dp), Material 3 scale</h3><div class="radii"><div style="border-radius:4px">4 · small bits</div><div style="border-radius:8px">8 · chip, tag</div><div style="border-radius:12px">12 · card, field</div><div style="border-radius:16px">16 · large</div><div style="border-radius:28px">28 · sheet</div><div style="border-radius:999px">full · button</div></div></div>
+    </div>
+    <p class="lead" style="margin-top:12px">Window sizes: compact under 600dp uses a bottom bar; medium 600 to 840dp uses a navigation rail; expanded from 840dp shows list and detail side by side (bags list and bag detail, catalog and bean detail). Minimum touch target 48dp; the timer controls are 64dp.</p>
+
+    <h2>Components</h2>
+    <div class="panel"><div class="comp t" id="comp"></div></div>
+
+    <h2>Compose mapping</h2>
+    <p class="lead">Names here match the CSS variables one to one, so porting is a copy job. Hex values are dark theme; the light set is in the page source.</p>
+    <pre id="code"></pre>
+  </section>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const root=document.documentElement, phone=$("#phone"), screenEl=$("#screen"), navEl=$("#nav");
+
+/* ---------- data ---------- */
+const ROASTS=[
+  {k:"Light",c:"#E4BE72"},{k:"Medium-light",c:"#D6A05C"},{k:"Medium",c:"#C48650"},{k:"Medium-dark",c:"#B07049"},{k:"Dark",c:"#9A5E45"}];
+const METHODS={
+  pour:{name:"Pour-over",short:"V60",c:"#E3B25A",dose:15,target:250,temp:94,time:"2:45",total:165,grind:24,unit:"clicks",gear:"Comandante C40 · Hario V60 02",
+    steps:[{t:0,g:45,l:"Bloom",n:"Wet all grounds, swirl"},{t:40,g:150,l:"First pour",n:"Slow spiral from the centre out"},{t:85,g:250,l:"Second pour",n:"Gentle, keep the bed level"},{t:130,g:250,l:"Drawdown",n:"Let it drain, ends near 2:45"}]},
+  esp:{name:"Espresso",short:"Espresso",c:"#D9824A",dose:18,target:36,temp:93,time:"0:28",total:30,grind:2.5,unit:"dial",gear:"Eureka Specialità · Gaggia Classic",
+    steps:[{t:0,g:0,l:"Pre-infuse",n:"Low pressure for 6 s"},{t:6,g:8,l:"Extract",n:"Aim for a dark honey flow"},{t:28,g:36,l:"Stop",n:"Cut the shot at 36 g"}]},
+  aero:{name:"AeroPress",short:"AeroPress",c:"#D4796B",dose:14,target:200,temp:88,time:"2:30",total:150,grind:18,unit:"clicks",gear:"Comandante C40 · AeroPress",
+    steps:[{t:0,g:50,l:"Bloom",n:"Add 50 g, stir once"},{t:30,g:200,l:"Fill",n:"Top up to 200 g"},{t:90,g:200,l:"Stir and cap",n:"Insert plunger to stop the drip"},{t:120,g:200,l:"Press",n:"Slow, about 30 s"}]},
+  fp:{name:"French press",short:"Press",c:"#9DB07A",dose:30,target:500,temp:96,time:"4:30",total:300,grind:30,unit:"clicks",gear:"Comandante C40 · Bodum 1 L",
+    steps:[{t:0,g:500,l:"Pour all water",n:"Pour in one go, lid on"},{t:240,g:500,l:"Break the crust",n:"Stir, skim the foam"},{t:270,g:500,l:"Press and serve",n:"Press gently, decant at once"}]}
+};
+const BAGS=[
+  {id:"guji",photo:true,name:"Guji Natural",origin:"Ethiopia · Guji",roaster:"Nordlys Roasters",roast:0,date:"3 Dec",days:12,left:180,size:250,notes:["Blueberry","Jasmine","Honey"],process:"Natural",alt:"1,900 m",win:[7,28],last:"4★ at 24 clicks, slightly sour. Try 23.",m:"pour"},
+  {id:"huila",name:"Pink Bourbon",origin:"Colombia · Huila",roaster:"Kiln & Co",roast:1,date:"11 Dec",days:4,left:250,size:250,notes:["Red apple","Caramel","Floral"],process:"Washed",alt:"1,750 m",win:[7,28],last:"Not brewed yet.",m:"aero"},
+  {id:"sertao",name:"Fazenda Sertão",origin:"Brazil · Cerrado",roaster:"Nordlys Roasters",roast:2,date:"20 Nov",days:25,left:60,size:250,notes:["Milk chocolate","Hazelnut"],process:"Natural",alt:"1,100 m",win:[7,28],last:"5★ at 2.4 dial, 36 g in 27 s.",m:"esp"}
+];
+const CATALOG=[
+  {t:"bean",n:"Guji Natural",s:"Nordlys Roasters · Ethiopia",o:"Ethiopia",p:"Natural",g:["Fruity","Floral","Sweet"],r:0,notes:"Blueberry, jasmine"},
+  {t:"bean",n:"Pink Bourbon",s:"Kiln & Co · Colombia",o:"Colombia",p:"Washed",g:["Fruity","Sweet","Floral"],r:1,notes:"Red apple, caramel"},
+  {t:"bean",n:"Casa 7 Espresso",s:"Fornace Caffè · Blend",o:"Blend",p:"Washed",g:["Nutty/Cocoa","Fruity"],r:3,notes:"Cocoa, dried fig"},
+  {t:"bean",n:"Kenya Kiambu AA",s:"Kiln & Co · Kenya",o:"Kenya",p:"Washed",g:["Fruity"],r:1,notes:"Blackcurrant, grapefruit"},
+  {t:"bean",n:"Sumatra Mandheling",s:"Fornace Caffè · Indonesia",o:"Indonesia",p:"Wet-hulled",g:["Roasted","Spicy","Nutty/Cocoa"],r:4,notes:"Cedar, dark chocolate"},
+  {t:"roaster",n:"Nordlys Roasters",s:"Oslo · 14 beans"},
+  {t:"roaster",n:"Kiln & Co",s:"Rotterdam · 9 beans"},
+  {t:"roaster",n:"Fornace Caffè",s:"Turin · 6 beans"},
+  {t:"grinder",n:"Comandante C40 MK4",s:"Hand grinder · clicks"},
+  {t:"grinder",n:"1Zpresso J-Ultra",s:"Hand grinder · rotations.numbers"},
+  {t:"grinder",n:"Eureka Mignon Specialità",s:"Electric · stepless dial"},
+  {t:"brewer",n:"Hario V60 02",s:"Pour-over · no temp control"},
+  {t:"brewer",n:"Gaggia Classic Pro",s:"Espresso · fixed temp"}
+];
+const ST={screen:"home",method:"pour",bag:"guji",theme:"dark",accent:"hybrid",speed:6,
+  mine:new Set(["guji","huila","sertao"]),add:{bean:"Kenya Kiambu AA",manual:false,barcode:"",off:0,size:250,name:"",roaster:""},thing:"chooser",fm:{},bagTab:"open",finOpen:new Set(["Guji Natural"]),cat:"all",q:"",f:{roast:"",origin:"",process:"",flavor:[],mine:false},sheet:null,toast:"",
+  run:false,el:0,rating:4,taste:"sour",note:"",gear:"c40",clicks:24};
+let tick=null, toastT=null;
+
+/* ---------- helpers ---------- */
+const I={
+ home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+ cat:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+ back:'<path d="M15 5l-7 7 7 7"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ play:'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
+ pause:'<path d="M7 4h4v16H7zM13 4h4v16h-4z" fill="currentColor"/>',
+ close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ check:'<path d="M5 12l5 5 9-10"/>',
+ camera:'<path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+ trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+ scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"/>',
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'
+};
+const ic=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const star='<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6L2.5 9.5l6.6-.8z"/></svg>';
+const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const bag=()=>BAGS.find(b=>b.id===ST.bag);
+const roastMeter=r=>`<span class="roast" style="--roast:${ROASTS[r].c}" role="img" aria-label="${ROASTS[r].k} roast">${[0,1,2,3,4].map(i=>`<i class="${i<=r?"f":""}"></i>`).join("")}</span>`;
+function bagStatus(b){
+  if(b.days<b.win[0]) return `<span class="status-pill rest">Resting · ready in ${b.win[0]-b.days} d</span>`;
+  if(b.days>b.win[1]) return `<span class="status-pill warn">Past peak</span>`;
+  return `<span class="status-pill ok">In peak window</span>`;
+}
+const BEAN='<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="6.5" ry="9.5" transform="rotate(40 12 12)"/><path d="M17 6C11 8 14 11 12 12s1 4-5 6"/></svg>';
+const PHOTO=c=>`<svg class="ph" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b4a33"/><stop offset="1" stop-color="#241812"/></linearGradient></defs><rect width="48" height="48" fill="url(#pg)"/><path d="M15 11h18l2 28H13z" fill="#e9dccb"/><path d="M15 11h18l.4 5H14.6z" fill="#c9b8a3"/><rect x="17.5" y="21" width="13" height="10" rx="2" fill="${c}"/></svg>`;
+const thumb=(b,px)=>`<div class="thumb" style="--roast:${ROASTS[b.roast].c};${px?`width:${px}px;height:${px}px;border-radius:${px>60?16:12}px`:""}" aria-hidden="true">${b.photo?PHOTO(ROASTS[b.roast].c):BEAN}</div>`;
+const smallStars=n=>`<span class="stars s" role="img" aria-label="${n} of 5">${[1,2,3,4,5].map(i=>`<svg viewBox="0 0 24 24" style="opacity:${i<=n?1:.25}"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6L2.5 9.5l6.6-.8z" fill="currentColor"/></svg>`).join("")}</span>`;
+function applyAccent(){
+  const b=bag(), m=METHODS[ST.method];
+  let p="#E0A265", br="#E0A265";
+  if(ST.accent==="hybrid"){br=m.c}
+  else if(ST.accent==="method"){p=br=m.c}
+  else if(ST.accent==="roast"){p=br=ROASTS[b.roast].c}
+  phone.style.setProperty("--p-raw",p); phone.style.setProperty("--b-raw",br);
+}
+function toast(t){ST.toast=t;render();clearTimeout(toastT);toastT=setTimeout(()=>{ST.toast="";render()},2200)}
+
+/* ---------- screens ---------- */
+function home(){
+  const b=bag(), m=METHODS[ST.method];
+  const recent=[{n:"Guji Natural",d:"Yesterday · V60",r:4},{n:"Fazenda Sertão",d:"Sun · Espresso",r:5},{n:"Guji Natural",d:"Sat · V60",r:3}];
+  return `<div class="appbar"><div class="grow"><div class="eyebrow">Tuesday morning</div><h2>What are we brewing?</h2></div></div>
+  <div class="stack">
+   <div class="card">
+     <div class="eyebrow" style="margin-bottom:8px">Bag</div>
+     <div class="row" style="margin-bottom:12px">${thumb(b)}<div class="grow"><b>${b.name}</b><div class="small muted">${b.roaster} · roasted ${b.date}</div></div>${bagStatus(b)}</div>
+     <div class="chips" role="group" aria-label="Choose a bag">${BAGS.map(x=>`<button class="chip" aria-pressed="${x.id===b.id}" data-act="bag" data-id="${x.id}">${x.name}</button>`).join("")}</div>
+   </div>
+   <div class="chips" role="group" aria-label="Brew method">${Object.entries(METHODS).map(([k,v])=>`<button class="chip brew" aria-pressed="${k===ST.method}" data-act="method" data-id="${k}">${v.name}</button>`).join("")}</div>
+   <div class="card" style="background:var(--brew-c)">
+     <div class="row"><div class="grow"><div class="eyebrow" style="color:var(--text)">Recommended recipe</div><h3 style="font-size:22px">${m.name}, ${b.name.split(" ")[0]}</h3></div></div>
+     <div class="stats" style="margin:14px 0">
+       <div class="stat"><b>${m.dose} g</b><span>dose</span></div>
+       <div class="stat"><b>${m.target} g</b><span>${ST.method==="esp"?"yield":"water"}</span></div>
+       <div class="stat"><b>${m.temp}°</b><span>temp</span></div>
+       <div class="stat"><b>${m.time}</b><span>time</span></div>
+     </div>
+     <div class="row" style="background:var(--surface);border-radius:14px;padding:10px 12px;margin-bottom:12px">
+       <div class="grow"><div class="small muted">Grind on ${m.gear.split(" · ")[0]}</div><b style="font-weight:800;font-size:28px;font-variant-numeric:tabular-nums">${m.grind} <span style="font-size:14px;font-weight:500" class="muted">${m.unit}</span></b></div>
+       <div class="small muted" style="text-align:right;max-width:120px">${b.id==="guji"&&ST.method==="pour"?"Nudged finer from last brew":"Starting point"}</div>
+     </div>
+     <button class="btn brew block" data-act="start">${ic("play")} Start brew</button>
+   </div>
+   <div><div class="eyebrow" style="margin:4px 0">Recent brews</div>
+    <div class="list">${recent.map(r=>`<div class="item"><div class="grow"><b>${r.n}</b><div class="small muted">${r.d}</div></div>${smallStars(r.r)}</div>`).join("")}</div></div>
+  </div>`;
+}
+function bags(){
+  const FIN=[
+   {n:"Guji Natural",r:"Nordlys Roasters",ro:0,bags:[["Roasted 12 Sep","Finished 30 Sep",13,5],["Roasted 2 Aug","Finished 22 Aug",12,4]]},
+   {n:"Kenya Kiambu AA",r:"Kiln & Co",ro:1,bags:[["Roasted 18 Nov","Finished 2 Dec",11,5]]},
+   {n:"Casa 7 Espresso",r:"Fornace Caffè",ro:3,bags:[["Roasted 6 Nov","Finished 24 Nov",14,4]]},
+   {n:"Sumatra Mandheling",r:"Fornace Caffè",ro:4,bags:[["Roasted 22 Oct","Finished 9 Nov",12,3]]}];
+  const avg=f=>Math.round(f.bags.reduce((a,b)=>a+b[3],0)/f.bags.length), brews=f=>f.bags.reduce((a,b)=>a+b[2],0);
+  const open=ST.bagTab==="open";
+  return `<div class="appbar"><h2>My bags</h2><button class="iconbtn" data-act="tab" data-id="catalog" aria-label="Add from catalog">${ic("plus")}</button></div>
+  <div class="chips" style="margin-bottom:8px" role="group" aria-label="Bag status"><button class="chip" aria-pressed="${open}" data-act="btab" data-id="open">Open · 3</button><button class="chip" aria-pressed="${!open}" data-act="btab" data-id="done">Finished · ${FIN.reduce((a,f)=>a+f.bags.length,0)}</button></div>
+  ${open?`<div class="list">${BAGS.filter(b=>ST.mine.has(b.id)).map(b=>`<button class="item" data-act="bag-open" data-id="${b.id}">${thumb(b)}<div class="grow"><b>${b.name}</b><div class="small muted">${b.origin}</div><div class="row" style="gap:8px;margin-top:4px">${roastMeter(b.roast)}<span class="small muted">${b.left} g left</span></div></div>${bagStatus(b)}</button>`).join("")}</div>`:
+  `<label class="search" style="margin:4px 0 8px">${ic("cat")}<input placeholder="Search finished bags" aria-label="Search finished bags"></label><div class="list">${FIN.map(f=>{const o=ST.finOpen.has(f.n);return `<div><button class="item" data-act="fin" data-id="${f.n}" aria-expanded="${o}"><div class="grow"><b>${f.n}</b><div class="small muted">${f.r} · ${f.bags.length} bag${f.bags.length>1?"s":""} · ${brews(f)} brews</div><div style="margin-top:6px;display:flex">${roastMeter(f.ro)}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">${smallStars(avg(f))}<span class="muted">${o?"▾":"▸"}</span></div></button>${o?`<div style="margin:0 0 8px;background:var(--surface);border-radius:12px;padding:4px 14px">${f.bags.map(g=>`<div class="item" style="padding:10px 0"><div class="grow small"><b>${g[0]}</b><div class="muted">${g[1]} · ${g[2]} brews</div></div>${smallStars(g[3])}</div>`).join("")}<button class="btn tonal sm" style="margin:4px 0 12px" data-act="tab" data-id="catalog">Rebuy</button></div>`:""}</div>`}).join("")}</div><div class="small muted" style="padding:12px 0">Rebuy opens the catalog entry with your last recipe and grind.</div>`}`;
+}
+function roasterField(A){
+  const q=A.roaster.trim().toLowerCase(), m=CATALOG.filter(c=>c.t==="roaster"&&c.n.toLowerCase().includes(q)), exact=CATALOG.some(c=>c.t==="roaster"&&c.n.toLowerCase()===q);
+  const list=(!q||A.picked)?"":`<div class="card raised" role="listbox" aria-label="Roaster suggestions" style="margin-top:6px;padding:4px 16px"><div class="list">${m.map(c=>`<button class="item" role="option" data-act="a-pick" data-id="${c.n}"><div class="grow"><b>${c.n}</b><div class="small muted">${c.s}</div></div></button>`).join("")}${exact?"":`<button class="item" role="option" data-act="a-pick" data-id="${A.roaster.trim().replace(/"/g,"&quot;")}"><div class="grow"><b>Add “${A.roaster.trim()}” as a new roaster</b><div class="small muted">Saved to the shared catalog</div></div>${ic("plus")}</button>`}</div></div>`;
+  return `<div><label class="tf"><span>Roaster</span><input id="a-roaster" autocomplete="off" placeholder="e.g. Kiln & Co" value="${A.roaster}"></label>${list}</div>`;
+}
+const tfield=(l,k,ph,trail)=>`<label class="tf"><span>${l}</span><input id="fm-${k}" autocomplete="off" placeholder="${ph||""}" value="${(ST.fm[k]||"").replace(/"/g,"&quot;")}">${trail||""}</label>`;
+const pick=(l,k,opts)=>`<div><div class="eyebrow" style="margin-bottom:8px">${l}</div><div class="chips" role="group" aria-label="${l}">${opts.map(o=>`<button class="chip" aria-pressed="${ST.fm[k]===o}" data-act="fm" data-id="${k}:${o}">${o}</button>`).join("")}</div></div>`;
+function photoSlot(){
+  const T=ST.thing, what={bean:"the bag",grinder:"the grinder",brewer:"the brewer",roaster:"the roaster"}[T], ttl=T==="roaster"?"Add the roaster's logo":"Add a photo of "+what, sub=T==="roaster"?"One logo. You can replace it later.":"One photo. You can replace it later.";
+  if(!ST.fm.photo) return `<button class="card" style="border:0;width:100%;height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--text)" data-act="sheet" data-id="photo"><span class="thumb" style="--roast:var(--p-raw)" aria-hidden="true">${ic("camera")}</span><b>${ttl}</b><span class="small muted">${sub}</span></button>`;
+  return `<div style="position:relative;height:172px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,color-mix(in oklab,var(--p-raw) 45%,var(--surface-3)),color-mix(in oklab,var(--p-raw) 15%,var(--surface)));display:grid;place-items:center" role="img" aria-label="${T==="roaster"?"Logo":"Photo"} of ${what}"><svg viewBox="0 0 24 24" style="width:64px;height:64px;opacity:.5;fill:none;stroke:var(--text);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round">${I[{bean:"bag",grinder:"gear",brewer:"cat",roaster:"home"}[T]]}</svg><div style="position:absolute;right:8px;bottom:8px;display:flex;gap:8px"><button class="btn sm" style="background:var(--scrim);color:#fff" data-act="sheet" data-id="photo">${ic("camera")} Replace</button><button class="iconbtn" style="background:var(--scrim);color:#fff" data-act="photo-del" aria-label="Remove photo">${ic("trash")}</button></div></div>`;
+}
+function addThing(){
+  const T=ST.thing, back=T==="chooser"?"catalog":"add-chooser";
+  const head=t=>`<div class="appbar"><button class="iconbtn" data-act="${T==="chooser"?"tab":"add-chooser"}" data-id="catalog" aria-label="Back">${ic("back")}</button><h2>${t}</h2></div>`;
+  if(T==="chooser") return head("Add to catalog")+`<div class="small muted" style="margin-bottom:12px">Everything you add joins the shared catalog, so others can pick it too.</div><div class="stack" style="gap:8px">${[["bean","Bean","A coffee from a roaster, with origin, process and flavour","scan"],["roaster","Roaster","A company that roasts and sells beans","bag"],["grinder","Grinder","Model, type and its setting scale","gear"],["brewer","Brewer","Dripper, press or machine, and whether it controls temperature","cat"]].map(r=>`<button class="card row" style="border:0;text-align:left;width:100%" data-act="addthing" data-id="${r[0]}"><div class="thumb" style="--roast:var(--p-raw)" aria-hidden="true">${ic(r[3])}</div><div class="grow"><b>${r[1]}</b><div class="small muted">${r[2]}</div></div><span class="muted">›</span></button>`).join("")}</div>`;
+  const save=`<button class="btn block" data-act="fm-save">Save ${T}</button>`;
+  if(T==="bean") return head("New bean")+`<div class="stack" style="gap:16px">${photoSlot()}${tfield("Bean name","name","e.g. Kenya Kiambu AA")}${roasterField(ST.add)}${pick("Origin","origin",["Ethiopia","Colombia","Kenya","Brazil","Other"])}${pick("Process","process",["Washed","Natural","Honey","Other"])}<div><div class="eyebrow" style="margin-bottom:8px">Roast level</div><div class="chips" role="group" aria-label="Roast level">${ROASTS.map(r=>`<button class="chip" aria-pressed="${ST.fm.roast===r.k}" data-act="fm" data-id="roast:${r.k}">${r.k}</button>`).join("")}</div></div><div><div class="eyebrow" style="margin-bottom:8px">Flavour</div><div class="chips" role="group" aria-label="Flavour tags">${["Fruity","Floral","Sweet","Nutty/Cocoa","Spicy","Roasted"].map(t=>`<button class="chip" aria-pressed="${(ST.fm.tags||[]).includes(t)}" data-act="fmtag" data-id="${t}">${t}</button>`).join("")}</div></div>${tfield("Barcode (optional)","barcode","Scan or type",`<button type="button" class="iconbtn" style="background:transparent;margin-right:-8px;color:var(--text)" data-act="scan-field" aria-label="Scan barcode">${ic("scan")}</button>`)}${tfield("Tasting notes (optional)","notes","e.g. blackcurrant, grapefruit")}${save}</div>`;
+  if(T==="roaster") return head("New roaster")+`<div class="stack" style="gap:16px">${photoSlot()}${tfield("Roaster name","name","e.g. Kiln & Co")}${tfield("City and country","city","e.g. Rotterdam, NL")}${tfield("Website (optional)","web","https://")}${save}</div>`;
+  if(T==="grinder") return head("New grinder")+`<div class="stack" style="gap:16px">${photoSlot()}${tfield("Model","name","e.g. Comandante C40 MK4")}${pick("Type","type",["Hand","Electric"])}${pick("Setting scale","scale",["Clicks","Dial numbers","Rotations.numbers","Stepless"])}<div class="small muted">You set a range per brew method afterwards, in Gear.</div>${save}</div>`;
+  return head("New brewer")+`<div class="stack" style="gap:16px">${photoSlot()}${tfield("Name","name","e.g. Hario V60 02")}${pick("Type","type",["Pour-over","Immersion","Espresso","Other"])}${pick("Temperature control","tc",["None","Fixed","Adjustable"])}<div class="small muted">None: you control it with the kettle. Fixed: the machine holds one temperature. Adjustable: you set it on the machine.</div>${save}</div>`;
+}
+function addBag(){
+  const A=ST.add, d=n=>{const t=new Date(2026,11,15-n);return t.getDate()+" "+t.toLocaleString("en",{month:"short"})}, ready=(()=>{const t=new Date(2026,11,15-A.off+7);return t.getDate()+" "+t.toLocaleString("en",{month:"short"})})();
+  const age=A.off, status=age<7?`Resting. Best from about ${ready}.`:age>28?"Past its usual peak.":"Already in its peak window.";
+  const offs=[[0,"Today"],[1,"Yesterday"],[3,"3 days ago"],[7,"A week ago"]];
+  const cat=CATALOG.find(c=>c.n===A.bean);
+  return `<div class="appbar"><button class="iconbtn" data-act="tab" data-id="catalog" aria-label="Cancel">${ic("close")}</button><h2>Add bag</h2></div>
+  <div class="stack" style="gap:20px">
+   ${A.manual?`<div class="stack" style="gap:12px"><label class="tf"><span>Bean name</span><input id="a-name" placeholder="e.g. Kenya Kiambu AA" value="${A.name}"></label>${roasterField(A)}${A.barcode?`<div class="small muted">Barcode ${A.barcode} will be saved on this bean.</div>`:""}</div>`:
+   `<div class="card row"><div class="thumb" style="--roast:${ROASTS[cat.r].c}" aria-hidden="true">${BEAN}</div><div class="grow"><b>${cat.n}</b><div class="small muted">${cat.s}</div><div style="margin-top:6px;display:flex">${roastMeter(cat.r)}</div></div></div>`}
+   <div><div class="eyebrow" style="margin-bottom:8px">Roast date</div><div class="chips" role="group" aria-label="Roast date">${offs.map(o=>`<button class="chip" aria-pressed="${A.off===o[0]}" data-act="a-off" data-id="${o[0]}">${o[1]}</button>`).join("")}<button class="chip" aria-pressed="${!offs.some(o=>o[0]===A.off)}" data-act="a-off" data-id="12">Pick date</button></div>
+     <div class="nudge" style="margin-top:12px"><b>Roasted ${d(A.off)}</b><div class="small muted">${status}</div></div></div>
+   <div><div class="eyebrow" style="margin-bottom:8px">Bag size</div><div class="chips" role="group" aria-label="Bag size">${[250,340,500,1000].map(n=>`<button class="chip" aria-pressed="${A.size===n}" data-act="a-size" data-id="${n}">${n>=1000?"1 kg":n+" g"}</button>`).join("")}<button class="chip" data-act="a-size" data-id="${A.size}">Other</button></div></div>
+   <button class="btn block" data-act="a-save">Add to my bags</button>
+  </div>`;
+}
+function bagDetail(){
+  const b=bag(), pct=Math.round(b.left/b.size*100);
+  const hist=[{d:"14 Dec",m:"V60 · 15 g · 24 clicks",r:4},{d:"12 Dec",m:"V60 · 15 g · 25 clicks",r:3},{d:"9 Dec",m:"AeroPress · 14 g · 18 clicks",r:4}];
+  return `<div class="appbar"><button class="iconbtn" data-act="tab" data-id="bags" aria-label="Back">${ic("back")}</button><div class="grow"><div class="eyebrow">${b.roaster}</div></div></div>
+  <div class="stack">
+   <div class="row" style="align-items:flex-start;gap:14px">${thumb(b,72)}
+     <div class="grow"><h2 style="font-size:28px;line-height:1.1">${b.name}</h2><div class="muted">${b.origin}</div><div style="margin-top:8px">${bagStatus(b)}</div></div></div>
+   <div class="chips">${b.notes.map(n=>`<span class="chip static">${n}</span>`).join("")}<span class="chip static">${b.process}</span><span class="chip static">${b.alt}</span></div>
+   <div class="card">
+     <div class="row" style="justify-content:space-between"><b>This bag</b><span class="small muted">Roasted ${b.date} · ${b.days} days</span></div>
+     <div class="bar-track" style="margin:12px 0 6px" role="img" aria-label="${pct} percent left"><i style="width:${pct}%"></i></div>
+     <div class="row small muted" style="justify-content:space-between"><span>${b.left} g left of ${b.size} g</span><span>about ${Math.floor(b.left/15)} brews</span></div>
+     <div class="row small muted" style="margin-top:10px;gap:8px">Roast ${roastMeter(b.roast)} ${ROASTS[b.roast].k}</div>
+   </div>
+   <div class="card"><div class="eyebrow" style="margin-bottom:6px">Recipes for this bean</div>
+     <div class="list">${["pour","aero"].map(k=>`<button class="item" data-act="recipe" data-id="${k}"><div class="grow"><b>${METHODS[k].name}</b><div class="small muted">${METHODS[k].dose} g → ${METHODS[k].target} g · ${METHODS[k].temp}° · ${METHODS[k].grind} ${METHODS[k].unit}</div></div><span class="muted">›</span></button>`).join("")}</div></div>
+   <div><div class="eyebrow" style="margin-bottom:2px">Brew history</div><div class="list">${hist.map(h=>`<div class="item"><div class="grow"><b>${h.d}</b><div class="small muted">${h.m}</div></div>${smallStars(h.r)}</div>`).join("")}</div></div>
+   <button class="btn block" data-act="start-bag">${ic("play")} Brew this bag</button>
+  </div>`;
+}
+function timer(){
+  const m=METHODS[ST.method], e=Math.min(ST.el,m.total), done=ST.el>=m.total;
+  let si=0; m.steps.forEach((s,i)=>{if(e>=s.t) si=i});
+  const prevG=si?m.steps[si-1].g:0, span=Math.min(15,(m.steps[si+1]?m.steps[si+1].t:m.total)-m.steps[si].t||1);
+  const g=prevG+(m.steps[si].g-prevG)*Math.min(1,(e-m.steps[si].t)/span);
+  const next=m.steps[si+1], cur=m.steps[si];
+  const R=96, C=2*Math.PI*R;
+  return `<div class="appbar"><button class="iconbtn" data-act="tab" data-id="home" aria-label="Cancel brew">${ic("close")}</button><div class="grow"><div class="eyebrow">${bag().name}</div><b>${m.name} · ${m.dose} g · ${m.grind} ${m.unit}</b></div></div>
+  <div class="stack" style="gap:14px">
+    <div class="ring" style="width:200px;height:200px"><svg viewBox="0 0 232 232" aria-hidden="true"><circle cx="116" cy="116" r="${R}" fill="none" stroke="var(--surface-3)" stroke-width="10"/><circle cx="116" cy="116" r="${R}" fill="none" stroke="var(--brew)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-e/m.total)}"/></svg>
+      <div class="in"><div class="timer" aria-live="off">${fmt(ST.el).split("").map(c=>`<span class="dg${c===":"?" c":""}">${c}</span>`).join("")}</div><div class="small muted">of ${fmt(m.total)}</div></div></div>
+    <div class="card raised" style="text-align:center">
+      <div class="eyebrow">${done?"Done":cur.l}</div>
+      <div style="font-family:var(--font-display);font-size:26px;font-weight:500;font-variant-numeric:tabular-nums">${done?"Enjoy it":(ST.method==="esp"?"Stop at ":"Pour to ")+cur.g+" g"}</div>
+      <div class="bar-track" style="margin:10px 0 6px"><i style="width:${Math.min(100,g/m.target*100)}%"></i></div>
+      <div class="small muted" style="font-variant-numeric:tabular-nums">Scale ${Math.round(g)} g of ${m.target} g${next&&!done?" · next "+next.l.toLowerCase()+" at "+fmt(next.t):""}</div>
+    </div>
+    <ol class="steps">${m.steps.map((s,i)=>`<li class="${e>=s.t&&i<si||done?"done":i===si?"now":""}"><span class="dot">${(e>=s.t&&i<si)||done?"✓":i+1}</span><div class="grow"><b>${s.l}</b> <span class="small muted">${fmt(s.t)} · ${s.g} g</span><div class="small muted">${s.n}</div></div></li>`).join("")}</ol>
+    <div class="row" style="justify-content:center;gap:16px">
+      ${done?`<button class="btn brew" style="min-width:200px;height:64px" data-act="finish">Log this brew</button>`:
+      `<button class="btn tonal" style="height:64px;width:64px;padding:0" data-act="reset" aria-label="Reset">↺</button>
+       <button class="btn brew" style="height:64px;min-width:160px" data-act="toggle">${ST.run?ic("pause")+" Pause":ic("play")+(ST.el?" Resume":" Start")}</button>`}
+    </div>
+  </div>`;
+}
+function log(){
+  const m=METHODS[ST.method], g=ST.clicks, tastes=["Sour","Balanced","Bitter","Weak","Harsh"];
+  const step=ST.method==="esp"?0.2:2, u=m.unit;
+  let msg;
+  if(ST.taste==="sour"||ST.taste==="weak") msg={a:"Grind finer",v:+(m.grind-step).toFixed(1),why:ST.taste==="sour"?"Sour usually means under-extracted.":"Weak often means under-extracted or too much water."};
+  else if(ST.taste==="bitter"||ST.taste==="harsh") msg={a:"Grind coarser",v:+(m.grind+step).toFixed(1),why:"Bitter or harsh usually means over-extracted."};
+  else msg={a:"Keep the grind",v:m.grind,why:"Balanced. We'll keep this as your starting point."};
+  return `<div class="appbar"><button class="iconbtn" data-act="tab" data-id="home" aria-label="Discard">${ic("close")}</button><h2>How was it?</h2></div>
+  <div class="stack" style="gap:16px">
+    <div class="card"><div class="row"><div class="grow"><b>${bag().name}</b><div class="small muted">${m.name} · ${m.dose} g → ${m.target} g · ${m.temp}° · ${m.grind} ${u}</div></div><span class="small muted">${fmt(Math.min(ST.el,m.total))}</span></div></div>
+    <div><div class="eyebrow" style="margin-bottom:6px">Rating</div><div class="stars" role="radiogroup" aria-label="Rating">${[1,2,3,4,5].map(i=>`<button class="${i<=ST.rating?"on":""}" data-act="rate" data-id="${i}" role="radio" aria-checked="${i===ST.rating}" aria-label="${i} star${i>1?"s":""}">${star}</button>`).join("")}</div></div>
+    <div><div class="eyebrow" style="margin-bottom:8px">Taste</div><div class="chips" role="group" aria-label="Taste">${tastes.map(t=>`<button class="chip brew" aria-pressed="${ST.taste===t.toLowerCase()}" data-act="taste" data-id="${t.toLowerCase()}">${t}</button>`).join("")}</div></div>
+    <div class="nudge"><b>${msg.a}${msg.a!=="Keep the grind"?": try "+msg.v+" "+u:""}</b><div class="small muted">${msg.why}</div></div>
+    <label class="tf"><span>Notes</span><input id="note" placeholder="Aroma, water, anything odd" value="${ST.note.replace(/"/g,"&quot;")}"></label>
+    <button class="btn block" data-act="save">Save brew</button>
+  </div>`;
+}
+function gear(){
+  const g=[{id:"c40",n:"Comandante C40 MK4",s:"Hand · clicks",ranges:[["Espresso","not suited"],["Pour-over","22 to 28"],["AeroPress","16 to 22"],["French press","28 to 36"]]},
+           {id:"eur",n:"Eureka Mignon Specialità",s:"Electric · dial",ranges:[["Espresso","2.0 to 3.0"],["Pour-over","5.5 to 7"]]}];
+  const sel=g.find(x=>x.id===ST.gear);
+  return `<div class="appbar"><h2>My gear</h2><button class="iconbtn" data-act="sheet" data-id="grinder" aria-label="Add gear">${ic("plus")}</button></div>
+  <div class="eyebrow" style="margin:4px 0">Grinders</div>
+  <div class="stack">${g.map(x=>`<div class="card" style="${x.id===ST.gear?"background:var(--primary-c)":""}">
+    <button class="item" style="padding:0" data-act="gear-open" data-id="${x.id}"><div class="grow"><b>${x.n}</b><div class="small muted">${x.s}</div></div><span class="muted">${x.id===ST.gear?"▾":"▸"}</span></button>
+    ${x.id===ST.gear?`<div class="list" style="margin-top:10px">${x.ranges.map(r=>`<div class="item" style="padding:8px 0"><div class="grow small">${r[0]}</div><span class="small muted">${r[1]}</span></div>`).join("")}</div>
+    ${x.id==="c40"?`<div class="row" style="margin-top:8px"><div class="grow small">Pour-over start</div><div class="stepper"><button data-act="clk" data-id="-1" aria-label="Finer">−</button><output>${ST.clicks} clicks</output><button data-act="clk" data-id="1" aria-label="Coarser">+</button></div></div>`:""}`:""}
+  </div>`).join("")}</div>
+  <div class="eyebrow" style="margin:20px 0 4px">Brewers</div>
+  <div class="card"><div class="list">
+   ${[["Hario V60 02","Pour-over · kettle temp 85–100°"],["AeroPress","Immersion · kettle temp"],["Gaggia Classic Pro","Espresso · fixed temp"],["Bodum 1 L","French press · kettle temp"]].map(b=>`<div class="item"><div class="grow"><b>${b[0]}</b><div class="small muted">${b[1]}</div></div></div>`).join("")}</div></div>
+  <div style="height:8px"></div><button class="btn ghost block" data-act="sheet" data-id="brewer">${ic("plus")} Add brewer</button>`;
+}
+function catalog(){
+  const q=ST.q.trim().toLowerCase();
+  const grp=r=>r<=1?"Light":r===2?"Medium":"Dark", F=ST.f, isMine=c=>{const b=BAGS.find(x=>x.name===c.n);return !!(b&&ST.mine.has(b.id))};
+  const rows=CATALOG.filter(c=>(ST.cat==="all"||c.t===ST.cat)&&(!q||(c.n+" "+c.s+" "+(c.notes||"")).toLowerCase().includes(q))&&(ST.cat!=="bean"||c.t!=="bean"||((!F.roast||grp(c.r)===F.roast)&&(!F.origin||c.o===F.origin)&&(!F.process||c.p===F.process)&&(!F.flavor.length||F.flavor.some(t=>c.g.includes(t)))&&(!F.mine||isMine(c)))));
+  const anyF=F.roast||F.origin||F.process||F.flavor.length||F.mine;
+  const fchip=(k,l)=>`<button class="chip" aria-pressed="${!!F[k]}" data-act="fopen" data-id="${k}">${F[k]?l+": "+F[k]:l} ▾</button>`;
+  const frow=ST.cat==="bean"?`<div class="chips scrollx" style="margin:-4px 0 12px" role="group" aria-label="Bean filters">${fchip("roast","Roast")}${fchip("origin","Origin")}${fchip("process","Process")}<button class="chip" aria-pressed="${!!F.flavor.length}" data-act="fopen" data-id="flavor">${F.flavor.length?"Flavour: "+F.flavor[0]+(F.flavor.length>1?" +"+(F.flavor.length-1):""):"Flavour"} ▾</button><button class="chip" aria-pressed="${F.mine}" data-act="fmine">In my bags</button>${anyF?`<button class="chip" data-act="fclear" style="background:transparent;color:var(--primary)">Clear</button>`:""}</div>`:"";
+  const tabs=[["all","All"],["bean","Beans"],["roaster","Roasters"],["grinder","Grinders"],["brewer","Brewers"]];
+  return `<div class="appbar"><h2>Catalog</h2><button class="iconbtn" data-act="screen" data-id="add" aria-label="Add to catalog">${ic("plus")}</button></div>
+  <label class="search">${ic("cat")}<input id="q" type="search" placeholder="Search beans, roasters, gear" value="${ST.q.replace(/"/g,"&quot;")}" aria-label="Search catalog"><button type="button" class="iconbtn" style="background:transparent;margin-right:-8px" data-act="sheet" data-id="scan" aria-label="Scan barcode">${ic("scan")}</button></label>
+  <div class="chips scrollx" style="margin:12px 0" role="group" aria-label="Filter">${tabs.map(t=>`<button class="chip" aria-pressed="${ST.cat===t[0]}" data-act="cat" data-id="${t[0]}">${t[1]}</button>`).join("")}</div>
+  ${frow}<div class="list">${rows.length?rows.map((c,i)=>{
+    const head=ST.cat==="all"&&(i===0||rows[i-1].t!==c.t)?`<div class="eyebrow" style="padding:16px 0 4px;border:0">${{bean:"Beans",roaster:"Roasters",grinder:"Grinders",brewer:"Brewers"}[c.t]}</div>`:"";
+    const mineId=BAGS.find(b=>b.name===c.n)?.id, mine=mineId&&ST.mine.has(mineId);
+    return head+`<div class="item"><div class="grow"><b>${c.n}</b><div class="small muted">${c.s}</div>${c.t==="bean"?`<div class="small muted" style="margin-top:2px">${c.notes}</div><div style="margin-top:6px;display:flex">${roastMeter(c.r)}</div>`:""}</div>
+      ${c.t==="bean"?(mine?`<span class="status-pill ok">${"In bags"}</span>`:`<button class="btn tonal sm" data-act="add" data-id="${c.n}">Add bag</button>`):(c.t==="grinder"||c.t==="brewer"?`<button class="btn tonal sm" data-act="sheet" data-id="${c.t}">Add</button>`:"<span class='muted'>›</span>")}</div>`}).join(""):`<div class="muted" style="padding:24px 0">No match for “${ST.q}”. Add it by hand and it joins your private catalog.</div>`}</div>`;
+}
+function sheet(){
+  if(!ST.sheet) return "";
+  const kind=ST.sheet;
+  if(kind==="photo") return `<div class="sheet-scrim" data-act="sheet-close"><div class="sheet" role="dialog" aria-label="Add photo"><div class="grab"></div><h3 style="font-size:20px;margin-bottom:8px">Add a photo</h3><div class="list"><button class="item" data-act="photo-pick" data-id="camera">${ic("camera")}<div class="grow"><b>Take a photo</b></div></button><button class="item" data-act="photo-pick" data-id="gallery">${ic("cat")}<div class="grow"><b>Choose from gallery</b></div></button></div><div class="small muted" style="padding-top:8px">Resized to 1024 px on your phone before upload.</div></div></div>`;
+  if(kind==="scan") return `<div class="sheet-scrim" style="background:#0b0806;align-items:stretch;flex-direction:column;padding:16px" role="dialog" aria-label="Scan barcode"><div class="row" style="color:#F2E7DB"><button class="iconbtn" data-act="sheet-close" aria-label="Close scanner" style="background:rgba(255,255,255,.12);color:#F2E7DB">${ic("close")}</button><b>Scan a bag</b></div>
+    <div style="flex:1;display:grid;place-items:center"><div style="width:260px;height:170px;position:relative;border-radius:16px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 6px,transparent 6px 14px)"><i style="position:absolute;left:0;top:0;width:36px;height:36px;border:4px solid var(--primary);border-right:0;border-bottom:0;border-radius:16px 0 0 0"></i><i style="position:absolute;right:0;top:0;width:36px;height:36px;border:4px solid var(--primary);border-left:0;border-bottom:0;border-radius:0 16px 0 0"></i><i style="position:absolute;left:0;bottom:0;width:36px;height:36px;border:4px solid var(--primary);border-right:0;border-top:0;border-radius:0 0 0 16px"></i><i style="position:absolute;right:0;bottom:0;width:36px;height:36px;border:4px solid var(--primary);border-left:0;border-top:0;border-radius:0 0 16px 0"></i><i style="position:absolute;left:14px;right:14px;top:50%;height:2px;background:var(--primary);opacity:.8"></i></div></div>
+    <div style="text-align:center;color:#B8A797;font-size:14px;margin-bottom:16px">Point the camera at the barcode on the bag.</div>
+    <div class="stack" style="gap:8px">${ST.scanMode==="field"?`<button class="btn block" data-act="scan-fill">Simulate scan</button>`:`<button class="btn block" data-act="scan-hit">Simulate: known bean</button><button class="btn tonal block" data-act="scan-miss">Simulate: not in catalog</button>`}</div></div>`;
+  if(kind==="f-flavor"){
+    const tags=["Fruity","Floral","Sweet","Nutty/Cocoa","Spicy","Roasted"];
+    return `<div class="sheet-scrim" data-act="sheet-close"><div class="sheet" role="dialog" aria-label="Filter by flavour"><div class="grab"></div><h3 style="font-size:20px">Flavour</h3><div class="small muted" style="margin:2px 0 12px">Shows beans with any of the selected tags.</div><div class="chips" style="padding-bottom:16px">${tags.map(t=>`<button class="chip" aria-pressed="${ST.f.flavor.includes(t)}" data-act="ftag" data-id="${t}">${t}</button>`).join("")}</div><button class="btn block" data-act="sheet-close">Show ${CATALOG.filter(c=>c.t==="bean"&&(!ST.f.flavor.length||ST.f.flavor.some(t=>c.g.includes(t)))).length} beans</button></div></div>`;
+  }
+  if(kind.startsWith("f-")){
+    const k=kind.slice(2), opts={roast:["Light","Medium","Dark"],origin:["Ethiopia","Colombia","Kenya","Indonesia","Blend"],process:["Natural","Washed","Wet-hulled"]}[k];
+    return `<div class="sheet-scrim" data-act="sheet-close"><div class="sheet" role="dialog" aria-label="Filter by ${k}"><div class="grab"></div><h3 style="font-size:20px;margin-bottom:12px">${{roast:"Roast level",origin:"Origin",process:"Process"}[k]}</h3><div class="chips" style="padding-bottom:8px"><button class="chip" aria-pressed="${!ST.f[k]}" data-act="fset" data-id="${k}:">Any</button>${opts.map(o=>`<button class="chip" aria-pressed="${ST.f[k]===o}" data-act="fset" data-id="${k}:${o}">${o}</button>`).join("")}</div></div></div>`;
+  }
+  const items=CATALOG.filter(c=>c.t===kind);
+  return `<div class="sheet-scrim" data-act="sheet-close"><div class="sheet" role="dialog" aria-label="Add ${kind}"><div class="grab"></div><h3 style="font-size:20px;margin-bottom:4px">Add a ${kind}</h3><div class="small muted" style="margin-bottom:8px">Pick a model from the catalog, or enter your own.</div>
+  <div class="list">${items.map(i=>`<div class="item"><div class="grow"><b>${i.n}</b><div class="small muted">${i.s}</div></div><button class="btn tonal sm" data-act="sheet-pick" data-id="${i.n}">Add</button></div>`).join("")}
+  <div class="item"><div class="grow"><b>Not listed</b><div class="small muted">Enter name and settings by hand</div></div><button class="btn ghost sm" data-act="addthing" data-id="${kind}">Enter</button></div></div></div></div>`;
+}
+
+/* ---------- shell ---------- */
+const SCREENS=[["home","Home","Recommend and start"],["bags","My bags","Bean list"],["bag","Bag detail","Bean, bag, recipes, history"],["timer","Brew timer","Steps and scale target"],["log","Brew log","Rating and grind nudge"],["gear","Gear setup","Grinders and brewers"],["catalog","Catalog","Browse and add"],["addbag","Add bag","Roast date and size"],["add","Add to catalog","Bean, roaster, grinder, brewer"]];
+const NOTES={
+ home:["Pick a bag and method, get one recommended recipe with the grind setting for your grinder. The recipe card is the only place the brew accent shows up on this screen.","The recommendation line says why (“nudged finer from last brew”) so the nudge never feels like a black box.","Roast age sits next to the bag as a status pill: resting, in peak window, past peak. Text plus colour, never colour alone."],
+ bags:["Open bags are a short list (usually 2 to 5), so no filters. Finished bags pile up over a year, so they live behind a second chip with search and your average rating.","Roast level is a five-segment meter, readable without colour. Plus opens the catalog rather than a blank form."],
+ bag:["Bean facts, then the bag (roast date, grams left, estimated brews), then recipes and history.","Bean and bag stay separate, as in the data model: the same bean can be bought again with a new roast date."],
+ timer:["Big tabular numbers, one instruction at a time (“Pour to 150 g”). Steps follow the {type, at_s, to_g, note} shape.","Timer is playable. Use 6× to see a whole V60 brew in under half a minute.","Controls are 64dp for wet or shaky hands. Screen stays awake while the timer runs."],
+ log:["Rating and one taste chip, nothing else required. Notes are optional.","The nudge is a rule, not statistics: sour means finer, bitter means coarser, one step at a time. Change the taste chip to see it update."],
+ gear:["Each grinder has its own unit (clicks, dial, rotations) and a range per method. The stepper changes the starting point the recommender uses.","Brewers show whether they control temperature: none, fixed or adjustable."],
+  addbag:["Short on purpose: the bean (from the catalog or a scan), when it was roasted, and the bag size. Nothing else is required.","Roast date quick chips cover the usual case of buying a fresh bag. The card below them says where it sits in the rest window, so you know when to start brewing.","A bean not in the catalog (or an unknown barcode) shows name and roaster fields and keeps the scanned barcode. Roaster autocompletes from the shared catalog so the same roaster is not entered twice; a new one can be added inline. Try typing “ki” or “zz”."],
+  add:["One chooser, four short forms. Only the name is required on each; the rest improve recommendations and filters.","One optional image per item: a photo of the packaging or equipment, or the roaster's logo. Replaceable and removable. When a bean has a photo it replaces the bean glyph everywhere (Guji Natural has one in this mockup). Bean fields match the catalog filters (origin, process, roast, flavour tags). Roaster autocompletes, same as Add bag.","Brewer temperature control (none, fixed, adjustable) decides whether recipes show a water temperature you can act on."],
+ catalog:["Search works live and the scan icon opens the barcode scanner (barcodes are optional and not unique, so a scan can match several beans). Filter by type; Beans adds roast, origin, process and an in-my-bags toggle. Beans can be added as a bag in one tap; grinders and brewers open the add sheet.","Anything missing can be entered by hand and stays in a private catalog."]
+};
+function renderNav(){
+  const full=ST.screen==="timer"||ST.screen==="log"||ST.screen==="addbag"||ST.screen==="add";
+  navEl.style.display=full?"none":"flex";
+  const cur={home:"home",bags:"bags",bag:"bags",gear:"gear",catalog:"catalog"}[ST.screen];
+  navEl.innerHTML=[["home","Home","home"],["bags","Bags","bag"],["catalog","Catalog","cat"],["gear","Gear","gear"]].map(t=>`<button data-act="tab" data-id="${t[0]}" aria-current="${cur===t[0]}"><span class="pill">${ic(t[2])}</span>${t[1]}</button>`).join("");
+}
+function render(){
+  applyAccent();
+  const st=ST.screen, f={home,bags,bag:bagDetail,timer,log,gear,catalog,addbag:addBag,add:addThing}[st];
+  const keep=screenEl.scrollTop, fid=document.activeElement&&["q","a-name","a-roaster"].includes(document.activeElement.id)?document.activeElement.id:null;
+  screenEl.innerHTML=f()+sheet();
+  screenEl.scrollTop=keep;
+  phone.querySelector(".toast")?.remove();
+  if(ST.toast){phone.insertAdjacentHTML("beforeend",`<div class="toast" role="status">${ST.toast}</div>`)}
+  if(fid){const q=document.getElementById(fid);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+  renderNav();
+  $("#screens").innerHTML=SCREENS.map(s=>`<button data-act="screen" data-id="${s[0]}" aria-current="${s[0]===st}"><b>${s[1]}</b><small>${s[2]}</small></button>`).join("");
+  $("#notes").innerHTML=`<h3>${SCREENS.find(s=>s[0]===st)[1]}</h3><ul>${NOTES[st].map(n=>`<li>${n}</li>`).join("")}</ul><h3>Accent now</h3><p>${{hybrid:"Hybrid: crema chrome, "+METHODS[ST.method].name+" brew colour.",brand:"One crema accent everywhere.",method:"Everything follows the "+METHODS[ST.method].name+" colour.",roast:"Everything follows the "+ROASTS[bag().roast].k.toLowerCase()+" roast colour of "+bag().name+"."}[ST.accent]}</p>`;
+}
+function go(s){
+  ST.screen=s; ST.sheet=null;
+  if(s!=="timer"){ST.run=false;clearInterval(tick)}
+  screenEl.scrollTop=0; render();
+}
+function startTimer(){ ST.el=0; ST.run=false; go("timer") }
+function loop(){clearInterval(tick); if(!ST.run) return; tick=setInterval(()=>{ST.el+=0.25*ST.speed; if(ST.el>=METHODS[ST.method].total){ST.el=METHODS[ST.method].total;ST.run=false;clearInterval(tick)} render()},250)}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-act]"); if(!t) return;
+  const a=t.dataset.act, id=t.dataset.id;
+  switch(a){
+    case "screen": if(id==="add"){ST.thing="chooser";ST.fm={};ST.add={bean:"",manual:true,barcode:"",off:0,size:250,name:"",roaster:""};go("add")} else if(id==="timer"){startTimer()} else {if(id==="addbag") ST.add={bean:"Kenya Kiambu AA",manual:false,barcode:"",off:0,size:250,name:"",roaster:""}; go(id)} break;
+    case "tab": go(id); break;
+    case "bag": ST.bag=id; ST.method=BAGS.find(b=>b.id===id).m; render(); break;
+    case "method": ST.method=id; render(); break;
+    case "bag-open": ST.bag=id; go("bag"); break;
+    case "start": case "start-bag": if(a==="start-bag") ST.method=bag().m; startTimer(); break;
+    case "recipe": ST.method=id; startTimer(); break;
+    case "toggle": ST.run=!ST.run; loop(); render(); break;
+    case "reset": ST.el=0; ST.run=false; clearInterval(tick); render(); break;
+    case "finish": ST.rating=4; ST.taste="sour"; go("log"); break;
+    case "rate": ST.rating=+id; render(); break;
+    case "taste": ST.taste=id; render(); break;
+    case "save": ST.note=""; go("home"); toast("Brew saved. Next "+bag().name.split(" ")[0]+" starts at "+(ST.taste==="sour"||ST.taste==="weak"?"a finer":ST.taste==="balanced"?"the same":"a coarser")+" grind."); break;
+    case "gear-open": ST.gear=id; render(); break;
+    case "clk": ST.clicks+=+id; render(); break;
+    case "cat": ST.cat=id; render(); break;
+    case "add": ST.add={bean:id,manual:false,barcode:"",off:0,size:250,name:"",roaster:""}; go("addbag"); break;
+    case "addthing": ST.thing=id; ST.fm={}; ST.sheet=null; if(!ST.add||ST.screen!=="add") ST.add={bean:"",manual:true,barcode:"",off:0,size:250,name:"",roaster:""}; go("add"); break;
+    case "add-chooser": ST.thing="chooser"; ST.fm={}; if(id==="catalog"){} render(); break;
+    case "fm": {const i=id.indexOf(":"); const k=id.slice(0,i), v=id.slice(i+1); ST.fm[k]=ST.fm[k]===v?"":v; render(); break}
+    case "fmtag": {const a=ST.fm.tags=ST.fm.tags||[], i=a.indexOf(id); i<0?a.push(id):a.splice(i,1); render(); break}
+    case "fm-save": {const n=ST.fm.name||"New "+ST.thing; ST.thing="chooser"; go("catalog"); toast(n+" added to the catalog."); break}
+    case "scan-field": ST.scanMode="field"; ST.sheet="scan"; render(); break;
+    case "scan-fill": ST.scanMode=""; ST.sheet=null; ST.fm.barcode="8712345678900"; render(); toast("Barcode scanned."); break;
+    case "photo-pick": ST.fm.photo=id; ST.sheet=null; render(); break;
+    case "photo-del": ST.fm.photo=""; render(); break;
+    case "a-pick": ST.add.roaster=id; ST.add.picked=true; render(); break;
+    case "a-off": ST.add.off=+id; render(); break;
+    case "a-size": ST.add.size=+id; render(); break;
+    case "a-save": {const A=ST.add, b=BAGS.find(x=>x.name===A.bean); if(b) ST.mine.add(b.id); go("bags"); toast((A.manual?(A.name||"New bean"):A.bean)+" added. "+(A.off<7?"Rest it until about "+(new Date(2026,11,15-A.off+7).getDate())+" Dec.":"Ready to brew.")); break}
+    case "sheet": ST.scanMode=""; ST.sheet=id; render(); break;
+    case "fopen": ST.sheet="f-"+id; render(); break;
+    case "fset": {const [k,v]=id.split(":"); ST.f[k]=v; ST.sheet=null; render(); break}
+    case "fin": ST.finOpen.has(id)?ST.finOpen.delete(id):ST.finOpen.add(id); render(); break;
+    case "scan-hit": ST.sheet=null; ST.add={bean:"Kenya Kiambu AA",manual:false,barcode:"",off:0,size:250,name:"",roaster:""}; go("addbag"); toast("Barcode matched Kenya Kiambu AA."); break;
+    case "scan-miss": ST.sheet=null; ST.add={bean:"",manual:true,barcode:"8712345678900",off:0,size:250,name:"",roaster:""}; go("addbag"); toast("No match for that barcode. Add the bean by hand."); break;
+    case "btab": ST.bagTab=id; render(); break;
+    case "ftag": {const a=ST.f.flavor,i=a.indexOf(id); i<0?a.push(id):a.splice(i,1); render(); break}
+    case "fmine": ST.f.mine=!ST.f.mine; render(); break;
+    case "fclear": ST.f={roast:"",origin:"",process:"",flavor:[],mine:false}; render(); break;
+    case "sheet-close": if(t.classList.contains("sheet-scrim")&&e.target!==t) break; ST.sheet=null; ST.scanMode=""; render(); break;
+    case "sheet-pick": ST.sheet=null; toast(id+" added to your gear."); break;
+  }
+});
+document.addEventListener("input",e=>{ if(e.target.id==="q"){ST.q=e.target.value;render()} if(e.target.id==="note"){ST.note=e.target.value} if((e.target.id||"").startsWith("fm-")){ST.fm[e.target.id.slice(3)]=e.target.value} if(e.target.id==="a-name"){ST.add.name=e.target.value} if(e.target.id==="a-roaster"){ST.add.roaster=e.target.value;ST.add.picked=false;render()} });
+
+/* toolbar */
+function seg(id,fn){$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;[...$(id).children].forEach(x=>x.setAttribute("aria-pressed",x===b));fn(b.dataset.v)})}
+function setView(v){document.querySelectorAll(".views>section").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));[...$("#seg-view").children].forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===v));if(v==="system")paintSystem()}
+seg("#seg-view",v=>{setView(v);try{history.replaceState(null,"","#"+v)}catch(_){ }});
+seg("#seg-theme",v=>{ST.theme=v;root.setAttribute("data-theme",v);setTimeout(paintSystem,0)});
+seg("#seg-accent",v=>{ST.accent=v;render();paintSystem()});
+seg("#seg-speed",v=>{ST.speed=+v});
+
+/* ---------- system view ---------- */
+function css(n,el){return getComputedStyle(el||root).getPropertyValue(n).trim()}
+function paintSystem(){
+  const el=$("#comp"), cs=getComputedStyle(el);
+  const core=[["surface","--bg","App background"],["surfaceContainerLow","--surface","Cards, nav bar, sheets"],["surfaceContainer","--surface-2","Raised cards, fields"],["surfaceContainerHighest","--surface-3","Chips, fields, tracks"],["onSurface","--text","Primary text"],["onSurfaceVariant","--text-2","Secondary text"],["outline","--outline","Dividers"],["primary","--primary","Chrome accent"],["primaryContainer","--primary-c","Selected, nav indicator"],["tertiary (brew)","--brew","Brew context accent"],["onPrimary","--on-accent","Text on accent"],["success","--ok","Peak window"],["warning","--warn","Past peak"],["error","--err","Errors"]];
+  $("#sw-core").innerHTML=core.map(c=>{const v=cs.getPropertyValue(c[1]).trim();return `<div class="sw"><div class="c" style="background:var(${c[1]})"></div><div><b>${c[0]}</b><code>${v.startsWith("color-mix")?"derived":v}</code><div class="muted">${c[2]}</div></div></div>`}).join("");
+  $("#sw-method").innerHTML=Object.values(METHODS).map(m=>`<div class="sw"><div class="c" style="background:${m.c}"></div><div><b>${m.name}</b><code>${m.c}</code></div></div>`).join("");
+  $("#sw-roast").innerHTML=ROASTS.map(r=>`<div class="sw"><div class="c" style="background:${r.c}"></div><div><b>${r.k}</b><code>${r.c}</code></div></div>`).join("");
+}
+$("#type").innerHTML=[["Display 48/52","display","font-family:var(--font-display);font-weight:500;font-size:48px;line-height:52px","1:24"],["Headline 28/34","headline","font-family:var(--font-display);font-weight:500;font-size:28px;line-height:34px","What are we brewing?"],["Title 20/26","title","font-family:var(--font-display);font-weight:500;font-size:20px;line-height:26px","Guji Natural"],["Body 16/24","body","font-size:16px;line-height:24px","Wet all grounds, swirl, then pour slowly from the centre out."],["Label 14/20 medium","label","font-size:14px;line-height:20px;font-weight:700","Start brew"],["Caption 12/16","caption","font-size:12px;line-height:16px;color:var(--text-2);letter-spacing:.08em;text-transform:uppercase","Recent brews"]].map(r=>`<div class="type-row"><code>${r[0]}</code><div style="${r[2]}">${r[3]}</div></div>`).join("");
+$("#space").innerHTML=[4,8,12,16,24,32,48].map(n=>`<div style="width:${n}px;height:${n}px" title="${n}"></div>`).join("")+"";
+$("#space").insertAdjacentHTML("afterend",'<div class="mono" style="margin-top:8px">4 · 8 · 12 · 16 · 24 · 32 · 48</div>');
+$("#comp").innerHTML=`
+ <div><span class="eyebrow">Buttons</span><div class="row" style="flex-wrap:wrap"><button class="btn">Primary</button><button class="btn brew">Brew</button><button class="btn tonal">Tonal</button><button class="btn ghost">Ghost</button></div></div>
+ <div><span class="eyebrow">Chips</span><div class="chips"><button class="chip" aria-pressed="true">Selected</button><button class="chip" aria-pressed="false">Choice</button><span class="chip static">Static tag</span></div><span class="eyebrow">Status</span><div class="chips"><span class="status-pill ok">In peak window</span><span class="status-pill rest">Resting · ready in 3 d</span><span class="status-pill warn">Past peak</span></div></div>
+ <div><span class="eyebrow">Roast meter, rating</span><div class="row"><span class="roast" style="--roast:#C48650"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span><span class="stars s" style="color:var(--brew)">${[1,2,3,4,5].map(i=>`<svg viewBox="0 0 24 24" style="opacity:${i<=4?1:.25}"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6L2.5 9.5l6.6-.8z" fill="currentColor"/></svg>`).join("")}</span></div><span class="eyebrow">Stepper</span><div class="stepper"><button aria-label="Finer">−</button><output>24 clicks</output><button aria-label="Coarser">+</button></div></div>
+ <div><span class="eyebrow">Text field</span><label class="tf"><span>Notes</span><input placeholder="Aroma, water, anything odd"></label><span class="eyebrow">Nudge</span><div class="nudge"><b>Grind finer: try 22 clicks</b><div class="small muted">Sour usually means under-extracted.</div></div></div>
+ <div style="min-width:280px"><span class="eyebrow">Bag row</span><div class="row"><div class="thumb" style="--roast:#E4BE72">${BEAN}</div><div class="grow"><b>Guji Natural</b><div class="small muted">Ethiopia · Guji</div></div><span class="status-pill ok">Peak</span></div></div>`;
+$("#code").textContent=`// Material 3 colour scheme, dark. Light set and derived accents live in the page source.
+val TazzaDark = darkColorScheme(
+    surface = Color(0xFF16100D),
+    surfaceContainerLow = Color(0xFF1F1814),
+    surfaceContainer = Color(0xFF2A211B),
+    surfaceContainerHighest = Color(0xFF352A22),
+    onSurface = Color(0xFFF2E7DB),
+    onSurfaceVariant = Color(0xFFB8A797),
+    outline = Color(0xFF4A3C32),
+    primary = Color(0xFFE0A265),            // crema, app chrome
+    onPrimary = Color(0xFF2B1708),
+    error = Color(0xFFE5806E),
+)
+// tertiary is the brew accent. Swap it per recipe method:
+//   PourOver E3B25A, Espresso D9824A, AeroPress D4796B, FrenchPress 9DB07A
+// Extra semantic colours (success 7FBF8A, warning E0B15A) go in a CompositionLocal.
+// Roast meter, light to dark: E4BE72, D6A05C, C48650, B07049, 9A5E45
+
+val TazzaShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),        // chips, tags
+    medium = RoundedCornerShape(12.dp),      // cards, text fields, thumbnails
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(28.dp),  // bottom sheets
+)
+// Spacing: 4, 8, 12, 16, 24, 32, 48 dp.
+// Type: Fredoka for display, headline, title and timer digits; Nunito for body and label.`;
+
+/* boot */
+const h=(location.hash||"").replace("#","");
+if(h==="system") setView("system");
+else paintSystem();
+root.setAttribute("data-theme","dark");
+loop(); render(); paintSystem();
+})();
+</script>
+</body>
+</html>
