@@ -8,7 +8,3 @@
 - [x] 2.1 Gradle project with shared, Android and Wasm admin modules
 - [x] 2.2 Verify `assembleDebug` and `wasmJsBrowserDevelopmentWebpack` (versions unchanged, JDK 21; adminWeb needed explicit Compose deps)
 - [x] 2.3 CI job for the app
-
-## 3. Next changes
-- [ ] 3.1 Postgres, migrations, auth tokens
-- [ ] 3.2 OTLP export
