@@ -1,4 +1,4 @@
-package dev.tazza.design.components
+package com.spiderbiggen.tazza.design.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -18,8 +18,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.tazza.design.Tabular
-import dev.tazza.design.preview.PreviewSurface
+import com.spiderbiggen.tazza.design.Tabular
+import com.spiderbiggen.tazza.design.preview.PreviewSurface
 
 /** Minus and plus around a value, for grind settings. */
 @Composable

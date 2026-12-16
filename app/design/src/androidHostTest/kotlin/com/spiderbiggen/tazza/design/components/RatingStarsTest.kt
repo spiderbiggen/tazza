@@ -1,4 +1,4 @@
-package dev.tazza.design.components
+package com.spiderbiggen.tazza.design.components
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

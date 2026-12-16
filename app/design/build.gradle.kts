@@ -9,7 +9,7 @@ kotlin {
     jvmToolchain(21)
 
     android {
-        namespace = "dev.tazza.design"
+        namespace = "com.spiderbiggen.tazza.design"
         compileSdk {
             version = release(37) { minorApiLevel = 1 }
         }
@@ -35,7 +35,7 @@ kotlin {
 }
 
 compose.resources {
-    packageOfResClass = "dev.tazza.design.resources"
+    packageOfResClass = "com.spiderbiggen.tazza.design.resources"
 }
 
 dependencies {

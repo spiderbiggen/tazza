@@ -1,4 +1,4 @@
-package dev.tazza.design
+package com.spiderbiggen.tazza.design
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

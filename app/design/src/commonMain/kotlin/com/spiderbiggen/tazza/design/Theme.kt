@@ -1,4 +1,4 @@
-package dev.tazza.design
+package com.spiderbiggen.tazza.design
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme

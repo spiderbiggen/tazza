@@ -2,7 +2,7 @@ package com.spiderbiggen.tazza.shared
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import dev.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.TazzaTheme
 
 @Composable
 fun App() {

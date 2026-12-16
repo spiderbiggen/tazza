@@ -1,4 +1,4 @@
-package dev.tazza.design.components
+package com.spiderbiggen.tazza.design.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,8 +14,8 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.tazza.design.TazzaTheme
-import dev.tazza.design.preview.PreviewSurface
+import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.preview.PreviewSurface
 
 /** Tone of a [StatusPill]: [Ok] is positive, [Rest] neutral and [Warn] needs attention. */
 enum class PillTone { Ok, Rest, Warn }

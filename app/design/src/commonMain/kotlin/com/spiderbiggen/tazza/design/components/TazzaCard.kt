@@ -1,4 +1,4 @@
-package dev.tazza.design.components
+package com.spiderbiggen.tazza.design.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import dev.tazza.design.preview.PreviewSurface
+import com.spiderbiggen.tazza.design.preview.PreviewSurface
 
 /** Filled tonal card, no border. [raised] steps one container up. */
 @Composable

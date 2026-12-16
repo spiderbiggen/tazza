@@ -1,4 +1,4 @@
-package dev.tazza.design.components
+package com.spiderbiggen.tazza.design.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,10 +17,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import dev.tazza.design.ROAST_STEPS
-import dev.tazza.design.TazzaTheme
-import dev.tazza.design.clampRoastStep
-import dev.tazza.design.preview.PreviewSurface
+import com.spiderbiggen.tazza.design.ROAST_STEPS
+import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.clampRoastStep
+import com.spiderbiggen.tazza.design.preview.PreviewSurface
 
 /**
  * Five-segment roast meter, readable without colour. [step] runs from 0 (light) to 4 (dark) and is coerced into that

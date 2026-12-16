@@ -1,4 +1,4 @@
-package dev.tazza.design.components
+package com.spiderbiggen.tazza.design.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -15,9 +15,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import dev.tazza.design.preview.PreviewSurface
-import dev.tazza.design.resources.Res
-import dev.tazza.design.resources.ic_check
+import com.spiderbiggen.tazza.design.preview.PreviewSurface
+import com.spiderbiggen.tazza.design.resources.Res
+import com.spiderbiggen.tazza.design.resources.ic_check
 import org.jetbrains.compose.resources.painterResource
 
 /** Choice chip. Selected: solid [accent] with a check mark. Unselected: tonal, no border. */

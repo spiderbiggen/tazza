@@ -1,4 +1,4 @@
-package dev.tazza.design.components
+package com.spiderbiggen.tazza.design.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,9 +14,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.tazza.design.preview.PreviewSurface
-import dev.tazza.design.resources.Res
-import dev.tazza.design.resources.ic_star
+import com.spiderbiggen.tazza.design.preview.PreviewSurface
+import com.spiderbiggen.tazza.design.resources.Res
+import com.spiderbiggen.tazza.design.resources.ic_star
 import org.jetbrains.compose.resources.painterResource
 
 /** Rating of 0 to 5 stars in the brew accent. */

@@ -1,4 +1,4 @@
-package dev.tazza.design.components
+package com.spiderbiggen.tazza.design.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,11 +15,11 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.tazza.design.clampRoastStep
-import dev.tazza.design.TazzaTheme
-import dev.tazza.design.preview.PreviewSurface
-import dev.tazza.design.resources.Res
-import dev.tazza.design.resources.ic_bean
+import com.spiderbiggen.tazza.design.clampRoastStep
+import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.preview.PreviewSurface
+import com.spiderbiggen.tazza.design.resources.Res
+import com.spiderbiggen.tazza.design.resources.ic_bean
 import org.jetbrains.compose.resources.painterResource
 
 /**
