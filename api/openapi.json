@@ -110,13 +110,49 @@
         "tags": [
           "catalog"
         ],
-        "summary": "List beans, optionally by barcode.",
+        "summary": "List beans, optionally filtered by barcode, roast level, origin or process.",
         "operationId": "list_beans",
         "parameters": [
           {
             "name": "barcode",
             "in": "query",
             "description": "Only beans with this barcode (may match several or none).",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "roast_level",
+            "in": "query",
+            "description": "Only beans with this roast level.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "description": "Only beans with this origin.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "process",
+            "in": "query",
+            "description": "Only beans with this process.",
             "required": false,
             "schema": {
               "type": [

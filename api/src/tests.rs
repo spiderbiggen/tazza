@@ -248,3 +248,38 @@ async fn health_is_public(pool: PgPool) {
         (StatusCode::OK, Some("ok"))
     );
 }
+
+#[sqlx::test]
+async fn bean_filters(pool: PgPool) {
+    create_user(&pool, "stefan", "secret", false).await.unwrap();
+    let app = router(AppState { pool });
+    let (_, token) = login(&app, "stefan", "secret").await;
+    for (name, roast, origin, process) in [
+        ("A", "light", "Ethiopia", "washed"),
+        ("B", "dark", "Brazil", "natural"),
+        ("C", "light", "Brazil", "washed"),
+    ] {
+        let body = json!({"id": Uuid::now_v7(), "name": name, "roast_level": roast, "origin": origin, "process": process});
+        call(&app, "POST", "/v1/beans", Some(&token), Some(body)).await;
+    }
+    let names = |v: Value| -> Vec<String> {
+        v.as_array()
+            .unwrap()
+            .iter()
+            .map(|b| b["name"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let (_, v) = call(&app, "GET", "/v1/beans?roast_level=light", None, None).await;
+    assert_eq!(names(v), ["A", "C"]);
+    let (_, v) = call(
+        &app,
+        "GET",
+        "/v1/beans?origin=Brazil&process=washed",
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(names(v), ["C"]);
+    let (_, v) = call(&app, "GET", "/v1/beans", None, None).await;
+    assert_eq!(names(v).len(), 3);
+}

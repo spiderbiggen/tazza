@@ -166,6 +166,12 @@ pub struct NewBean {
 pub struct BeanQuery {
     /// Only beans with this barcode (may match several or none).
     barcode: Option<String>,
+    /// Only beans with this roast level.
+    roast_level: Option<String>,
+    /// Only beans with this origin.
+    origin: Option<String>,
+    /// Only beans with this process.
+    process: Option<String>,
 }
 
 macro_rules! bean_cols {
@@ -175,7 +181,7 @@ macro_rules! bean_cols {
     };
 }
 
-/// List beans, optionally by barcode.
+/// List beans, optionally filtered by barcode, roast level, origin or process.
 #[utoipa::path(get, path = "/v1/beans", params(BeanQuery), responses((status = 200, body = Vec<Bean>)))]
 pub async fn list_beans(
     State(state): State<AppState>,
@@ -185,10 +191,17 @@ pub async fn list_beans(
         "select ",
         bean_cols!(),
         " from bean
-         where deleted_at is null and ($1::text is null or barcode = $1)
+         where deleted_at is null
+           and ($1::text is null or barcode = $1)
+           and ($2::text is null or roast_level = $2)
+           and ($3::text is null or origin = $3)
+           and ($4::text is null or process = $4)
          order by name, id"
     ))
     .bind(q.barcode)
+    .bind(q.roast_level)
+    .bind(q.origin)
+    .bind(q.process)
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(rows))
