@@ -9,7 +9,3 @@ Material 3 is the base so stock components (chips, text fields, sheets, navigati
 - Extra tokens (success, warning, roast colours) are in a `CompositionLocal` (`TazzaTheme.extra`) instead of misusing Material roles.
 - Fonts are parameters. Fonts are bundled when screens land, using Compose resources.
 - No icon library: the few glyphs the components need (bean, star, check) are drawn.
-
-## Risks
-
-The module was written without an Android SDK in the authoring environment. It must be built once with `./gradlew :androidApp:assembleDebug :adminWeb:wasmJsBrowserDevelopmentWebpack` before merge.
