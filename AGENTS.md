@@ -49,7 +49,7 @@ CI (`.github/workflows/ci.yml`) runs fmt, clippy (with the OpenAPI drift check),
 - `data` functions run against whatever executor the caller passes in and never commit on the caller's behalf. The application layer opens transactions (`data::begin`, `data::commit`) when several writes must be atomic.
 
 ## App
-- App builds need JDK 21 (Gradle 9.9.4; AGP 9 with built-in Kotlin, so `shared` uses `com.android.kotlin.multiplatform.library` and `androidApp` is a plain Android application module; the Kotlin/Android targets are set to 21). Verified: `./gradlew :androidApp:assembleDebug` and `:adminWeb:wasmJsBrowserDevelopmentWebpack` with the pinned versions in `app/gradle/libs.versions.toml`.
+See `app/AGENTS.md` for the Kotlin/Compose Multiplatform app (build setup, layout and conventions).
 
 ## Git
 - Pin GitHub Actions to full commit SHAs with a version comment (e.g. `# v7.0.1`).
