@@ -8,11 +8,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tazza.designsystem.Tabular
 import dev.tazza.designsystem.preview.ThemePreviews
+import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /** A recipe value such as "15 g dose". Numbers use the body font in bold with tabular figures. */
 @Composable

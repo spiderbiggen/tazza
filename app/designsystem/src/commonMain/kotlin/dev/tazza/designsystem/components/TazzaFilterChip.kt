@@ -9,10 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.tazza.designsystem.TazzaTheme
 import dev.tazza.designsystem.preview.ThemePreviews
+import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /** Choice chip. Selected: solid [accent] with a check mark. Unselected: tonal, no border. */
 @Composable
