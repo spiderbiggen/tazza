@@ -1,6 +1,6 @@
 //! Rows read from and written to the database.
 
-use chrono::{DateTime, Utc};
+use jiff_sqlx::Timestamp;
 use uuid::Uuid;
 
 /// A user as needed to check a password.
@@ -42,8 +42,8 @@ pub struct Roaster {
     pub country: Option<String>,
     pub website: Option<String>,
     pub created_by: Uuid,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 /// A roaster to add; `created_by` is passed separately.
@@ -78,8 +78,8 @@ pub struct Bean {
     pub is_blend: bool,
     pub barcode: Option<String>,
     pub created_by: Uuid,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 /// The editable fields of a bean, except its tags, which are set separately.

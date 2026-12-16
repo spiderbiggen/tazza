@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, name, country, website, created_by, created_at, updated_at\nFROM roaster\nWHERE deleted_at IS NULL\nORDER BY name, id\n",
+  "query": "SELECT id, name, country, website, created_by, created_at AS \"created_at: jiff_sqlx::Timestamp\", updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM roaster\nWHERE id = $1\n  AND deleted_at IS NULL\n",
   "describe": {
     "columns": [
       {
@@ -60,7 +60,7 @@
       },
       {
         "ordinal": 5,
-        "name": "created_at",
+        "name": "created_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
@@ -71,7 +71,7 @@
       },
       {
         "ordinal": 6,
-        "name": "updated_at",
+        "name": "updated_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
@@ -82,7 +82,9 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Uuid"
+      ]
     },
     "nullable": [
       false,
@@ -94,5 +96,5 @@
       false
     ]
   },
-  "hash": "58325debc9039c31049bde8d84efa725628f8c9d7d31f457d2ddc964d77da064"
+  "hash": "04d87bac62f4ca8b91069bc028b077d606bad38a357cbeef69a59f547a71c53f"
 }

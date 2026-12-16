@@ -11,8 +11,8 @@ SELECT id,
        is_blend,
        barcode,
        created_by,
-       created_at,
-       updated_at
+       created_at AS "created_at: jiff_sqlx::Timestamp",
+       updated_at AS "updated_at: jiff_sqlx::Timestamp"
 FROM bean
 WHERE deleted_at IS NULL
   AND ($1::text IS NULL OR barcode = $1)

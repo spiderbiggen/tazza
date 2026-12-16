@@ -5,8 +5,8 @@ use crate::http::session::Session;
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use chrono::{DateTime, Utc};
 use data::models;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -20,8 +20,10 @@ pub struct Roaster {
     #[serde(skip_serializing_if = "Option::is_none")]
     website: Option<String>,
     created_by: Uuid,
-    created_at: DateTime<Utc>,
-    updated_at: DateTime<Utc>,
+    #[schema(value_type = String, format = DateTime)]
+    created_at: Timestamp,
+    #[schema(value_type = String, format = DateTime)]
+    updated_at: Timestamp,
 }
 
 impl From<models::Roaster> for Roaster {
@@ -32,8 +34,8 @@ impl From<models::Roaster> for Roaster {
             country: roaster.country,
             website: roaster.website,
             created_by: roaster.created_by,
-            created_at: roaster.created_at,
-            updated_at: roaster.updated_at,
+            created_at: roaster.created_at.to_jiff(),
+            updated_at: roaster.updated_at.to_jiff(),
         }
     }
 }

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, name, country, website, created_by, created_at, updated_at\nFROM roaster\nWHERE id = $1\n  AND deleted_at IS NULL\n",
+  "query": "INSERT INTO roaster (id, name, country, website, created_by)\nVALUES ($1, $2, $3, $4, $5)\nRETURNING id, name, country, website, created_by, created_at AS \"created_at: jiff_sqlx::Timestamp\", updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\n",
   "describe": {
     "columns": [
       {
@@ -60,7 +60,7 @@
       },
       {
         "ordinal": 5,
-        "name": "created_at",
+        "name": "created_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
@@ -71,7 +71,7 @@
       },
       {
         "ordinal": 6,
-        "name": "updated_at",
+        "name": "updated_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
@@ -83,6 +83,10 @@
     ],
     "parameters": {
       "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
         "Uuid"
       ]
     },
@@ -96,5 +100,5 @@
       false
     ]
   },
-  "hash": "14bae5ebb2e006e30a6698ede45e226eff3de0299ff7548e03c93582590868be"
+  "hash": "fb3035f526bb099d8577219937df61f254f1f00413538ca2114c58777cfe22bc"
 }

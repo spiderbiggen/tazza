@@ -5,8 +5,8 @@ use crate::http::session::Session;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
-use chrono::{DateTime, Utc};
 use data::models;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -35,8 +35,10 @@ pub struct Bean {
     #[serde(skip_serializing_if = "Option::is_none")]
     barcode: Option<String>,
     created_by: Uuid,
-    created_at: DateTime<Utc>,
-    updated_at: DateTime<Utc>,
+    #[schema(value_type = String, format = DateTime)]
+    created_at: Timestamp,
+    #[schema(value_type = String, format = DateTime)]
+    updated_at: Timestamp,
 }
 
 impl From<models::Bean> for Bean {
@@ -54,8 +56,8 @@ impl From<models::Bean> for Bean {
             is_blend: bean.is_blend,
             barcode: bean.barcode,
             created_by: bean.created_by,
-            created_at: bean.created_at,
-            updated_at: bean.updated_at,
+            created_at: bean.created_at.to_jiff(),
+            updated_at: bean.updated_at.to_jiff(),
         }
     }
 }

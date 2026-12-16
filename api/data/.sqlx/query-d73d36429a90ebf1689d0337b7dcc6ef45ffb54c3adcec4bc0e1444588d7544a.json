@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,\n       roaster_id,\n       name,\n       origin_country,\n       process,\n       variety,\n       roast_level,\n       flavor_notes,\n       ARRAY(SELECT tag_id FROM bean_flavor_tag t WHERE t.bean_id = bean.id ORDER BY tag_id) AS \"flavor_tags!\",\n       is_blend,\n       barcode,\n       created_by,\n       created_at,\n       updated_at\nFROM bean\nWHERE id = $1\n  AND deleted_at IS NULL\n",
+  "query": "SELECT id,\n       roaster_id,\n       name,\n       origin_country,\n       process,\n       variety,\n       roast_level,\n       flavor_notes,\n       ARRAY(SELECT tag_id FROM bean_flavor_tag t WHERE t.bean_id = bean.id ORDER BY tag_id) AS \"flavor_tags!\",\n       is_blend,\n       barcode,\n       created_by,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM bean\nWHERE id = $1\n  AND deleted_at IS NULL\n",
   "describe": {
     "columns": [
       {
@@ -132,7 +132,7 @@
       },
       {
         "ordinal": 12,
-        "name": "created_at",
+        "name": "created_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
@@ -143,7 +143,7 @@
       },
       {
         "ordinal": 13,
-        "name": "updated_at",
+        "name": "updated_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
@@ -175,5 +175,5 @@
       false
     ]
   },
-  "hash": "4f1c9a49750fa145d23335be4a360711aaac2cd26e478b8a54b11dd0999352a5"
+  "hash": "d73d36429a90ebf1689d0337b7dcc6ef45ffb54c3adcec4bc0e1444588d7544a"
 }
