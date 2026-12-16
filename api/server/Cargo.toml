@@ -13,7 +13,6 @@ anyhow = "1.0.86"
 argon2 = "0.6"
 axum = "0.8.0"
 base64 = "0.23"
-chrono.workspace = true
 rand = "0.10"
 rustls = "0.23.12"
 serde.workspace = true
@@ -22,7 +21,7 @@ sha2 = "0.11"
 thiserror.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
-utoipa = { version = "6", features = ["axum_extras", "chrono", "uuid"] }
+utoipa = { version = "6", features = ["axum_extras", "uuid"] }
 uuid.workspace = true
 
 [dependencies.tokio]
