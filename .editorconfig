@@ -1,0 +1,12 @@
+root = true
+
+[*]
+insert_final_newline = true
+
+# sqlx hashes the text of a query to find its entry in `.sqlx/`, so these must keep their bytes.
+[*.sql]
+end_of_line = lf
+insert_final_newline = false
+
+[*.rs]
+end_of_line = lf

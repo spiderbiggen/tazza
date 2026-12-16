@@ -4,26 +4,59 @@ on:
     branches: [main]
   pull_request:
 
+env:
+  CARGO_TERM_COLOR: always
+
+# NOTE: the `lint` and `test` job names may be required status checks on main. Renaming them
+# requires updating the branch protection rules too.
 jobs:
-  api:
+  fmt:
     runs-on: ubuntu-latest
+    name: fmt
     defaults:
       run:
         working-directory: api
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-        with:
-          toolchain: stable
-          components: clippy, rustfmt
+      - name: Install Rust toolchain
+        # Reads the version and components from api/rust-toolchain.toml
+        run: rustup toolchain install --profile minimal
+      - name: cargo fmt --check
+        run: cargo fmt --all -- --check
+
+  lint:
+    runs-on: ubuntu-latest
+    name: lint
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust toolchain
+        run: rustup toolchain install --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: api
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
+      - name: cargo clippy
+        run: cargo clippy --locked --all-targets --workspace -- -D warnings
       - name: OpenAPI spec is up to date
-        run: cargo run -q -- openapi | diff -u openapi.json -
+        run: cargo run -q --locked -- openapi | diff -u openapi.json -
+
+  test:
+    runs-on: ubuntu-latest
+    name: test
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust toolchain
+        run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: api
+      - name: cargo test
+        run: cargo test --locked --workspace --all-targets --no-fail-fast
 
   app:
     runs-on: ubuntu-latest

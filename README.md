@@ -8,13 +8,13 @@ Early scaffolding: the API only serves `/v1/health`. Specs in `openspec/specs` d
 
 ## Prerequisites
 
-Rust (stable), JDK 21 and the Android SDK for the app, Node 26 (LTS) for the OpenSpec CLI (`npm i -g @fission-ai/openspec`), Docker for the API image.
+Rust (the toolchain pinned in `api/rust-toolchain.toml`; rustup installs it), JDK 21 and the Android SDK for the app, Node 26 (LTS) for the OpenSpec CLI (`npm i -g @fission-ai/openspec`), Docker for the API image.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `api/` | Rust (axum) REST API on Postgres. `openapi.json` is generated from the code and checked in CI. |
+| `api/` | Rust workspace with the `server` crate (axum REST API). `openapi.json` is generated from the code and checked in CI. |
 | `app/` | Kotlin/Compose Multiplatform: `shared` (UI, later API client and sync), `androidApp`, `adminWeb` (Kotlin/Wasm admin view). |
 | `openspec/` | Specs (`specs/`) and change proposals (`changes/`), managed with [OpenSpec](https://github.com/Fission-AI/OpenSpec). |
 
@@ -24,12 +24,24 @@ Behaviour is described in `openspec/specs`. To change it, propose a change under
 
 ## API
 
+Run from `api/`:
+
+```sh
+cargo run                                 # serves on :8080 (TAZZA_BIND to change)
+cargo run -q -- openapi > openapi.json    # regenerate the committed spec
+cargo fmt --all
+cargo clippy --locked --all-targets --workspace -- -D warnings
+cargo test --locked --workspace --all-targets --no-fail-fast
 ```
-cd api
-cargo run                         # serves on :8080 (TAZZA_BIND to change)
-cargo run -q -- openapi > openapi.json   # regenerate the committed spec
-cargo test
-```
+
+### Configuration
+
+The API reads its configuration from environment variables; a `.env` file works locally.
+
+| Key        | Default        | Description         |
+|------------|----------------|---------------------|
+| TAZZA_BIND | `0.0.0.0:8080` | Address to listen on |
+| RUST_LOG   | `error`        | Tracing filter      |
 
 ## App
 
@@ -43,8 +55,9 @@ The app skeleton has not been built yet (it needs the Android SDK); expect to bu
 
 ## Container
 
-```
-docker build -t tazza-api api
+```sh
+cd api
+docker build -f Local.Dockerfile -t tazza-api .
 ```
 
-Distroless image; it runs migrations at startup (once there are any) and has a `healthcheck` subcommand instead of curl.
+Distroless image that runs as a non-root user, with a `healthcheck` subcommand instead of curl. Releases (a prebuilt static image published from CI) are not set up yet.

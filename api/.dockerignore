@@ -1,1 +1,5 @@
+.env
+.dockerignore
+.gitignore
+*Dockerfile
 target

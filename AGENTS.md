@@ -7,13 +7,13 @@ Personal coffee recipe app. Monorepo; read `README.md` for layout and commands.
 - Specs describe what is built. A requirement that is not built (or only partly) carries a `Status: planned.` or `Status: partial. <what is missing>` line before its scenarios. The change that builds it removes or updates that line.
 - There are no separate ADR docs; decisions go in specs, proposals and design.md files.
 
-## Rules
-- `api/openapi.json` is generated from the Rust code (`cd api && cargo run -q -- openapi > openapi.json`). Never hand-edit it; CI fails on drift. Kotlin client types are generated from it.
-- API checks: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.
-- The container is distroless (no shell, no system packages): use pure-Rust or statically linked dependencies.
-- Personal tables carry `owner_id`; shared catalog tables carry `created_by`. Ids are client-generated UUIDv7; deletes are soft.
-- Keep code minimal and match the specs; do not add features that are not in a spec or change.
-- App: see `app/AGENTS.md` (build setup, layout and conventions).
+## API
+See `api/AGENTS.md` for the Rust API (commands, layout, conventions and the database workflow).
+
+## App
+See `app/AGENTS.md` for the Kotlin/Compose Multiplatform app (build setup, layout and conventions).
+
+## Git
 - Pin GitHub Actions to full commit SHAs with a version comment (e.g. `# v7.0.1`).
 - Do not add `Claude-Session` links or other session/thread links to commit messages, files or PR bodies.
 - Changes go through pull requests, not direct pushes to `main`.
