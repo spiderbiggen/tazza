@@ -3,13 +3,20 @@ use axum::{
     body::Body,
     http::{Request, StatusCode, header},
 };
+use data::Pool;
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
-use tazza_data::PgPool;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-use crate::{AppState, auth::create_user, router};
+use crate::AppState;
+use crate::application::auth::create_user;
+use crate::auth::password::Passwords;
+use crate::http::router;
+
+fn passwords() -> Passwords {
+    Passwords::new(2).unwrap()
+}
 
 async fn call(
     app: &Router,
@@ -56,10 +63,13 @@ fn bean(name: &str) -> Value {
     json!({"id": Uuid::now_v7(), "name": name, "barcode": "123", "flavor_notes": ["berry"]})
 }
 
-#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
-async fn token_lifecycle(pool: PgPool) {
-    create_user(&pool, "stefan", "secret", false).await.unwrap();
-    let app = router(AppState::new(pool.clone()));
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn token_lifecycle(pool: Pool) {
+    create_user(&pool, &passwords(), "stefan", "secret", false)
+        .await
+        .unwrap();
+    let app = router(AppState::new(pool.clone()).unwrap());
 
     let (status, _) = call(
         &app,
@@ -119,11 +129,16 @@ async fn token_lifecycle(pool: PgPool) {
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
-#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
-async fn tokens_belong_to_their_owner(pool: PgPool) {
-    create_user(&pool, "a", "pw", false).await.unwrap();
-    create_user(&pool, "b", "pw", false).await.unwrap();
-    let app = router(AppState::new(pool));
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn tokens_belong_to_their_owner(pool: Pool) {
+    create_user(&pool, &passwords(), "a", "pw", false)
+        .await
+        .unwrap();
+    create_user(&pool, &passwords(), "b", "pw", false)
+        .await
+        .unwrap();
+    let app = router(AppState::new(pool).unwrap());
     let (a_id, _) = login(&app, "a", "pw").await;
     let (_, b_token) = login(&app, "b", "pw").await;
     let (status, _) = call(
@@ -137,10 +152,13 @@ async fn tokens_belong_to_their_owner(pool: PgPool) {
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
-#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
-async fn public_reads_and_authenticated_writes(pool: PgPool) {
-    create_user(&pool, "stefan", "secret", false).await.unwrap();
-    let app = router(AppState::new(pool));
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn public_reads_and_authenticated_writes(pool: Pool) {
+    create_user(&pool, &passwords(), "stefan", "secret", false)
+        .await
+        .unwrap();
+    let app = router(AppState::new(pool).unwrap());
     let (_, token) = login(&app, "stefan", "secret").await;
 
     let b = bean("Yirgacheffe");
@@ -168,7 +186,7 @@ async fn public_reads_and_authenticated_writes(pool: PgPool) {
     let (_, hits) = call(&app, "GET", "/v1/beans?barcode=123", None, None).await;
     assert_eq!(hits.as_array().unwrap().len(), 1);
     let (_, none) = call(&app, "GET", "/v1/beans?barcode=999", None, None).await;
-    assert!(none.as_array().unwrap().is_empty());
+    assert_eq!(none.as_array().unwrap().as_slice(), [] as [Value; 0]);
     let (status, _) = call(
         &app,
         "GET",
@@ -190,12 +208,19 @@ async fn public_reads_and_authenticated_writes(pool: PgPool) {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
-#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
-async fn edit_rules(pool: PgPool) {
-    create_user(&pool, "owner", "pw", false).await.unwrap();
-    create_user(&pool, "other", "pw", false).await.unwrap();
-    create_user(&pool, "boss", "pw", true).await.unwrap();
-    let app = router(AppState::new(pool));
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn edit_rules(pool: Pool) {
+    create_user(&pool, &passwords(), "owner", "pw", false)
+        .await
+        .unwrap();
+    create_user(&pool, &passwords(), "other", "pw", false)
+        .await
+        .unwrap();
+    create_user(&pool, &passwords(), "boss", "pw", true)
+        .await
+        .unwrap();
+    let app = router(AppState::new(pool).unwrap());
     let (_, owner) = login(&app, "owner", "pw").await;
     let (_, other) = login(&app, "other", "pw").await;
     let (_, boss) = login(&app, "boss", "pw").await;
@@ -223,12 +248,13 @@ async fn edit_rules(pool: PgPool) {
     assert_eq!(status, StatusCode::OK);
 }
 
-#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
-async fn bootstrap_admin_only_when_empty(pool: PgPool) {
-    crate::auth::bootstrap_admin(&pool, "root", "pw")
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn bootstrap_admin_only_when_empty(pool: Pool) {
+    crate::application::auth::bootstrap_admin(&pool, &passwords(), "root", "pw")
         .await
         .unwrap();
-    crate::auth::bootstrap_admin(&pool, "second", "pw")
+    crate::application::auth::bootstrap_admin(&pool, &passwords(), "second", "pw")
         .await
         .unwrap();
     let (n, admins): (i64, i64) =
@@ -239,9 +265,10 @@ async fn bootstrap_admin_only_when_empty(pool: PgPool) {
     assert_eq!((n, admins), (1, 1));
 }
 
-#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
-async fn health_is_public(pool: PgPool) {
-    let app = router(AppState::new(pool));
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn health_is_public(pool: Pool) {
+    let app = router(AppState::new(pool).unwrap());
     let (status, body) = call(&app, "GET", "/v1/health", None, None).await;
     assert_eq!(
         (status, body["status"].as_str()),
@@ -249,10 +276,13 @@ async fn health_is_public(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
-async fn bean_filters(pool: PgPool) {
-    create_user(&pool, "stefan", "secret", false).await.unwrap();
-    let app = router(AppState::new(pool));
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn bean_filters(pool: Pool) {
+    create_user(&pool, &passwords(), "stefan", "secret", false)
+        .await
+        .unwrap();
+    let app = router(AppState::new(pool).unwrap());
     let (_, token) = login(&app, "stefan", "secret").await;
     for (name, roast, origin, process) in [
         ("A", "light", "Ethiopia", "washed"),
@@ -284,10 +314,13 @@ async fn bean_filters(pool: PgPool) {
     assert_eq!(names(v).len(), 3);
 }
 
-#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
-async fn flavor_tags(pool: PgPool) {
-    create_user(&pool, "stefan", "secret", false).await.unwrap();
-    let app = router(AppState::new(pool));
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn flavor_tags(pool: Pool) {
+    create_user(&pool, &passwords(), "stefan", "secret", false)
+        .await
+        .unwrap();
+    let app = router(AppState::new(pool).unwrap());
     let (_, token) = login(&app, "stefan", "secret").await;
 
     let (status, tags) = call(&app, "GET", "/v1/flavor-tags", None, None).await;
@@ -365,7 +398,7 @@ async fn flavor_tags(pool: PgPool) {
     .await;
     assert_eq!(v.as_array().unwrap().len(), 2);
     let (_, v) = call(&app, "GET", "/v1/beans?flavor_tags=spicy", None, None).await;
-    assert!(v.as_array().unwrap().is_empty());
+    assert_eq!(v.as_array().unwrap().as_slice(), [] as [Value; 0]);
     let (_, v) = call(&app, "GET", "/v1/beans?flavor_tags=", None, None).await;
     assert_eq!(
         v.as_array().unwrap().len(),
@@ -386,10 +419,13 @@ async fn flavor_tags(pool: PgPool) {
     assert_eq!(edited["flavor_tags"], json!(["spicy"]));
 }
 
-#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
-async fn bearer_scheme_is_case_insensitive(pool: PgPool) {
-    create_user(&pool, "stefan", "secret", false).await.unwrap();
-    let app = router(AppState::new(pool));
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn bearer_scheme_is_case_insensitive(pool: Pool) {
+    create_user(&pool, &passwords(), "stefan", "secret", false)
+        .await
+        .unwrap();
+    let app = router(AppState::new(pool).unwrap());
     let (_, token) = login(&app, "stefan", "secret").await;
     let req = Request::builder()
         .method("POST")
@@ -406,9 +442,10 @@ async fn bearer_scheme_is_case_insensitive(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrator = "tazza_data::MIGRATOR")]
-async fn oversized_login_body_is_rejected(pool: PgPool) {
-    let app = router(AppState::new(pool));
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn oversized_login_body_is_rejected(pool: Pool) {
+    let app = router(AppState::new(pool).unwrap());
     let big = "x".repeat(100 * 1024);
     let (status, _) = call(
         &app,

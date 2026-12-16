@@ -1,2 +1,7 @@
-update api_token set deleted_at = now(), updated_at = now()
-where id = $1 and owner_id = $2 and deleted_at is null
+UPDATE api_token
+SET deleted_at = NOW(),
+    updated_at = NOW()
+WHERE id = $1
+  AND owner_id = $2
+  AND deleted_at IS NULL
+RETURNING id

@@ -1,45 +1,41 @@
-use sqlx::PgPool;
-use uuid::Uuid;
-
 use crate::Error;
+use crate::models::{Login, NewUser};
+use sqlx::{Executor, Postgres};
+use tracing::instrument;
 
-pub struct Login {
-    pub id: Uuid,
-    pub password_hash: String,
+/// Finds an active user by username, ignoring case.
+#[instrument(name = "data.users.find_login", skip_all)]
+pub async fn find_login<'e, E>(executor: E, username: &str) -> Result<Option<Login>, Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file_as!(Login, "queries/users/find_login.sql", username);
+    Ok(query.fetch_optional(executor).await?)
 }
 
-/// Finds an active user by username (case-insensitive).
-pub async fn find_login(pool: &PgPool, username: &str) -> Result<Option<Login>, Error> {
-    Ok(
-        sqlx::query_file_as!(Login, "queries/users/find_login.sql", username)
-            .fetch_optional(pool)
-            .await?,
-    )
-}
-
-pub async fn create(
-    pool: &PgPool,
-    id: Uuid,
-    username: &str,
-    password_hash: &str,
-    admin: bool,
-) -> Result<(), Error> {
-    let role = if admin { "admin" } else { "user" };
-    sqlx::query_file!(
-        "queries/users/create.sql",
-        id,
-        username,
-        password_hash,
+#[instrument(name = "data.users.insert", skip_all, fields(user_id = %user.id))]
+pub async fn insert<'e, E>(executor: E, user: &NewUser) -> Result<(), Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let role = if user.is_admin { "admin" } else { "user" };
+    let query = sqlx::query_file!(
+        "queries/users/insert.sql",
+        user.id,
+        &user.username,
+        &user.password_hash,
         role
-    )
-    .execute(pool)
-    .await?;
+    );
+    query.execute(executor).await?;
     Ok(())
 }
 
-pub async fn count(pool: &PgPool) -> Result<i64, Error> {
-    Ok(sqlx::query_file!("queries/users/count.sql")
-        .fetch_one(pool)
-        .await?
-        .count)
+/// The number of users, deleted ones included.
+#[instrument(name = "data.users.count", skip_all)]
+pub async fn count<'e, E>(executor: E) -> Result<i64, Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file!("queries/users/count.sql");
+    Ok(query.fetch_one(executor).await?.count)
 }

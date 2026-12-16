@@ -44,7 +44,7 @@ Status: planned.
 ### Requirement: Deployment
 The API SHALL ship as one distroless, non-root container with a read-only filesystem, behind Traefik and a Cloudflare Tunnel. It MUST provide a `healthcheck` subcommand and run migrations at startup, and SHOULD use only pure-Rust or statically linked native dependencies.
 
-Status: partial. The distroless image, `healthcheck` subcommand and startup migrations exist; the read-only filesystem and the Traefik and Cloudflare Tunnel setup do not.
+Status: partial. Missing: prebuilt release image, read-only filesystem, Traefik and tunnel setup.
 
 #### Scenario: Healthcheck
 - **WHEN** the container healthcheck runs
@@ -58,7 +58,7 @@ The API SHALL expose `GET /v1/health` without a token, returning `{"status":"ok"
 - **THEN** the system responds 200 with `{"status":"ok"}`
 
 ### Requirement: Database and migrations
-The API SHALL store data in Postgres, configured by `DATABASE_URL`, and apply the embedded SQL migrations at startup before serving. The `openapi` and `healthcheck` subcommands MUST NOT need a database.
+The API SHALL store data in Postgres, configured by the libpq environment variables (`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `PGSSLMODE`), and apply the embedded SQL migrations at startup before serving. The `openapi` and `healthcheck` subcommands MUST NOT need a database. All SQL SHALL live in one crate and be checked against the schema at compile time.
 
 #### Scenario: Fresh database
 - **WHEN** the API starts against an empty database

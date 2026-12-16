@@ -1,3 +1,4 @@
-select id, name, country, website, created_by, created_at, updated_at
-from roaster
-where id = $1 and deleted_at is null
+SELECT id, name, country, website, created_by, created_at, updated_at
+FROM roaster
+WHERE id = $1
+  AND deleted_at IS NULL

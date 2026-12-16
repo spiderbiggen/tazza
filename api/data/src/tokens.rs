@@ -1,44 +1,43 @@
-use sqlx::PgPool;
+use crate::Error;
+use crate::models::{Caller, NewToken};
+use sqlx::{Executor, Postgres};
+use tracing::instrument;
 use uuid::Uuid;
 
-use crate::Error;
-
-/// The user a valid token belongs to.
-pub struct Caller {
-    pub id: Uuid,
-    pub is_admin: bool,
-}
-
-pub async fn create(
-    pool: &PgPool,
-    id: Uuid,
-    owner_id: Uuid,
-    name: &str,
-    token_hash: &[u8],
-) -> Result<(), Error> {
-    sqlx::query_file!("queries/tokens/create.sql", id, owner_id, name, token_hash)
-        .execute(pool)
-        .await?;
+#[instrument(name = "data.tokens.insert", skip_all, fields(token_id = %token.id))]
+pub async fn insert<'e, E>(executor: E, token: &NewToken) -> Result<(), Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file!(
+        "queries/tokens/insert.sql",
+        token.id,
+        token.owner_id,
+        &token.name,
+        &token.token_hash
+    );
+    query.execute(executor).await?;
     Ok(())
 }
 
-/// Resolves a token hash to its user and records the use. `None` when the
-/// token is unknown or revoked, or its user is gone.
-pub async fn authenticate(pool: &PgPool, token_hash: &[u8]) -> Result<Option<Caller>, Error> {
-    Ok(
-        sqlx::query_file_as!(Caller, "queries/tokens/authenticate.sql", token_hash)
-            .fetch_optional(pool)
-            .await?,
-    )
+/// Resolves a token hash to its user and records the use. `None` when the token is unknown or
+/// revoked, or its user is gone.
+#[instrument(name = "data.tokens.authenticate", skip_all)]
+pub async fn authenticate<'e, E>(executor: E, token_hash: &[u8]) -> Result<Option<Caller>, Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file_as!(Caller, "queries/tokens/authenticate.sql", token_hash);
+    Ok(query.fetch_optional(executor).await?)
 }
 
-/// Revokes one of `owner_id`'s tokens; `NotFound` if there is no such live token.
-pub async fn revoke(pool: &PgPool, id: Uuid, owner_id: Uuid) -> Result<(), Error> {
-    let done = sqlx::query_file!("queries/tokens/revoke.sql", id, owner_id)
-        .execute(pool)
-        .await?;
-    if done.rows_affected() == 0 {
-        return Err(Error::NotFound);
-    }
+/// Revokes a token of `owner_id`. [`Error::NotFound`] if there is no such live token.
+#[instrument(name = "data.tokens.revoke", skip_all, fields(token_id = %id, owner_id = %owner_id))]
+pub async fn revoke<'e, E>(executor: E, id: Uuid, owner_id: Uuid) -> Result<(), Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file!("queries/tokens/revoke.sql", id, owner_id);
+    query.fetch_one(executor).await?;
     Ok(())
 }

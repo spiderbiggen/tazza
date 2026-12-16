@@ -4,48 +4,80 @@ on:
     branches: [main]
   pull_request:
 
+env:
+  CARGO_TERM_COLOR: always
+
+# NOTE: the `lint` and `test` job names may be required status checks on main. Renaming them
+# requires updating the branch protection rules too.
 jobs:
-  api:
+  fmt:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s
-          --health-timeout 5s --health-retries 10
-    env:
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    name: fmt
     defaults:
       run:
         working-directory: api
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-        with:
-          toolchain: stable
-          components: clippy, rustfmt
+      - name: Install Rust toolchain
+        # Reads the version and components from api/rust-toolchain.toml
+        run: rustup toolchain install --profile minimal
+      - name: cargo fmt --check
+        run: cargo fmt --all -- --check
+
+  lint:
+    runs-on: ubuntu-latest
+    name: lint
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust toolchain
+        run: rustup toolchain install --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: api
-      - name: Apply migrations (queries are checked against this database)
-        run: for f in data/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"; done
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
-      - name: sqlx query cache is up to date and sufficient offline
-        run: |
-          mkdir -p "$RUNNER_TEMP/sqlx"
-          touch data/src/lib.rs
-          SQLX_OFFLINE_DIR="$RUNNER_TEMP/sqlx" cargo check -p tazza-data
-          diff -r data/.sqlx "$RUNNER_TEMP/sqlx"
-          touch data/src/lib.rs
-          env -u DATABASE_URL SQLX_OFFLINE=true cargo check --workspace
+      # No DATABASE_URL, so the queries are checked against the committed `.sqlx/` cache.
+      - name: cargo clippy
+        run: cargo clippy --locked --all-targets --workspace -- -D warnings
       - name: OpenAPI spec is up to date
-        run: cargo run -q -- openapi | diff -u openapi.json -
+        run: cargo run -q --locked -- openapi | diff -u openapi.json -
+
+  test:
+    runs-on: ubuntu-latest
+    name: test
+    defaults:
+      run:
+        working-directory: api
+    services:
+      # For the database tests, which are ignored by default.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust toolchain
+        run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: api
+      - name: cargo test
+        run: cargo test --locked --workspace --all-targets --no-fail-fast -- --include-ignored
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+          # Keeps checking queries against the committed `.sqlx/` cache, not this empty database.
+          SQLX_OFFLINE: true
+      # --all-targets skips doctests, see https://github.com/rust-lang/cargo/issues/6669
+      - name: cargo test --doc
+        run: cargo test --locked --workspace --doc --no-fail-fast
 
   app:
     runs-on: ubuntu-latest

@@ -110,7 +110,7 @@
         "tags": [
           "catalog"
         ],
-        "summary": "List beans, optionally filtered by barcode, roast level, origin country,\nprocess or flavour tags.",
+        "summary": "List beans, optionally filtered by barcode, roast level, origin country, process or flavour\ntags.",
         "operationId": "list_beans",
         "parameters": [
           {
@@ -294,7 +294,7 @@
           "catalog"
         ],
         "summary": "Edit a bean. Allowed for its creator and for admins.",
-        "description": "The rule that blocks edits once another user's bag references the bean\narrives with bags.",
+        "description": "The rule that blocks edits once another user's bag references the bean arrives with bags.",
         "operationId": "update_bean",
         "parameters": [
           {
@@ -714,6 +714,7 @@
       },
       "ErrorBody": {
         "type": "object",
+        "description": "The body of every error response.",
         "required": [
           "error"
         ],
@@ -764,7 +765,7 @@
               "id": {
                 "type": "string",
                 "format": "uuid",
-                "description": "Client-generated UUIDv7."
+                "description": "Client-generated `UUIDv7`."
               }
             }
           }
@@ -786,7 +787,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "Client-generated UUIDv7."
+            "description": "Client-generated `UUIDv7`."
           },
           "name": {
             "type": "string"

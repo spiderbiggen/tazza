@@ -1,32 +1,133 @@
-//! Postgres access for Tazza: the migrations and every query.
+//! Database access for the Tazza API.
 //!
-//! Queries live in `queries/` as `.sql` files and are checked against the
-//! database schema at compile time (`query_file!`, `query_file_as!`). Building
-//! needs either `DATABASE_URL` pointing at a database with the migrations
-//! applied, or the committed `.sqlx` cache with `SQLX_OFFLINE=true`.
-
-use sqlx::migrate::Migrator;
-
-pub use sqlx::PgPool;
+//! # Contract
+//!
+//! This crate is a toolkit of composable SQL functions, not a repository layer.
+//!
+//! - **`data` owns the SQL.** Queries live in `queries/` and migrations in `migrations/`; both are
+//!   checked at compile time by sqlx. Callers never write SQL.
+//! - **Callers own transactions.** Functions run against whatever connection, pool or transaction
+//!   the caller passes in and never commit on the caller's behalf, so several calls can join one
+//!   transaction.
+//! - **Errors are typed.** A missing row and constraint violations surface as the matching
+//!   [`Error`] variants instead of raw database errors.
+//! - **Deletes are soft.** Reads skip rows with `deleted_at` set.
+//!
+//! # Known exceptions
+//!
+//! - [`Pool`] and [`PgTransaction`] are aliases of the sqlx types, so callers pass `&pool` and
+//!   `&mut *tx`. Use [`begin`] and [`commit`] to get [`Error`] instead of `sqlx::Error`.
+//! - Query functions are generic over `sqlx::Executor` or take a `sqlx::PgConnection`.
+//! - [`migrate`] returns sqlx's migration error.
+//! - [`Error::Sqlx`] exposes a `sqlx::Error` for failures that are not constraint violations or a
+//!   missing row.
+use sqlx::Postgres;
+use sqlx::error::{DatabaseError, ErrorKind};
+use sqlx::postgres::{PgConnectOptions, PgDatabaseError, PgPoolOptions};
 
 pub mod beans;
-mod error;
 pub mod flavor_tags;
+pub mod models;
 pub mod roasters;
 pub mod tokens;
 pub mod users;
 
-pub use error::Error;
+pub use uuid::Uuid;
 
-/// The embedded migrations (`migrations/`).
-pub static MIGRATOR: Migrator = sqlx::migrate!();
+#[derive(thiserror::Error, Debug)]
+pub enum Error {
+    #[error("Row not found")]
+    NotFound,
+    #[error("Unique violation: {}", .0.message())]
+    UniqueViolation(#[source] Box<PgDatabaseError>),
+    #[error("Foreign key violation: {}", .0.message())]
+    ForeignKeyViolation(#[source] Box<PgDatabaseError>),
+    #[error("Not null violation: {}", .0.message())]
+    NotNullViolation(#[source] Box<PgDatabaseError>),
+    #[error("Check violation: {}", .0.message())]
+    CheckViolation(#[source] Box<PgDatabaseError>),
+    #[error("Internal database error: {}", .0.message())]
+    Other(#[source] Box<PgDatabaseError>),
+    #[error("{0}")]
+    Sqlx(#[source] sqlx::Error),
+}
 
-/// Connects and applies the migrations.
-pub async fn connect(url: &str) -> Result<PgPool, sqlx::Error> {
-    let pool = sqlx::postgres::PgPoolOptions::new()
-        .max_connections(5)
-        .connect(url)
-        .await?;
-    MIGRATOR.run(&pool).await?;
-    Ok(pool)
+impl From<sqlx::Error> for Error {
+    fn from(value: sqlx::Error) -> Self {
+        match value {
+            sqlx::Error::RowNotFound => Self::NotFound,
+            sqlx::Error::Database(db_err) => {
+                let pg_err = db_err.downcast::<PgDatabaseError>();
+                match pg_err.kind() {
+                    ErrorKind::UniqueViolation => Self::UniqueViolation(pg_err),
+                    ErrorKind::ForeignKeyViolation => Self::ForeignKeyViolation(pg_err),
+                    ErrorKind::NotNullViolation => Self::NotNullViolation(pg_err),
+                    ErrorKind::CheckViolation => Self::CheckViolation(pg_err),
+                    _ => Self::Other(pg_err),
+                }
+            }
+            _ => Self::Sqlx(value),
+        }
+    }
+}
+
+fn opts(name: &str) -> (PgConnectOptions, PgPoolOptions) {
+    let connect_opts = PgConnectOptions::new().application_name(name);
+    let pool_opts = PgPoolOptions::new().max_connections(5);
+    (connect_opts, pool_opts)
+}
+
+/// The connection pool shared by the handlers.
+pub type Pool = sqlx::Pool<Postgres>;
+/// A transaction started with [`Pool::begin`](sqlx::Pool::begin).
+pub type PgTransaction<'c> = sqlx::Transaction<'c, Postgres>;
+
+/// Connects to the database named by the `PG*` environment variables (`PGHOST`, `PGPORT`,
+/// `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `PGSSLMODE`), tagging connections with `name`.
+pub async fn connect(name: &str) -> Result<Pool, Error> {
+    let (connect_opts, pool_opts) = opts(name);
+    Ok(pool_opts.connect_with(connect_opts).await?)
+}
+
+/// Like [`connect`], but opens connections on first use. Useful for tests that never query.
+#[must_use]
+pub fn connect_lazy(name: &str) -> Pool {
+    let (connect_opts, pool_opts) = opts(name);
+    pool_opts.connect_lazy_with(connect_opts)
+}
+
+/// Starts a transaction on `pool`.
+pub async fn begin(pool: &Pool) -> Result<PgTransaction<'static>, Error> {
+    Ok(pool.begin().await?)
+}
+
+/// Commits `transaction`.
+pub async fn commit(transaction: PgTransaction<'_>) -> Result<(), Error> {
+    Ok(transaction.commit().await?)
+}
+
+/// Applies the pending migrations in `migrations/`.
+pub async fn migrate(pool: &Pool) -> Result<(), sqlx::migrate::MigrateError> {
+    sqlx::migrate!("./migrations").run(pool).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_missing_row_becomes_not_found() {
+        assert!(matches!(
+            Error::from(sqlx::Error::RowNotFound),
+            Error::NotFound
+        ));
+    }
+
+    #[test]
+    fn other_sqlx_errors_are_kept() {
+        assert!(matches!(
+            Error::from(sqlx::Error::PoolClosed),
+            Error::Sqlx(sqlx::Error::PoolClosed)
+        ));
+    }
 }

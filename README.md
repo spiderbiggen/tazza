@@ -8,13 +8,13 @@ Early scaffolding: the API serves `/v1/health`, password login with per-device b
 
 ## Prerequisites
 
-Rust (stable), JDK 21 and the Android SDK for the app, Node 26 (LTS) for the OpenSpec CLI (`npm i -g @fission-ai/openspec`), Docker for the API image.
+Rust (the toolchain pinned in `api/rust-toolchain.toml`; rustup installs it), JDK 21 and the Android SDK for the app, Node 26 (LTS) for the OpenSpec CLI (`npm i -g @fission-ai/openspec`), Docker for the API image.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `api/` | Rust workspace: `server` (axum REST API) and `data` (migrations and checked SQL queries on Postgres). `openapi.json` is generated from the code and checked in CI. |
+| `api/` | Rust workspace: `server` (axum REST API) and `data` (migrations and compile-time checked SQL on Postgres). `openapi.json` is generated from the code and checked in CI. |
 | `app/` | Kotlin/Compose Multiplatform: `shared` (UI, later API client and sync), `androidApp`, `adminWeb` (Kotlin/Wasm admin view). |
 | `openspec/` | Specs (`specs/`) and change proposals (`changes/`), managed with [OpenSpec](https://github.com/Fission-AI/OpenSpec). |
 
@@ -24,23 +24,51 @@ Behaviour is described in `openspec/specs`. To change it, propose a change under
 
 ## API
 
-```
-cd api
-export DATABASE_URL=postgres://user:pass@localhost/tazza
-export TAZZA_ADMIN_USERNAME=admin TAZZA_ADMIN_PASSWORD=...   # first admin, only used while there are no users
-cargo run                         # migrates, then serves on :8080 (TAZZA_BIND to change)
-cargo run -q -- openapi > openapi.json   # regenerate the committed spec
-cargo test                        # needs DATABASE_URL pointing at a Postgres it may create databases in
+Run from `api/`:
+
+```sh
+cargo run                                 # applies the migrations, then serves on :8080 (TAZZA_BIND to change)
+cargo run -q -- openapi > openapi.json    # regenerate the committed spec
+cargo fmt --all
+cargo clippy --locked --all-targets --workspace -- -D warnings
+cargo test --locked --workspace --all-targets --no-fail-fast
 ```
 
-Queries in `api/data/queries/*.sql` are checked against the schema at compile time, so building needs `DATABASE_URL` pointing at a database with the migrations applied (`psql "$DATABASE_URL" -f api/data/migrations/<file>.sql`), or `SQLX_OFFLINE=true` to use the committed cache in `api/data/.sqlx`. After changing a query or migration, refresh the cache:
+The server is in two layers that depend inward only: `server/src/http` is the transport (routes, handlers, extractors, request and response types, errors in `error.rs`), and `server/src/application` holds the workflows with their own error types, which never see axum or `StatusCode`. `server/src/auth` has the password and token helpers. A test (`layering.rs`) fails if `application` or `auth` mention the http layer. The `data` crate owns all SQL, see below.
 
-```
-touch data/src/lib.rs
-SQLX_OFFLINE_DIR=$PWD/data/.sqlx cargo check -p tazza-data
+sqlx checks queries at compile time. Set `DATABASE_URL` (for example in `api/.env`) to a database that has the migrations applied, or rely on the offline cache in `api/data/.sqlx`, which is what you get when `DATABASE_URL` is not set. After changing a query or migration, refresh the cache with [sqlx-cli](https://crates.io/crates/sqlx-cli) and commit the `.sqlx/` changes:
+
+```sh
+cargo install sqlx-cli --no-default-features --features rustls,postgres
+cd data && cargo sqlx prepare       # against a database with the migrations applied
 ```
 
-(Delete stale files in `data/.sqlx` first when a query is removed or renamed; CI fails on drift.)
+### Database tests
+
+Tests that need Postgres are ignored by default. To run them, point `DATABASE_URL` at a disposable server whose user may create databases (each test gets its own), and keep `SQLX_OFFLINE=true` so queries are still checked against the offline cache. CI runs them this way.
+
+```sh
+docker run --rm -d --name tazza-test-db -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18
+export DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/postgres SQLX_OFFLINE=true
+cargo test --locked --workspace --all-targets --no-fail-fast -- --include-ignored
+```
+
+### Configuration
+
+The API reads its configuration from environment variables; a `.env` file works locally.
+
+| Key                    | Default                        | Description                                                              |
+|------------------------|--------------------------------|--------------------------------------------------------------------------|
+| PGHOST                 | `<unix socket>` or `localhost` | Hostname of the database                                                 |
+| PGPORT                 | 5432                           | Port of the database                                                     |
+| PGUSER                 | `<platform username>`          | Database username                                                        |
+| PGPASSWORD             |                                | Password of the database user                                            |
+| PGDATABASE             |                                | Name of the database                                                     |
+| PGSSLMODE              | `prefer`                       | TLS mode for the database connection (rustls)                            |
+| TAZZA_BIND             | `0.0.0.0:8080`                 | Address to listen on                                                     |
+| TAZZA_ADMIN_USERNAME   |                                | Username of the first admin, created while there are no users            |
+| TAZZA_ADMIN_PASSWORD   |                                | Password of the first admin                                              |
+| RUST_LOG               | `error`                        | Tracing filter                                                           |
 
 ## App
 
@@ -54,8 +82,9 @@ The app skeleton has not been built yet (it needs the Android SDK); expect to bu
 
 ## Container
 
-```
-docker build -t tazza-api api
+```sh
+cd api
+docker build -f Local.Dockerfile -t tazza-api .
 ```
 
-Distroless image; it runs migrations at startup (once there are any) and has a `healthcheck` subcommand instead of curl.
+Distroless image that runs as a non-root user. It applies the migrations at startup and has a `healthcheck` subcommand instead of curl. Releases (a prebuilt static image published from CI) are not set up yet.
