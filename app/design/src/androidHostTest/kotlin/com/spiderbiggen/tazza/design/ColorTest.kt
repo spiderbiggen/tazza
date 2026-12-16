@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.design
 
+import com.spiderbiggen.tazza.domain.RoastLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -40,18 +41,11 @@ class ColorTest {
     }
 
     @Test
-    fun `given the roast scale when reading extra colours then there is one colour per step`() {
-        assertEquals(5, ROAST_STEPS)
-        assertEquals(ROAST_STEPS, extraColors(dark = true).roast.size)
-        assertEquals(ROAST_STEPS, extraColors(dark = false).roast.size)
-    }
-
-    @Test
-    fun `given a roast step beyond the scale when clamping then it stays within the first and last step`() {
-        assertEquals(0, clampRoastStep(-2))
-        assertEquals(0, clampRoastStep(0))
-        assertEquals(4, clampRoastStep(4))
-        assertEquals(4, clampRoastStep(7))
+    fun `given the roast scale when reading extra colours then there is one colour per level`() {
+        for (dark in listOf(true, false)) {
+            assertEquals(RoastLevel.entries.toSet(), extraColors(dark).roast.keys)
+            assertEquals(RoastLevel.entries.size, extraColors(dark).roast.values.toSet().size)
+        }
     }
 
     @Test
