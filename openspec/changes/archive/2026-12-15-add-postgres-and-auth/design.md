@@ -6,3 +6,4 @@
 - **Ids.** Users and tokens get server-generated UUIDv7 (they never sync); catalog rows take the client-generated id from the request body.
 - **Public versus authenticated.** Authentication is a handler argument (`AuthUser`), so a route is public unless its handler asks for the caller. Public routes ignore the `Authorization` header.
 - **No TLS to Postgres.** The database sits next to the API on the home server; add a rustls feature when that changes.
+- **Login cost is bounded, passwords are not.** At most 4 argon2 verifications run at once (about 19 MiB each) and the token endpoint accepts bodies up to 64 KiB. There is no password length limit. Per-IP rate limiting is still open.

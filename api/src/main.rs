@@ -1,11 +1,13 @@
-use std::{env, net::SocketAddr};
+use std::{env, net::SocketAddr, sync::Arc};
 
 use axum::{
     Json, Router,
+    extract::DefaultBodyLimit,
     routing::{delete, get, post},
 };
 use serde::Serialize;
 use sqlx::PgPool;
+use tokio::sync::Semaphore;
 use utoipa::{
     Modify, OpenApi, ToSchema,
     openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme},
@@ -18,9 +20,23 @@ mod error;
 #[cfg(test)]
 mod tests;
 
+/// Password hashes allowed to run at once. Argon2 uses about 19 MiB each, so
+/// this bounds memory when many logins arrive together.
+const MAX_CONCURRENT_HASHES: usize = 4;
+
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
+    pub hashing: Arc<Semaphore>,
+}
+
+impl AppState {
+    pub fn new(pool: PgPool) -> Self {
+        Self {
+            pool,
+            hashing: Arc::new(Semaphore::new(MAX_CONCURRENT_HASHES)),
+        }
+    }
 }
 
 #[derive(Serialize, ToSchema)]
@@ -74,7 +90,11 @@ struct ApiDoc;
 fn router(state: AppState) -> Router {
     Router::new()
         .route("/v1/health", get(health))
-        .route("/v1/auth/tokens", post(auth::create_token))
+        .route(
+            "/v1/auth/tokens",
+            // Credentials are tiny; keep unauthenticated bodies small.
+            post(auth::create_token).layer(DefaultBodyLimit::max(64 * 1024)),
+        )
         .route("/v1/auth/tokens/{id}", delete(auth::revoke_token))
         .route(
             "/v1/roasters",
@@ -140,7 +160,7 @@ async fn main() {
             }
             let listener = tokio::net::TcpListener::bind(addr()).await.expect("bind");
             tracing::info!(addr = %addr(), "listening");
-            axum::serve(listener, router(AppState { pool }))
+            axum::serve(listener, router(AppState::new(pool)))
                 .await
                 .expect("serve");
         }

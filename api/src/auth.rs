@@ -37,7 +37,12 @@ impl FromRequestParts<AppState> for AuthUser {
             .headers
             .get(header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.strip_prefix("Bearer "))
+            .and_then(|v| {
+                let (scheme, token) = v.split_once(' ')?;
+                scheme
+                    .eq_ignore_ascii_case("bearer")
+                    .then_some(token.trim())
+            })
             .ok_or(ApiError::Unauthorized)?;
         let row: Option<(Uuid, String)> = sqlx::query_as(
             "with t as (
@@ -171,6 +176,12 @@ pub async fn create_token(
         Some((id, hash)) => (Some(*id), hash.clone()),
         None => (None, dummy_hash().to_owned()),
     };
+    // Bound concurrent hashing; the permit is held until verification ends.
+    let _permit = state
+        .hashing
+        .acquire()
+        .await
+        .map_err(|_| ApiError::Internal)?;
     let ok = verify_password(req.password, hash).await;
     let Some(user_id) = user_id.filter(|_| ok) else {
         return Err(ApiError::Unauthorized);

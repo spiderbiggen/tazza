@@ -228,9 +228,15 @@ pub async fn list_beans(
     State(state): State<AppState>,
     Query(q): Query<BeanQuery>,
 ) -> Result<Json<Vec<Bean>>, ApiError> {
-    let tags: Option<Vec<String>> = q
+    let tags: Vec<String> = q
         .flavor_tags
-        .map(|s| s.split(',').map(|t| t.trim().to_owned()).collect());
+        .iter()
+        .flat_map(|s| s.split(','))
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .map(str::to_owned)
+        .collect();
+    let tags = (!tags.is_empty()).then_some(tags);
     let rows = sqlx::query_as(concat!(
         bean_select!(),
         " where deleted_at is null
