@@ -58,6 +58,7 @@ impl Modify for BearerAuth {
         catalog::list_roasters,
         catalog::get_roaster,
         catalog::create_roaster,
+        catalog::list_flavor_tags,
         catalog::list_beans,
         catalog::get_bean,
         catalog::create_bean,
@@ -80,6 +81,7 @@ fn router(state: AppState) -> Router {
             get(catalog::list_roasters).post(catalog::create_roaster),
         )
         .route("/v1/roasters/{id}", get(catalog::get_roaster))
+        .route("/v1/flavor-tags", get(catalog::list_flavor_tags))
         .route(
             "/v1/beans",
             get(catalog::list_beans).post(catalog::create_bean),

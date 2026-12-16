@@ -39,7 +39,7 @@ create table bean (
     id            uuid primary key,
     roaster_id    uuid references roaster (id),
     name          text not null,
-    origin        text,
+    origin_country text,
     process       text,
     variety       text,
     roast_level   text,
@@ -53,3 +53,25 @@ create table bean (
 );
 create index bean_barcode_idx on bean (barcode) where barcode is not null;
 create index bean_roaster_id_idx on bean (roaster_id);
+
+-- Fixed flavour tags (the filterable vocabulary); free-text notes stay in bean.flavor_notes.
+create table flavor_tag (
+    id         text primary key,
+    name       text not null,
+    sort_order smallint not null
+);
+insert into flavor_tag (id, name, sort_order) values
+    ('fruity', 'Fruity', 1),
+    ('floral', 'Floral', 2),
+    ('sweet', 'Sweet', 3),
+    ('nutty_cocoa', 'Nutty/Cocoa', 4),
+    ('spicy', 'Spicy', 5),
+    ('roasted', 'Roasted', 6);
+
+create table bean_flavor_tag (
+    bean_id uuid not null references bean (id),
+    tag_id  text not null references flavor_tag (id),
+    primary key (bean_id, tag_id)
+);
+create index bean_flavor_tag_tag_id_idx on bean_flavor_tag (tag_id);
+create index bean_origin_country_idx on bean (origin_country);

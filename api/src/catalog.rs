@@ -119,15 +119,36 @@ pub async fn create_roaster(
 }
 
 #[derive(Serialize, FromRow, ToSchema)]
+pub struct FlavorTag {
+    /// Stable slug, e.g. `nutty_cocoa`.
+    id: String,
+    name: String,
+}
+
+/// List the fixed flavour tags beans can carry.
+#[utoipa::path(get, path = "/v1/flavor-tags", responses((status = 200, body = Vec<FlavorTag>)))]
+pub async fn list_flavor_tags(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<FlavorTag>>, ApiError> {
+    let rows = sqlx::query_as("select id, name from flavor_tag order by sort_order")
+        .fetch_all(&state.pool)
+        .await?;
+    Ok(Json(rows))
+}
+
+#[derive(Serialize, FromRow, ToSchema)]
 pub struct Bean {
     id: Uuid,
     roaster_id: Option<Uuid>,
     name: String,
-    origin: Option<String>,
+    origin_country: Option<String>,
     process: Option<String>,
     variety: Option<String>,
     roast_level: Option<String>,
+    /// Free-text tasting notes.
     flavor_notes: Vec<String>,
+    /// Slugs from `GET /v1/flavor-tags`.
+    flavor_tags: Vec<String>,
     is_blend: bool,
     barcode: Option<String>,
     created_by: Uuid,
@@ -142,12 +163,15 @@ pub struct Bean {
 pub struct BeanFields {
     roaster_id: Option<Uuid>,
     name: String,
-    origin: Option<String>,
+    origin_country: Option<String>,
     process: Option<String>,
     variety: Option<String>,
     roast_level: Option<String>,
     #[serde(default)]
     flavor_notes: Vec<String>,
+    /// Slugs from `GET /v1/flavor-tags`; unknown slugs are rejected.
+    #[serde(default)]
+    flavor_tags: Vec<String>,
     #[serde(default)]
     is_blend: bool,
     /// Not unique: several products may share a barcode.
@@ -168,40 +192,62 @@ pub struct BeanQuery {
     barcode: Option<String>,
     /// Only beans with this roast level.
     roast_level: Option<String>,
-    /// Only beans with this origin.
-    origin: Option<String>,
+    /// Only beans from this origin country.
+    origin_country: Option<String>,
     /// Only beans with this process.
     process: Option<String>,
+    /// Comma-separated flavour tag slugs; a bean matches if it has any of them.
+    flavor_tags: Option<String>,
 }
 
-macro_rules! bean_cols {
+macro_rules! bean_select {
     () => {
-        "id, roaster_id, name, origin, process, variety, roast_level, flavor_notes, is_blend, \
-         barcode, created_by, created_at, updated_at"
+        "select id, roaster_id, name, origin_country, process, variety, roast_level,
+                flavor_notes,
+                array(select tag_id from bean_flavor_tag t where t.bean_id = bean.id
+                      order by tag_id) as flavor_tags,
+                is_blend, barcode, created_by, created_at, updated_at
+         from bean"
     };
 }
 
-/// List beans, optionally filtered by barcode, roast level, origin or process.
+async fn fetch_bean(conn: &mut sqlx::PgConnection, id: Uuid) -> Result<Option<Bean>, sqlx::Error> {
+    sqlx::query_as(concat!(
+        bean_select!(),
+        " where id = $1 and deleted_at is null"
+    ))
+    .bind(id)
+    .fetch_optional(conn)
+    .await
+}
+
+/// List beans, optionally filtered by barcode, roast level, origin country,
+/// process or flavour tags.
 #[utoipa::path(get, path = "/v1/beans", params(BeanQuery), responses((status = 200, body = Vec<Bean>)))]
 pub async fn list_beans(
     State(state): State<AppState>,
     Query(q): Query<BeanQuery>,
 ) -> Result<Json<Vec<Bean>>, ApiError> {
+    let tags: Option<Vec<String>> = q
+        .flavor_tags
+        .map(|s| s.split(',').map(|t| t.trim().to_owned()).collect());
     let rows = sqlx::query_as(concat!(
-        "select ",
-        bean_cols!(),
-        " from bean
-         where deleted_at is null
+        bean_select!(),
+        " where deleted_at is null
            and ($1::text is null or barcode = $1)
            and ($2::text is null or roast_level = $2)
-           and ($3::text is null or origin = $3)
+           and ($3::text is null or origin_country = $3)
            and ($4::text is null or process = $4)
+           and ($5::text[] is null or exists (
+                 select 1 from bean_flavor_tag t
+                 where t.bean_id = bean.id and t.tag_id = any($5)))
          order by name, id"
     ))
     .bind(q.barcode)
     .bind(q.roast_level)
-    .bind(q.origin)
+    .bind(q.origin_country)
     .bind(q.process)
+    .bind(tags)
     .fetch_all(&state.pool)
     .await?;
     Ok(Json(rows))
@@ -218,16 +264,31 @@ pub async fn get_bean(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Bean>, ApiError> {
-    sqlx::query_as(concat!(
-        "select ",
-        bean_cols!(),
-        " from bean where id = $1 and deleted_at is null"
-    ))
+    let mut conn = state.pool.acquire().await?;
+    fetch_bean(&mut conn, id)
+        .await?
+        .map(Json)
+        .ok_or(ApiError::NotFound)
+}
+
+async fn set_tags(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+    tags: &[String],
+) -> Result<(), sqlx::Error> {
+    sqlx::query("delete from bean_flavor_tag where bean_id = $1")
+        .bind(id)
+        .execute(&mut *conn)
+        .await?;
+    sqlx::query(
+        "insert into bean_flavor_tag (bean_id, tag_id)
+         select $1, distinct_tag from unnest($2::text[]) as distinct_tag group by distinct_tag",
+    )
     .bind(id)
-    .fetch_optional(&state.pool)
-    .await?
-    .map(Json)
-    .ok_or(ApiError::NotFound)
+    .bind(tags)
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 /// Add a bean to the shared catalog.
@@ -252,17 +313,16 @@ pub async fn create_bean(
     if f.name.trim().is_empty() {
         return Err(ApiError::Invalid("name is required"));
     }
-    let row = sqlx::query_as(concat!(
-        "insert into bean (id, roaster_id, name, origin, process, variety, roast_level,
+    let mut tx = state.pool.begin().await?;
+    sqlx::query(
+        "insert into bean (id, roaster_id, name, origin_country, process, variety, roast_level,
                            flavor_notes, is_blend, barcode, created_by)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning ",
-        bean_cols!(),
-        ""
-    ))
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+    )
     .bind(req.id)
     .bind(f.roaster_id)
     .bind(f.name)
-    .bind(f.origin)
+    .bind(f.origin_country)
     .bind(f.process)
     .bind(f.variety)
     .bind(f.roast_level)
@@ -270,9 +330,14 @@ pub async fn create_bean(
     .bind(f.is_blend)
     .bind(f.barcode)
     .bind(user.id)
-    .fetch_one(&state.pool)
+    .execute(&mut *tx)
     .await?;
-    Ok((StatusCode::CREATED, Json(row)))
+    set_tags(&mut tx, req.id, &f.flavor_tags).await?;
+    let bean = fetch_bean(&mut tx, req.id)
+        .await?
+        .ok_or(ApiError::Internal)?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, Json(bean)))
 }
 
 /// Edit a bean. Allowed for its creator and for admins.
@@ -302,35 +367,37 @@ pub async fn update_bean(
     if f.name.trim().is_empty() {
         return Err(ApiError::Invalid("name is required"));
     }
-    let owner: Option<(Uuid,)> =
-        sqlx::query_as("select created_by from bean where id = $1 and deleted_at is null")
-            .bind(id)
-            .fetch_optional(&state.pool)
-            .await?;
+    let mut tx = state.pool.begin().await?;
+    let owner: Option<(Uuid,)> = sqlx::query_as(
+        "select created_by from bean where id = $1 and deleted_at is null for update",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?;
     let (created_by,) = owner.ok_or(ApiError::NotFound)?;
     if created_by != user.id && !user.is_admin {
         return Err(ApiError::Forbidden);
     }
-    let row = sqlx::query_as(concat!(
-        "update bean set roaster_id = $2, name = $3, origin = $4, process = $5, variety = $6,
-                roast_level = $7, flavor_notes = $8, is_blend = $9, barcode = $10,
-                updated_at = now()
-         where id = $1 and deleted_at is null returning ",
-        bean_cols!(),
-        ""
-    ))
+    sqlx::query(
+        "update bean set roaster_id = $2, name = $3, origin_country = $4, process = $5,
+                variety = $6, roast_level = $7, flavor_notes = $8, is_blend = $9,
+                barcode = $10, updated_at = now()
+         where id = $1",
+    )
     .bind(id)
     .bind(f.roaster_id)
     .bind(f.name)
-    .bind(f.origin)
+    .bind(f.origin_country)
     .bind(f.process)
     .bind(f.variety)
     .bind(f.roast_level)
     .bind(f.flavor_notes)
     .bind(f.is_blend)
     .bind(f.barcode)
-    .fetch_optional(&state.pool)
-    .await?
-    .ok_or(ApiError::NotFound)?;
-    Ok(Json(row))
+    .execute(&mut *tx)
+    .await?;
+    set_tags(&mut tx, id, &f.flavor_tags).await?;
+    let bean = fetch_bean(&mut tx, id).await?.ok_or(ApiError::Internal)?;
+    tx.commit().await?;
+    Ok(Json(bean))
 }

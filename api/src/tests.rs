@@ -259,7 +259,7 @@ async fn bean_filters(pool: PgPool) {
         ("B", "dark", "Brazil", "natural"),
         ("C", "light", "Brazil", "washed"),
     ] {
-        let body = json!({"id": Uuid::now_v7(), "name": name, "roast_level": roast, "origin": origin, "process": process});
+        let body = json!({"id": Uuid::now_v7(), "name": name, "roast_level": roast, "origin_country": origin, "process": process});
         call(&app, "POST", "/v1/beans", Some(&token), Some(body)).await;
     }
     let names = |v: Value| -> Vec<String> {
@@ -274,7 +274,7 @@ async fn bean_filters(pool: PgPool) {
     let (_, v) = call(
         &app,
         "GET",
-        "/v1/beans?origin=Brazil&process=washed",
+        "/v1/beans?origin_country=Brazil&process=washed",
         None,
         None,
     )
@@ -282,4 +282,100 @@ async fn bean_filters(pool: PgPool) {
     assert_eq!(names(v), ["C"]);
     let (_, v) = call(&app, "GET", "/v1/beans", None, None).await;
     assert_eq!(names(v).len(), 3);
+}
+
+#[sqlx::test]
+async fn flavor_tags(pool: PgPool) {
+    create_user(&pool, "stefan", "secret", false).await.unwrap();
+    let app = router(AppState { pool });
+    let (_, token) = login(&app, "stefan", "secret").await;
+
+    let (status, tags) = call(&app, "GET", "/v1/flavor-tags", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+    let ids: Vec<&str> = tags
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            "fruity",
+            "floral",
+            "sweet",
+            "nutty_cocoa",
+            "spicy",
+            "roasted"
+        ]
+    );
+
+    let mk =
+        |name: &str, tags: Value| json!({"id": Uuid::now_v7(), "name": name, "flavor_tags": tags});
+    let (status, a) = call(
+        &app,
+        "POST",
+        "/v1/beans",
+        Some(&token),
+        Some(mk("A", json!(["fruity", "floral", "fruity"]))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(a["flavor_tags"], json!(["floral", "fruity"]));
+    call(
+        &app,
+        "POST",
+        "/v1/beans",
+        Some(&token),
+        Some(mk("B", json!(["roasted"]))),
+    )
+    .await;
+    call(
+        &app,
+        "POST",
+        "/v1/beans",
+        Some(&token),
+        Some(mk("C", json!([]))),
+    )
+    .await;
+
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/v1/beans",
+        Some(&token),
+        Some(mk("D", json!(["bogus"]))),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (_, v) = call(&app, "GET", "/v1/beans?name=D", None, None).await;
+    assert_eq!(
+        v.as_array().unwrap().len(),
+        3,
+        "failed create leaves nothing behind"
+    );
+
+    let (_, v) = call(
+        &app,
+        "GET",
+        "/v1/beans?flavor_tags=fruity,roasted",
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(v.as_array().unwrap().len(), 2);
+    let (_, v) = call(&app, "GET", "/v1/beans?flavor_tags=spicy", None, None).await;
+    assert!(v.as_array().unwrap().is_empty());
+
+    let uri = format!("/v1/beans/{}", a["id"].as_str().unwrap());
+    let (status, edited) = call(
+        &app,
+        "PUT",
+        &uri,
+        Some(&token),
+        Some(json!({"name": "A", "flavor_tags": ["spicy"]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(edited["flavor_tags"], json!(["spicy"]));
 }

@@ -110,7 +110,7 @@
         "tags": [
           "catalog"
         ],
-        "summary": "List beans, optionally filtered by barcode, roast level, origin or process.",
+        "summary": "List beans, optionally filtered by barcode, roast level, origin country,\nprocess or flavour tags.",
         "operationId": "list_beans",
         "parameters": [
           {
@@ -138,9 +138,9 @@
             }
           },
           {
-            "name": "origin",
+            "name": "origin_country",
             "in": "query",
-            "description": "Only beans with this origin.",
+            "description": "Only beans from this origin country.",
             "required": false,
             "schema": {
               "type": [
@@ -153,6 +153,18 @@
             "name": "process",
             "in": "query",
             "description": "Only beans with this process.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "flavor_tags",
+            "in": "query",
+            "description": "Comma-separated flavour tag slugs; a bean matches if it has any of them.",
             "required": false,
             "schema": {
               "type": [
@@ -359,6 +371,29 @@
         ]
       }
     },
+    "/v1/flavor-tags": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List the fixed flavour tags beans can carry.",
+        "operationId": "list_flavor_tags",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FlavorTag"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/health": {
       "get": {
         "tags": [],
@@ -509,6 +544,7 @@
           "id",
           "name",
           "flavor_notes",
+          "flavor_tags",
           "is_blend",
           "created_by",
           "created_at",
@@ -533,7 +569,15 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Free-text tasting notes."
+          },
+          "flavor_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Slugs from `GET /v1/flavor-tags`."
           },
           "id": {
             "type": "string",
@@ -545,7 +589,7 @@
           "name": {
             "type": "string"
           },
-          "origin": {
+          "origin_country": {
             "type": [
               "string",
               "null"
@@ -602,13 +646,20 @@
               "type": "string"
             }
           },
+          "flavor_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Slugs from `GET /v1/flavor-tags`; unknown slugs are rejected."
+          },
           "is_blend": {
             "type": "boolean"
           },
           "name": {
             "type": "string"
           },
-          "origin": {
+          "origin_country": {
             "type": [
               "string",
               "null"
@@ -668,6 +719,22 @@
         ],
         "properties": {
           "error": {
+            "type": "string"
+          }
+        }
+      },
+      "FlavorTag": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable slug, e.g. `nutty_cocoa`."
+          },
+          "name": {
             "type": "string"
           }
         }
