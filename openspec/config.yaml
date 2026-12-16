@@ -10,3 +10,5 @@ context: |
 rules:
   proposal:
     - State what is out of scope.
+  specs:
+    - "Mark requirements that are not built yet with a `Status: planned.` or `Status: partial. <what is missing>` line before the scenarios; remove or update it in the change that builds them."

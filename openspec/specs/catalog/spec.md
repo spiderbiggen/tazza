@@ -8,6 +8,8 @@ The shared catalog of roasters, beans, and grinder and brewer models that every 
 ### Requirement: Public catalog reads
 The system SHALL let anyone read roasters, beans, grinder models, brewer models, origins, built-in methods and the public images attached to them without a token. All catalog writes MUST require a token.
 
+Status: partial. Roasters and beans are built; grinder and brewer models, origins, built-in methods and images are not.
+
 #### Scenario: Anonymous bean lookup
 - **WHEN** a client without a token requests `GET /v1/beans/{id}`
 - **THEN** the system returns the bean
@@ -26,6 +28,8 @@ A Bean SHALL describe a coffee as a product: `origin_country`, process, variety,
 ### Requirement: Catalog ownership and roles
 Catalog rows SHALL carry `created_by`. A user with role `admin` MAY edit any shared row. A user with role `user` MAY add rows and edit or delete their own until another user references them.
 
+Status: partial. Creator-or-admin edits are built for beans; the block once another user's bag references the row, roaster edits and deletes are not.
+
 #### Scenario: Edit blocked once referenced
 - **WHEN** a user edits their own bean after another user's bag references it
 - **THEN** the system rejects the edit with 403
@@ -33,12 +37,16 @@ Catalog rows SHALL carry `created_by`. A user with role `admin` MAY edit any sha
 ### Requirement: Shopify import
 The system SHALL import beans from a Shopify-style `products.json` feed in two steps: a preview that saves nothing, then a commit of the selected items. The importer runs on the server only. A failed import MUST show an error in the preview step and save nothing.
 
+Status: planned.
+
 #### Scenario: Preview saves nothing
 - **WHEN** a client posts a feed URL to `POST /v1/imports/shopify`
 - **THEN** the system returns a preview and creates no beans
 
 ### Requirement: Origin reference
 The system SHALL expose a read-only origin lookup (`GET /v1/origins?q=`) backed by a one-time import of the CQI dataset into a reference table.
+
+Status: planned.
 
 #### Scenario: Origin search
 - **WHEN** a client requests `GET /v1/origins?q=yirga`

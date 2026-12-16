@@ -4,6 +4,7 @@ Personal coffee recipe app. Monorepo; read `README.md` for layout and commands.
 
 ## Workflow
 - Behaviour lives in `openspec/specs/`. Non-trivial changes start as a proposal in `openspec/changes/<name>/` (proposal, spec deltas, tasks); implement, then archive. Run `openspec validate --all --strict` before committing.
+- Specs describe what is built. A requirement that is not built (or only partly) carries a `Status: planned.` or `Status: partial. <what is missing>` line before its scenarios. The change that builds it removes or updates that line.
 - There are no separate ADR docs; decisions go in specs, proposals and design.md files.
 
 ## Rules
