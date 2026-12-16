@@ -20,7 +20,7 @@ fun TazzaTextField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.fillMaxWidth(),
     placeholder: String? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     singleLine: Boolean = true,
@@ -28,7 +28,7 @@ fun TazzaTextField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
         label = { Text(label) },
         placeholder = placeholder?.let { { Text(it) } },
         trailingIcon = trailingIcon,

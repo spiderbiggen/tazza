@@ -2,9 +2,7 @@ package dev.tazza.designsystem.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalIconButton
@@ -14,6 +12,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -28,21 +28,25 @@ fun TazzaStepper(
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
     modifier: Modifier = Modifier,
+    decreaseDescription: String = "Decrease",
+    increaseDescription: String = "Increase",
 ) {
     Surface(modifier, shape = RoundedCornerShape(percent = 50), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
         Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StepButton("−", onDecrease)
+            StepButton("\u2212", decreaseDescription, onDecrease)
             Text(value, Modifier.width(84.dp), style = Tabular.merge(MaterialTheme.typography.labelLarge), textAlign = TextAlign.Center)
-            StepButton("+", onIncrease)
+            StepButton("+", increaseDescription, onIncrease)
         }
     }
 }
 
+/** Default icon button size: 40 dp container inside the 48 dp minimum touch target. */
 @Composable
-private fun RowScope.StepButton(symbol: String, onClick: () -> Unit) {
-    FilledTonalIconButton(onClick = onClick, Modifier.size(36.dp)) { Text(symbol, fontSize = 18.sp) }
+private fun StepButton(symbol: String, description: String, onClick: () -> Unit) {
+    FilledTonalIconButton(onClick = onClick, Modifier.semantics { contentDescription = description }) {
+        Text(symbol, fontSize = 18.sp)
+    }
 }
-
 
 @PreviewLightDark
 @Composable

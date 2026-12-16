@@ -27,11 +27,12 @@ import kotlin.math.sin
 /** Rating of 0 to 5 stars in the brew accent. */
 @Composable
 fun RatingStars(rating: Int, modifier: Modifier = Modifier, size: Dp = 14.dp, color: Color = MaterialTheme.colorScheme.tertiary) {
+    val stars = rating.coerceIn(0, 5)
     val empty = color.copy(alpha = 0.25f)
-    Row(modifier.semantics { contentDescription = "$rating of 5" }, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+    Row(modifier.semantics { contentDescription = "$stars of 5" }, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
         for (i in 1..5) {
             Box(Modifier.size(size).drawBehind {
-                val c = if (i <= rating) color else empty
+                val c = if (i <= stars) color else empty
                 val path = Path()
                 val r = this.size.minDimension / 2f
                 val center = Offset(this.size.width / 2f, this.size.height / 2f + r * 0.06f)
