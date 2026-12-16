@@ -23,6 +23,12 @@ kotlin {
             implementation(libs.compose.ui)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
+            implementation(libs.compose.ui.tooling.preview)
         }
     }
+}
+
+dependencies {
+    // Lets Android Studio render the @Preview functions.
+    androidRuntimeClasspath(libs.compose.ui.tooling)
 }

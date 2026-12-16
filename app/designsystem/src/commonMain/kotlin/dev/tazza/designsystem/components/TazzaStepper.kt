@@ -1,0 +1,52 @@
+package dev.tazza.designsystem.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.tazza.designsystem.Tabular
+import dev.tazza.designsystem.preview.ThemePreviews
+
+/** Minus and plus around a value, for grind settings. */
+@Composable
+fun TazzaStepper(
+    value: String,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(modifier, shape = RoundedCornerShape(percent = 50), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+        Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StepButton("−", onDecrease)
+            Text(value, Modifier.width(84.dp), style = Tabular.merge(MaterialTheme.typography.labelLarge), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            StepButton("+", onIncrease)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.StepButton(symbol: String, onClick: () -> Unit) {
+    FilledTonalIconButton(onClick = onClick, Modifier.size(36.dp)) { Text(symbol, fontSize = 18.sp) }
+}
+
+
+@Preview
+@Composable
+private fun TazzaStepperPreview() {
+    ThemePreviews {
+        TazzaStepper(value = "24 clicks", onDecrease = {}, onIncrease = {})
+    }
+}

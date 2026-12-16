@@ -7,7 +7,7 @@ The look of the app is decided (see `design/`), but the code has only a placehol
 - New Gradle module `app/designsystem` (Kotlin/Compose Multiplatform library, Android and Wasm targets), used by `shared`.
 - `TazzaTheme`: Material 3 light and dark colour schemes, shapes, type scale, spacing, plus extra colours (success, warning, brew accent, roast colours).
 - Hybrid accent: crema `primary` for chrome, `tertiary` follows the brew method.
-- Components: filter chip, status pill, roast meter, card, nudge card, text field, stat value, rating stars, bean thumbnail (glyph or photo), stepper.
+- Components (one file each, with dark and light `@Preview`s): filter chip, status pill, roast meter, card, nudge card, text field, stat value, rating stars, bean thumbnail (glyph or photo), stepper.
 - `design/` holds the tokens and clickable mockups the module follows.
 
 ## Impact

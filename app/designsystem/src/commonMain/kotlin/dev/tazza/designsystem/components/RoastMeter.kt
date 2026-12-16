@@ -1,0 +1,49 @@
+package dev.tazza.designsystem.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import dev.tazza.designsystem.RoastLevel
+import dev.tazza.designsystem.TazzaTheme
+import dev.tazza.designsystem.preview.ThemePreviews
+
+/** Five-segment roast meter, readable without colour. */
+@Composable
+fun RoastMeter(level: RoastLevel, modifier: Modifier = Modifier) {
+    val color = TazzaTheme.extra.roast[level.ordinal]
+    val empty = MaterialTheme.colorScheme.surfaceContainerHighest
+    Row(
+        modifier.semantics { contentDescription = "${level.label} roast" },
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        RoastLevel.entries.forEach { l ->
+            Box(Modifier.size(width = 12.dp, height = 6.dp).clip(RoundedCornerShape(2.dp)).background(if (l.ordinal <= level.ordinal) color else empty))
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun RoastMeterPreview() {
+    ThemePreviews {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            RoastMeter(RoastLevel.Light)
+            RoastMeter(RoastLevel.Medium)
+            RoastMeter(RoastLevel.Dark)
+        }
+    }
+}
