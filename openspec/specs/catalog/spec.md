@@ -8,6 +8,8 @@ The shared catalog of roasters, beans, and grinder and brewer models that every 
 ### Requirement: Public catalog reads
 The system SHALL let anyone read roasters, beans, grinder models, brewer models, origins, built-in methods and the public images attached to them without a token. All catalog writes MUST require a token.
 
+Status: planned.
+
 #### Scenario: Anonymous bean lookup
 - **WHEN** a client without a token requests `GET /v1/beans/{id}`
 - **THEN** the system returns the bean
@@ -19,12 +21,16 @@ The system SHALL let anyone read roasters, beans, grinder models, brewer models,
 ### Requirement: Bean model
 A Bean SHALL describe a coffee as a product: origin, process, variety, roast level, optional roaster, `flavor_notes` tags, an `is_blend` flag and an optional non-unique `barcode`. Beans are entered manually.
 
+Status: planned.
+
 #### Scenario: Barcode lookup
 - **WHEN** a client requests `GET /v1/beans?barcode=<code>`
 - **THEN** the system returns every bean with that barcode, which may be several or none
 
 ### Requirement: Catalog ownership and roles
 Catalog rows SHALL carry `created_by`. A user with role `admin` MAY edit any shared row. A user with role `user` MAY add rows and edit or delete their own until another user references them.
+
+Status: planned.
 
 #### Scenario: Edit blocked once referenced
 - **WHEN** a user edits their own bean after another user's bag references it
@@ -33,12 +39,16 @@ Catalog rows SHALL carry `created_by`. A user with role `admin` MAY edit any sha
 ### Requirement: Shopify import
 The system SHALL import beans from a Shopify-style `products.json` feed in two steps: a preview that saves nothing, then a commit of the selected items. The importer runs on the server only. A failed import MUST show an error in the preview step and save nothing.
 
+Status: planned.
+
 #### Scenario: Preview saves nothing
 - **WHEN** a client posts a feed URL to `POST /v1/imports/shopify`
 - **THEN** the system returns a preview and creates no beans
 
 ### Requirement: Origin reference
 The system SHALL expose a read-only origin lookup (`GET /v1/origins?q=`) backed by a one-time import of the CQI dataset into a reference table.
+
+Status: planned.
 
 #### Scenario: Origin search
 - **WHEN** a client requests `GET /v1/origins?q=yirga`
