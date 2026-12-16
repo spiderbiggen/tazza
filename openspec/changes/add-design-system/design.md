@@ -8,4 +8,4 @@ Material 3 is the base so stock components (chips, text fields, sheets, navigati
 - Accent: the theme takes the current `BrewMethod` and replaces `tertiary` and `tertiaryContainer`; `primary` never changes. Light theme mixes every accent toward `#2A1608` (58% accent) for contrast.
 - Extra tokens (success, warning, roast colours) are in a `CompositionLocal` (`TazzaTheme.extra`) instead of misusing Material roles.
 - Fonts are parameters. Fonts are bundled when screens land, using Compose resources.
-- No icon library: the few glyphs the components need (bean, star, check) are drawn.
+- No icon library: the few glyphs the components need (bean, star, check) are Android vector drawable XML files in `designsystem/src/commonMain/composeResources/drawable`, loaded with Compose resources (`painterResource`).

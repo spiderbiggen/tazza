@@ -14,6 +14,7 @@ kotlin {
             version = release(37) { minorApiLevel = 1 }
         }
         minSdk = 26
+        androidResources { enable = true }
     }
     wasmJs { browser() }
 
@@ -24,8 +25,13 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui.tooling.preview)
+            implementation(libs.compose.components.resources)
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "dev.tazza.designsystem.resources"
 }
 
 dependencies {
