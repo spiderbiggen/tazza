@@ -1,79 +1,133 @@
-use std::{env, net::SocketAddr};
+use std::env;
+use std::net::SocketAddr;
+use std::sync::Arc;
 
-use axum::{Json, Router, routing::get};
-use serde::Serialize;
-use utoipa::{OpenApi, ToSchema};
+use anyhow::Context;
+use data::Pool;
+use tokio::net::{TcpListener, TcpStream};
+use tracing::{error, info};
+use utoipa::OpenApi;
 
-#[derive(Serialize, ToSchema)]
-struct Health {
-    status: &'static str,
+use crate::auth::password::Passwords;
+
+mod application;
+mod auth;
+mod error;
+mod http;
+#[cfg(test)]
+mod layering;
+#[cfg(test)]
+mod tests;
+
+/// Password hashes allowed to run at once. Each takes about 19 MiB.
+const MAX_CONCURRENT_HASHES: usize = 4;
+
+#[derive(Clone)]
+pub(crate) struct AppState {
+    pool: Pool,
+    passwords: Arc<Passwords>,
 }
 
-/// Liveness check. Also the target of the `healthcheck` subcommand.
-#[utoipa::path(get, path = "/v1/health", responses((status = 200, body = Health)))]
-async fn health() -> Json<Health> {
-    Json(Health { status: "ok" })
-}
-
-#[derive(OpenApi)]
-#[openapi(
-    info(title = "Tazza API", version = "0.1.0"),
-    paths(health),
-    components(schemas(Health))
-)]
-struct ApiDoc;
-
-fn router() -> Router {
-    Router::new().route("/v1/health", get(health))
+impl AppState {
+    fn new(pool: Pool) -> anyhow::Result<Self> {
+        Ok(Self {
+            pool,
+            passwords: Arc::new(Passwords::new(MAX_CONCURRENT_HASHES)?),
+        })
+    }
 }
 
 fn addr() -> SocketAddr {
     env::var("TAZZA_BIND")
         .ok()
-        .and_then(|v| v.parse().ok())
+        .and_then(|value| value.parse().ok())
         .unwrap_or_else(|| ([0, 0, 0, 0], 8080).into())
 }
 
 #[tokio::main]
-async fn main() {
+async fn main() -> anyhow::Result<()> {
     match env::args().nth(1).as_deref() {
         // Print the OpenAPI spec; CI compares it with the committed copy.
         Some("openapi") => {
-            println!(
-                "{}",
-                ApiDoc::openapi().to_pretty_json().expect("spec serializes")
-            );
+            println!("{}", http::ApiDoc::openapi().to_pretty_json()?);
+            Ok(())
         }
         // Distroless has no curl or sh, so the binary checks itself.
         Some("healthcheck") => {
-            let url = format!("http://127.0.0.1:{}/v1/health", addr().port());
-            let ok = tokio::net::TcpStream::connect(("127.0.0.1", addr().port()))
-                .await
-                .is_ok();
-            std::process::exit(if ok {
-                0
-            } else {
-                eprintln!("unhealthy: {url}");
-                1
-            });
+            let port = addr().port();
+            if TcpStream::connect(("127.0.0.1", port)).await.is_err() {
+                eprintln!("unhealthy: nothing is listening on port {port}");
+                std::process::exit(1);
+            }
+            Ok(())
         }
-        _ => {
-            tracing_subscriber::fmt()
-                .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
-                .init();
-            let listener = tokio::net::TcpListener::bind(addr()).await.expect("bind");
-            tracing::info!(addr = %addr(), "listening");
-            axum::serve(listener, router()).await.expect("serve");
-        }
+        _ => serve().await,
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+async fn serve() -> anyhow::Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .init();
+    rustls::crypto::aws_lc_rs::default_provider()
+        .install_default()
+        .expect("Failed to install rustls crypto provider");
 
-    #[tokio::test]
-    async fn health_is_ok() {
-        assert_eq!(health().await.0.status, "ok");
+    let pool = data::connect(env!("CARGO_PKG_NAME"))
+        .await
+        .context("could not connect to the database")?;
+    data::migrate(&pool)
+        .await
+        .context("could not apply the migrations")?;
+    let state = AppState::new(pool)?;
+
+    if let (Ok(username), Ok(password)) = (
+        env::var("TAZZA_ADMIN_USERNAME"),
+        env::var("TAZZA_ADMIN_PASSWORD"),
+    ) {
+        application::auth::bootstrap_admin(&state.pool, &state.passwords, &username, &password)
+            .await
+            .context("could not create the bootstrap admin")?;
+    } else {
+        info!("TAZZA_ADMIN_USERNAME and TAZZA_ADMIN_PASSWORD are not set; no bootstrap admin");
     }
+
+    let listener = TcpListener::bind(addr()).await?;
+    info!("listening for requests on {}", addr());
+    axum::serve(listener, http::router(state))
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
+    info!("server stopped");
+    Ok(())
+}
+
+/// Completes on Ctrl+C or, on Unix, SIGTERM (what `docker stop` sends).
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        if let Err(error) = tokio::signal::ctrl_c().await {
+            error!("failed to listen for Ctrl+C: {error}");
+            std::future::pending::<()>().await;
+        }
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut signal) => {
+                signal.recv().await;
+            }
+            Err(error) => {
+                error!("failed to listen for SIGTERM: {error}");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        () = ctrl_c => {},
+        () = terminate => {},
+    }
+    info!("shutdown requested, draining requests");
 }
