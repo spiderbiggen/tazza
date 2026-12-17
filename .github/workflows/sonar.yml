@@ -1,0 +1,68 @@
+name: Sonar
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  sonar:
+    name: sonar
+    # Pull requests from forks get no secrets, so the scan would fail there.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    services:
+      # The database tests are ignored by default, but should count towards coverage.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Sonar needs the full history for blame and new-code detection.
+          fetch-depth: 0
+      - name: Install Rust toolchain
+        # Reads the version and components from api/rust-toolchain.toml
+        working-directory: api
+        run: |
+          rustup toolchain install --profile minimal
+          rustup component add llvm-tools
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: api
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-llvm-cov
+      - name: Clippy report
+        working-directory: api
+        run: |
+          cargo clippy --locked --all-targets --workspace --message-format=json > ../clippy-report.json
+          # Sonar resolves the paths from the repository root, clippy reports them from `api/`.
+          sed -i 's#"file_name":"\([^/]\)#"file_name":"api/\1#g' ../clippy-report.json
+        env:
+          SQLX_OFFLINE: true
+      - name: Rust coverage
+        working-directory: api
+        run: cargo llvm-cov --locked --workspace --lcov --output-path ../lcov.info -- --include-ignored
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+          SQLX_OFFLINE: true
+      - name: SonarQube Cloud scan
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
