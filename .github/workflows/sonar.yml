@@ -22,10 +22,11 @@ jobs:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     services:
       # The database tests are ignored by default, but should count towards coverage.
+      # Throwaway CI database: trust auth avoids a hard-coded password, which Sonar flags.
       postgres:
         image: postgres:18
         env:
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
         options: >-
@@ -62,7 +63,7 @@ jobs:
         working-directory: api
         run: cargo llvm-cov --locked --workspace --lcov --output-path ../lcov.info -- --include-ignored
         env:
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+          DATABASE_URL: postgres://postgres@localhost:5432/postgres
           SQLX_OFFLINE: true
       - name: SonarQube Cloud scan
         # Skipped until the SONAR_TOKEN repository secret exists, so this workflow does not fail before setup.
