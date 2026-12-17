@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Type scale. [display] (Fredoka) is for display, headline, title and the timer; [body] (Nunito) is for text,
- * labels and data values. Both default to the platform font until the font files are bundled.
+ * labels and data values.
  */
 internal fun tazzaTypography(display: FontFamily, body: FontFamily): Typography {
     val base = Typography()

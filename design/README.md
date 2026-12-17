@@ -38,7 +38,7 @@ In the light theme every accent is mixed toward `#2A1608` (58% accent) so text a
 
 ## Type, shape, spacing
 
-- Fredoka for display, headline, title and the timer; Nunito for body, label and data values (dose, water, temperature, grind). Timer digits sit in fixed-width cells.
+- Fredoka for display, headline, title and the timer; Nunito for body, label and data values (dose, water, temperature, grind). Timer digits sit in fixed-width cells. Both are bundled in the app as variable fonts under the SIL Open Font License (`app/design/src/commonMain/composeResources/font`, licences next to them).
 - Shapes: 4 / 8 / 12 / 16 / 28 dp and full. Chips and tags 8, cards, fields and thumbnails 12, bottom sheets 28, buttons and search bar full.
 - Spacing: 4, 8, 12, 16, 24, 32, 48 dp. Touch targets 48 dp, timer controls 64 dp.
 - Window sizes: compact (under 600 dp) bottom bar; medium rail; expanded (840 dp and up) list and detail side by side. Only the phone layout is mocked.

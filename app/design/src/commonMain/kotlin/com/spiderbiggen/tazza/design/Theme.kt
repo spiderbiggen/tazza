@@ -21,14 +21,15 @@ object TazzaTheme {
 /**
  * Wraps content in the Tazza Material 3 theme.
  * [brewAccent] sets the `tertiary` accent (recipe card, timer, ratings); `primary` stays crema. The caller chooses the
- * accent, for example from the current brew method.
+ * accent, for example from the current brew method. [displayFont] and [bodyFont] default to the bundled Fredoka and
+ * Nunito.
  */
 @Composable
 fun TazzaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     brewAccent: BrewAccent = BrewAccent.Amber,
-    displayFont: FontFamily = FontFamily.Default,
-    bodyFont: FontFamily = FontFamily.Default,
+    displayFont: FontFamily = fredokaFontFamily(),
+    bodyFont: FontFamily = nunitoFontFamily(),
     content: @Composable () -> Unit,
 ) {
     val colors = remember(darkTheme, brewAccent) { tazzaColorScheme(darkTheme, brewAccent) }
