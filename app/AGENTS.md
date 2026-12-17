@@ -4,7 +4,7 @@ Kotlin/Compose Multiplatform client. Read the root `AGENTS.md` first for the wor
 
 ## Build
 
-- Needs JDK 21 and the Android SDK. Gradle 9.9.4; AGP 9 with built-in Kotlin, so the library modules use `com.android.kotlin.multiplatform.library` and `androidApp` is a plain Android application module. Kotlin and Android targets are set to 21.
+- Needs JDK 21 and the Android SDK. The Gradle daemon JVM is pinned in `gradle/gradle-daemon-jvm.properties` (regenerate with `./gradlew updateDaemonJvm --jvm-version=21`). Gradle 9.9.4; AGP 9 with built-in Kotlin, so the library modules use `com.android.kotlin.multiplatform.library` and `androidApp` is a plain Android application module. Kotlin and Android targets are set to 21.
 - Versions live in `gradle/libs.versions.toml`; add dependencies there and reference them as `libs.`, never inline. Renovate bumps them. Treat the Gradle files and the catalog as the source of truth over this document.
 - Verified with the pinned versions: `./gradlew :androidApp:assembleDebug` and `./gradlew :adminWeb:wasmJsBrowserDevelopmentWebpack`. CI builds the app; run the relevant task before finishing a change.
 - Formatting is Spotless with ktfmt (kotlinlang style): run `./gradlew spotlessApply` before committing; CI runs `spotlessCheck`, `detekt` (config in `config/detekt/detekt.yml`) and `:androidApp:lintDebug`, then `testAndroidHostTest` and the Android and Wasm builds.
