@@ -70,9 +70,9 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - name: Kotlin coverage
+      - name: Kotlin coverage and Android lint
         working-directory: app
-        run: ./gradlew testAndroidHostTest koverXmlReport
+        run: ./gradlew testAndroidHostTest koverXmlReport :androidApp:lintDebug
       # Secretless: exchanges the job's OIDC token for a short-lived, project-scoped token and exports
       # it as SONAR_TOKEN, so no repository secret is needed.
       - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
