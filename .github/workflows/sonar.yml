@@ -11,15 +11,15 @@ concurrency:
 permissions:
   contents: read
   pull-requests: read
+  # Lets the job request the GitHub OIDC token that the auth step exchanges for a Sonar token.
+  id-token: write
 
 jobs:
   sonar:
     name: sonar
-    # Pull requests from forks get no secrets, so the scan would fail there.
+    # Pull requests from forks get no OIDC token, so the scan would fail there.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     services:
       # The database tests are ignored by default, but should count towards coverage.
       # Throwaway CI database: trust auth avoids a hard-coded password, which Sonar flags.
@@ -65,7 +65,13 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres@localhost:5432/postgres
           SQLX_OFFLINE: true
+      # Secretless: exchanges the job's OIDC token for a short-lived, project-scoped token and exports
+      # it as SONAR_TOKEN, so no repository secret is needed.
+      - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+        id: auth
       - name: SonarQube Cloud scan
-        # Skipped until the SONAR_TOKEN repository secret exists, so this workflow does not fail before setup.
-        if: env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        with:
+          args: >
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
