@@ -1,4 +1,4 @@
-package dev.tazza.shared
+package com.spiderbiggen.tazza.shared
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text

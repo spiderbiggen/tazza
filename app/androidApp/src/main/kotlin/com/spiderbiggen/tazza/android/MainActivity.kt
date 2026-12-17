@@ -1,9 +1,9 @@
-package dev.tazza.android
+package com.spiderbiggen.tazza.android
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import dev.tazza.shared.App
+import com.spiderbiggen.tazza.shared.App
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

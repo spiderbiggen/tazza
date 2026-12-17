@@ -9,7 +9,7 @@ kotlin {
     jvmToolchain(21)
 
     android {
-        namespace = "dev.tazza.shared"
+        namespace = "com.spiderbiggen.tazza.shared"
         compileSdk {
             version = release(37) { minorApiLevel = 1 }
         }
