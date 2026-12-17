@@ -8,7 +8,7 @@ The shared theme and reusable components every screen of the app is built from.
 ### Requirement: Shared theme
 The app SHALL provide one `TazzaTheme` in a shared module that supplies light and dark Material 3 colour schemes, shapes, typography and spacing, and every screen SHALL be built inside it.
 
-Status: partial. The theme wraps the placeholder screen only (no real screens yet), and the Fredoka and Nunito font files are not bundled, so text uses the platform font.
+Status: partial. The theme wraps the placeholder screen only (no real screens yet).
 
 #### Scenario: Theme follows the system
 - **WHEN** the device is in dark mode and no explicit theme is given
