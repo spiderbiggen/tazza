@@ -8,7 +8,8 @@ plugins {
     alias(libs.plugins.kover)
 }
 
-// Merged coverage of the modules below: `./gradlew koverXmlReport` writes build/reports/kover/report.xml.
+// Merged coverage of the modules below: `./gradlew koverXmlReport` writes
+// build/reports/kover/report.xml.
 dependencies {
     kover(project(":domain"))
     kover(project(":design"))
