@@ -21,10 +21,18 @@ import org.jetbrains.compose.resources.painterResource
 
 /** Rating of 0 to 5 stars in the brew accent. */
 @Composable
-fun RatingStars(rating: Int, modifier: Modifier = Modifier, size: Dp = 14.dp, color: Color = MaterialTheme.colorScheme.tertiary) {
+fun RatingStars(
+    rating: Int,
+    modifier: Modifier = Modifier,
+    size: Dp = 14.dp,
+    color: Color = MaterialTheme.colorScheme.tertiary,
+) {
     val stars = clampRating(rating)
     val empty = color.copy(alpha = 0.25f)
-    Row(modifier.semantics { contentDescription = "$stars of 5" }, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+    Row(
+        modifier.semantics { contentDescription = "$stars of 5" },
+        horizontalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
         for (i in 1..5) {
             Icon(
                 painter = painterResource(Res.drawable.ic_star),

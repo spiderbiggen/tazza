@@ -38,12 +38,13 @@ fun TazzaFilterChip(
         leadingIcon = if (selected) ({ CheckMark(onAccent) }) else null,
         shape = MaterialTheme.shapes.small,
         border = null,
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            labelColor = MaterialTheme.colorScheme.onSurface,
-            selectedContainerColor = accent,
-            selectedLabelColor = onAccent,
-        ),
+        colors =
+            FilterChipDefaults.filterChipColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                labelColor = MaterialTheme.colorScheme.onSurface,
+                selectedContainerColor = accent,
+                selectedLabelColor = onAccent,
+            ),
     )
 }
 

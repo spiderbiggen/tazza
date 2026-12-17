@@ -25,7 +25,14 @@ fun NudgeCard(
     content: @Composable () -> Unit,
 ) {
     Box(modifier.clip(MaterialTheme.shapes.medium).background(accent)) {
-        Box(Modifier.padding(start = 4.dp).fillMaxWidth().background(container).padding(horizontal = 14.dp, vertical = 12.dp)) { content() }
+        Box(
+            Modifier.padding(start = 4.dp)
+                .fillMaxWidth()
+                .background(container)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            content()
+        }
     }
 }
 

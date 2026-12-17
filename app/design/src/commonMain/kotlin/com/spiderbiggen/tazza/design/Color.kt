@@ -13,9 +13,9 @@ internal val Crema = Color(0xFFE0A265)
 private val EspressoBrown = Color(0xFF2A1608)
 
 /**
- * Accent colours for the `tertiary` role, named by hue so the design layer knows only basic domain value types such as [RoastLevel]. In the light theme
- * they are mixed toward espresso brown for contrast. Mapping a brew method to an accent belongs to the presentation
- * layer.
+ * Accent colours for the `tertiary` role, named by hue so the design layer knows only basic domain
+ * value types such as [RoastLevel]. In the light theme they are mixed toward espresso brown for
+ * contrast. Mapping a brew method to an accent belongs to the presentation layer.
  */
 enum class BrewAccent(val raw: Color) {
     Amber(Color(0xFFE3B25A)),
@@ -24,16 +24,21 @@ enum class BrewAccent(val raw: Color) {
     Sage(Color(0xFF9DB07A)),
 }
 
-/** Raw roast colours, one per [RoastLevel] in scale order. The meter shows the level without relying on colour. */
-private val RoastRaw = mapOf(
-    RoastLevel.Light to Color(0xFFE4BE72),
-    RoastLevel.MediumLight to Color(0xFFD6A05C),
-    RoastLevel.Medium to Color(0xFFC48650),
-    RoastLevel.MediumDark to Color(0xFFB07049),
-    RoastLevel.Dark to Color(0xFF9A5E45),
-)
+/**
+ * Raw roast colours, one per [RoastLevel] in scale order. The meter shows the level without relying
+ * on colour.
+ */
+private val RoastRaw =
+    mapOf(
+        RoastLevel.Light to Color(0xFFE4BE72),
+        RoastLevel.MediumLight to Color(0xFFD6A05C),
+        RoastLevel.Medium to Color(0xFFC48650),
+        RoastLevel.MediumDark to Color(0xFFB07049),
+        RoastLevel.Dark to Color(0xFF9A5E45),
+    )
 
-internal fun accent(raw: Color, dark: Boolean): Color = if (dark) raw else lerp(EspressoBrown, raw, 0.58f)
+internal fun accent(raw: Color, dark: Boolean): Color =
+    if (dark) raw else lerp(EspressoBrown, raw, 0.58f)
 
 /** Colours Material 3 has no role for. */
 data class TazzaExtraColors(
@@ -44,12 +49,13 @@ data class TazzaExtraColors(
     val roast: Map<RoastLevel, Color>,
 )
 
-internal fun extraColors(dark: Boolean) = TazzaExtraColors(
-    success = if (dark) Color(0xFF7FBF8A) else Color(0xFF3F7A4B),
-    warning = if (dark) Color(0xFFE0B15A) else Color(0xFF9A6414),
-    onAccent = if (dark) Color(0xFF2B1708) else Color(0xFFFFF8F0),
-    roast = RoastRaw.mapValues { (_, raw) -> accent(raw, dark) },
-)
+internal fun extraColors(dark: Boolean) =
+    TazzaExtraColors(
+        success = if (dark) Color(0xFF7FBF8A) else Color(0xFF3F7A4B),
+        warning = if (dark) Color(0xFFE0B15A) else Color(0xFF9A6414),
+        onAccent = if (dark) Color(0xFF2B1708) else Color(0xFFFFF8F0),
+        roast = RoastRaw.mapValues { (_, raw) -> accent(raw, dark) },
+    )
 
 internal fun tazzaColorScheme(dark: Boolean, brewAccent: BrewAccent): ColorScheme {
     val primary = accent(Crema, dark)

@@ -77,6 +77,8 @@ The API reads its configuration from environment variables; a `.env` file works 
 cd app
 ./gradlew :androidApp:assembleDebug
 ./gradlew :adminWeb:wasmJsBrowserDevelopmentRun
+./gradlew spotlessApply   # format Kotlin (CI runs spotlessCheck)
+./gradlew testAndroidHostTest
 ```
 
 The app skeleton has not been built yet (it needs the Android SDK); expect to bump versions in `app/gradle/libs.versions.toml`.

@@ -7,6 +7,11 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+# A new push to a pull request supersedes the run in progress; runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # NOTE: the `lint` and `test` job names may be required status checks on main. Renaming them
 # requires updating the branch protection rules too.
 jobs:
@@ -79,6 +84,31 @@ jobs:
       - name: cargo test --doc
         run: cargo test --locked --workspace --doc --no-fail-fast
 
+  app-lint:
+    runs-on: ubuntu-latest
+    name: app-lint
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Check formatting
+        run: ./gradlew spotlessCheck
+      - name: Android lint
+        run: ./gradlew :androidApp:lintDebug
+      - name: Upload lint report
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: app-lint-report
+          path: app/**/build/reports/lint-results-*.html
+          if-no-files-found: ignore
+
   app:
     runs-on: ubuntu-latest
     defaults:
@@ -91,7 +121,18 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: ./gradlew :design:testAndroidHostTest :androidApp:assembleDebug :adminWeb:wasmJsBrowserDevelopmentWebpack
+      # Runs the host tests of every module, not just :design.
+      - name: Test
+        run: ./gradlew testAndroidHostTest
+      - name: Build
+        run: ./gradlew :androidApp:assembleDebug :adminWeb:wasmJsBrowserDevelopmentWebpack
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: app-test-reports
+          path: app/**/build/reports/tests
+          if-no-files-found: ignore
 
   openspec:
     runs-on: ubuntu-latest

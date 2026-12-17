@@ -19,8 +19,22 @@ import com.spiderbiggen.tazza.design.preview.PreviewSurface
 @Composable
 fun StatValue(value: String, label: String, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(value, style = Tabular.merge(MaterialTheme.typography.titleLarge.copy(fontFamily = MaterialTheme.typography.bodyLarge.fontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)))
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            value,
+            style =
+                Tabular.merge(
+                    MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 22.sp,
+                    )
+                ),
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

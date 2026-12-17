@@ -23,7 +23,8 @@ import com.spiderbiggen.tazza.domain.RoastLevel
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Bean thumbnail: a bean glyph on a tint of the colour for [roast]. Pass [photo] to replace the glyph with the bean's single optional photo.
+ * Bean thumbnail: a bean glyph on a tint of the colour for [roast]. Pass [photo] to replace the
+ * glyph with the bean's single optional photo.
  */
 @Composable
 fun BeanThumb(
@@ -35,7 +36,10 @@ fun BeanThumb(
     val roastColor = TazzaTheme.extra.roast.getValue(roast)
     val tint = lerp(MaterialTheme.colorScheme.surfaceContainerLow, roastColor, 0.24f)
     Box(
-        modifier.size(size).clip(if (size > 60.dp) MaterialTheme.shapes.large else MaterialTheme.shapes.medium).background(tint),
+        modifier
+            .size(size)
+            .clip(if (size > 60.dp) MaterialTheme.shapes.large else MaterialTheme.shapes.medium)
+            .background(tint),
         contentAlignment = Alignment.Center,
     ) {
         if (photo != null) {

@@ -34,12 +34,13 @@ fun TazzaTextField(
         trailingIcon = trailingIcon,
         singleLine = singleLine,
         shape = MaterialTheme.shapes.medium,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            focusedLabelColor = MaterialTheme.colorScheme.primary,
-            cursorColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-        ),
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                focusedLabelColor = MaterialTheme.colorScheme.primary,
+                cursorColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            ),
     )
 }
 
@@ -49,7 +50,12 @@ fun TazzaTextField(
 private fun TazzaTextFieldPreview() {
     PreviewSurface {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TazzaTextField(value = "", onValueChange = {}, label = "Notes", placeholder = "Aroma, water, anything odd")
+            TazzaTextField(
+                value = "",
+                onValueChange = {},
+                label = "Notes",
+                placeholder = "Aroma, water, anything odd",
+            )
             TazzaTextField(value = "Dry and floral", onValueChange = {}, label = "Notes")
         }
     }
