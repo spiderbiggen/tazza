@@ -6,6 +6,14 @@ plugins {
     alias(libs.plugins.composeCompiler) apply false
     alias(libs.plugins.spotless)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
+}
+
+// Merged coverage of the modules below: `./gradlew koverXmlReport` writes
+// build/reports/kover/report.xml.
+dependencies {
+    kover(project(":domain"))
+    kover(project(":design"))
 }
 
 // `./gradlew detekt` analyses the sources of every module, without type resolution.
