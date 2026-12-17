@@ -5,6 +5,14 @@ plugins {
     alias(libs.plugins.composeMultiplatform) apply false
     alias(libs.plugins.composeCompiler) apply false
     alias(libs.plugins.spotless)
+    alias(libs.plugins.detekt)
+}
+
+// `./gradlew detekt` analyses the sources of every module, without type resolution.
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom("config/detekt/detekt.yml")
+    source.setFrom(fileTree(".") { include("*/src/**/*.kt") })
 }
 
 // `./gradlew spotlessCheck` verifies formatting, `./gradlew spotlessApply` fixes it.
