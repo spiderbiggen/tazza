@@ -15,25 +15,24 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.spiderbiggen.tazza.design.clampRoastStep
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.preview.PreviewSurface
 import com.spiderbiggen.tazza.design.resources.Res
 import com.spiderbiggen.tazza.design.resources.ic_bean
+import com.spiderbiggen.tazza.domain.RoastLevel
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Bean thumbnail: a bean glyph on a tint of the colour for [roastStep] (0 light to 4 dark, coerced). Pass [photo] to replace the glyph with the bean's
- * single optional photo.
+ * Bean thumbnail: a bean glyph on a tint of the colour for [roast]. Pass [photo] to replace the glyph with the bean's single optional photo.
  */
 @Composable
 fun BeanThumb(
-    roastStep: Int,
+    roast: RoastLevel,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     photo: (@Composable () -> Unit)? = null,
 ) {
-    val roastColor = TazzaTheme.extra.roast[clampRoastStep(roastStep)]
+    val roastColor = TazzaTheme.extra.roast.getValue(roast)
     val tint = lerp(MaterialTheme.colorScheme.surfaceContainerLow, roastColor, 0.24f)
     Box(
         modifier.size(size).clip(if (size > 60.dp) MaterialTheme.shapes.large else MaterialTheme.shapes.medium).background(tint),
@@ -57,10 +56,10 @@ fun BeanThumb(
 private fun BeanThumbPreview() {
     PreviewSurface {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BeanThumb(roastStep = 0)
-            BeanThumb(roastStep = 2)
-            BeanThumb(roastStep = 4)
-            BeanThumb(roastStep = 2, size = 72.dp)
+            BeanThumb(roast = RoastLevel.Light)
+            BeanThumb(roast = RoastLevel.Medium)
+            BeanThumb(roast = RoastLevel.Dark)
+            BeanThumb(roast = RoastLevel.Medium, size = 72.dp)
         }
     }
 }

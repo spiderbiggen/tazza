@@ -10,18 +10,18 @@ Status: partial. The theme wraps the placeholder screen only (no real screens ye
 - **THEN** the dark colour scheme is used
 
 ### Requirement: Brew accent
-The theme SHALL keep one crema `primary` accent for app chrome and SHALL set the `tertiary` accent from a brew accent chosen by the caller, so recipe cards, the start button, the timer and ratings take that colour. The design module SHALL know no domain models; the caller maps a brew method to an accent.
+The theme SHALL keep one crema `primary` accent for app chrome and SHALL set the `tertiary` accent from a brew accent chosen by the caller, so recipe cards, the start button, the timer and ratings take that colour. The design module MAY depend on the domain module for basic value types such as `RoastLevel` but SHALL NOT depend on the data layer or know richer domain models; the caller maps a brew method to an accent.
 
 #### Scenario: Switching accent
 - **WHEN** the brew accent changes from amber to orange
 - **THEN** `tertiary` changes to the orange colour and `primary` stays the same
 
 ### Requirement: Roast is not a theme
-The roast step (0 light to 4 dark) SHALL be shown with a five-segment roast meter and a roast tint on bean thumbnails, and SHALL NOT change the theme accent.
+The roast level (`RoastLevel`, light to dark) SHALL be shown with a five-segment roast meter and a roast tint on bean thumbnails, and SHALL NOT change the theme accent.
 
 #### Scenario: Roast shown without colour
 - **WHEN** a bean is displayed
-- **THEN** its roast step is readable from the number of filled meter segments alone
+- **THEN** its roast level is readable from the number of filled meter segments alone
 
 ### Requirement: Shared components
 The design module SHALL provide the components used across screens (filter chip, status pill, roast meter, card, nudge card, text field, stat value, rating stars, bean thumbnail, stepper) and screens SHALL use them instead of restyling Material parts locally.
