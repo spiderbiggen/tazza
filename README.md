@@ -16,6 +16,7 @@ Rust (the toolchain pinned in `api/rust-toolchain.toml`; rustup installs it), JD
 | --- | --- |
 | `api/` | Rust workspace: `server` (axum REST API) and `data` (migrations and compile-time checked SQL on Postgres). `openapi.json` is generated from the code and checked in CI. |
 | `app/` | Kotlin/Compose Multiplatform: `shared` (UI, later API client and sync), `androidApp`, `adminWeb` (Kotlin/Wasm admin view). |
+| `design/` | Design tokens, principles and clickable mockups (`mockups.html`). |
 | `openspec/` | Specs (`specs/`) and change proposals (`changes/`), managed with [OpenSpec](https://github.com/Fission-AI/OpenSpec). |
 
 ## Workflow

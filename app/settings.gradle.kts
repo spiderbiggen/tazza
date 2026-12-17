@@ -15,4 +15,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":shared", ":androidApp", ":adminWeb")
+include(":design", ":shared", ":androidApp", ":adminWeb")

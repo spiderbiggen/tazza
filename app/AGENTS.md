@@ -14,7 +14,7 @@ Kotlin/Compose Multiplatform client. Read the root `AGENTS.md` first for the wor
 - `shared/` holds the UI and logic used by every target (`commonMain`), plus the API client and sync later. Use `expect`/`actual` only when common code cannot do it.
 - `androidApp/` is the Android entry point and `adminWeb/` the Kotlin/Wasm admin view. Keep them thin: no business logic outside `shared`.
 - API types and the client are generated from `api/openapi.json`. Never hand-edit generated code or the spec; change the Rust API and regenerate.
-- When `shared` grows, split it the way manhwa-reader does: `domain` (business logic, no project dependencies), `data` (repositories, depends on domain), `design` (theme and reusable components, knows no domain models) and `presentation` (screens and view models, depends on design and domain). Dependencies point inward only.
+- When `shared` grows, split it the way manhwa-reader does: `domain` (a plain Kotlin module: business logic and domain types, no project dependencies and no platform or UI libraries), `data` (repositories and platform or network integration, depends on domain), `design` (theme and reusable components, knows no domain models) and `presentation` (screens, view models and navigation, depends on design and domain). Mapping domain types to design types, such as a roast level to a roast step or a brew method to a `BrewAccent`, happens in `presentation`. Dependencies point inward only.
 
 ## Conventions
 
@@ -25,7 +25,7 @@ These apply to new code; adopt a library when the feature needs it, not before.
 - **Use cases**: `fun interface` with a `suspend operator fun invoke`.
 - **State**: `StateFlow` for UI state and `SharedFlow` for events, shared with `SharingStarted.WhileSubscribed(500)`. Emit immutable state, use `kotlinx-collections-immutable` for lists in it, and collect with `collectLatest`.
 - **Injection and networking**: constructor parameters with Koin modules (no Hilt), Ktor for HTTP, kotlinx.serialization for JSON, Coil for images.
-- **Compose**: colours, shapes, typography and reusable components come from the design layer and `MaterialTheme`. Prefer Material 3 components and stateless composables with hoisted state. Put previews and sample data in a `*Previews.kt` file next to the code. Dark mode is the primary theme (warm, coffee-brown tones); check both themes when touching UI.
+- **Compose**: colours, shapes, typography and reusable components come from the design layer and `MaterialTheme`. Prefer Material 3 components and stateless composables with hoisted state. Keep `@Preview` functions in the same file as the composable they preview, as private functions; use `@PreviewLightDark` (and `@PreviewFontScale` where text matters), and put shared preview helpers and sample data in a `preview` package. Dark mode is the primary theme (warm, coffee-brown tones); check both themes when touching UI.
 - **Coroutines**: `Dispatchers.Main` for UI, `Default` for CPU work, `viewModelScope` for view models, `yield()` in long loops.
 - **Naming**: camelCase functions and variables, PascalCase types, SCREAMING_SNAKE_CASE constants. Write KDoc on public declarations you add or change; keep inline comments for non-obvious "why".
 - Never log tokens or other secrets. The bearer token goes in platform secure storage, not in plain preferences or source.
