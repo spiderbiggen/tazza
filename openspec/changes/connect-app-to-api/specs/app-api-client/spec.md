@@ -1,0 +1,49 @@
+## ADDED Requirements
+
+### Requirement: Generated API client
+The `data` module SHALL contain a Ktor client and model types generated from `api/openapi.json` at build time. Generated code MUST NOT be committed or edited by hand, and MUST NOT be visible outside `data`.
+
+Status: planned.
+
+#### Scenario: Spec change
+- **WHEN** `api/openapi.json` gains a field on `Bean`
+- **THEN** a rebuild exposes it on the generated model without hand edits
+
+### Requirement: Repositories behind domain interfaces
+`domain` SHALL define repository interfaces for roasters, beans and flavour tags, returning `Either` with a typed domain error on the left. `data` SHALL implement them over the generated client and map API models to domain types.
+
+Status: planned.
+
+#### Scenario: Bean not found
+- **WHEN** the API responds 404 to `GET /v1/beans/{id}`
+- **THEN** the repository returns `NotFound` on the left and does not throw
+
+#### Scenario: Server unreachable
+- **WHEN** the request fails at the network level
+- **THEN** the repository returns `Unavailable` on the left
+
+### Requirement: Device-token login
+The app SHALL log in with username, password and a device name through `POST /v1/auth/tokens`, keep the returned token in platform secure storage behind a `domain` `TokenStore`, and send it as a bearer token on later requests. Logout SHALL revoke the token with `DELETE /v1/auth/tokens/{id}` and clear the store. Tokens MUST NOT be logged.
+
+Status: planned.
+
+#### Scenario: Successful login
+- **WHEN** the server responds 201 with a token
+- **THEN** the token is stored and the next request carries `Authorization: Bearer <token>`
+
+#### Scenario: Wrong password
+- **WHEN** the server responds 401 to the login request
+- **THEN** the repository returns `Unauthorized` and stores nothing
+
+#### Scenario: Anonymous catalog read
+- **WHEN** no token is stored and a screen reads beans
+- **THEN** the request is sent without an `Authorization` header
+
+### Requirement: Configurable base URL
+Each entry point SHALL supply the API base URL; `data` MUST NOT hard-code one.
+
+Status: planned.
+
+#### Scenario: Debug build
+- **WHEN** the debug Android build starts
+- **THEN** it talks to the base URL configured for debug builds
