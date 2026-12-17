@@ -15,8 +15,8 @@ plugins {
 // exclusion) skip it, and it is not part of any Kover list.
 val generatedApiDir = layout.buildDirectory.dir("generated/openapi")
 
-val generateApiClient by
-    tasks.registering(GenerateTask::class) {
+val generateApiClient =
+    tasks.register<GenerateTask>("generateApiClient") {
         generatorName = "kotlin"
         this.library.set("multiplatform")
         inputSpec = rootProject.file("../api/openapi.json").toURI().toString()
