@@ -1,7 +1,7 @@
 ## 1. Client generation (PR 2)
-- [ ] 1.1 Spike: OpenAPI Generator `kotlin` multiplatform output compiles for Android and Wasm; otherwise use the models-only fallback from design.md
-- [ ] 1.2 Generate into `:data` at build time from `api/openapi.json`; exclude from spotless, detekt, Sonar and Kover
-- [ ] 1.3 Add Ktor, kotlinx.serialization and generator versions to `libs.versions.toml`
+- [x] 1.1 Spike: OpenAPI Generator `kotlin` multiplatform output compiles for Android and Wasm; otherwise use the models-only fallback from design.md
+- [x] 1.2 Generate into `:data` at build time from `api/openapi.json`; exclude from spotless, detekt, Sonar and Kover
+- [x] 1.3 Add Ktor, kotlinx.serialization and generator versions to `libs.versions.toml`
 
 ## 2. Domain and repositories (PR 3)
 - [ ] 2.1 Domain types (`Roaster`, `Bean`, `FlavorTag`, id value classes), `DomainError`, repository interfaces

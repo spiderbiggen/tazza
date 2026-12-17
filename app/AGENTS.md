@@ -14,7 +14,7 @@ Kotlin/Compose Multiplatform client. Read the root `AGENTS.md` first for the wor
 ## Layout
 
 - `androidApp/` is the Android entry point and `adminWeb/` the Kotlin/Wasm admin view. Keep them thin: they wire `data` into `presentation` (dependency injection) and start the UI; no business logic.
-- API types and the client are generated from `api/openapi.json`. Never hand-edit generated code or the spec; change the Rust API and regenerate.
+- API types and the client are generated from `api/openapi.json` into `data/build/generated/openapi` by `:data:generateApiClient` (OpenAPI Generator `kotlin`, `multiplatform` library; it runs as part of compiling `:data`). Nothing generated is committed, and the generated declarations are made `internal` so they stay inside `:data`. They live under `build/`, so spotless, detekt, Sonar and Kover never see them (keep it that way when adding `:data` to the Kover list). Never hand-edit generated code or the spec; change the Rust API and regenerate. `:data` still needs a Ktor engine per platform (OkHttp on Android, Js on Wasm) before it can make requests.
 - Modules follow clean architecture, like manhwa-reader, and dependencies point inward only:
   - `domain` (`com.spiderbiggen.tazza.domain`): plain Kotlin, business logic and domain types, no project dependencies and no platform or UI libraries.
   - `data` (`...tazza.data`): repositories and platform or network integration (API client, storage, sync). Depends on `domain` only.
