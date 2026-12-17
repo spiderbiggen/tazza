@@ -1,15 +1,15 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
-    alias(libs.plugins.composeMultiplatform)
-    alias(libs.plugins.composeCompiler)
 }
 
+// Platform and network integration: repositories, the API client, local storage and sync. Depends
+// on `:domain` only, never on `:design` or `:presentation`.
 kotlin {
     jvmToolchain(21)
 
     android {
-        namespace = "com.spiderbiggen.tazza.shared"
+        namespace = "com.spiderbiggen.tazza.data"
         compileSdk {
             version = release(37) { minorApiLevel = 1 }
         }
@@ -19,10 +19,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":design"))
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.foundation)
-            implementation(libs.compose.material3)
+            api(project(":domain"))
         }
     }
 }
