@@ -18,6 +18,8 @@ jobs:
     # Pull requests from forks get no secrets, so the scan would fail there.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     services:
       # The database tests are ignored by default, but should count towards coverage.
       postgres:
@@ -63,6 +65,6 @@ jobs:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
           SQLX_OFFLINE: true
       - name: SonarQube Cloud scan
+        # Skipped until the SONAR_TOKEN repository secret exists, so this workflow does not fail before setup.
+        if: env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
