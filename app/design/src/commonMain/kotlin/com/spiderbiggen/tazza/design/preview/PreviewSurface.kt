@@ -9,7 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.spiderbiggen.tazza.design.TazzaTheme
 
-/** Wraps a preview in [TazzaTheme] and a surface. The theme follows the preview's UI mode (`@PreviewLightDark`). */
+/**
+ * Wraps a preview in [TazzaTheme] and a surface. The theme follows the preview's UI mode
+ * (`@PreviewLightDark`).
+ */
 @Composable
 internal fun PreviewSurface(content: @Composable () -> Unit) {
     TazzaTheme {

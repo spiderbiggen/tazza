@@ -14,15 +14,17 @@ private val LocalSpacing = compositionLocalOf { TazzaSpacing() }
 
 /** Access to the tokens Material 3 does not cover. */
 object TazzaTheme {
-    val extra: TazzaExtraColors @Composable @ReadOnlyComposable get() = LocalExtra.current
-    val spacing: TazzaSpacing @Composable @ReadOnlyComposable get() = LocalSpacing.current
+    val extra: TazzaExtraColors
+        @Composable @ReadOnlyComposable get() = LocalExtra.current
+
+    val spacing: TazzaSpacing
+        @Composable @ReadOnlyComposable get() = LocalSpacing.current
 }
 
 /**
- * Wraps content in the Tazza Material 3 theme.
- * [brewAccent] sets the `tertiary` accent (recipe card, timer, ratings); `primary` stays crema. The caller chooses the
- * accent, for example from the current brew method. [displayFont] and [bodyFont] default to the bundled Fredoka and
- * Nunito.
+ * Wraps content in the Tazza Material 3 theme. [brewAccent] sets the `tertiary` accent (recipe
+ * card, timer, ratings); `primary` stays crema. The caller chooses the accent, for example from the
+ * current brew method. [displayFont] and [bodyFont] default to the bundled Fredoka and Nunito.
  */
 @Composable
 fun TazzaTheme(
@@ -36,6 +38,11 @@ fun TazzaTheme(
     val extra = remember(darkTheme) { extraColors(darkTheme) }
     val typography = remember(displayFont, bodyFont) { tazzaTypography(displayFont, bodyFont) }
     CompositionLocalProvider(LocalExtra provides extra, LocalSpacing provides TazzaSpacing()) {
-        MaterialTheme(colorScheme = colors, shapes = TazzaShapes, typography = typography, content = content)
+        MaterialTheme(
+            colorScheme = colors,
+            shapes = TazzaShapes,
+            typography = typography,
+            content = content,
+        )
     }
 }

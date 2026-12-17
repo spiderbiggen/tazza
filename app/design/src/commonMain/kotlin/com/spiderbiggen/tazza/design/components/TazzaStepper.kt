@@ -31,10 +31,23 @@ fun TazzaStepper(
     decreaseDescription: String = "Decrease",
     increaseDescription: String = "Increase",
 ) {
-    Surface(modifier, shape = RoundedCornerShape(percent = 50), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-        Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Surface(
+        modifier,
+        shape = RoundedCornerShape(percent = 50),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    ) {
+        Row(
+            Modifier.padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             StepButton("\u2212", decreaseDescription, onDecrease)
-            Text(value, Modifier.width(84.dp), style = Tabular.merge(MaterialTheme.typography.labelLarge), textAlign = TextAlign.Center)
+            Text(
+                value,
+                Modifier.width(84.dp),
+                style = Tabular.merge(MaterialTheme.typography.labelLarge),
+                textAlign = TextAlign.Center,
+            )
             StepButton("+", increaseDescription, onIncrease)
         }
     }
@@ -43,7 +56,10 @@ fun TazzaStepper(
 /** Default icon button size: 40 dp container inside the 48 dp minimum touch target. */
 @Composable
 private fun StepButton(symbol: String, description: String, onClick: () -> Unit) {
-    FilledTonalIconButton(onClick = onClick, Modifier.semantics { contentDescription = description }) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        Modifier.semantics { contentDescription = description },
+    ) {
         Text(symbol, fontSize = 18.sp)
     }
 }

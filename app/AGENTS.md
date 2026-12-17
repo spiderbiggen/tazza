@@ -7,6 +7,7 @@ Kotlin/Compose Multiplatform client. Read the root `AGENTS.md` first for the wor
 - Needs JDK 21 and the Android SDK. Gradle 9.9.4; AGP 9 with built-in Kotlin, so `shared` uses `com.android.kotlin.multiplatform.library` and `androidApp` is a plain Android application module. Kotlin and Android targets are set to 21.
 - Versions live in `gradle/libs.versions.toml`; add dependencies there and reference them as `libs.`, never inline. Renovate bumps them. Treat the Gradle files and the catalog as the source of truth over this document.
 - Verified with the pinned versions: `./gradlew :androidApp:assembleDebug` and `./gradlew :adminWeb:wasmJsBrowserDevelopmentWebpack`. CI builds the app; run the relevant task before finishing a change.
+- Formatting is Spotless with ktfmt (kotlinlang style): run `./gradlew spotlessApply` before committing; CI runs `spotlessCheck` and `:androidApp:lintDebug`, then `testAndroidHostTest` and the Android and Wasm builds.
 - Don't commit `local.properties`, keystores or anything else machine-specific.
 
 ## Layout
@@ -38,4 +39,4 @@ These apply to new code; adopt a library when the feature needs it, not before.
 
 ## Not set up yet
 
-Spotless with ktfmt, detekt and Android lint, Kover coverage, the Compose stability check, and the commit-message hook that manhwa-reader has. Add them in their own change rather than alongside a feature, and update this file when they land.
+detekt, Kover coverage, the Compose stability check, and the commit-message hook that manhwa-reader has. Add them in their own change rather than alongside a feature, and update this file when they land.

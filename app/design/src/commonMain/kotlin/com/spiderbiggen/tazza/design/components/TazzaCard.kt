@@ -21,7 +21,10 @@ fun TazzaCard(
     color: Color? = null,
     content: @Composable () -> Unit,
 ) {
-    val container = color ?: if (raised) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLow
+    val container =
+        color
+            ?: if (raised) MaterialTheme.colorScheme.surfaceContainer
+            else MaterialTheme.colorScheme.surfaceContainerLow
     Surface(modifier, shape = MaterialTheme.shapes.medium, color = container, content = content)
 }
 

@@ -22,8 +22,8 @@ import com.spiderbiggen.tazza.design.preview.PreviewSurface
 import com.spiderbiggen.tazza.domain.RoastLevel
 
 /**
- * Five-segment roast meter, readable without colour. [roast] fills segments from light (one) to dark (five).
- * [contentDescription] is read by screen readers, for example "Medium roast".
+ * Five-segment roast meter, readable without colour. [roast] fills segments from light (one) to
+ * dark (five). [contentDescription] is read by screen readers, for example "Medium roast".
  */
 @Composable
 fun RoastMeter(roast: RoastLevel, contentDescription: String, modifier: Modifier = Modifier) {
@@ -35,7 +35,11 @@ fun RoastMeter(roast: RoastLevel, contentDescription: String, modifier: Modifier
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         repeat(RoastLevel.entries.size) { i ->
-            Box(Modifier.size(width = 12.dp, height = 6.dp).clip(RoundedCornerShape(2.dp)).background(if (i <= filled) color else empty))
+            Box(
+                Modifier.size(width = 12.dp, height = 6.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(if (i <= filled) color else empty)
+            )
         }
     }
 }
