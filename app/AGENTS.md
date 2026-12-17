@@ -4,19 +4,24 @@ Kotlin/Compose Multiplatform client. Read the root `AGENTS.md` first for the wor
 
 ## Build
 
-- Needs JDK 21 and the Android SDK. Gradle 9.9.4; AGP 9 with built-in Kotlin, so `shared` uses `com.android.kotlin.multiplatform.library` and `androidApp` is a plain Android application module. Kotlin and Android targets are set to 21.
+- Needs JDK 21 and the Android SDK. Gradle 9.9.4; AGP 9 with built-in Kotlin, so the library modules use `com.android.kotlin.multiplatform.library` and `androidApp` is a plain Android application module. Kotlin and Android targets are set to 21.
 - Versions live in `gradle/libs.versions.toml`; add dependencies there and reference them as `libs.`, never inline. Renovate bumps them. Treat the Gradle files and the catalog as the source of truth over this document.
 - Verified with the pinned versions: `./gradlew :androidApp:assembleDebug` and `./gradlew :adminWeb:wasmJsBrowserDevelopmentWebpack`. CI builds the app; run the relevant task before finishing a change.
 - Formatting is Spotless with ktfmt (kotlinlang style): run `./gradlew spotlessApply` before committing; CI runs `spotlessCheck`, `detekt` (config in `config/detekt/detekt.yml`) and `:androidApp:lintDebug`, then `testAndroidHostTest` and the Android and Wasm builds.
-- Coverage is Kover on `:domain` and `:design`: `./gradlew testAndroidHostTest koverXmlReport` writes `build/reports/kover/report.xml`, which the Sonar workflow imports. Add new modules with tests to the root `kover(...)` list and apply the plugin there.
+- Coverage is Kover on `:domain` and `:design` (add `:data` and `:presentation` once they have tests): `./gradlew testAndroidHostTest koverXmlReport` writes `build/reports/kover/report.xml`, which the Sonar workflow imports. Add new modules with tests to the root `kover(...)` list and apply the plugin there.
 - Don't commit `local.properties`, keystores or anything else machine-specific.
 
 ## Layout
 
-- `shared/` holds the UI and logic used by every target (`commonMain`), plus the API client and sync later. Use `expect`/`actual` only when common code cannot do it.
-- `androidApp/` is the Android entry point and `adminWeb/` the Kotlin/Wasm admin view. Keep them thin: no business logic outside `shared`.
+- `androidApp/` is the Android entry point and `adminWeb/` the Kotlin/Wasm admin view. Keep them thin: they wire `data` into `presentation` (dependency injection) and start the UI; no business logic.
 - API types and the client are generated from `api/openapi.json`. Never hand-edit generated code or the spec; change the Rust API and regenerate.
-- `domain/` exists already (`com.spiderbiggen.tazza.domain`, plain Kotlin Multiplatform) and `design` depends on it. When `shared` grows, split it the way manhwa-reader does: `domain` (a plain Kotlin module: business logic and domain types, no project dependencies and no platform or UI libraries), `data` (repositories and platform or network integration, depends on domain), `design` (theme and reusable components; may depend on `domain` for basic value types such as `RoastLevel`, never on `data`) and `presentation` (screens, view models and navigation, depends on design and domain). Mapping richer domain types to design types, such as a brew method to a `BrewAccent`, happens in `presentation`. Dependencies point inward only.
+- Modules follow clean architecture, like manhwa-reader, and dependencies point inward only:
+  - `domain` (`com.spiderbiggen.tazza.domain`): plain Kotlin, business logic and domain types, no project dependencies and no platform or UI libraries.
+  - `data` (`...tazza.data`): repositories and platform or network integration (API client, storage, sync). Depends on `domain` only.
+  - `design` (`...tazza.design`): theme and reusable components. May depend on `domain` for basic value types such as `RoastLevel`, never on `data`.
+  - `presentation` (`...tazza.presentation`): screens, view models and navigation. Depends on `design` and `domain`, never on `data`; it sees repositories only through interfaces defined in `domain`. Mapping richer domain types to design types, such as a brew method to a `BrewAccent`, happens here.
+  - `androidApp` and `adminWeb` depend on `presentation` and `data` and bind the two together.
+- Use `expect`/`actual` only when common code cannot do it.
 
 ## Conventions
 

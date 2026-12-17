@@ -11,7 +11,8 @@ kotlin {
     }
     sourceSets {
         wasmJsMain.dependencies {
-            implementation(project(":shared"))
+            implementation(project(":presentation"))
+            implementation(project(":data"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.ui)
         }

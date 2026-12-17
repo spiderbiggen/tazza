@@ -26,6 +26,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":shared"))
+    implementation(project(":presentation"))
+    implementation(project(":data"))
     implementation("androidx.activity:activity-compose:1.10.1")
 }
