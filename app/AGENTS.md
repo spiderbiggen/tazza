@@ -8,6 +8,7 @@ Kotlin/Compose Multiplatform client. Read the root `AGENTS.md` first for the wor
 - Versions live in `gradle/libs.versions.toml`; add dependencies there and reference them as `libs.`, never inline. Renovate bumps them. Treat the Gradle files and the catalog as the source of truth over this document.
 - Verified with the pinned versions: `./gradlew :androidApp:assembleDebug` and `./gradlew :adminWeb:wasmJsBrowserDevelopmentWebpack`. CI builds the app; run the relevant task before finishing a change.
 - Formatting is Spotless with ktfmt (kotlinlang style): run `./gradlew spotlessApply` before committing; CI runs `spotlessCheck` and `:androidApp:lintDebug`, then `testAndroidHostTest` and the Android and Wasm builds.
+- Coverage is Kover on `:domain` and `:design`: `./gradlew testAndroidHostTest koverXmlReport` writes `build/reports/kover/report.xml`, which the Sonar workflow imports. Add new modules with tests to the root `kover(...)` list and apply the plugin there.
 - Don't commit `local.properties`, keystores or anything else machine-specific.
 
 ## Layout
@@ -39,4 +40,4 @@ These apply to new code; adopt a library when the feature needs it, not before.
 
 ## Not set up yet
 
-detekt, Kover coverage, the Compose stability check, and the commit-message hook that manhwa-reader has. Add them in their own change rather than alongside a feature, and update this file when they land.
+detekt, the Compose stability check, and the commit-message hook that manhwa-reader has. Add them in their own change rather than alongside a feature, and update this file when they land.
