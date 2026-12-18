@@ -13,7 +13,7 @@
 - [x] 3.2 `androidApp` (OkHttp) and `adminWeb` (Js) start Koin with their engine and a placeholder base URL
 - [x] 3.3 `:data` added to Kover (generated package excluded) and to the Sonar sources and tests
 
-## 4. Auth, base URL and docs (PR 5)
+## 4. Next changes (not part of this change)
 - [ ] 4.1 `TokenStore` interface in `:domain`, Android secure-storage and Wasm implementations, bearer plugin, `AuthRepository`
 - [ ] 4.2 Configurable base URL: `androidApp` has a debug-only `BuildConfig.API_BASE_URL` (release is an empty placeholder to replace here) and `adminWeb` a placeholder constant
 - [ ] 4.3 Update `README.md` and remove the `Status:` lines this change satisfies
