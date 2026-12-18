@@ -1,15 +1,15 @@
-package com.spiderbiggen.tazza.data.catalog
+package com.spiderbiggen.tazza.data.mapping
 
 import com.spiderbiggen.tazza.data.api.model.Bean as ApiBean
 import com.spiderbiggen.tazza.data.api.model.FlavorTag as ApiFlavorTag
 import com.spiderbiggen.tazza.data.api.model.Roaster as ApiRoaster
-import com.spiderbiggen.tazza.domain.RoastLevel
-import com.spiderbiggen.tazza.domain.catalog.Bean
-import com.spiderbiggen.tazza.domain.catalog.BeanId
-import com.spiderbiggen.tazza.domain.catalog.FlavorTag
-import com.spiderbiggen.tazza.domain.catalog.FlavorTagId
-import com.spiderbiggen.tazza.domain.catalog.Roaster
-import com.spiderbiggen.tazza.domain.catalog.RoasterId
+import com.spiderbiggen.tazza.domain.models.Bean
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.FlavorTag
+import com.spiderbiggen.tazza.domain.models.FlavorTagId
+import com.spiderbiggen.tazza.domain.models.RoastLevel
+import com.spiderbiggen.tazza.domain.models.Roaster
+import com.spiderbiggen.tazza.domain.models.RoasterId
 
 internal fun ApiRoaster.toDomain() =
     Roaster(id = RoasterId(id), name = name, country = country, website = website)

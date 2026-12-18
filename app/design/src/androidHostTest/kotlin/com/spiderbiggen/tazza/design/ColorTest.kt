@@ -1,6 +1,6 @@
 package com.spiderbiggen.tazza.design
 
-import com.spiderbiggen.tazza.domain.RoastLevel
+import com.spiderbiggen.tazza.domain.models.RoastLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

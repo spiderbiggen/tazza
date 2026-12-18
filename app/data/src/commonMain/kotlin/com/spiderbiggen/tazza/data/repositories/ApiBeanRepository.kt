@@ -1,12 +1,15 @@
-package com.spiderbiggen.tazza.data.catalog
+package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.Either
 import com.spiderbiggen.tazza.data.api.client.CatalogApi
-import com.spiderbiggen.tazza.domain.DomainError
-import com.spiderbiggen.tazza.domain.catalog.Bean
-import com.spiderbiggen.tazza.domain.catalog.BeanFilter
-import com.spiderbiggen.tazza.domain.catalog.BeanId
-import com.spiderbiggen.tazza.domain.catalog.BeanRepository
+import com.spiderbiggen.tazza.data.mapping.toApiValue
+import com.spiderbiggen.tazza.data.mapping.toDomain
+import com.spiderbiggen.tazza.data.network.apiCall
+import com.spiderbiggen.tazza.domain.models.Bean
+import com.spiderbiggen.tazza.domain.models.BeanFilter
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 
 internal class ApiBeanRepository(private val api: CatalogApi) : BeanRepository {
     override suspend fun getBeans(filter: BeanFilter): Either<DomainError, List<Bean>> =

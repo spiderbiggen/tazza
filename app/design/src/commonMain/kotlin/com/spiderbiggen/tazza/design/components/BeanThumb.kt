@@ -19,7 +19,7 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.preview.PreviewSurface
 import com.spiderbiggen.tazza.design.resources.Res
 import com.spiderbiggen.tazza.design.resources.ic_bean
-import com.spiderbiggen.tazza.domain.RoastLevel
+import com.spiderbiggen.tazza.domain.models.RoastLevel
 import org.jetbrains.compose.resources.painterResource
 
 /**

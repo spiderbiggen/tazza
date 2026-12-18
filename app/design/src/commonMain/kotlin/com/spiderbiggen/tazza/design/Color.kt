@@ -5,7 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import com.spiderbiggen.tazza.domain.RoastLevel
+import com.spiderbiggen.tazza.domain.models.RoastLevel
 
 /** Crema, the app chrome accent. */
 internal val Crema = Color(0xFFE0A265)

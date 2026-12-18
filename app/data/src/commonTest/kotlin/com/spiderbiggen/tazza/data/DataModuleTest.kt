@@ -1,8 +1,8 @@
 package com.spiderbiggen.tazza.data
 
-import com.spiderbiggen.tazza.domain.catalog.BeanRepository
-import com.spiderbiggen.tazza.domain.catalog.FlavorTagRepository
-import com.spiderbiggen.tazza.domain.catalog.RoasterRepository
+import com.spiderbiggen.tazza.domain.repositories.BeanRepository
+import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
+import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondOk

@@ -19,7 +19,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.preview.PreviewSurface
-import com.spiderbiggen.tazza.domain.RoastLevel
+import com.spiderbiggen.tazza.domain.models.RoastLevel
 
 /**
  * Five-segment roast meter, readable without colour. [roast] fills segments from light (one) to

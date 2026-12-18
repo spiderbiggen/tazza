@@ -1,16 +1,16 @@
-package com.spiderbiggen.tazza.data.catalog
+package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.Either
 import com.spiderbiggen.tazza.data.dataModule
-import com.spiderbiggen.tazza.domain.DomainError
-import com.spiderbiggen.tazza.domain.RoastLevel
-import com.spiderbiggen.tazza.domain.catalog.BeanFilter
-import com.spiderbiggen.tazza.domain.catalog.BeanId
-import com.spiderbiggen.tazza.domain.catalog.BeanRepository
-import com.spiderbiggen.tazza.domain.catalog.FlavorTagId
-import com.spiderbiggen.tazza.domain.catalog.FlavorTagRepository
-import com.spiderbiggen.tazza.domain.catalog.RoasterId
-import com.spiderbiggen.tazza.domain.catalog.RoasterRepository
+import com.spiderbiggen.tazza.domain.models.BeanFilter
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.FlavorTagId
+import com.spiderbiggen.tazza.domain.models.RoastLevel
+import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.domain.repositories.BeanRepository
+import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
+import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope

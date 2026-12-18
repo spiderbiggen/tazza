@@ -1,6 +1,4 @@
-package com.spiderbiggen.tazza.domain.catalog
-
-import com.spiderbiggen.tazza.domain.RoastLevel
+package com.spiderbiggen.tazza.domain.models
 
 /** A coffee roaster in the shared catalog. */
 data class Roaster(

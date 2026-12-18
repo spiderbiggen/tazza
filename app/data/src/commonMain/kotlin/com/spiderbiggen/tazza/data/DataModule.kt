@@ -1,12 +1,12 @@
 package com.spiderbiggen.tazza.data
 
 import com.spiderbiggen.tazza.data.api.client.CatalogApi
-import com.spiderbiggen.tazza.data.catalog.ApiBeanRepository
-import com.spiderbiggen.tazza.data.catalog.ApiFlavorTagRepository
-import com.spiderbiggen.tazza.data.catalog.ApiRoasterRepository
-import com.spiderbiggen.tazza.domain.catalog.BeanRepository
-import com.spiderbiggen.tazza.domain.catalog.FlavorTagRepository
-import com.spiderbiggen.tazza.domain.catalog.RoasterRepository
+import com.spiderbiggen.tazza.data.repositories.ApiBeanRepository
+import com.spiderbiggen.tazza.data.repositories.ApiFlavorTagRepository
+import com.spiderbiggen.tazza.data.repositories.ApiRoasterRepository
+import com.spiderbiggen.tazza.domain.repositories.BeanRepository
+import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
+import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import io.ktor.client.engine.HttpClientEngine
 import org.koin.dsl.module
 
