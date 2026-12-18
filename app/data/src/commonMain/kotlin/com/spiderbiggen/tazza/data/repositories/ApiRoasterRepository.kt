@@ -1,11 +1,13 @@
-package com.spiderbiggen.tazza.data.catalog
+package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.Either
 import com.spiderbiggen.tazza.data.api.client.CatalogApi
-import com.spiderbiggen.tazza.domain.DomainError
-import com.spiderbiggen.tazza.domain.catalog.Roaster
-import com.spiderbiggen.tazza.domain.catalog.RoasterId
-import com.spiderbiggen.tazza.domain.catalog.RoasterRepository
+import com.spiderbiggen.tazza.data.mapping.toDomain
+import com.spiderbiggen.tazza.data.network.apiCall
+import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.Roaster
+import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 
 internal class ApiRoasterRepository(private val api: CatalogApi) : RoasterRepository {
     override suspend fun getRoasters(): Either<DomainError, List<Roaster>> =

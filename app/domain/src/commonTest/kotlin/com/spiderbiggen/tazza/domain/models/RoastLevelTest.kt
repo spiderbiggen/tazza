@@ -1,4 +1,4 @@
-package com.spiderbiggen.tazza.domain
+package com.spiderbiggen.tazza.domain.models
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

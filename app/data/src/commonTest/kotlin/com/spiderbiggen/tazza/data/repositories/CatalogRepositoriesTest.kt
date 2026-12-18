@@ -1,13 +1,17 @@
-package com.spiderbiggen.tazza.data.catalog
+package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.Either
-import com.spiderbiggen.tazza.data.api.client.CatalogApi
-import com.spiderbiggen.tazza.domain.DomainError
-import com.spiderbiggen.tazza.domain.RoastLevel
-import com.spiderbiggen.tazza.domain.catalog.BeanFilter
-import com.spiderbiggen.tazza.domain.catalog.BeanId
-import com.spiderbiggen.tazza.domain.catalog.FlavorTagId
-import com.spiderbiggen.tazza.domain.catalog.RoasterId
+import com.spiderbiggen.tazza.data.dataModule
+import com.spiderbiggen.tazza.domain.models.BeanFilter
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.FlavorTagId
+import com.spiderbiggen.tazza.domain.models.RoastLevel
+import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.domain.repositories.BeanRepository
+import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
+import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -21,18 +25,30 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
+
+private class Repositories(
+    val roasters: RoasterRepository,
+    val beans: BeanRepository,
+    val flavorTags: FlavorTagRepository,
+)
 
 class CatalogRepositoriesTest {
     private val requests = mutableListOf<HttpRequestData>()
 
     private fun repositories(
         handler: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData
-    ): CatalogRepositories {
+    ): Repositories {
         val engine = MockEngine { request ->
             requests += request
             handler(request)
         }
-        return CatalogRepositories(CatalogApi("http://api.test", engine))
+        val koin = koinApplication {
+            modules(module { single<HttpClientEngine> { engine } }, dataModule("http://api.test"))
+        }
+            .koin
+        return Repositories(koin.get(), koin.get(), koin.get())
     }
 
     private fun MockRequestHandleScope.json(

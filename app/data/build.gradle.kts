@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.openapiGenerator)
+    alias(libs.plugins.kover)
 }
 
 // Platform and network integration: repositories, the API client, local storage and sync. Depends
@@ -79,6 +80,7 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
+            implementation(libs.koin.test)
         }
         commonMain {
             kotlin.srcDir(
@@ -87,6 +89,7 @@ kotlin {
             dependencies {
                 api(project(":domain"))
                 implementation(libs.ktor.client.core)
+                implementation(libs.koin.core)
                 implementation(libs.ktor.client.content.negotiation)
                 implementation(libs.ktor.serialization.kotlinx.json)
                 implementation(libs.kotlinx.serialization.json)
@@ -94,3 +97,11 @@ kotlin {
         }
     }
 }
+
+// AGP looks for baseline profiles next to the generated sources, so it must wait for generation
+// (release builds fail Gradle's implicit-dependency check otherwise).
+tasks
+    .matching { it.name == "prepareAndroidMainArtProfile" }
+    .configureEach {
+        dependsOn(generateApiClient)
+    }

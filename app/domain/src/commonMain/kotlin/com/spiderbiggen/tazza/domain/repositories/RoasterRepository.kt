@@ -1,7 +1,9 @@
-package com.spiderbiggen.tazza.domain.catalog
+package com.spiderbiggen.tazza.domain.repositories
 
 import arrow.core.Either
-import com.spiderbiggen.tazza.domain.DomainError
+import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.Roaster
+import com.spiderbiggen.tazza.domain.models.RoasterId
 
 /** Read access to roasters. */
 interface RoasterRepository {

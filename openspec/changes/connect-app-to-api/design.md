@@ -10,6 +10,7 @@
 - **Auth**: a Ktor plugin adds `Authorization: Bearer` from `TokenStore` when a token exists. Catalog reads work without one. Tokens are never logged.
 - **Ids**: `RoasterId`, `BeanId` and friends are `@JvmInline value class` over the API's UUID string.
 - **Time**: `kotlinx-datetime` for timestamps.
+- **Injection**: Koin with the plain DSL. `:data` exposes `dataModule(baseUrl)`, which binds the `:domain` repository interfaces and expects an `HttpClientEngine` binding; each entry point supplies its engine (OkHttp on Android, Js on Wasm) and starts Koin.
 - **Base URL**: provided by each entry point (BuildConfig on Android, a constant or query parameter on Wasm), never hard-coded in `:data`.
 
 ## Risks

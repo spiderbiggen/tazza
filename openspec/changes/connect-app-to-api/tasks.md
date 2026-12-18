@@ -8,8 +8,13 @@
 - [x] 2.2 `:data` implementations with mapping and error translation
 - [x] 2.3 Tests with Ktor `MockEngine`: success, 401, 403, 404, network failure, empty lists
 
-## 3. Auth, wiring and docs (PR 4)
-- [ ] 3.1 `TokenStore` interface in `:domain`, Android secure-storage and Wasm implementations, bearer plugin, `AuthRepository`
-- [ ] 3.2 Koin modules and base URL in `androidApp` and `adminWeb`
-- [ ] 3.3 Update `app/AGENTS.md`, `README.md`, the Kover module list, and remove the `Status:` lines this change satisfies
-- [ ] 3.4 `:androidApp:assembleDebug`, `:adminWeb:wasmJsBrowserDevelopmentWebpack`, spotless, detekt and tests pass in CI
+## 3. Dependency injection (PR 4)
+- [x] 3.1 Koin (plain DSL): `dataModule(baseUrl)` in `:data` binds the `:domain` repository interfaces and needs an `HttpClientEngine` binding; `CatalogRepositories` removed
+- [x] 3.2 `androidApp` (OkHttp) and `adminWeb` (Js) start Koin with their engine and a placeholder base URL
+- [x] 3.3 `:data` added to Kover (generated package excluded) and to the Sonar sources and tests
+
+## 4. Auth, base URL and docs (PR 5)
+- [ ] 4.1 `TokenStore` interface in `:domain`, Android secure-storage and Wasm implementations, bearer plugin, `AuthRepository`
+- [ ] 4.2 Configurable base URL: `androidApp` has a debug-only `BuildConfig.API_BASE_URL` (release is an empty placeholder to replace here) and `adminWeb` a placeholder constant
+- [ ] 4.3 Update `README.md` and remove the `Status:` lines this change satisfies
+- [ ] 4.4 `:androidApp:assembleDebug`, `:adminWeb:wasmJsBrowserDevelopmentWebpack`, spotless, detekt and tests pass in CI

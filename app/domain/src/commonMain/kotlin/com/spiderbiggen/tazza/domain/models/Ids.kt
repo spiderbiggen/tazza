@@ -1,4 +1,4 @@
-package com.spiderbiggen.tazza.domain.catalog
+package com.spiderbiggen.tazza.domain.models
 
 import kotlin.jvm.JvmInline
 

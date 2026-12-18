@@ -1,4 +1,4 @@
-package com.spiderbiggen.tazza.domain
+package com.spiderbiggen.tazza.domain.models
 
 /** Why a repository operation failed. Repositories return these on the left of an `Either`. */
 sealed interface DomainError {

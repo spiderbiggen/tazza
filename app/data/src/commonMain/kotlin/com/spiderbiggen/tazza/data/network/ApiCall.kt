@@ -1,10 +1,10 @@
-package com.spiderbiggen.tazza.data.catalog
+package com.spiderbiggen.tazza.data.network
 
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.data.api.infrastructure.HttpResponse
-import com.spiderbiggen.tazza.domain.DomainError
+import com.spiderbiggen.tazza.domain.models.DomainError
 import io.ktor.serialization.ContentConvertException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.SerializationException
