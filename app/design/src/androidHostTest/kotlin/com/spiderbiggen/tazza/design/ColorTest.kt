@@ -42,8 +42,8 @@ class ColorTest {
     @Test
     fun `given the roast scale when reading extra colours then there is one colour per level`() {
         for (dark in listOf(true, false)) {
-            assertEquals(RoastTone.entries.toSet(), extraColors(dark).roast.keys)
-            assertEquals(RoastTone.entries.size, extraColors(dark).roast.values.toSet().size)
+            assertEquals(RoastShade.entries.toSet(), extraColors(dark).roast.keys)
+            assertEquals(RoastShade.entries.size, extraColors(dark).roast.values.toSet().size)
         }
     }
 

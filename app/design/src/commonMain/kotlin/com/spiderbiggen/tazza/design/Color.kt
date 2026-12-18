@@ -24,16 +24,16 @@ enum class BrewAccent(val raw: Color) {
 }
 
 /**
- * Raw roast colours, one per [RoastTone] in scale order. The meter shows the level without relying
+ * Raw roast colours, one per [RoastShade] in scale order. The meter shows the level without relying
  * on colour.
  */
 private val RoastRaw =
     mapOf(
-        RoastTone.Light to Color(0xFFE4BE72),
-        RoastTone.MediumLight to Color(0xFFD6A05C),
-        RoastTone.Medium to Color(0xFFC48650),
-        RoastTone.MediumDark to Color(0xFFB07049),
-        RoastTone.Dark to Color(0xFF9A5E45),
+        RoastShade.Light to Color(0xFFE4BE72),
+        RoastShade.MediumLight to Color(0xFFD6A05C),
+        RoastShade.Medium to Color(0xFFC48650),
+        RoastShade.MediumDark to Color(0xFFB07049),
+        RoastShade.Dark to Color(0xFF9A5E45),
     )
 
 internal fun accent(raw: Color, dark: Boolean): Color =
@@ -44,8 +44,8 @@ data class TazzaExtraColors(
     val success: Color,
     val warning: Color,
     val onAccent: Color,
-    /** One colour per [RoastTone], already adjusted for the current theme. */
-    val roast: Map<RoastTone, Color>,
+    /** One colour per [RoastShade], already adjusted for the current theme. */
+    val roast: Map<RoastShade, Color>,
 )
 
 internal fun extraColors(dark: Boolean) =

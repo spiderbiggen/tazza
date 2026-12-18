@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.spiderbiggen.tazza.design.RoastTone
+import com.spiderbiggen.tazza.design.RoastShade
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.preview.PreviewSurface
 import com.spiderbiggen.tazza.design.resources.Res
@@ -28,7 +28,7 @@ import org.jetbrains.compose.resources.painterResource
  */
 @Composable
 fun BeanThumb(
-    roast: RoastTone,
+    roast: RoastShade,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     photo: (@Composable () -> Unit)? = null,
@@ -60,10 +60,10 @@ fun BeanThumb(
 private fun BeanThumbPreview() {
     PreviewSurface {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BeanThumb(roast = RoastTone.Light)
-            BeanThumb(roast = RoastTone.Medium)
-            BeanThumb(roast = RoastTone.Dark)
-            BeanThumb(roast = RoastTone.Medium, size = 72.dp)
+            BeanThumb(roast = RoastShade.Light)
+            BeanThumb(roast = RoastShade.Medium)
+            BeanThumb(roast = RoastShade.Dark)
+            BeanThumb(roast = RoastShade.Medium, size = 72.dp)
         }
     }
 }

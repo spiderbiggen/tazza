@@ -17,7 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.spiderbiggen.tazza.design.RoastTone
+import com.spiderbiggen.tazza.design.RoastShade
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.preview.PreviewSurface
 
@@ -26,7 +26,7 @@ import com.spiderbiggen.tazza.design.preview.PreviewSurface
  * dark (five). [contentDescription] is read by screen readers, for example "Medium roast".
  */
 @Composable
-fun RoastMeter(roast: RoastTone, contentDescription: String, modifier: Modifier = Modifier) {
+fun RoastMeter(roast: RoastShade, contentDescription: String, modifier: Modifier = Modifier) {
     val filled = roast.ordinal
     val color = TazzaTheme.extra.roast.getValue(roast)
     val empty = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -34,7 +34,7 @@ fun RoastMeter(roast: RoastTone, contentDescription: String, modifier: Modifier 
         modifier.semantics { this.contentDescription = contentDescription },
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        repeat(RoastTone.entries.size) { i ->
+        repeat(RoastShade.entries.size) { i ->
             Box(
                 Modifier.size(width = 12.dp, height = 6.dp)
                     .clip(RoundedCornerShape(2.dp))
@@ -49,9 +49,9 @@ fun RoastMeter(roast: RoastTone, contentDescription: String, modifier: Modifier 
 private fun RoastMeterPreview() {
     PreviewSurface {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            RoastMeter(roast = RoastTone.Light, contentDescription = "Light roast")
-            RoastMeter(roast = RoastTone.Medium, contentDescription = "Medium roast")
-            RoastMeter(roast = RoastTone.Dark, contentDescription = "Dark roast")
+            RoastMeter(roast = RoastShade.Light, contentDescription = "Light roast")
+            RoastMeter(roast = RoastShade.Medium, contentDescription = "Medium roast")
+            RoastMeter(roast = RoastShade.Dark, contentDescription = "Dark roast")
         }
     }
 }
