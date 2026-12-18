@@ -19,6 +19,7 @@ kotlin {
     wasmJs { browser() }
 
     sourceSets {
+        commonMain.dependencies { api(libs.arrow.core) }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }

@@ -3,16 +3,12 @@
 ### Requirement: Generated API client
 The `data` module SHALL contain a Ktor client and model types generated from `api/openapi.json` at build time. Generated code MUST NOT be committed or edited by hand, and MUST NOT be visible outside `data`.
 
-Status: planned.
-
 #### Scenario: Spec change
 - **WHEN** `api/openapi.json` gains a field on `Bean`
 - **THEN** a rebuild exposes it on the generated model without hand edits
 
 ### Requirement: Repositories behind domain interfaces
 `domain` SHALL define repository interfaces for roasters, beans and flavour tags, returning `Either` with a typed domain error on the left. `data` SHALL implement them over the generated client and map API models to domain types.
-
-Status: planned.
 
 #### Scenario: Bean not found
 - **WHEN** the API responds 404 to `GET /v1/beans/{id}`

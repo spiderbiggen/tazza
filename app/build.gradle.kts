@@ -14,6 +14,8 @@ plugins {
 dependencies {
     kover(project(":domain"))
     kover(project(":design"))
+    kover(project(":data"))
+    kover(project(":presentation"))
 }
 
 // `./gradlew detekt` analyses the sources of every module, without type resolution.
@@ -32,5 +34,26 @@ spotless {
     kotlinGradle {
         target("*.gradle.kts", "*/*.gradle.kts")
         ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
+    }
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                // The generated API client lives in the same module as the repositories.
+                packages("com.spiderbiggen.tazza.data.api", "com.spiderbiggen.tazza.data.api.*")
+                // Previews are for Android Studio, not behaviour, and so is their shared helper.
+                annotatedBy(
+                    "androidx.compose.ui.tooling.preview.Preview",
+                    "androidx.compose.ui.tooling.preview.PreviewLightDark",
+                    "androidx.compose.ui.tooling.preview.PreviewFontScale",
+                )
+                packages("com.spiderbiggen.tazza.design.preview")
+                // Generated: Compose compiler lambda holders and the compose-resources accessors.
+                classes("*.ComposableSingletons\$*")
+                packages("com.spiderbiggen.tazza.design.resources")
+            }
+        }
     }
 }
