@@ -27,18 +27,17 @@ import com.spiderbiggen.tazza.design.preview.PreviewSurface
  */
 @Composable
 fun RoastMeter(roast: RoastShade, contentDescription: String, modifier: Modifier = Modifier) {
-    val filled = roast.ordinal
     val color = TazzaTheme.extra.roast.getValue(roast)
     val empty = MaterialTheme.colorScheme.surfaceContainerHighest
     Row(
         modifier.semantics { this.contentDescription = contentDescription },
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        repeat(RoastShade.entries.size) { i ->
+        repeat(ROAST_SEGMENTS) { i ->
             Box(
                 Modifier.size(width = 12.dp, height = 6.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(if (i <= filled) color else empty)
+                    .background(if (isSegmentFilled(i, roast)) color else empty)
             )
         }
     }
@@ -55,3 +54,9 @@ private fun RoastMeterPreview() {
         }
     }
 }
+
+/** The meter has one segment per step on the roast scale. */
+internal val ROAST_SEGMENTS = RoastShade.entries.size
+
+/** Segments from the first up to and including the one for [roast] are filled. */
+internal fun isSegmentFilled(index: Int, roast: RoastShade): Boolean = index <= roast.ordinal
