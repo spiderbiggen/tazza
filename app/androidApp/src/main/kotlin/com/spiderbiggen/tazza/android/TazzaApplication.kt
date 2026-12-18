@@ -2,7 +2,7 @@ package com.spiderbiggen.tazza.android
 
 import android.app.Application
 import com.spiderbiggen.tazza.data.dataModule
-import com.spiderbiggen.tazza.data.network.InMemoryTokenStore
+import com.spiderbiggen.tazza.data.storage.createAndroidTokenStore
 import com.spiderbiggen.tazza.domain.repositories.TokenStore
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
@@ -17,8 +17,8 @@ class TazzaApplication : Application() {
             modules(
                 module {
                     single<HttpClientEngine> { OkHttp.create() }
-                    // In memory until the encrypted store replaces it.
-                    single<TokenStore> { InMemoryTokenStore() }
+                    // Encrypted with a key held by the Android Keystore.
+                    single<TokenStore> { createAndroidTokenStore(this@TazzaApplication) }
                 },
                 dataModule(BuildConfig.API_BASE_URL),
             )

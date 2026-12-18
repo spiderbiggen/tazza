@@ -82,6 +82,14 @@ kotlin {
             implementation(libs.ktor.client.mock)
             implementation(libs.koin.test)
         }
+        androidMain.dependencies {
+            implementation(libs.androidx.datastore)
+            implementation(libs.tink.android)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.androidx.datastore)
+            implementation(libs.tink.android)
+        }
         commonMain {
             kotlin.srcDir(
                 generateApiClient.map { generatedApiDir.get().dir("src/commonMain/kotlin") }

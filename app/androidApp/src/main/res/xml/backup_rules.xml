@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The token file and its keyset are useless without the Keystore key, which
+     is not backed up, so they stay out of backups. Names match TOKEN_FILE_NAME and
+     TOKEN_KEYSET_PREFS in :data. -->
+<full-backup-content>
+    <exclude domain="file" path="datastore/tazza_auth_token" />
+    <exclude domain="sharedpref" path="tazza_auth_token_keyset.xml" />
+</full-backup-content>
