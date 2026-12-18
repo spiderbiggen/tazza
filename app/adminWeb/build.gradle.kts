@@ -13,6 +13,8 @@ kotlin {
         wasmJsMain.dependencies {
             implementation(project(":presentation"))
             implementation(project(":data"))
+            implementation(libs.koin.core)
+            implementation(libs.ktor.client.js)
             implementation(libs.compose.runtime)
             implementation(libs.compose.ui)
         }
