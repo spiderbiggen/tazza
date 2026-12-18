@@ -18,7 +18,7 @@ Status: partial. The module boundaries exist; `data` holds the generated API cli
 ### Requirement: Presentation and design stay independent of data
 `design` MAY depend on `domain` for basic value types and SHALL NOT depend on `data` or `presentation`. `presentation` SHALL depend on `design` and `domain` and SHALL NOT depend on `data`. The entry points SHALL depend on both `presentation` and `data` and bind them together.
 
-Status: partial. The entry points do not wire anything between the layers yet.
+Status: partial. The entry points start Koin with the data layer, but no screen reads from it yet.
 
 #### Scenario: Presentation cannot reach data
 - **WHEN** a screen needs bean data

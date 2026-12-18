@@ -13,18 +13,6 @@ import com.spiderbiggen.tazza.domain.catalog.Roaster
 import com.spiderbiggen.tazza.domain.catalog.RoasterId
 import com.spiderbiggen.tazza.domain.catalog.RoasterRepository
 
-/** The catalog repositories backed by one API client. */
-class CatalogRepositories internal constructor(api: CatalogApi) {
-    val roasters: RoasterRepository = ApiRoasterRepository(api)
-    val beans: BeanRepository = ApiBeanRepository(api)
-    val flavorTags: FlavorTagRepository = ApiFlavorTagRepository(api)
-
-    companion object {
-        /** Creates repositories that talk to the API at [baseUrl]. */
-        fun create(baseUrl: String): CatalogRepositories = CatalogRepositories(CatalogApi(baseUrl))
-    }
-}
-
 internal class ApiRoasterRepository(private val api: CatalogApi) : RoasterRepository {
     override suspend fun getRoasters(): Either<DomainError, List<Roaster>> =
         apiCall(api::listRoasters) { list -> list.map { it.toDomain() } }

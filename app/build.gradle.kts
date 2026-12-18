@@ -14,6 +14,7 @@ plugins {
 dependencies {
     kover(project(":domain"))
     kover(project(":design"))
+    kover(project(":data"))
 }
 
 // `./gradlew detekt` analyses the sources of every module, without type resolution.
@@ -32,5 +33,16 @@ spotless {
     kotlinGradle {
         target("*.gradle.kts", "*/*.gradle.kts")
         ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
+    }
+}
+
+// The generated API client lives in the same module as the repositories; its coverage is noise.
+kover {
+    reports {
+        filters {
+            excludes {
+                packages("com.spiderbiggen.tazza.data.api", "com.spiderbiggen.tazza.data.api.*")
+            }
+        }
     }
 }

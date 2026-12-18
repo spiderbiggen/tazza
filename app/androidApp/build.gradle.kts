@@ -29,4 +29,6 @@ dependencies {
     implementation(project(":presentation"))
     implementation(project(":data"))
     implementation("androidx.activity:activity-compose:1.10.1")
+    implementation(libs.koin.core)
+    implementation(libs.ktor.client.okhttp)
 }

@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.openapiGenerator)
+    alias(libs.plugins.kover)
 }
 
 // Platform and network integration: repositories, the API client, local storage and sync. Depends
@@ -87,6 +88,7 @@ kotlin {
             dependencies {
                 api(project(":domain"))
                 implementation(libs.ktor.client.core)
+                implementation(libs.koin.core)
                 implementation(libs.ktor.client.content.negotiation)
                 implementation(libs.ktor.serialization.kotlinx.json)
                 implementation(libs.kotlinx.serialization.json)

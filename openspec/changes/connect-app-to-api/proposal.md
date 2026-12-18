@@ -19,7 +19,7 @@ The app has layered modules (`domain`, `data`, `design`, `presentation`) but `:d
 
 ## Delivery
 
-Small stacked PRs, one concern each: (1) this change, (2) client generation in `:data`, (3) domain types, repository interfaces and implementations, (4) token storage, login and Koin wiring.
+Small stacked PRs, one concern each: (1) this change, (2) client generation in `:data`, (3) domain types, repository interfaces and implementations, (4) Koin wiring and the per-platform Ktor engine, (5) token storage, login and the configurable base URL.
 
 ## Out of scope
 
