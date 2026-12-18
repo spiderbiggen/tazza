@@ -15,6 +15,7 @@ dependencies {
     kover(project(":domain"))
     kover(project(":design"))
     kover(project(":data"))
+    kover(project(":presentation"))
 }
 
 // `./gradlew detekt` analyses the sources of every module, without type resolution.
