@@ -1,0 +1,171 @@
+package com.spiderbiggen.tazza.data.repositories
+
+import com.spiderbiggen.tazza.data.network.InMemoryTokenStore
+import com.spiderbiggen.tazza.data.testKoin
+import com.spiderbiggen.tazza.domain.models.AuthToken
+import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.TokenId
+import com.spiderbiggen.tazza.domain.repositories.AuthRepository
+import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+
+class AuthRepositoryTest {
+    private val requests = mutableListOf<HttpRequestData>()
+    private val store = InMemoryTokenStore()
+
+    private fun koin(handler: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
+        testKoin(
+            MockEngine { request ->
+                requests += request
+                handler(request)
+            },
+            store,
+        )
+
+    private fun MockRequestHandleScope.json(
+        body: String,
+        status: HttpStatusCode = HttpStatusCode.OK,
+    ) = respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+
+    private val issued = """{"id":"t1","device_name":"Pixel","token":"s3cret-token"}"""
+
+    @Test
+    fun `given valid credentials when logging in then the token is stored and the next request carries it`() =
+        runTest {
+            val koin = koin { request ->
+                if (request.method == HttpMethod.Post) json(issued, HttpStatusCode.Created)
+                else json("[]")
+            }
+
+            val result = koin.get<AuthRepository>().login("user", "pw", "Pixel")
+            koin.get<RoasterRepository>().getRoasters()
+
+            assertTrue(result.isRight())
+            assertEquals(AuthToken(TokenId("t1"), "s3cret-token"), store.get())
+            assertEquals("Bearer s3cret-token", requests.last().headers[HttpHeaders.Authorization])
+            assertEquals("/v1/auth/tokens", requests.first().url.encodedPath)
+        }
+
+    @Test
+    fun `given a wrong password when logging in then Unauthorized is returned and nothing is stored`() =
+        runTest {
+            val koin = koin { json("""{"error":"bad"}""", HttpStatusCode.Unauthorized) }
+
+            val result = koin.get<AuthRepository>().login("user", "wrong", "Pixel")
+
+            assertEquals(DomainError.Unauthorized, result.leftOrNull())
+            assertNull(store.get())
+        }
+
+    @Test
+    fun `given no token when reading the catalog then the request has no Authorization header`() =
+        runTest {
+            val koin = koin { json("[]") }
+
+            koin.get<RoasterRepository>().getRoasters()
+
+            assertNull(requests.single().headers[HttpHeaders.Authorization])
+        }
+
+    @Test
+    fun `given a malformed token response when logging in then Unexpected is returned without the token`() =
+        runTest {
+            // The id is an object, so decoding fails with the token in the input.
+            val koin = koin {
+                json(
+                    """{"id":{"nested":1},"device_name":"Pixel","token":"s3cret-token"}""",
+                    HttpStatusCode.Created,
+                )
+            }
+
+            val error = koin.get<AuthRepository>().login("user", "pw", "Pixel").leftOrNull()
+
+            val unexpected = assertIs<DomainError.Unexpected>(error)
+            var cause: Throwable? = unexpected.cause
+            while (cause != null) {
+                assertFalse("s3cret-token" in cause.message.orEmpty())
+                cause = cause.cause
+            }
+            assertNull(store.get())
+        }
+
+    @Test
+    fun `given a stored token when logging out then it is revoked with the bearer header and cleared`() =
+        runTest {
+            store.save(AuthToken(TokenId("t1"), "s3cret-token"))
+            val koin = koin { json("", HttpStatusCode.NoContent) }
+
+            val result = koin.get<AuthRepository>().logout()
+
+            assertTrue(result.isRight())
+            val request = requests.single()
+            assertEquals(HttpMethod.Delete, request.method)
+            assertEquals("/v1/auth/tokens/t1", request.url.encodedPath)
+            assertEquals("Bearer s3cret-token", request.headers[HttpHeaders.Authorization])
+            assertNull(store.get())
+        }
+
+    @Test
+    fun `given the server is down when logging out then the token is still cleared and the error returned`() =
+        runTest {
+            store.save(AuthToken(TokenId("t1"), "s3cret-token"))
+            val koin = koin { json("", HttpStatusCode.InternalServerError) }
+
+            val result = koin.get<AuthRepository>().logout()
+
+            assertEquals(DomainError.Unavailable(), result.leftOrNull())
+            assertNull(store.get())
+        }
+
+    @Test
+    fun `given a token the server no longer knows when logging out then it counts as revoked`() =
+        runTest {
+            for (status in listOf(HttpStatusCode.Unauthorized, HttpStatusCode.NotFound)) {
+                store.save(AuthToken(TokenId("t1"), "s3cret-token"))
+                val koin = koin { json("""{"error":"gone"}""", status) }
+
+                val result = koin.get<AuthRepository>().logout()
+
+                assertTrue(result.isRight(), "status $status")
+                assertNull(store.get())
+            }
+        }
+
+    @Test
+    fun `given no token when logging out then nothing is sent`() = runTest {
+        val koin = koin { json("") }
+
+        val result = koin.get<AuthRepository>().logout()
+
+        assertTrue(result.isRight())
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun `given a stored token when asking if logged in then it is true until logout`() = runTest {
+        val koin = koin { json("", HttpStatusCode.NoContent) }
+        val auth = koin.get<AuthRepository>()
+        assertFalse(auth.isLoggedIn())
+
+        store.save(AuthToken(TokenId("t1"), "s3cret-token"))
+        assertTrue(auth.isLoggedIn())
+
+        auth.logout()
+        assertFalse(auth.isLoggedIn())
+    }
+}

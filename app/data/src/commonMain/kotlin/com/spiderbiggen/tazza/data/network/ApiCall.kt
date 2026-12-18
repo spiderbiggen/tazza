@@ -19,9 +19,13 @@ private const val HTTP_SERVER_ERROR = 500
  * Runs a generated client [call] and maps the outcome to the domain: a 2xx body is mapped with
  * [transform], other statuses and transport failures become a [DomainError]. Only cancellation
  * escapes as an exception.
+ *
+ * With [redactDecodeErrors] a response that cannot be decoded yields an [DomainError.Unexpected]
+ * whose cause carries no response text, for calls whose response holds a secret (the login token).
  */
 internal suspend fun <A : Any, B> apiCall(
     call: suspend () -> HttpResponse<A>,
+    redactDecodeErrors: Boolean = false,
     transform: (A) -> B,
 ): Either<DomainError, B> =
     try {
@@ -31,9 +35,9 @@ internal suspend fun <A : Any, B> apiCall(
     } catch (e: CancellationException) {
         throw e
     } catch (e: ContentConvertException) {
-        DomainError.Unexpected(e).left()
+        decodeFailure(e, redactDecodeErrors).left()
     } catch (e: SerializationException) {
-        DomainError.Unexpected(e).left()
+        decodeFailure(e, redactDecodeErrors).left()
     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
         DomainError.Unavailable(e).left()
     }
@@ -46,3 +50,8 @@ internal fun Int.toError(): DomainError =
         in HTTP_CLIENT_ERROR until HTTP_SERVER_ERROR -> DomainError.Invalid("HTTP $this")
         else -> DomainError.Unavailable()
     }
+
+private fun decodeFailure(cause: Exception, redact: Boolean): DomainError =
+    DomainError.Unexpected(if (redact) IllegalStateException(REDACTED_DECODE_ERROR) else cause)
+
+private const val REDACTED_DECODE_ERROR = "The response could not be decoded; its content is hidden"

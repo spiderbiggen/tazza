@@ -1,0 +1,27 @@
+package com.spiderbiggen.tazza.domain.repositories
+
+import arrow.core.Either
+import com.spiderbiggen.tazza.domain.models.DomainError
+
+/** Logs this device in and out of the API. */
+interface AuthRepository {
+    /** True when a token is stored. The server may still reject it, for example once revoked. */
+    suspend fun isLoggedIn(): Boolean
+
+    /**
+     * Exchanges the credentials for a token labelled with [deviceName] and stores it. A wrong
+     * password gives [DomainError.Unauthorized] and stores nothing.
+     */
+    suspend fun login(
+        username: String,
+        password: String,
+        deviceName: String,
+    ): Either<DomainError, Unit>
+
+    /**
+     * Revokes the stored token on the server and always clears it locally, so a failure to reach
+     * the server still logs this device out; the error is returned so the caller can say so. A
+     * token the server no longer knows (401 or 404) counts as revoked.
+     */
+    suspend fun logout(): Either<DomainError, Unit>
+}

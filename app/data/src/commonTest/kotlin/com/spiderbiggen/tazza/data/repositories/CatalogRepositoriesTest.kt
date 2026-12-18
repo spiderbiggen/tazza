@@ -1,7 +1,7 @@
 package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.Either
-import com.spiderbiggen.tazza.data.dataModule
+import com.spiderbiggen.tazza.data.testKoin
 import com.spiderbiggen.tazza.domain.models.BeanFilter
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
@@ -11,7 +11,6 @@ import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
-import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -25,8 +24,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
-import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 
 private class Repositories(
     val roasters: RoasterRepository,
@@ -44,10 +41,7 @@ class CatalogRepositoriesTest {
             requests += request
             handler(request)
         }
-        val koin = koinApplication {
-            modules(module { single<HttpClientEngine> { engine } }, dataModule("http://api.test"))
-        }
-            .koin
+        val koin = testKoin(engine)
         return Repositories(koin.get(), koin.get(), koin.get())
     }
 

@@ -25,9 +25,9 @@ The `data` module SHALL contain a Ktor client and model types generated from `ap
 - **THEN** the repository returns `Unavailable` on the left
 
 ### Requirement: Device-token login
-The app SHALL log in with username, password and a device name through `POST /v1/auth/tokens`, keep the returned token in platform secure storage behind a `domain` `TokenStore`, and send it as a bearer token on later requests. Logout SHALL revoke the token with `DELETE /v1/auth/tokens/{id}` and clear the store. Tokens MUST NOT be logged.
+The app SHALL log in with username, password and a device name through `POST /v1/auth/tokens`, keep the returned token in platform secure storage behind a `domain` `TokenStore`, and send it as a bearer token on later requests. Logout SHALL revoke the token with `DELETE /v1/auth/tokens/{id}` and clear the store, even when the server cannot be reached; a token the server no longer knows (401 or 404) counts as revoked. Tokens MUST NOT be logged, including in error causes.
 
-Status: planned.
+Status: partial. Login, the bearer header and logout are built over a `TokenStore`; both entry points keep the token in memory for now, so Android does not yet use secure storage and loses the token when the app closes.
 
 #### Scenario: Successful login
 - **WHEN** the server responds 201 with a token
@@ -40,6 +40,10 @@ Status: planned.
 #### Scenario: Anonymous catalog read
 - **WHEN** no token is stored and a screen reads beans
 - **THEN** the request is sent without an `Authorization` header
+
+#### Scenario: Logout while the server is unreachable
+- **WHEN** the revoke request fails
+- **THEN** the stored token is cleared anyway and the failure is returned to the caller
 
 ### Requirement: Configurable base URL
 Each entry point SHALL supply the API base URL; `data` MUST NOT hard-code one.
