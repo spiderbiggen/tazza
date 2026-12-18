@@ -52,8 +52,18 @@ Status: partial. Login, the bearer header and logout are built over a `TokenStor
 ### Requirement: Configurable base URL
 Each entry point SHALL supply the API base URL; `data` MUST NOT hard-code one.
 
-Status: partial. The Android debug build reads `BuildConfig.API_BASE_URL`; release and the Wasm admin view use placeholders.
-
 #### Scenario: Debug build
 - **WHEN** the debug Android build starts
 - **THEN** it talks to the base URL configured for debug builds
+
+#### Scenario: Release build
+- **WHEN** the release Android build is made with `-Ptazza.apiBaseUrl` or `TAZZA_API_BASE_URL`
+- **THEN** the app talks to that URL, and it refuses to start without one or when it is not https
+
+#### Scenario: Deployed admin view
+- **WHEN** the Wasm admin view is served from a host other than localhost
+- **THEN** it talks to the origin it was served from and ignores any `?api=` parameter
+
+#### Scenario: Local admin view
+- **WHEN** the Wasm admin view is served from localhost
+- **THEN** it talks to `http://localhost:8080`, or to the `?api=` URL when that is an http or https URL
