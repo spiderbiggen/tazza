@@ -80,6 +80,7 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
+            implementation(libs.koin.test)
         }
         commonMain {
             kotlin.srcDir(
@@ -96,3 +97,11 @@ kotlin {
         }
     }
 }
+
+// AGP looks for baseline profiles next to the generated sources, so it must wait for generation
+// (release builds fail Gradle's implicit-dependency check otherwise).
+tasks
+    .matching { it.name == "prepareAndroidMainArtProfile" }
+    .configureEach {
+        dependsOn(generateApiClient)
+    }

@@ -14,13 +14,8 @@ class TazzaApplication : Application() {
         startKoin {
             modules(
                 module { single<HttpClientEngine> { OkHttp.create() } },
-                dataModule(API_BASE_URL),
+                dataModule(BuildConfig.API_BASE_URL),
             )
         }
-    }
-
-    private companion object {
-        /** The emulator's alias for the host machine; the API listens on :8080 by default. */
-        const val API_BASE_URL = "http://10.0.2.2:8080"
     }
 }

@@ -15,6 +15,6 @@
 
 ## 4. Auth, base URL and docs (PR 5)
 - [ ] 4.1 `TokenStore` interface in `:domain`, Android secure-storage and Wasm implementations, bearer plugin, `AuthRepository`
-- [ ] 4.2 Configurable base URL in `androidApp` (BuildConfig per build type) and `adminWeb`, replacing the placeholders
+- [ ] 4.2 Configurable base URL: `androidApp` has a debug-only `BuildConfig.API_BASE_URL` (release is an empty placeholder to replace here) and `adminWeb` a placeholder constant
 - [ ] 4.3 Update `README.md` and remove the `Status:` lines this change satisfies
 - [ ] 4.4 `:androidApp:assembleDebug`, `:adminWeb:wasmJsBrowserDevelopmentWebpack`, spotless, detekt and tests pass in CI
