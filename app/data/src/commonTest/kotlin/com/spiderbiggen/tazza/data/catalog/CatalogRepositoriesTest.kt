@@ -161,7 +161,7 @@ class CatalogRepositoriesTest {
     fun `given 500 when listed then Unavailable is returned`() = runTest {
         val repos = repositories { status(HttpStatusCode.InternalServerError) }
 
-        assertEquals(DomainError.Unavailable, repos.beans.getBeans().leftOrNull())
+        assertEquals(DomainError.Unavailable(), repos.beans.getBeans().leftOrNull())
     }
 
     @Test
@@ -170,6 +170,17 @@ class CatalogRepositoriesTest {
 
         val result: Either<DomainError, *> = repos.roasters.getRoasters()
 
-        assertEquals(DomainError.Unavailable, result.leftOrNull())
+        val error = assertIs<DomainError.Unavailable>(result.leftOrNull())
+        assertEquals("connection refused", error.cause?.message)
     }
+
+    @Test
+    fun `given a body that does not match the contract when fetched then Unexpected is returned`() =
+        runTest {
+            val repos = repositories { json("""{"unexpected":true}""") }
+
+            val result = repos.beans.getBean(BeanId("b1"))
+
+            assertIs<DomainError.Unexpected>(result.leftOrNull())
+        }
 }
