@@ -8,7 +8,7 @@ Kotlin/Compose Multiplatform client. Read the root `AGENTS.md` first for the wor
 - Versions live in `gradle/libs.versions.toml`; add dependencies there and reference them as `libs.`, never inline. Renovate bumps them. Treat the Gradle files and the catalog as the source of truth over this document.
 - Verified with the pinned versions: `./gradlew :androidApp:assembleDebug` and `./gradlew :adminWeb:wasmJsBrowserDevelopmentWebpack`. CI builds the app; run the relevant task before finishing a change.
 - Formatting is Spotless with ktfmt (kotlinlang style): run `./gradlew spotlessApply` before committing; CI runs `spotlessCheck`, `detekt` (config in `config/detekt/detekt.yml`) and `:androidApp:lintDebug`, then `testAndroidHostTest` and the Android and Wasm builds.
-- Coverage is Kover on `:domain`, `:data` and `:design` (add `:presentation` once it has tests; the generated `data.api` package is excluded in the root `kover { reports }` filter and `:data` sources are listed in `sonar-project.properties`): `./gradlew testAndroidHostTest koverXmlReport` writes `build/reports/kover/report.xml`, which the Sonar workflow imports. Add new modules with tests to the root `kover(...)` list and apply the plugin there.
+- Coverage is Kover on `:domain`, `:data`, `:design` and `:presentation` (the generated `data.api` package is excluded in the root `kover { reports }` filter and `:data` sources are listed in `sonar-project.properties`): `./gradlew testAndroidHostTest koverXmlReport` writes `build/reports/kover/report.xml`, which the Sonar workflow imports. Add new modules with tests to the root `kover(...)` list and apply the plugin there.
 - Don't commit `local.properties`, keystores or anything else machine-specific.
 
 ## Layout
@@ -18,8 +18,8 @@ Kotlin/Compose Multiplatform client. Read the root `AGENTS.md` first for the wor
 - Modules follow clean architecture, like manhwa-reader, and dependencies point inward only:
   - `domain` (`com.spiderbiggen.tazza.domain`): plain Kotlin, business logic and domain types, no project dependencies and no platform or UI libraries. Packages are split by role, not by feature: `models` (types, ids, `DomainError`, `RoastLevel`), `repositories` (interfaces) and `usecases` once the first one exists.
   - `data` (`...tazza.data`): repositories and platform or network integration (API client, storage, sync). Depends on `domain` only. Repository implementations live in `data/.../repositories` (with `mapping` and `network` helpers) and are bound to the `domain` interfaces by `dataModule(baseUrl)`, which needs an `HttpClientEngine` binding from the entry point; the generated client never leaves the module.
-  - `design` (`...tazza.design`): theme and reusable components. May depend on `domain` for basic value types such as `RoastLevel`, never on `data`.
-  - `presentation` (`...tazza.presentation`): screens, view models and navigation. Depends on `design` and `domain`, never on `data`; it sees repositories only through interfaces defined in `domain`. Mapping richer domain types to design types, such as a brew method to a `BrewAccent`, happens here.
+  - `design` (`...tazza.design`): theme and reusable components. Depends on no other project module: it has its own types (such as `RoastShade`, `BrewAccent`) and `presentation` maps domain values to them.
+  - `presentation` (`...tazza.presentation`): screens, view models and navigation. Depends on `design` and `domain`, never on `data`; it sees repositories only through interfaces defined in `domain`. Mapping domain types to design types, such as a roast level to a `RoastShade` (`presentation/mapping`) or a brew method to a `BrewAccent`, happens here.
   - `androidApp` and `adminWeb` depend on `presentation` and `data` and bind the two together.
 - Use `expect`/`actual` only when common code cannot do it.
 
