@@ -1,0 +1,41 @@
+package com.spiderbiggen.tazza.domain.catalog
+
+import com.spiderbiggen.tazza.domain.RoastLevel
+
+/** A coffee roaster in the shared catalog. */
+data class Roaster(
+    val id: RoasterId,
+    val name: String,
+    val country: String?,
+    val website: String?,
+)
+
+/**
+ * A coffee bean in the shared catalog. [roastLevel] is null when the API value is not a known
+ * level.
+ */
+data class Bean(
+    val id: BeanId,
+    val roasterId: RoasterId?,
+    val name: String,
+    val originCountry: String?,
+    val process: String?,
+    val variety: String?,
+    val roastLevel: RoastLevel?,
+    val flavorNotes: List<String>,
+    val flavorTags: List<FlavorTagId>,
+    val isBlend: Boolean,
+    val barcode: String?,
+)
+
+/** A tasting-note category beans can be tagged with. */
+data class FlavorTag(val id: FlavorTagId, val name: String)
+
+/** Narrows a bean list; every field that is set must match, and [flavorTags] match on any one. */
+data class BeanFilter(
+    val barcode: String? = null,
+    val roastLevel: RoastLevel? = null,
+    val originCountry: String? = null,
+    val process: String? = null,
+    val flavorTags: Set<FlavorTagId> = emptySet(),
+)

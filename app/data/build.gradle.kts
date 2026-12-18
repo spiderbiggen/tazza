@@ -75,7 +75,11 @@ kotlin {
     wasmJs { browser() }
 
     sourceSets {
-        commonTest.dependencies { implementation(libs.kotlin.test) }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
+        }
         commonMain {
             kotlin.srcDir(
                 generateApiClient.map { generatedApiDir.get().dir("src/commonMain/kotlin") }

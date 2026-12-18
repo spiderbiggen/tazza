@@ -4,9 +4,9 @@
 - [x] 1.3 Add Ktor, kotlinx.serialization and generator versions to `libs.versions.toml`
 
 ## 2. Domain and repositories (PR 3)
-- [ ] 2.1 Domain types (`Roaster`, `Bean`, `FlavorTag`, id value classes), `DomainError`, repository interfaces
-- [ ] 2.2 `:data` implementations with mapping and error translation
-- [ ] 2.3 Tests with Ktor `MockEngine`: success, 401, 403, 404, network failure, empty lists
+- [x] 2.1 Domain types (`Roaster`, `Bean`, `FlavorTag`, id value classes), `DomainError`, repository interfaces
+- [x] 2.2 `:data` implementations with mapping and error translation
+- [x] 2.3 Tests with Ktor `MockEngine`: success, 401, 403, 404, network failure, empty lists
 
 ## 3. Auth, wiring and docs (PR 4)
 - [ ] 3.1 `TokenStore` interface in `:domain`, Android secure-storage and Wasm implementations, bearer plugin, `AuthRepository`

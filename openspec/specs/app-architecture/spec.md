@@ -9,7 +9,7 @@ How the app is split into Gradle modules and which way their dependencies point.
 ### Requirement: Layered app modules
 The app SHALL be split into the Gradle modules `domain`, `data`, `design` and `presentation`, with `androidApp` and `adminWeb` as thin entry points. `domain` SHALL be plain Kotlin with no project dependencies, and `data` SHALL depend only on `domain`.
 
-Status: partial. The module boundaries exist, but `data` holds no code yet.
+Status: partial. The module boundaries exist; `data` holds the generated API client and the catalog repositories, which no entry point uses yet.
 
 #### Scenario: Data depends inward only
 - **WHEN** the `data` module is built
