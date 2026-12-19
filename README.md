@@ -84,7 +84,7 @@ cd app
 The app talks to the API through a generated client. The base URL is set per entry point:
 
 - **Android debug** uses `http://10.0.2.2:8080` (the emulator's alias for the host).
-- **Android release** needs your own URL, which is not committed: `./gradlew :androidApp:assembleRelease -Ptazza.apiBaseUrl=https://api.example.com`, or set `TAZZA_API_BASE_URL`. The app refuses to start without one or if it is not https.
+- **Android release** needs your own URL, which is not committed: `./gradlew :androidApp:assembleRelease -Ptazza.apiBaseUrl=https://api.example.com`, or set `TAZZA_API_BASE_URL`. Release tasks (`assembleRelease`, `bundleRelease`, `build`, ...) fail at configuration time without one or if it is not https; debug builds, lint and tests do not need it. The app checks again at start-up.
 - **Wasm admin view** uses the origin it is served from. On localhost it uses `http://localhost:8080`, and `?api=http://host:port` points it elsewhere (ignored on any other host, so a crafted link cannot capture a password). The API has no CORS configuration yet, so a browser on another origin cannot log in until that is added.
 
 After login the token is kept in an encrypted store on Android (Tink, key in the Android Keystore) and in memory only on Wasm.

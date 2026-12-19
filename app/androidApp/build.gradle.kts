@@ -19,6 +19,26 @@ require(releaseApiBaseUrl.none { it == '"' || it == '\\' }) {
     "tazza.apiBaseUrl must not contain quotes or backslashes"
 }
 
+// A release build without a usable URL would install and then crash at start-up, so refuse to
+// configure it. Debug builds, lint and tests never need the URL. Task names are matched loosely:
+// anything with "release" in it, plus the bare assemble, bundle and build tasks, which include the
+// release variant.
+val releaseRequested =
+    gradle.startParameter.taskNames.any { requested ->
+        val name = requested.substringAfterLast(':').lowercase()
+        "release" in name || name in setOf("assemble", "bundle", "build")
+    }
+
+if (releaseRequested) {
+    require(releaseApiBaseUrl.isNotBlank()) {
+        "A release build needs the API base URL: pass -Ptazza.apiBaseUrl=https://... " +
+            "or set TAZZA_API_BASE_URL"
+    }
+    require(releaseApiBaseUrl.startsWith("https://")) {
+        "The release API base URL must start with https://, but it is: $releaseApiBaseUrl"
+    }
+}
+
 android {
     buildFeatures { buildConfig = true }
     namespace = "com.spiderbiggen.tazza.android"
@@ -34,9 +54,9 @@ android {
     }
     buildTypes {
         release {
-            // Not committed: pass -Ptazza.apiBaseUrl=https://... or set TAZZA_API_BASE_URL. Without
-            // it
-            // the release app stops at start-up with a message instead of calling a wrong host.
+            // Not committed: pass -Ptazza.apiBaseUrl=https://... or set TAZZA_API_BASE_URL.
+            // Release tasks refuse to configure without it (see above), and the app checks again
+            // at start-up.
             buildConfigField("String", "API_BASE_URL", "\"${releaseApiBaseUrl}\"")
         }
         debug {

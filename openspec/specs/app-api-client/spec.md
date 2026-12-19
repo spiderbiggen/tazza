@@ -63,7 +63,11 @@ Each entry point SHALL supply the API base URL; `data` MUST NOT hard-code one.
 
 #### Scenario: Release build
 - **WHEN** the release Android build is made with `-Ptazza.apiBaseUrl` or `TAZZA_API_BASE_URL`
-- **THEN** the app talks to that URL, and it refuses to start without one or when it is not https
+- **THEN** the app talks to that URL
+
+#### Scenario: Release build without a usable URL
+- **WHEN** a release task is run without `tazza.apiBaseUrl` or `TAZZA_API_BASE_URL`, or with a URL that is not https
+- **THEN** the build fails at configuration time, and the app also refuses to start with such a URL
 
 #### Scenario: Deployed admin view
 - **WHEN** the Wasm admin view is served from a host other than localhost
