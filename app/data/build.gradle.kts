@@ -20,8 +20,8 @@ val generateApiClient =
     tasks.register<GenerateTask>("generateApiClient") {
         generatorName = "kotlin"
         this.library.set("multiplatform")
-        inputSpec = rootProject.file("../api/openapi.json").toURI().toString()
-        outputDir = generatedApiDir.map { it.asFile.absolutePath }
+        inputSpec = rootProject.file("../api/openapi.json")
+        outputDir = generatedApiDir
         packageName = "com.spiderbiggen.tazza.data.api"
         apiPackage = "com.spiderbiggen.tazza.data.api.client"
         modelPackage = "com.spiderbiggen.tazza.data.api.model"
