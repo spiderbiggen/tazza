@@ -25,9 +25,9 @@ The `data` module SHALL contain a Ktor client and model types generated from `ap
 - **THEN** the repository returns `Unavailable` on the left
 
 ### Requirement: Device-token login
-The app SHALL log in with username, password and a device name through `POST /v1/auth/tokens`, keep the returned token in platform secure storage behind a `domain` `TokenStore`, and send it as a bearer token on later requests. Logout SHALL revoke the token with `DELETE /v1/auth/tokens/{id}` and clear the store, even when the server cannot be reached; a token the server no longer knows (401 or 404) counts as revoked. Tokens MUST NOT be logged, including in error causes.
+The app SHALL log in with username, password and a device name through `POST /v1/auth/tokens` and keep the returned token behind a `domain` `TokenStore`. Later requests SHALL carry it as a bearer token.
 
-Status: partial. Login, the bearer header and logout are built over a `TokenStore`. Android keeps the token in an encrypted DataStore (Tink, key in the Android Keystore); the Wasm admin view keeps it in memory only, on purpose, since browser storage is readable by any script on the page.
+Status: partial. Login and the bearer header are built over a `TokenStore`. Android keeps the token in an encrypted DataStore (Tink, key in the Android Keystore); the Wasm admin view keeps it in memory only, on purpose, since browser storage is readable by any script on the page.
 
 #### Scenario: Successful login
 - **WHEN** the server responds 201 with a token
@@ -41,6 +41,11 @@ Status: partial. Login, the bearer header and logout are built over a `TokenStor
 - **WHEN** no token is stored and a screen reads beans
 - **THEN** the request is sent without an `Authorization` header
 
+### Requirement: Logout and token hygiene
+Logout SHALL revoke the token with `DELETE /v1/auth/tokens/{id}` and clear the store, even when the server cannot be reached; a token the server no longer knows (401 or 404) counts as revoked. Tokens MUST NOT be logged, including in error causes.
+
+Status: partial. Built, except that the Wasm store is not persistent.
+
 #### Scenario: Logout while the server is unreachable
 - **WHEN** the revoke request fails
 - **THEN** the stored token is cleared anyway and the failure is returned to the caller
@@ -52,8 +57,18 @@ Status: partial. Login, the bearer header and logout are built over a `TokenStor
 ### Requirement: Configurable base URL
 Each entry point SHALL supply the API base URL; `data` MUST NOT hard-code one.
 
-Status: partial. The Android debug build reads `BuildConfig.API_BASE_URL`; release and the Wasm admin view use placeholders.
-
 #### Scenario: Debug build
 - **WHEN** the debug Android build starts
 - **THEN** it talks to the base URL configured for debug builds
+
+#### Scenario: Release build
+- **WHEN** the release Android build is made with `-Ptazza.apiBaseUrl` or `TAZZA_API_BASE_URL`
+- **THEN** the app talks to that URL, and it refuses to start without one or when it is not https
+
+#### Scenario: Deployed admin view
+- **WHEN** the Wasm admin view is served from a host other than localhost
+- **THEN** it talks to the origin it was served from and ignores any `?api=` parameter
+
+#### Scenario: Local admin view
+- **WHEN** the Wasm admin view is served from localhost
+- **THEN** it talks to `http://localhost:8080`, or to the `?api=` URL when that is an http or https URL
