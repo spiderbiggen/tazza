@@ -63,6 +63,7 @@ private fun keystoreAead(context: Context): Aead {
 }
 
 private fun resetStorage(context: Context, file: File) {
-    context.getSharedPreferences(TOKEN_KEYSET_PREFS, Context.MODE_PRIVATE).edit().clear().commit()
-    file.delete()
+    context.getSharedPreferences(TOKEN_KEYSET_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+    // If the file cannot be deleted, empty it: an empty file reads as no token.
+    if (!file.delete() && file.exists()) file.writeBytes(ByteArray(0))
 }
