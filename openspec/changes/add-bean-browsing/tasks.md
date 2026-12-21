@@ -20,8 +20,8 @@
 
 ## 4. Bean list
 
-- [ ] 4.1 Add the list view model, UI state and error mapping; verify tests cover loading, content, empty, each error message and retry
-- [ ] 4.2 Add the stateless list screen with string resources and previews; verify node tests cover a complete bean, a bean with only a name, a blend, the empty state, retry and tapping a row
+- [x] 4.1 Add the list view model, UI state and error mapping; verify tests cover loading, content, empty, each error message and retry
+- [x] 4.2 Add the stateless list screen with string resources and previews; verify node tests cover a complete bean, a bean with only a name, a blend, the empty state, retry and tapping a row
 
 ## 5. Bean detail
 

@@ -1,0 +1,106 @@
+package com.spiderbiggen.tazza.presentation.beans
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runComposeUiTest
+import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.models.Bean
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
+import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.preview.blendBean
+import com.spiderbiggen.tazza.presentation.preview.completeBean
+import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
+import com.spiderbiggen.tazza.presentation.preview.sampleBeans
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+class BeanListScreenTest {
+    private val clicked = mutableListOf<BeanId>()
+    private var retries = 0
+
+    private fun ComposeUiTest.show(state: BeanListUiState) = setContent {
+        TazzaTheme {
+            BeanListScreen(state, onBeanClick = { clicked += it }, onRetry = { retries++ })
+        }
+    }
+
+    private fun content(bean: Bean, roaster: String? = null) =
+        BeanListUiState.Content(persistentListOf(BeanWithRoaster(bean, roaster)))
+
+    @Test
+    fun `given a complete bean when shown then its row has every fact`() = runComposeUiTest {
+        show(content(completeBean, "Kiln & Co"))
+
+        onNode(hasClickAction())
+            .assertTextEquals("Pink Bourbon", "Kiln & Co \u00B7 Colombia", "Red apple, Caramel")
+        onNodeWithContentDescription("Medium-light roast", useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `given a bean with only a name when shown then its row has nothing else`() =
+        runComposeUiTest {
+            show(content(nameOnlyBean))
+
+            onNode(hasClickAction()).assertTextEquals("Mystery Bag")
+            onNode(hasContentDescription("roast", substring = true), useUnmergedTree = true)
+                .assertDoesNotExist()
+        }
+
+    @Test
+    fun `given a blend with a country when shown then its origin is blend`() = runComposeUiTest {
+        show(content(blendBean))
+
+        onNode(hasClickAction()).assertTextEquals("House Espresso", "Blend")
+    }
+
+    @Test
+    fun `given a load when shown then there is a loading indicator`() = runComposeUiTest {
+        show(BeanListUiState.Loading)
+
+        onNodeWithContentDescription("Loading").assertIsDisplayed()
+    }
+
+    @Test
+    fun `given no beans when shown then it says so without a retry`() = runComposeUiTest {
+        show(BeanListUiState.Content(persistentListOf()))
+
+        onNodeWithText("No beans yet").assertIsDisplayed()
+        onNodeWithText("Retry").assertDoesNotExist()
+    }
+
+    @Test
+    fun `given an unreachable server when retry is tapped then the callback runs`() =
+        runComposeUiTest {
+            show(BeanListUiState.Error(ErrorMessage.Unavailable))
+
+            onNodeWithText("Can't reach the server").assertIsDisplayed()
+            onNodeWithText("Retry").performClick()
+
+            assertEquals(1, retries)
+        }
+
+    @Test
+    fun `given several beans when a row is tapped then its id is passed on`() = runComposeUiTest {
+        show(BeanListUiState.Content(sampleBeans.toImmutableList()))
+
+        onNode(hasText("House Espresso") and hasClickAction()).performClick()
+
+        assertEquals(listOf(blendBean.id), clicked)
+    }
+}
