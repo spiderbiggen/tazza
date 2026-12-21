@@ -23,18 +23,20 @@ import com.spiderbiggen.tazza.design.resources.ic_bean
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Bean thumbnail: a bean glyph on a tint of the colour for [roast]. Pass [photo] to replace the
- * glyph with the bean's single optional photo.
+ * Bean thumbnail: a bean glyph on a tint of the colour for [roast], or on a neutral tint when the
+ * roast is not known (null). Pass [photo] to replace the glyph with the bean's single optional
+ * photo.
  */
 @Composable
 fun BeanThumb(
-    roast: RoastShade,
+    roast: RoastShade?,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     photo: (@Composable () -> Unit)? = null,
 ) {
-    val roastColor = TazzaTheme.extra.roast.getValue(roast)
-    val tint = lerp(MaterialTheme.colorScheme.surfaceContainerLow, roastColor, 0.24f)
+    val color =
+        roast?.let(TazzaTheme.extra.roast::getValue) ?: MaterialTheme.colorScheme.onSurfaceVariant
+    val tint = lerp(MaterialTheme.colorScheme.surfaceContainerLow, color, 0.24f)
     Box(
         modifier
             .size(size)
@@ -49,7 +51,7 @@ fun BeanThumb(
                 painter = painterResource(Res.drawable.ic_bean),
                 contentDescription = null,
                 modifier = Modifier.size(size * 0.56f),
-                tint = roastColor,
+                tint = color,
             )
         }
     }
@@ -64,6 +66,7 @@ private fun BeanThumbPreview() {
             BeanThumb(roast = RoastShade.Medium)
             BeanThumb(roast = RoastShade.Dark)
             BeanThumb(roast = RoastShade.Medium, size = 72.dp)
+            BeanThumb(roast = null)
         }
     }
 }

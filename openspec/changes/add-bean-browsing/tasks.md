@@ -13,10 +13,10 @@
 
 ## 3. Design components
 
-- [ ] 3.1 Let `BeanThumb` take an unknown roast and show a neutral tint; verify with light and dark previews
-- [ ] 3.2 Add `TazzaTag`; verify with light, dark and font scale previews that it matches the mockup's static chip and has no click semantics
+- [x] 3.1 Let `BeanThumb` take an unknown roast and show a neutral tint; verify with light and dark previews
+- [x] 3.2 Add `TazzaTag`; verify with light, dark and font scale previews that it matches the mockup's static chip and has no click semantics
 
-- [ ] 3.3 Add a back arrow icon to the design resources, drawn like the mockup's; verify it renders in a preview
+- [x] 3.3 Add a back arrow icon to the design resources, drawn like the mockup's; verify it renders in a preview
 
 ## 4. Bean list
 
