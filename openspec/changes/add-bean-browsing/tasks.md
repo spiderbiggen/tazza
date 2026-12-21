@@ -2,9 +2,9 @@
 
 ## 1. Navigation check and setup
 
-- [ ] 1.1 Add Navigation 3, Lifecycle (view model, runtime and Navigation 3 integration), Koin for Compose and `kotlinx-collections-immutable` to `libs.versions.toml` and `:presentation`, plus what these modules lack from the existing catalog: in `:presentation` the serialization plugin, `compose-components-resources` with Android resources enabled, preview tooling and `kotlinx-coroutines-test`, and in `:domain` the coroutines libraries; verify `:androidApp:assembleDebug` and `:adminWeb:wasmJsBrowserDevelopmentWebpack` succeed
-- [ ] 1.2 Navigate between two throwaway screens; verify on Android that back, rotation and process death restore the back stack, and on Wasm that forward and on-screen back work. Record the browser back behaviour in `design.md`. If a target fails, stop and revisit the navigation decision
-- [ ] 1.3 Add Compose UI test support and Robolectric for `:presentation` host tests; verify a trivial node assertion passes in `testAndroidHostTest`
+- [x] 1.1 Add Navigation 3, Lifecycle (view model, runtime and Navigation 3 integration), Koin for Compose and `kotlinx-collections-immutable` to `libs.versions.toml` and `:presentation`, plus what these modules lack from the existing catalog: in `:presentation` the serialization plugin, `compose-components-resources` with Android resources enabled, preview tooling and `kotlinx-coroutines-test`, and in `:domain` the coroutines libraries; verify `:androidApp:assembleDebug` and `:adminWeb:wasmJsBrowserDevelopmentWebpack` succeed
+- [x] 1.2 Navigate between two throwaway screens; verify on Android that back, rotation and process death restore the back stack, and on Wasm that forward and on-screen back work. Record the browser back behaviour in `design.md`. If a target fails, stop and revisit the navigation decision
+- [x] 1.3 Add Compose UI test support and Robolectric for `:presentation` host tests; verify a trivial node assertion passes in `testAndroidHostTest`
 
 ## 2. Use cases
 

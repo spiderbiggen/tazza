@@ -97,7 +97,7 @@ Use cases and view models are tested in `commonTest` with fake repositories. Sta
 ## Risks / Trade-offs
 
 - [Navigation 3 is young, and stable 1.2.0 has not been built here for either target] → The first task checks it before any screen is written.
-- [Browser back and forward may not follow the app's back stack on Wasm] → Record the behaviour in the first task. The on-screen back button must work; browser history support can be a later change.
+- [Browser back and forward may not follow the app's back stack on Wasm] → Record the behaviour in the first task. The on-screen back button must work; browser history support can be a later change. Checked with Navigation 3 1.2.0: the app adds no browser history entries, so browser back leaves the admin view from any screen. Forward and on-screen back work.
 - [The admin view on localhost calls the API from another origin, and the server has no CORS setup] → Verify the data on Android. For Wasm, check that it builds, starts and shows the error state.
 - [A new database has no beans] → Add a few through the API for manual testing. The empty state is specified.
 - [Data gets stale, since nothing refreshes it] → Accepted for now; reopening the app reloads it. Sync will replace this.
