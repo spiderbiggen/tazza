@@ -21,6 +21,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
@@ -203,5 +204,13 @@ class CatalogRepositoriesTest {
             val result = repos.beans.getBean(BeanId("b1"))
 
             assertIs<DomainError.Unexpected>(result.leftOrNull())
+        }
+
+    @Test
+    fun `given a fatal error when listed then it is not mistaken for a network failure`() =
+        runTest {
+            val repos = repositories { throw AssertionError("fatal") }
+
+            assertFailsWith<AssertionError> { repos.beans.getBeans() }
         }
 }

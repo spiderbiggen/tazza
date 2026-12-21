@@ -1,18 +1,5 @@
 package com.spiderbiggen.tazza.presentation
 
-import arrow.core.Either
-import arrow.core.left
-import arrow.core.right
-import com.spiderbiggen.tazza.domain.models.Bean
-import com.spiderbiggen.tazza.domain.models.BeanFilter
-import com.spiderbiggen.tazza.domain.models.BeanId
-import com.spiderbiggen.tazza.domain.models.DomainError
-import com.spiderbiggen.tazza.domain.models.FlavorTag
-import com.spiderbiggen.tazza.domain.models.Roaster
-import com.spiderbiggen.tazza.domain.models.RoasterId
-import com.spiderbiggen.tazza.domain.repositories.BeanRepository
-import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
-import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailUiState
@@ -34,11 +21,13 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
-import org.koin.dsl.module
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PresentationModuleTest {
-    private val koin = koinApplication { modules(presentationModule, fakeRepositories) }.koin
+    private val koin = koinApplication {
+        modules(presentationModule, fakeRepositories(FakeBeanRepository()))
+    }
+        .koin
 
     @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
 
@@ -63,27 +52,4 @@ class PresentationModuleTest {
             val expected = BeanDetail(nameOnlyBean, null, emptyList())
             assertEquals(BeanDetailUiState.Content(expected), viewModel.state.value)
         }
-}
-
-private val fakeRepositories = module {
-    single<BeanRepository> {
-        object : BeanRepository {
-            override suspend fun getBeans(filter: BeanFilter) = listOf(nameOnlyBean).right()
-
-            override suspend fun getBean(id: BeanId): Either<DomainError, Bean> =
-                if (id == nameOnlyBean.id) nameOnlyBean.right() else DomainError.NotFound.left()
-        }
-    }
-    single<RoasterRepository> {
-        object : RoasterRepository {
-            override suspend fun getRoasters() = emptyList<Roaster>().right()
-
-            override suspend fun getRoaster(id: RoasterId) = DomainError.NotFound.left()
-        }
-    }
-    single<FlavorTagRepository> {
-        object : FlavorTagRepository {
-            override suspend fun getFlavorTags() = emptyList<FlavorTag>().right()
-        }
-    }
 }

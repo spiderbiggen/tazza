@@ -14,6 +14,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.preview.blendBean
@@ -102,5 +103,28 @@ class BeanListScreenTest {
         onNode(hasText("House Espresso") and hasClickAction()).performClick()
 
         assertEquals(listOf(blendBean.id), clicked)
+    }
+
+    @Test
+    fun `given every roast level when shown then each meter is described by its name`() =
+        runComposeUiTest {
+            val beans =
+                RoastLevel.entries.map { level ->
+                    val bean = nameOnlyBean.copy(id = BeanId(level.name), roastLevel = level)
+                    BeanWithRoaster(bean, null)
+                }
+            show(BeanListUiState.Content(beans.toImmutableList()))
+
+            listOf("Light", "Medium-light", "Medium", "Medium-dark", "Dark").forEach {
+                onNodeWithContentDescription("$it roast", useUnmergedTree = true).assertExists()
+            }
+        }
+
+    @Test
+    fun `given an unknown error when shown then the message is general`() = runComposeUiTest {
+        show(BeanListUiState.Error(ErrorMessage.Unknown))
+
+        onNodeWithText("Something went wrong").assertIsDisplayed()
+        onNodeWithText("Retry").assertIsDisplayed()
     }
 }
