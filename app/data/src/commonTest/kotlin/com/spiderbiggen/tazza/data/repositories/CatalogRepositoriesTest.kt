@@ -185,6 +185,17 @@ class CatalogRepositoriesTest {
     }
 
     @Test
+    fun `given a failed browser fetch when listed then Unavailable is returned`() = runTest {
+        // Ktor's Js engine throws a plain Error, not an Exception.
+        val repos = repositories {
+            @Suppress("TooGenericExceptionThrown") throw Error("Fail to fetch")
+        }
+
+        val error = assertIs<DomainError.Unavailable>(repos.beans.getBeans().leftOrNull())
+        assertEquals("Fail to fetch", error.cause?.message)
+    }
+
+    @Test
     fun `given a body that does not match the contract when fetched then Unexpected is returned`() =
         runTest {
             val repos = repositories { json("""{"unexpected":true}""") }
