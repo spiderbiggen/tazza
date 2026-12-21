@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only for the window; the screens use TazzaTheme and draw their own app bar. -->
+    <style name="Theme.Tazza" parent="@android:style/Theme.Material.NoActionBar" />
+</resources>

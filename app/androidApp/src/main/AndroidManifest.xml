@@ -4,6 +4,7 @@
     <application
         android:name=".TazzaApplication"
         android:label="Tazza"
+        android:theme="@style/Theme.Tazza"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules">
         <activity android:name=".MainActivity" android:exported="true">

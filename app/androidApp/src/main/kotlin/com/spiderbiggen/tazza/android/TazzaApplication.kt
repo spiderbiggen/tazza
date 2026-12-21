@@ -5,12 +5,13 @@ import com.spiderbiggen.tazza.data.config.checkApiBaseUrl
 import com.spiderbiggen.tazza.data.dataModule
 import com.spiderbiggen.tazza.data.storage.createAndroidTokenStore
 import com.spiderbiggen.tazza.domain.repositories.TokenStore
+import com.spiderbiggen.tazza.presentation.presentationModule
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 
-/** Starts Koin with the data layer on the OkHttp Ktor engine. */
+/** Starts Koin with the screens and the data layer on the OkHttp Ktor engine. */
 class TazzaApplication : Application() {
     override fun onCreate() {
         super.onCreate()
@@ -23,6 +24,7 @@ class TazzaApplication : Application() {
                     single<TokenStore> { createAndroidTokenStore(this@TazzaApplication) }
                 },
                 dataModule(BuildConfig.API_BASE_URL),
+                presentationModule,
             )
         }
     }

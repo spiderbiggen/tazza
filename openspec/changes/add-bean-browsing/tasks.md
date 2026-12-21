@@ -30,8 +30,8 @@
 
 ## 6. Wiring
 
-- [ ] 6.1 Add `presentationModule` and load it in `androidApp` and `adminWeb`; verify a test resolves both view models from Koin with fake repositories
-- [ ] 6.2 Replace the placeholder in `App()` with the two screens and remove the throwaway ones; verify both entry points build
+- [x] 6.1 Add `presentationModule` and load it in `androidApp` and `adminWeb`; verify a test resolves both view models from Koin with fake repositories
+- [x] 6.2 Replace the placeholder in `App()` with the two screens and remove the throwaway ones; verify both entry points build
 - [ ] 6.3 Update the current state in `README.md`, and in `app/AGENTS.md` the layout, the load-once rule for view models and the screen test setup; verify the documented commands run as written
 
 ## 7. Integration checks
