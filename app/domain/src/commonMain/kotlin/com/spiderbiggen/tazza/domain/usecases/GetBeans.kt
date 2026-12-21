@@ -20,9 +20,12 @@ fun interface GetBeans {
     suspend operator fun invoke(): Either<DomainError, List<BeanWithRoaster>>
 }
 
-/** Creates the [GetBeans] that reads from the given repositories. */
-fun getBeans(beans: BeanRepository, roasters: RoasterRepository) = GetBeans {
-    coroutineScope {
+/** The [GetBeans] that reads from the repositories. */
+class GetBeansFromRepositories(
+    private val beans: BeanRepository,
+    private val roasters: RoasterRepository,
+) : GetBeans {
+    override suspend fun invoke(): Either<DomainError, List<BeanWithRoaster>> = coroutineScope {
         val roasterNames = async {
             roasters.getRoasters().getOrElse { emptyList() }.associate { it.id to it.name }
         }

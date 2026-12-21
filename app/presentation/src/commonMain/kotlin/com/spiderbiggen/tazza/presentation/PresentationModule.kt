@@ -2,9 +2,9 @@ package com.spiderbiggen.tazza.presentation
 
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
+import com.spiderbiggen.tazza.domain.usecases.GetBeanDetailFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetBeans
-import com.spiderbiggen.tazza.domain.usecases.getBeanDetail
-import com.spiderbiggen.tazza.domain.usecases.getBeans
+import com.spiderbiggen.tazza.domain.usecases.GetBeansFromRepositories
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanListViewModel
 import org.koin.core.module.dsl.viewModel
@@ -15,8 +15,8 @@ import org.koin.dsl.module
  * module that binds the `:domain` repository interfaces.
  */
 val presentationModule = module {
-    factory<GetBeans> { getBeans(get(), get()) }
-    factory<GetBeanDetail> { getBeanDetail(get(), get(), get()) }
+    factory<GetBeans> { GetBeansFromRepositories(get(), get()) }
+    factory<GetBeanDetail> { GetBeanDetailFromRepositories(get(), get(), get()) }
     viewModel { BeanListViewModel(get()) }
     // Takes the bean's id as a plain string, the way the navigation key holds it.
     viewModel { (id: String) -> BeanDetailViewModel(BeanId(id), get()) }

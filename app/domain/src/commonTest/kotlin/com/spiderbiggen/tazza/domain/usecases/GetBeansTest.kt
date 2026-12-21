@@ -16,7 +16,7 @@ class GetBeansTest {
         runTest {
             val beans = listOf(bean("2", "r1"), bean("1", "r2"))
             val useCase =
-                getBeans(
+                GetBeansFromRepositories(
                     FakeBeans(beans.right()),
                     FakeRoasters { listOf(roaster("r2", "Nordlys"), kiln).right() },
                 )
@@ -30,7 +30,11 @@ class GetBeansTest {
     fun `given a bean without a roaster or with an unknown one when loaded then the name is null`() =
         runTest {
             val beans = listOf(bean("1"), bean("2", "gone"))
-            val useCase = getBeans(FakeBeans(beans.right()), FakeRoasters { listOf(kiln).right() })
+            val useCase =
+                GetBeansFromRepositories(
+                    FakeBeans(beans.right()),
+                    FakeRoasters { listOf(kiln).right() },
+                )
 
             assertEquals(beans.map { BeanWithRoaster(it, null) }.right(), useCase())
         }
@@ -39,7 +43,7 @@ class GetBeansTest {
     fun `given the roasters fail when loaded then beans are returned without names`() = runTest {
         val bean = bean("1", "r1")
         val useCase =
-            getBeans(
+            GetBeansFromRepositories(
                 FakeBeans(listOf(bean).right()),
                 FakeRoasters { DomainError.Unavailable().left() },
             )
@@ -51,7 +55,7 @@ class GetBeansTest {
     fun `given the beans fail when loaded then the error is returned without awaiting roasters`() =
         runTest {
             val useCase =
-                getBeans(
+                GetBeansFromRepositories(
                     FakeBeans(DomainError.Unavailable().left()),
                     FakeRoasters { awaitCancellation() },
                 )

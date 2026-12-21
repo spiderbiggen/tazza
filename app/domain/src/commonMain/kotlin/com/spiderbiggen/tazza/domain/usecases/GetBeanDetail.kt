@@ -25,27 +25,28 @@ fun interface GetBeanDetail {
     suspend operator fun invoke(id: BeanId): Either<DomainError, BeanDetail>
 }
 
-/** Creates the [GetBeanDetail] that reads from the given repositories. */
-fun getBeanDetail(
-    beans: BeanRepository,
-    roasters: RoasterRepository,
-    flavorTags: FlavorTagRepository,
-) = GetBeanDetail { id ->
-    beans.getBean(id).map { bean ->
-        coroutineScope {
-            val roasterName = async {
-                bean.roasterId?.let { roasters.getRoaster(it).getOrNull()?.name }
+/** The [GetBeanDetail] that reads from the repositories. */
+class GetBeanDetailFromRepositories(
+    private val beans: BeanRepository,
+    private val roasters: RoasterRepository,
+    private val flavorTags: FlavorTagRepository,
+) : GetBeanDetail {
+    override suspend fun invoke(id: BeanId): Either<DomainError, BeanDetail> =
+        beans.getBean(id).map { bean ->
+            coroutineScope {
+                val roasterName = async { roasterName(bean) }
+                val tagNames = async { flavorTagNames(bean) }
+                BeanDetail(bean, roasterName.await(), tagNames.await())
             }
-            val tagNames = async {
-                if (bean.flavorTags.isEmpty()) return@async emptyList()
-                val names =
-                    flavorTags
-                        .getFlavorTags()
-                        .getOrElse { emptyList() }
-                        .associate { it.id to it.name }
-                bean.flavorTags.mapNotNull(names::get)
-            }
-            BeanDetail(bean, roasterName.await(), tagNames.await())
         }
+
+    private suspend fun roasterName(bean: Bean): String? =
+        bean.roasterId?.let { roasters.getRoaster(it).getOrNull()?.name }
+
+    private suspend fun flavorTagNames(bean: Bean): List<String> {
+        if (bean.flavorTags.isEmpty()) return emptyList()
+        val tags = flavorTags.getFlavorTags().getOrElse { emptyList() }
+        val names = tags.associate { it.id to it.name }
+        return bean.flavorTags.mapNotNull(names::get)
     }
 }

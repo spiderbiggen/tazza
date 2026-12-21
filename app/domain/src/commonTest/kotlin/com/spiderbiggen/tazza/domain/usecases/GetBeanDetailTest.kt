@@ -21,14 +21,14 @@ class GetBeanDetailTest {
     @Test
     fun `given a complete bean when loaded then names are resolved in the bean's order`() =
         runTest {
-            val result = getBeanDetail(beans, roasters, tags)(bean.id)
+            val result = GetBeanDetailFromRepositories(beans, roasters, tags)(bean.id)
 
             assertEquals(BeanDetail(bean, "Kiln & Co", listOf("Sweet", "Fruity")).right(), result)
         }
 
     @Test
     fun `given a bean that does not exist when loaded then not found is returned`() = runTest {
-        val result = getBeanDetail(beans, roasters, tags)(BeanId("gone"))
+        val result = GetBeanDetailFromRepositories(beans, roasters, tags)(BeanId("gone"))
 
         assertEquals(DomainError.NotFound.left(), result)
     }
@@ -37,7 +37,7 @@ class GetBeanDetailTest {
     fun `given the roaster fails when loaded then only the roaster name is missing`() = runTest {
         val failing = FakeRoasters { DomainError.Unavailable().left() }
 
-        val result = getBeanDetail(beans, failing, tags)(bean.id)
+        val result = GetBeanDetailFromRepositories(beans, failing, tags)(bean.id)
 
         assertEquals(BeanDetail(bean, null, listOf("Sweet", "Fruity")).right(), result)
     }
@@ -46,14 +46,17 @@ class GetBeanDetailTest {
     fun `given the flavour tags fail when loaded then only the tags are missing`() = runTest {
         val failing = FakeFlavorTags(DomainError.Unavailable().left())
 
-        val result = getBeanDetail(beans, roasters, failing)(bean.id)
+        val result = GetBeanDetailFromRepositories(beans, roasters, failing)(bean.id)
 
         assertEquals(BeanDetail(bean, "Kiln & Co", emptyList()).right(), result)
     }
 
     @Test
     fun `given an unknown tag when loaded then it is left out`() = runTest {
-        val result = getBeanDetail(beans, roasters, FakeFlavorTags(listOf(fruity).right()))(bean.id)
+        val result =
+            GetBeanDetailFromRepositories(beans, roasters, FakeFlavorTags(listOf(fruity).right()))(
+                bean.id
+            )
 
         assertEquals(BeanDetail(bean, "Kiln & Co", listOf("Fruity")).right(), result)
     }
