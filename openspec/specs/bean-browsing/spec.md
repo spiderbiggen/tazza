@@ -1,0 +1,84 @@
+# bean-browsing Specification
+
+## Purpose
+
+How the app lets anyone browse the shared catalog's beans: a list of all beans and a read-only detail screen for one of them.
+
+## Requirements
+
+### Requirement: Bean list
+The app SHALL open on a list of all beans in the catalog, in the order the API returns them, without requiring a login. Each row SHALL show the bean's name, its roaster and origin, its tasting notes and its roast level, and SHALL leave out any of these the bean does not have.
+
+#### Scenario: Complete bean
+- **WHEN** the list shows a bean with a roaster, origin, tasting notes and roast level
+- **THEN** its row shows the name, "roaster · origin", the notes and a roast meter
+
+#### Scenario: Bean with only a name
+- **WHEN** the list shows a bean that has nothing but a name
+- **THEN** its row shows the name, with no placeholder text, stray separator or roast meter
+
+#### Scenario: Logged out
+- **WHEN** the app starts without a stored token
+- **THEN** the bean list loads and is shown
+
+### Requirement: Origin of a blend
+The app SHALL show "Blend" as the origin of a bean marked as a blend, in the list and on the detail screen, whether or not the bean also has an origin country.
+
+#### Scenario: Blend with a country
+- **WHEN** a bean is marked as a blend and has an origin country
+- **THEN** its origin is shown as "Blend"
+
+### Requirement: Bean detail
+Tapping a bean SHALL open a read-only screen with its name, roaster, origin, process, variety, roast level, tasting notes and flavour tags by display name. Facts the bean does not have SHALL be left out.
+
+#### Scenario: Open a bean
+- **WHEN** the user taps a bean in the list
+- **THEN** the detail screen for that bean opens and shows its facts
+
+#### Scenario: Unknown roast level
+- **WHEN** a bean's roast level is missing or not a known level
+- **THEN** the detail screen shows a neutral thumbnail and no roast meter
+
+### Requirement: Moving between list and detail
+While the app keeps running, going back from the detail screen SHALL return to the list as the user left it, without a new loading state. On Android, the open screen SHALL survive rotation and the system ending the app's process in the background.
+
+#### Scenario: Back to the list
+- **WHEN** the user scrolls the list, opens a bean and goes back
+- **THEN** the list is shown at the same scroll position
+
+#### Scenario: Process ended in the background
+- **WHEN** Android ends the process while a bean's detail is open and the user returns to the app
+- **THEN** the same bean's detail is shown and going back leads to the list, which may load again
+
+### Requirement: Loading and empty states
+The app SHALL show a loading indicator while beans are first loaded, and SHALL tell the user when the catalog has no beans.
+
+#### Scenario: Empty catalog
+- **WHEN** the API returns no beans
+- **THEN** the list screen says there are no beans yet, and shows no error
+
+### Requirement: Failed loads
+When beans or a bean cannot be loaded, the screen SHALL show a readable message and a retry button, and SHALL NOT show technical error details. A bean that no longer exists SHALL be reported as such, with a way back instead of a retry.
+
+#### Scenario: Server unreachable
+- **WHEN** the server cannot be reached while the list loads
+- **THEN** the screen says the server cannot be reached and offers a retry
+
+#### Scenario: Retry succeeds
+- **WHEN** the user taps retry and the server responds
+- **THEN** the loading indicator is shown, followed by the beans
+
+#### Scenario: Bean no longer exists
+- **WHEN** the detail screen opens for a bean the API answers with 404
+- **THEN** the screen says the bean no longer exists and offers to go back
+
+### Requirement: Names that cannot be loaded
+A failure to load roasters or flavour tags SHALL NOT stop beans from being shown. The missing roaster name or flavour tags SHALL be left out, and identifiers SHALL NOT be shown in their place.
+
+#### Scenario: Roasters fail to load
+- **WHEN** the beans load but the roasters do not
+- **THEN** the list shows the beans without roaster names
+
+#### Scenario: Flavour tags fail to load
+- **WHEN** a bean loads but the flavour tag names do not
+- **THEN** the detail screen shows the bean without flavour tags
