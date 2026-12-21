@@ -8,8 +8,8 @@
 
 ## 2. Use cases
 
-- [ ] 2.1 Add `GetBeans` and its result type to `domain`; verify tests cover joined names, a bean without a roaster, a failed roaster load and a failed bean load
-- [ ] 2.2 Add `GetBeanDetail` and its result type to `domain`; verify tests cover resolved names, not found, a failed roaster load, a failed flavour tag load and an unknown tag
+- [x] 2.1 Add `GetBeans` and its result type to `domain`; verify tests cover joined names, a bean without a roaster, a failed roaster load and a failed bean load
+- [x] 2.2 Add `GetBeanDetail` and its result type to `domain`; verify tests cover resolved names, not found, a failed roaster load, a failed flavour tag load and an unknown tag
 
 ## 3. Design components
 
