@@ -25,8 +25,8 @@
 
 ## 5. Bean detail
 
-- [ ] 5.1 Add the detail view model and UI state; verify tests cover content, not found, unavailable and retry
-- [ ] 5.2 Add the stateless detail screen with string resources and previews; verify node tests cover all facts, missing facts, unknown roast, the not-found message with its back action, and retry
+- [x] 5.1 Add the detail view model and UI state; verify tests cover content, not found, unavailable and retry
+- [x] 5.2 Add the stateless detail screen with string resources and previews; verify node tests cover all facts, missing facts, unknown roast, the not-found message with its back action, and retry
 
 ## 6. Wiring
 
