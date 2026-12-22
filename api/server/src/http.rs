@@ -45,7 +45,7 @@ impl Modify for BearerAuth {
 /// The `OpenAPI` contract, printed by `tazza-api openapi` and committed as `api/openapi.json`.
 #[derive(OpenApi)]
 #[openapi(
-    info(title = "Tazza API", version = "0.1.0"),
+    info(title = "Tazza API"),
     paths(
         health,
         tokens::create,
