@@ -35,6 +35,7 @@ CI (`.github/workflows/ci.yml`) runs fmt, clippy (with the OpenAPI drift check),
 - Update `README.md` or the relevant spec when setup, configuration or API behavior changes, and keep this file current when structure, workflows or conventions change.
 - Keep code minimal and match the specs; do not add features that are not in a spec or change. Avoid unrelated formatting or refactoring in the same change.
 - Personal tables carry `owner_id`; shared catalog tables carry `created_by`. Ids are client-generated UUIDv7; deletes are soft.
+- Rows with a client-made id are written with `PUT /v1/<resource>/{id}`, which creates (201) or replaces the whole row (200); `POST` is only for ids the server makes, such as tokens. Insert with `ON CONFLICT (id) DO NOTHING` first, and lock, check and update when nothing was inserted (see `put_bean`), so simultaneous requests are safe. Someone else's shared row is 403, someone else's personal row and any deleted row 404.
 - Configuration comes from environment variables; `.env` is for local use. Never print, hard-code or commit secrets.
 
 ## Database

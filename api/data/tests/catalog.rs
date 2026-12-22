@@ -1,7 +1,7 @@
 //! Tests for the catalog queries, which need a real Postgres, see "Database tests" in
 //! `README.md`.
 
-use data::models::{BeanFields, BeanFilter, NewRoaster, NewUser};
+use data::models::{BeanFields, BeanFilter, NewUser, RoasterFields};
 use data::{Error, Pool, Uuid};
 
 fn fields(name: &str) -> BeanFields {
@@ -15,6 +15,14 @@ fn fields(name: &str) -> BeanFields {
         flavor_notes: vec!["blueberry".to_owned()],
         is_blend: false,
         barcode: None,
+    }
+}
+
+fn roaster(name: &str) -> RoasterFields {
+    RoasterFields {
+        name: name.to_owned(),
+        country: None,
+        website: None,
     }
 }
 
@@ -33,9 +41,10 @@ async fn bean(pool: &Pool, created_by: Uuid, name: &str, tags: &[&str]) -> Uuid 
     let id = Uuid::now_v7();
     let tags: Vec<String> = tags.iter().map(ToString::to_string).collect();
     let mut transaction = data::begin(pool).await.unwrap();
-    data::beans::insert(&mut *transaction, id, created_by, &fields(name))
+    let inserted = data::beans::insert(&mut *transaction, id, created_by, &fields(name))
         .await
         .unwrap();
+    assert!(inserted);
     data::beans::set_flavor_tags(&mut transaction, id, &tags)
         .await
         .unwrap();
@@ -153,17 +162,38 @@ async fn a_bean_can_only_reference_an_existing_roaster(pool: Pool) {
     let result = data::beans::insert(&pool, Uuid::now_v7(), owner, &with_roaster).await;
     assert!(matches!(result, Err(Error::ForeignKeyViolation(_))));
 
-    let roaster = NewRoaster {
-        id: Uuid::now_v7(),
-        name: "Roastery".to_owned(),
-        country: None,
-        website: None,
-    };
-    data::roasters::insert(&pool, owner, &roaster)
+    let roaster_id = Uuid::now_v7();
+    data::roasters::insert(&pool, roaster_id, owner, &roaster("Roastery"))
         .await
         .unwrap();
-    let duplicate = data::roasters::insert(&pool, owner, &roaster).await;
-    assert!(matches!(duplicate, Err(Error::UniqueViolation(_))));
+    with_roaster.roaster_id = Some(roaster_id);
+    let inserted = data::beans::insert(&pool, Uuid::now_v7(), owner, &with_roaster).await;
+    assert!(inserted.unwrap());
+}
+
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL)"]
+async fn inserting_a_taken_id_changes_nothing(pool: Pool) {
+    let owner = user(&pool, "owner").await;
+    let id = bean(&pool, owner, "A", &[]).await;
+    let inserted = data::beans::insert(&pool, id, owner, &fields("B")).await;
+    assert!(!inserted.unwrap());
+    assert_eq!(data::beans::get(&pool, id).await.unwrap().name, "A");
+
+    let insert = |name| {
+        let (pool, fields) = (&pool, roaster(name));
+        async move { data::roasters::insert(pool, id, owner, &fields).await }
+    };
+    assert!(insert("A").await.unwrap());
+    assert!(!insert("B").await.unwrap());
+    assert_eq!(data::roasters::get(&pool, id).await.unwrap().name, "A");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL)"]
+async fn updating_a_missing_roaster_is_not_found(pool: Pool) {
+    let result = data::roasters::update(&pool, Uuid::now_v7(), &roaster("A")).await;
+    assert!(matches!(result, Err(Error::NotFound)));
 }
 
 #[sqlx::test(migrations = "./migrations")]

@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO roaster (id, name, country, website, created_by)\nVALUES ($1, $2, $3, $4, $5)\nON CONFLICT (id) DO NOTHING\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b2f8881073ff870cc0ebab0c9958d629db0c0bbc5421b56814c9014162284770"
+}

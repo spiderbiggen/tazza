@@ -42,15 +42,15 @@ where
     Ok(query.fetch_one(executor).await?.created_by)
 }
 
-/// Adds a bean without tags, see [`set_flavor_tags`]. [`Error::UniqueViolation`] if the id exists
-/// and [`Error::ForeignKeyViolation`] if the roaster does not.
+/// Adds a bean without tags, see [`set_flavor_tags`]. Returns false and changes nothing if the id
+/// is taken, also by a deleted bean. [`Error::ForeignKeyViolation`] if the roaster does not exist.
 #[instrument(name = "data.beans.insert", skip_all, fields(bean_id = %id))]
 pub async fn insert<'e, E>(
     executor: E,
     id: Uuid,
     created_by: Uuid,
     fields: &BeanFields,
-) -> Result<(), Error>
+) -> Result<bool, Error>
 where
     E: Executor<'e, Database = Postgres>,
 {
@@ -68,8 +68,8 @@ where
         fields.barcode.as_ref(),
         created_by
     );
-    query.execute(executor).await?;
-    Ok(())
+    let done = query.execute(executor).await?;
+    Ok(done.rows_affected() == 1)
 }
 
 /// Replaces the editable fields of a bean, except its tags. [`Error::NotFound`] if the bean does

@@ -1,7 +1,9 @@
 //! The transport: routes, handlers, extractors and the request and response types.
 
 use crate::AppState;
+use crate::application::Put;
 use axum::extract::DefaultBodyLimit;
+use axum::http::StatusCode;
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use serde::Serialize;
@@ -28,6 +30,14 @@ async fn health() -> Json<Health> {
     Json(Health { status: "ok" })
 }
 
+/// 201 for a row that was created and 200 for one that was replaced, with the row as the body.
+fn put_response<T, B: From<T>>(put: Put<T>) -> (StatusCode, Json<B>) {
+    match put {
+        Put::Created(row) => (StatusCode::CREATED, Json(row.into())),
+        Put::Replaced(row) => (StatusCode::OK, Json(row.into())),
+    }
+}
+
 struct BearerAuth;
 
 impl Modify for BearerAuth {
@@ -52,12 +62,11 @@ impl Modify for BearerAuth {
         tokens::revoke,
         roasters::list,
         roasters::get,
-        roasters::create,
+        roasters::put,
         flavor_tags::list,
         beans::list,
         beans::get,
-        beans::create,
-        beans::update,
+        beans::put,
     ),
     components(schemas(Health, crate::error::ErrorBody)),
     modifiers(&BearerAuth)
@@ -74,10 +83,10 @@ pub fn router(state: AppState) -> Router {
             post(tokens::create).layer(DefaultBodyLimit::max(TOKEN_BODY_LIMIT)),
         )
         .route("/v1/auth/tokens/{id}", delete(tokens::revoke))
-        .route("/v1/roasters", get(roasters::list).post(roasters::create))
-        .route("/v1/roasters/{id}", get(roasters::get))
+        .route("/v1/roasters", get(roasters::list))
+        .route("/v1/roasters/{id}", get(roasters::get).put(roasters::put))
         .route("/v1/flavor-tags", get(flavor_tags::list))
-        .route("/v1/beans", get(beans::list).post(beans::create))
-        .route("/v1/beans/{id}", get(beans::get).put(beans::update))
+        .route("/v1/beans", get(beans::list))
+        .route("/v1/beans/{id}", get(beans::get).put(beans::put))
         .with_state(state)
 }

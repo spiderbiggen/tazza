@@ -1,6 +1,7 @@
 use crate::AppState;
 use crate::application::catalog;
 use crate::error::{Error, ErrorBody};
+use crate::http::put_response;
 use crate::http::session::Session;
 use axum::Json;
 use axum::extract::{Path, State};
@@ -40,13 +41,22 @@ impl From<models::Roaster> for Roaster {
     }
 }
 
+/// The editable fields of a roaster.
 #[derive(Deserialize, ToSchema)]
-pub struct NewRoaster {
-    /// Client-generated `UUIDv7`.
-    id: Uuid,
+pub struct RoasterFields {
     name: String,
     country: Option<String>,
     website: Option<String>,
+}
+
+impl From<RoasterFields> for models::RoasterFields {
+    fn from(fields: RoasterFields) -> Self {
+        Self {
+            name: fields.name,
+            country: fields.country,
+            website: fields.website,
+        }
+    }
 }
 
 /// List roasters.
@@ -72,30 +82,31 @@ pub async fn get(
     Ok(Json(catalog::get_roaster(&pool, id).await?.into()))
 }
 
-/// Add a roaster to the shared catalog.
+/// Add a roaster to the shared catalog, or replace the one with this id.
+///
+/// The body is the whole roaster: an optional field that is left out is cleared. Replacing is allowed
+/// for its creator and for admins. The id of a deleted roaster responds 404.
 #[utoipa::path(
-    post,
-    path = "/v1/roasters", operation_id = "create_roaster", tag = "catalog",
-    request_body = NewRoaster,
+    put,
+    path = "/v1/roasters/{id}", operation_id = "put_roaster", tag = "catalog",
+    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`.")),
+    request_body = RoasterFields,
     security(("bearer" = [])),
     responses(
-        (status = 201, body = Roaster),
+        (status = 200, description = "Replaced", body = Roaster),
+        (status = 201, description = "Created", body = Roaster),
         (status = 401, body = ErrorBody),
-        (status = 409, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
         (status = 422, body = ErrorBody),
     )
 )]
-pub async fn create(
+pub async fn put(
     Session(user): Session,
     State(AppState { pool, .. }): State<AppState>,
-    Json(request): Json<NewRoaster>,
+    Path(id): Path<Uuid>,
+    Json(request): Json<RoasterFields>,
 ) -> Result<(StatusCode, Json<Roaster>), Error> {
-    let roaster = models::NewRoaster {
-        id: request.id,
-        name: request.name,
-        country: request.country,
-        website: request.website,
-    };
-    let roaster = catalog::create_roaster(&pool, &user, roaster).await?;
-    Ok((StatusCode::CREATED, Json(roaster.into())))
+    let roaster = catalog::put_roaster(&pool, &user, id, request.into()).await?;
+    Ok(put_response(roaster))
 }

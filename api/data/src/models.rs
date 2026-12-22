@@ -46,10 +46,9 @@ pub struct Roaster {
     pub updated_at: Timestamp,
 }
 
-/// A roaster to add; `created_by` is passed separately.
+/// The editable fields of a roaster.
 #[derive(Debug, Clone)]
-pub struct NewRoaster {
-    pub id: Uuid,
+pub struct RoasterFields {
     pub name: String,
     pub country: Option<String>,
     pub website: Option<String>,
