@@ -8,7 +8,7 @@ The shared catalog of roasters, beans, and grinder and brewer models that every 
 ### Requirement: Public catalog reads
 The system SHALL let anyone read roasters, beans, grinder models, brewer models, origins, built-in methods and the public images attached to them without a token. All catalog writes MUST require a token.
 
-Status: partial. Roasters and beans are built; grinder and brewer models, origins, built-in methods and images are not.
+Status: partial. Roasters, beans, grinder models and built-in methods are built; brewer models, origins and images are not.
 
 #### Scenario: Anonymous bean lookup
 - **WHEN** a client without a token requests `GET /v1/beans/{id}`
@@ -17,6 +17,10 @@ Status: partial. Roasters and beans are built; grinder and brewer models, origin
 #### Scenario: Anonymous write rejected
 - **WHEN** a client without a token sends `PUT /v1/beans/{id}`
 - **THEN** the system responds 401
+
+#### Scenario: Anonymous grinder model lookup
+- **WHEN** a client without a token requests `GET /v1/grinders`
+- **THEN** the system returns the grinder models
 
 ### Requirement: Bean model
 A Bean SHALL describe a coffee as a product: `origin_country`, process, variety, roast level, optional roaster, free-text `flavor_notes`, `flavor_tags` from the fixed flavour list, an `is_blend` flag and an optional non-unique `barcode`. Beans are entered manually.
@@ -69,3 +73,10 @@ The system SHALL keep a fixed, seeded list of flavour tags (Fruity, Floral, Swee
 #### Scenario: Any tag matches
 - **WHEN** a client requests `GET /v1/beans?flavor_tags=fruity,roasted`
 - **THEN** beans with the fruity tag or the roasted tag are returned
+
+### Requirement: Built-in catalog rows
+The system SHALL ship with built-in methods (espresso, pour-over, AeroPress and French press) and grinder models. They have the same ids in every installation and no creator. A method SHALL carry a category of `espresso`, `filter`, `immersion` or `other`.
+
+#### Scenario: New installation
+- **WHEN** the API starts on an empty database and a client requests `GET /v1/methods`
+- **THEN** it returns espresso as `espresso`, pour-over as `filter`, and AeroPress and French press as `immersion`
