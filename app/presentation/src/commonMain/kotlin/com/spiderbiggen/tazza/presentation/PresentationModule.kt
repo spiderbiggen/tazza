@@ -1,6 +1,8 @@
 package com.spiderbiggen.tazza.presentation
 
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.usecases.GetBeanBrews
+import com.spiderbiggen.tazza.domain.usecases.GetBeanBrewsFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetailFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetBeans
@@ -21,6 +23,7 @@ import org.koin.dsl.module
 val presentationModule = module {
     factory<GetBeans> { GetBeansFromRepositories(get(), get()) }
     factory<GetBeanDetail> { GetBeanDetailFromRepositories(get(), get(), get()) }
+    factory<GetBeanBrews> { GetBeanBrewsFromRepositories(get(), get(), get()) }
     factory<GetEspressoStart> { GetEspressoStartFromRepositories(get(), get(), get(), get()) }
     viewModel { BeanListViewModel(get()) }
     // Takes the bean's id as a plain string, the way the navigation key holds it.

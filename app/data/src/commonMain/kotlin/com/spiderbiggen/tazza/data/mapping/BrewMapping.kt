@@ -1,6 +1,7 @@
 package com.spiderbiggen.tazza.data.mapping
 
 import com.spiderbiggen.tazza.data.api.model.BrewFields
+import com.spiderbiggen.tazza.data.api.model.FinerIs as ApiFinerIs
 import com.spiderbiggen.tazza.data.api.model.MethodCategory as ApiMethodCategory
 import com.spiderbiggen.tazza.data.api.model.Rating as ApiRating
 import com.spiderbiggen.tazza.domain.models.BeanId
@@ -8,6 +9,7 @@ import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.DialRange
+import com.spiderbiggen.tazza.domain.models.FinerIs
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
@@ -47,6 +49,11 @@ internal fun ApiGrinder.toDomain() =
         id = GrinderModelId(id),
         brand = brand,
         name = name,
+        finerIs =
+            when (finerIs) {
+                ApiFinerIs.lower -> FinerIs.Lower
+                ApiFinerIs.higher -> FinerIs.Higher
+            },
         main = main.toDomain(),
         fine = fine?.toDomain(),
     )

@@ -1,6 +1,5 @@
 package com.spiderbiggen.tazza.presentation.brews
 
-import com.spiderbiggen.tazza.domain.models.DialRange
 import kotlin.math.roundToLong
 
 private val DECIMAL = Regex("""\d+([.,]\d*)?|[.,]\d+""")
@@ -25,12 +24,6 @@ internal fun formatRatio(dose: Double, yield: Double): String {
     val tenths = (yield / dose * TEN).roundToLong()
     return "1:${tenths / TEN}.${tenths % TEN}"
 }
-
-/** The value one step up from this one, inside [range]. */
-internal fun Double.stepUp(range: DialRange) = (this + range.step).coerceIn(range.min, range.max)
-
-/** The value one step down from this one, inside [range]. */
-internal fun Double.stepDown(range: DialRange) = (this - range.step).coerceIn(range.min, range.max)
 
 private const val HUNDRED = 100
 private const val TEN = 10

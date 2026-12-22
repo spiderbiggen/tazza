@@ -5,14 +5,18 @@ import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.GrindNudge
+import com.spiderbiggen.tazza.domain.usecases.BeanBrews
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBrewRepository
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
+import com.spiderbiggen.tazza.presentation.preview.finerNudge
 import com.spiderbiggen.tazza.presentation.preview.fullBrew
 import com.spiderbiggen.tazza.presentation.preview.minimalBrew
+import com.spiderbiggen.tazza.presentation.preview.twoDialNudge
 import com.spiderbiggen.tazza.presentation.show
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -35,6 +39,7 @@ class BeanDetailViewModelTest {
 
     private val auth = FakeAuthRepository()
     private val brewLog = FakeBrewRepository()
+    private var nudge: GrindNudge? = null
 
     private fun viewModel() =
         BeanDetailViewModel(
@@ -44,7 +49,7 @@ class BeanDetailViewModelTest {
                 result
             },
             auth,
-            brewLog,
+            { id -> brewLog.getBrews(id).map { BeanBrews(it, nudge) } },
         )
 
     @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
@@ -114,6 +119,30 @@ class BeanDetailViewModelTest {
 
         val expected = BrewsUiState.Content(persistentListOf(fullBrew, minimalBrew))
         assertEquals(expected, viewModel.brews.value)
+    }
+
+    @Test
+    fun `given a nudge when brews are loaded again then the new one replaces it`() = runTest {
+        nudge = finerNudge
+        val viewModel = viewModel()
+        val shown = show(viewModel.brews)
+        advanceUntilIdle()
+        assertEquals(
+            BrewsUiState.Content(persistentListOf(), finerNudge),
+            viewModel.brews.value,
+        )
+
+        shown.cancel()
+        advanceUntilIdle()
+        brewLog.saveBrew(fullBrew)
+        nudge = twoDialNudge
+        show(viewModel.brews)
+        advanceUntilIdle()
+
+        assertEquals(
+            BrewsUiState.Content(persistentListOf(fullBrew), twoDialNudge),
+            viewModel.brews.value,
+        )
     }
 
     @Test

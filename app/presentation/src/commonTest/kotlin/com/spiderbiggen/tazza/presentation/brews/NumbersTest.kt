@@ -1,6 +1,5 @@
 package com.spiderbiggen.tazza.presentation.brews
 
-import com.spiderbiggen.tazza.domain.models.DialRange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -37,15 +36,5 @@ class NumbersTest {
         assertEquals("1:2.0", formatRatio(18.0, 36.0))
         assertEquals("1:2.2", formatRatio(18.0, 40.0))
         assertEquals("1:0.5", formatRatio(18.0, 9.0))
-    }
-
-    @Test
-    fun `given a step past an end when stepped then the value stays inside the range`() {
-        val range = DialRange(1.0, 60.0, 1.0)
-        assertEquals(15.0, 14.0.stepUp(range))
-        assertEquals(13.0, 14.0.stepDown(range))
-        assertEquals(60.0, 59.5.stepUp(range))
-        assertEquals(1.0, 1.5.stepDown(range))
-        assertEquals(60.0, 75.0.stepDown(range))
     }
 }

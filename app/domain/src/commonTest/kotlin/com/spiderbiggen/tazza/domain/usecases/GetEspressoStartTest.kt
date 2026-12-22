@@ -6,8 +6,11 @@ import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
+import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.FinerIs
+import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
@@ -31,7 +34,14 @@ class GetEspressoStartTest {
     private val espresso = Method(MethodId("espresso"), "Espresso", MethodCategory.Espresso)
     private val pourOver = Method(MethodId("pour-over"), "Pour-over", MethodCategory.Filter)
     private val model =
-        GrinderModel(GrinderModelId("m1"), "Sage", "Pro", DialRange(1.0, 60.0, 1.0), fine = null)
+        GrinderModel(
+            GrinderModelId("m1"),
+            "Sage",
+            "Pro",
+            FinerIs.Lower,
+            DialRange(1.0, 60.0, 1.0),
+            fine = null,
+        )
     private val kitchen = UserGrinder(UserGrinderId("kitchen"), model.id, "Kitchen", null)
     private val office = UserGrinder(UserGrinderId("office"), model.id, null, null)
 
@@ -46,6 +56,7 @@ class GetEspressoStartTest {
         setting: Double = 14.0,
         beanId: BeanId = bean.id,
         doseG: Double = 18.0,
+        rating: BrewRating? = null,
     ) =
         Brew(
             id = BrewId("$hour"),
@@ -56,6 +67,7 @@ class GetEspressoStartTest {
             grind = GrindSetting(setting),
             doseG = doseG,
             yieldG = 36.0,
+            rating = rating,
         )
 
     private fun at(hour: Int) = Instant.fromEpochSeconds(hour * SECONDS_PER_HOUR)
@@ -209,6 +221,46 @@ class GetEspressoStartTest {
         assertEquals(listOf("Kitchen", "Sage Pro"), start.grinders.map { it.name })
         assertEquals(listOf(14.0, 9.0), start.grinders.map { it.grind?.main })
     }
+
+    @Test
+    fun `given rated espressos on several grinders when started then each has its own nudge`() =
+        runTest {
+            grinders = listOf(kitchen, office).right()
+            brews =
+                listOf(
+                        brew(3, office, setting = 9.0, rating = BrewRating.Bitter),
+                        brew(
+                            2,
+                            office,
+                            method = pourOver,
+                            setting = 40.0,
+                            rating = BrewRating.Sour,
+                        ),
+                        brew(1, kitchen, rating = BrewRating.Sour),
+                    )
+                    .right()
+
+            val (first, second) = loadedStart().grinders
+
+            val finer = GrindNudge(GrindSetting(14.0), BrewRating.Sour, GrindSetting(13.0))
+            assertEquals(finer, first.nudge)
+            assertEquals(GrindSetting(14.0) to 18.0, first.grind to first.doseG)
+            val coarser = GrindNudge(GrindSetting(9.0), BrewRating.Bitter, GrindSetting(10.0))
+            assertEquals(coarser, second.nudge)
+            assertEquals(GrindSetting(9.0), second.grind)
+        }
+
+    @Test
+    fun `given a sour espresso with another bean when started then its grind has no nudge`() =
+        runTest {
+            val other = BeanId("other")
+            brews = listOf(brew(hour = 1, beanId = other, rating = BrewRating.Sour)).right()
+
+            val grinder = loadedStart().grinders.single()
+
+            assertEquals(GrindSetting(14.0), grinder.grind)
+            assertNull(grinder.nudge)
+        }
 
     @Test
     fun `given several unused grinders when started then none is selected`() = runTest {

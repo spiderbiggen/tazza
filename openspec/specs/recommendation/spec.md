@@ -1,7 +1,7 @@
 # Recommendation Specification
 
 ## Purpose
-`GET /v1/recommend`: a recipe, grind range and starting setting for a bean, grinder and method.
+What the app recommends for a bean, grinder and method: a starting grind setting, and a recipe with its grind range when there is one.
 
 ## Requirements
 

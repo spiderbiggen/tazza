@@ -7,6 +7,7 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.MethodCategory
@@ -35,7 +36,7 @@ data class EspressoStart(
  * One of the user's grinders, with the [grind] and [doseG] of the latest espresso with the bean and
  * this grinder, or with another bean when there is none. Brews from before the last calibration do
  * not count for [grind], because their number no longer means the same. [fine] is set when the
- * grinder has a fine dial.
+ * grinder has a fine dial. [nudge] is for this bean only and leaves [grind] as it is.
  */
 data class GrinderStart(
     val id: UserGrinderId,
@@ -44,6 +45,7 @@ data class GrinderStart(
     val fine: DialRange?,
     val grind: GrindSetting?,
     val doseG: Double?,
+    val nudge: GrindNudge? = null,
 )
 
 /** Loads what is needed to log an espresso with one bean. */
@@ -119,5 +121,6 @@ private fun grinderStart(
         fine = model.fine,
         grind = comparable?.grind,
         doseG = candidates.firstOrNull()?.doseG,
+        nudge = grindNudge(beanId, grinder, model, espressos),
     )
 }

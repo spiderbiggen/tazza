@@ -4,6 +4,7 @@ import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.DialRange
+import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
@@ -34,6 +35,14 @@ internal val twoDialGrinder =
         doseG = 16.0,
     )
 
+/** One step finer than the last setting of [oneDialGrinder]. */
+internal val finerNudge =
+    GrindNudge(GrindSetting(14.0), BrewRating.Sour, suggested = GrindSetting(13.0))
+
+/** One step coarser on the fine dial than the last setting of [twoDialGrinder]. */
+internal val twoDialNudge =
+    GrindNudge(GrindSetting(4.0, 7.0), BrewRating.Bitter, suggested = GrindSetting(4.0, 7.5))
+
 internal val sampleStart =
     EspressoStart(
         beanName = completeBean.name,
@@ -43,6 +52,16 @@ internal val sampleStart =
     )
 
 internal val twoGrindersStart = sampleStart.copy(grinders = listOf(oneDialGrinder, twoDialGrinder))
+
+/** Two grinders that each have a suggestion. */
+internal val nudgedStart =
+    sampleStart.copy(
+        grinders =
+            listOf(
+                oneDialGrinder.copy(nudge = finerNudge),
+                twoDialGrinder.copy(nudge = twoDialNudge),
+            )
+    )
 
 internal val sampleForm =
     LogBrewForm(
