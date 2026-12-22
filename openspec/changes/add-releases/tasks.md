@@ -26,8 +26,8 @@
 
 - [x] 4.1 Create the release keystore, back it up outside GitHub, and set the signing secrets and `TAZZA_API_BASE_URL` (done by the owner); verify they are listed in the repository settings
 - [x] 4.2 Start a manual run from `main`; verify everything builds and no image, release or deployment appears
-- [ ] 4.3 Release a candidate; verify the prerelease and its changelog, the image on amd64 and arm64, `latest` staying put, and that the APK installs and reaches the API
-- [ ] 4.4 Release the first stable version; verify `latest` moves, the APK updates the candidate and keeps the login, and the deploy step runs or is skipped as configured
+- [x] 4.3 Release a candidate; verify the prerelease and its changelog, the image on amd64 and arm64, `latest` staying put, and that the APK installs and reaches the API
+- [ ] 4.4 Release the first stable version; verify `latest` moves, the APK updates the candidate in place (there is no login screen yet, so keeping the login cannot be checked), and the deploy step runs or is skipped as configured
 
 ## Workflow follow-up
 
