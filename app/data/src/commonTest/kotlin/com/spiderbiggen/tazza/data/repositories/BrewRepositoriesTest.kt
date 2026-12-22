@@ -7,6 +7,7 @@ import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.FinerIs
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
@@ -166,7 +167,7 @@ class BrewRepositoriesTest {
         }
 
     @Test
-    fun `given grinder models when listed then one and two dials are mapped`() = runTest {
+    fun `given grinder models when listed then dials and finer direction are mapped`() = runTest {
         val body =
             """
             [{"id":"1","brand":"Sage","name":"Pro","setting_type":"single","finer_is":"lower",
@@ -179,12 +180,20 @@ class BrewRepositoriesTest {
         val models = koin(body).get<GrinderRepository>().getModels().getOrNull()
 
         val single =
-            GrinderModel(GrinderModelId("1"), "Sage", "Pro", DialRange(1.0, 60.0, 1.0), null)
+            GrinderModel(
+                GrinderModelId("1"),
+                "Sage",
+                "Pro",
+                FinerIs.Lower,
+                DialRange(1.0, 60.0, 1.0),
+                null,
+            )
         val double =
             GrinderModel(
                 GrinderModelId("2"),
                 "Two",
                 "Dials",
+                FinerIs.Higher,
                 DialRange(1.0, 10.0, 1.0),
                 DialRange(0.0, 9.0, 0.5),
             )

@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
-import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
+import com.spiderbiggen.tazza.domain.usecases.GetBeanBrews
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
@@ -39,7 +39,7 @@ internal class BeanDetailViewModel(
     private val id: BeanId,
     private val getBeanDetail: GetBeanDetail,
     private val auth: AuthRepository,
-    private val brewLog: BrewRepository,
+    private val getBeanBrews: GetBeanBrews,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<BeanDetailUiState>(BeanDetailUiState.Loading)
     val state: StateFlow<BeanDetailUiState> = mutableState.asStateFlow()
@@ -84,11 +84,10 @@ internal class BeanDetailViewModel(
                 mutableBrews.value = BrewsUiState.Loading
             }
             mutableBrews.value =
-                brewLog
-                    .getBrews(id)
+                getBeanBrews(id)
                     .fold(
                         { BrewsUiState.Error(it.toPersonalErrorMessage()) },
-                        { BrewsUiState.Content(it.toImmutableList()) },
+                        { BrewsUiState.Content(it.brews.toImmutableList(), it.nudge) },
                     )
         }
     }

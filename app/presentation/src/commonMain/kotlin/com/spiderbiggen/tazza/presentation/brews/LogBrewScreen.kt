@@ -31,10 +31,10 @@ import com.spiderbiggen.tazza.presentation.components.ErrorText
 import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.SubmitButton
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
+import com.spiderbiggen.tazza.presentation.preview.nudgedStart
 import com.spiderbiggen.tazza.presentation.preview.sampleForm
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
 import com.spiderbiggen.tazza.presentation.preview.twoDialForm
-import com.spiderbiggen.tazza.presentation.preview.twoGrindersStart
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.brew_not_saved
 import com.spiderbiggen.tazza.presentation.resources.go_back
@@ -169,7 +169,7 @@ private fun LogBrewPreview() {
 private fun LogBrewTwoDialsPreview() {
     val state =
         LogBrewUiState.Content(
-            twoGrindersStart,
+            nudgedStart,
             twoDialForm,
             saveError = ErrorMessage.LoginExpired,
         )

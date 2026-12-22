@@ -45,6 +45,7 @@ import com.spiderbiggen.tazza.presentation.preview.completeDetail
 import com.spiderbiggen.tazza.presentation.preview.fullBrew
 import com.spiderbiggen.tazza.presentation.preview.minimalBrew
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
+import com.spiderbiggen.tazza.presentation.preview.twoDialNudge
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.label_flavour
@@ -226,7 +227,7 @@ private fun Fact(label: String, value: String) {
 @PreviewFontScale
 @Composable
 private fun BeanDetailPreview() {
-    val brews = BrewsUiState.Content(persistentListOf(fullBrew, minimalBrew))
+    val brews = BrewsUiState.Content(persistentListOf(fullBrew, minimalBrew), twoDialNudge)
     TazzaTheme {
         BeanDetailScreen(BeanDetailUiState.Content(completeDetail), brews, BeanDetailActions())
     }

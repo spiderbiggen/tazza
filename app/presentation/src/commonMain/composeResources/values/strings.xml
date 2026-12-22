@@ -57,4 +57,12 @@
     <string name="brew_dose">%1$s g in</string>
     <string name="brew_yield">%1$s g out</string>
     <string name="brew_time">%1$s s</string>
+    <string name="nudge_title">Next grind: %1$s</string>
+    <string name="nudge_finer">One step finer, because the last one at %1$s was sour.</string>
+    <string name="nudge_coarser">One step coarser, because the last one at %1$s was bitter.</string>
+    <string name="nudge_same">Stay there, because the last one at %1$s was balanced.</string>
+    <string name="nudge_finest">The last one at %1$s was sour, but your grinder cannot go finer.</string>
+    <string name="nudge_coarsest">The last one at %1$s was bitter, but your grinder cannot go coarser.</string>
+    <string name="grind_suggested">Suggested: %1$s</string>
+    <string name="grind_use">Use</string>
 </resources>

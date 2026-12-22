@@ -12,6 +12,8 @@ import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBrewRepository
 import com.spiderbiggen.tazza.presentation.preview.completeBean
+import com.spiderbiggen.tazza.presentation.preview.finerNudge
+import com.spiderbiggen.tazza.presentation.preview.nudgedStart
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
 import com.spiderbiggen.tazza.presentation.show
 import com.spiderbiggen.tazza.presentation.type
@@ -306,6 +308,33 @@ class LogBrewViewModelTest {
         assertEquals("18", viewModel.texts.dose.text.toString())
         assertEquals(18.0, brews.saved.single().doseG)
     }
+
+    @Test
+    fun `given a suggestion when ignored then the last setting is stored`() = runTest {
+        start = nudgedStart.right()
+        val viewModel = loaded()
+
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(GrindSetting(14.0), brews.saved.single().grind)
+    }
+
+    @Test
+    fun `given a taken suggestion when the app was ended then it is restored and stored`() =
+        runTest {
+            start = nudgedStart.right()
+            val ended = loaded()
+            ended.edit { it.withGrind(finerNudge.suggested) }
+            assertEquals("13", ended.texts.main.text.toString())
+
+            val restored = loaded()
+            assertEquals(ended.content.form, restored.content.form)
+            restored.save()
+            advanceUntilIdle()
+
+            assertEquals(GrindSetting(13.0), brews.saved.single().grind)
+        }
 
     private companion object {
         const val VERSION_INDEX = 14

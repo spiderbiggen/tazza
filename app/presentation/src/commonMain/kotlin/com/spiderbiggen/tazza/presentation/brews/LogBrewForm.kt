@@ -58,12 +58,15 @@ internal fun LogBrewForm.withGrinder(grinder: GrinderStart, previous: GrinderSta
     if (grinder.id == previous?.id) return this
     val isDoseUntouched = dose == previous?.doseG.toText()
     return copy(
-        grinderId = grinder.id.value,
-        main = grinder.grind?.main.toText(),
-        fine = grinder.grind?.fine.toText(),
-        dose = if (isDoseUntouched) grinder.doseG.toText() else dose,
-    )
+            grinderId = grinder.id.value,
+            dose = if (isDoseUntouched) grinder.doseG.toText() else dose,
+        )
+        .withGrind(grinder.grind)
 }
+
+/** Fills in [grind], or clears the dials when there is none. */
+internal fun LogBrewForm.withGrind(grind: GrindSetting?): LogBrewForm =
+    copy(main = grind?.main.toText(), fine = grind?.fine.toText())
 
 /** The typed value when it is inside [range]. */
 internal fun parseSetting(text: String, range: DialRange): Double? =

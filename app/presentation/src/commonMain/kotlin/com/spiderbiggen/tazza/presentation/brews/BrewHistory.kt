@@ -20,6 +20,7 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.RatingStars
 import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.domain.models.Brew
+import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorText
@@ -37,8 +38,11 @@ internal sealed interface BrewsUiState {
 
     data object Loading : BrewsUiState
 
-    /** The user's [brews] of the bean, newest first, which may be empty. */
-    data class Content(val brews: ImmutableList<Brew>) : BrewsUiState
+    /**
+     * The user's [brews] of the bean, newest first, which may be empty, and the [nudge] for the
+     * next espresso if there is one.
+     */
+    data class Content(val brews: ImmutableList<Brew>, val nudge: GrindNudge? = null) : BrewsUiState
 
     data class Error(val message: ErrorMessage) : BrewsUiState
 }
@@ -49,6 +53,9 @@ internal fun LazyListScope.brewHistory(
     errorActions: ErrorActions,
 ) {
     if (state == BrewsUiState.LoggedOut) return
+    (state as? BrewsUiState.Content)?.nudge?.let { nudge ->
+        item(key = "nudge") { GrindNudgeCard(nudge) }
+    }
     item(key = "brews-title") {
         Text(
             stringResource(Res.string.brews_title),

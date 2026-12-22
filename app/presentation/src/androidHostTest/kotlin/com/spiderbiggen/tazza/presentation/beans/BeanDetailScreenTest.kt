@@ -15,8 +15,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.models.GrindNudge
+import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
@@ -151,6 +155,67 @@ class BeanDetailScreenTest {
             onNode(hasScrollToIndexAction()).performScrollToIndex(3)
             onNodeWithText("Grind 15 \u00B7 18 g in").assertIsDisplayed()
         }
+
+    @Test
+    fun `given each nudge when shown then the setting and its reason are above the brews`() {
+        fun nudge(last: Double, rating: BrewRating, suggested: Double) =
+            GrindNudge(GrindSetting(last), rating, GrindSetting(suggested))
+        val expected =
+            mapOf(
+                nudge(14.0, BrewRating.Sour, 13.0) to
+                    listOf(
+                        "Next grind: 13",
+                        "One step finer, because the last one at 14 was sour.",
+                    ),
+                nudge(14.0, BrewRating.Bitter, 15.0) to
+                    listOf(
+                        "Next grind: 15",
+                        "One step coarser, because the last one at 14 was bitter.",
+                    ),
+                nudge(14.0, BrewRating.Balanced, 14.0) to
+                    listOf(
+                        "Next grind: 14",
+                        "Stay there, because the last one at 14 was balanced.",
+                    ),
+                nudge(1.0, BrewRating.Sour, 1.0) to
+                    listOf(
+                        "Next grind: 1",
+                        "The last one at 1 was sour, but your grinder cannot go finer.",
+                    ),
+                nudge(60.0, BrewRating.Bitter, 60.0) to
+                    listOf(
+                        "Next grind: 60",
+                        "The last one at 60 was bitter, but your grinder cannot go coarser.",
+                    ),
+                GrindNudge(
+                    GrindSetting(4.0, 7.0),
+                    BrewRating.Bitter,
+                    GrindSetting(4.0, 7.5),
+                ) to
+                    listOf(
+                        "Next grind: 4 / 7.5",
+                        "One step coarser, because the last one at 4 / 7 was bitter.",
+                    ),
+            )
+        expected.forEach { (nudge, texts) ->
+            runComposeUiTest {
+                showBrews(BrewsUiState.Content(persistentListOf(minimalBrew), nudge))
+
+                onNode(hasScrollToIndexAction()).performScrollToNode(hasText(texts.first()))
+                onNodeWithText(texts.first())
+                    .assertIsDisplayed()
+                    .assertTextEquals(*texts.toTypedArray())
+            }
+        }
+    }
+
+    @Test
+    fun `given brews without a nudge when shown then no setting is suggested`() = runComposeUiTest {
+        showBrews(BrewsUiState.Content(persistentListOf(minimalBrew)))
+
+        onNode(hasScrollToIndexAction()).performScrollToIndex(2)
+        onNodeWithText("Next grind", substring = true).assertDoesNotExist()
+    }
 
     @Test
     fun `given no brews when shown then it says so`() = runComposeUiTest {

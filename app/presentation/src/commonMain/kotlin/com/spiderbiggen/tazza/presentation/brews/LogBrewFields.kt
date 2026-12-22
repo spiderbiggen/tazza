@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,12 +24,15 @@ import com.spiderbiggen.tazza.design.components.TazzaStepper
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.DialRange
+import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.usecases.EspressoStart
 import com.spiderbiggen.tazza.domain.usecases.GrinderStart
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.grind_decrease
 import com.spiderbiggen.tazza.presentation.resources.grind_increase
 import com.spiderbiggen.tazza.presentation.resources.grind_range
+import com.spiderbiggen.tazza.presentation.resources.grind_suggested
+import com.spiderbiggen.tazza.presentation.resources.grind_use
 import com.spiderbiggen.tazza.presentation.resources.label_coarse
 import com.spiderbiggen.tazza.presentation.resources.label_dose
 import com.spiderbiggen.tazza.presentation.resources.label_fine
@@ -109,6 +113,18 @@ private fun GrindFields(
             onStep = { value -> editor.onEdit { it.copy(fine = value) } },
         )
     }
+    editor.form.suggestedGrind(grinder)?.let { suggested ->
+        SuggestedGrind(suggested, editor.enabled) { editor.onEdit { it.withGrind(suggested) } }
+    }
+}
+
+/** Offers [grind], which [onUse] fills in. */
+@Composable
+private fun SuggestedGrind(grind: GrindSetting, enabled: Boolean, onUse: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(Res.string.grind_suggested, grind.label()), Modifier.weight(1f))
+        TextButton(onUse, enabled = enabled) { Text(stringResource(Res.string.grind_use)) }
+    }
 }
 
 /** One grinder dial: a value to type or step through, inside [range]. */
@@ -141,8 +157,8 @@ private fun Dial(
         }
         TazzaStepper(
             state = state,
-            onDecrease = { number?.let { onStep(formatNumber(it.stepDown(range))) } },
-            onIncrease = { number?.let { onStep(formatNumber(it.stepUp(range))) } },
+            onDecrease = { number?.let { onStep(formatNumber(range.stepDown(it))) } },
+            onIncrease = { number?.let { onStep(formatNumber(range.stepUp(it))) } },
             valueDescription = label,
             decreaseDescription = stringResource(Res.string.grind_decrease, label.lowercase()),
             increaseDescription = stringResource(Res.string.grind_increase, label.lowercase()),

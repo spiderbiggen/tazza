@@ -9,6 +9,7 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.FinerIs
 import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
@@ -88,6 +89,7 @@ internal object FakeGear : MethodRepository, GrinderRepository {
             GrinderModelId("model"),
             "Sage",
             "the Smart Grinder Pro",
+            FinerIs.Lower,
             DialRange(1.0, 60.0, 1.0),
             fine = null,
         )

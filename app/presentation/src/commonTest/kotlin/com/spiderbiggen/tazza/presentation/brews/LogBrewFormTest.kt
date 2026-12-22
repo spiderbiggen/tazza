@@ -3,8 +3,10 @@ package com.spiderbiggen.tazza.presentation.brews
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.presentation.preview.completeBean
+import com.spiderbiggen.tazza.presentation.preview.nudgedStart
 import com.spiderbiggen.tazza.presentation.preview.oneDialGrinder
 import com.spiderbiggen.tazza.presentation.preview.sampleForm
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
@@ -119,5 +121,47 @@ class LogBrewFormTest {
         val form = required.copy(main = "20")
 
         assertEquals(form, form.withGrinder(oneDialGrinder, oneDialGrinder))
+    }
+
+    @Test
+    fun `given a nudge when started then the last setting is filled in and the nudge offered`() {
+        val grinder = nudgedStart.grinders.first()
+        val form = LogBrewForm().startedFrom(nudgedStart)
+
+        assertEquals("14", form.main)
+        assertEquals(GrindSetting(13.0), form.suggestedGrind(grinder))
+    }
+
+    @Test
+    fun `given a suggestion when taken then only the grind changes and the offer is gone`() {
+        val (oneDial, twoDials) = nudgedStart.grinders
+        val single = sampleForm.withGrind(oneDial.nudge?.suggested)
+        val double = twoDialForm.withGrind(twoDials.nudge?.suggested)
+
+        assertEquals(sampleForm.copy(main = "13"), single)
+        assertEquals(twoDialForm.copy(fine = "7.5"), double)
+        assertNull(single.suggestedGrind(oneDial))
+        assertNull(double.suggestedGrind(twoDials))
+        assertNull(twoDialForm.copy(fine = "7,50").suggestedGrind(twoDials))
+    }
+
+    @Test
+    fun `given another grinder when chosen then its own suggestion is offered`() {
+        val (oneDial, twoDials) = nudgedStart.grinders
+        val form = sampleForm.withGrinder(twoDials, previous = oneDial)
+
+        assertEquals("4" to "7", form.main to form.fine)
+        assertEquals(GrindSetting(4.0, 7.5), form.suggestedGrind(twoDials))
+        assertNull(form.suggestedGrind(twoDialGrinder))
+    }
+
+    @Test
+    fun `given a nudge that changes nothing when started then nothing is offered`() {
+        val last = GrindSetting(14.0)
+        listOf(BrewRating.Balanced, BrewRating.Sour).forEach {
+            val grinder = oneDialGrinder.copy(nudge = GrindNudge(last, it, suggested = last))
+            assertNull(sampleForm.suggestedGrind(grinder))
+            assertNull(sampleForm.copy(main = "20").suggestedGrind(grinder))
+        }
     }
 }

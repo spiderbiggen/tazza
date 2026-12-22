@@ -23,6 +23,7 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.usecases.EspressoStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.preview.nudgedStart
 import com.spiderbiggen.tazza.presentation.preview.sampleForm
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
 import com.spiderbiggen.tazza.presentation.preview.twoDialForm
@@ -131,6 +132,47 @@ class LogBrewScreenTest {
 
             onNodeWithText("Office").assertIsSelected()
             onNodeWithContentDescription("Coarse").assertTextEquals("4")
+        }
+
+    @Test
+    fun `given a suggestion when used then it is filled in and no longer offered`() =
+        runComposeUiTest {
+            showForm(start = nudgedStart)
+            onNodeWithContentDescription("Grind").assertTextEquals("14")
+            onNodeWithText("Suggested: 13").assertIsDisplayed()
+
+            onNodeWithText("Use").performClick()
+
+            onNodeWithContentDescription("Grind").assertTextEquals("13")
+            onNodeWithText("Suggested", substring = true).assertDoesNotExist()
+            onNodeWithText("Use").assertDoesNotExist()
+        }
+
+    @Test
+    fun `given a suggestion for two dials when used then only the fine one moves`() =
+        runComposeUiTest {
+            showForm(twoDialForm, nudgedStart)
+            onNodeWithText("Suggested: 4 / 7.5").performScrollTo().assertIsDisplayed()
+
+            onNodeWithText("Use").performClick()
+
+            onNodeWithContentDescription("Coarse").assertTextEquals("4")
+            onNodeWithContentDescription("Fine").assertTextEquals("7.5")
+        }
+
+    @Test
+    fun `given no suggestion when shown then none is offered`() = runComposeUiTest {
+        showForm()
+
+        onNodeWithText("Suggested", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `given a save that runs when shown then the suggestion cannot be used`() =
+        runComposeUiTest {
+            show(LogBrewUiState.Content(nudgedStart, sampleForm, isSaving = true))
+
+            onNodeWithText("Use").assertIsNotEnabled()
         }
 
     @Test

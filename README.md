@@ -4,7 +4,7 @@ Personal coffee recipe app: pick a bean, a grinder and a brew method, and get a 
 
 ## Status
 
-Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans, brew methods and grinder models, your own grinders and the brew log. The app and the admin view list the beans in the catalog, show the details of one with your brews of it, and log an espresso after a login. Beans, roasters and grinders cannot be added from them yet, see [Adding data by hand](#adding-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
+Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans, brew methods and grinder models, your own grinders and the brew log. The app and the admin view list the beans in the catalog, show the details of one with your brews of it, log an espresso after a login, and suggest the next grind setting from how the last one tasted. Beans, roasters and grinders cannot be added from them yet, see [Adding data by hand](#adding-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
 
 ## Prerequisites
 

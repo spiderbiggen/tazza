@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.presentation.brews
 import androidx.compose.runtime.Composable
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.brew_dose
 import com.spiderbiggen.tazza.presentation.resources.brew_grind
@@ -31,20 +32,21 @@ internal fun BrewRating.label(): String =
         }
     )
 
+/** The setting of one or both dials, for example "14" or "4 / 7.5". */
+internal fun GrindSetting.label(): String =
+    listOfNotNull(main, fine).joinToString(" / ", transform = ::formatNumber)
+
 /** What was logged on one line, for example "Grind 14 · 18 g in · 36 g out · 28 s · Sour". */
 @Composable
-internal fun Brew.summary(): String {
-    val setting =
-        listOfNotNull(grind.main, grind.fine).joinToString(" / ", transform = ::formatNumber)
-    return listOfNotNull(
-            stringResource(Res.string.brew_grind, setting),
+internal fun Brew.summary(): String =
+    listOfNotNull(
+            stringResource(Res.string.brew_grind, grind.label()),
             stringResource(Res.string.brew_dose, formatNumber(doseG)),
             yieldG?.let { stringResource(Res.string.brew_yield, formatNumber(it)) },
             timeS?.let { stringResource(Res.string.brew_time, formatNumber(it)) },
             rating?.label(),
         )
         .joinToString(" \u00B7 ")
-}
 
 private val DATE_AND_TIME = LocalDateTime.Format {
     day()
