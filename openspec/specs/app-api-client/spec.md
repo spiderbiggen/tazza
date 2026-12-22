@@ -62,7 +62,7 @@ Each entry point SHALL supply the API base URL; `data` MUST NOT hard-code one.
 - **THEN** it talks to the base URL configured for debug builds
 
 #### Scenario: Release build
-- **WHEN** the release Android build is made with `-Ptazza.apiBaseUrl` or `TAZZA_API_BASE_URL`
+- **WHEN** the release Android build is made with `tazza.apiBaseUrl` as a Gradle property or in `local.properties`, or with `TAZZA_API_BASE_URL`
 - **THEN** the app talks to that URL
 
 #### Scenario: Release build without a usable URL
