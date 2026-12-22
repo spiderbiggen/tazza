@@ -58,8 +58,6 @@ internal fun LoginScreen(
 }
 
 /** The login screen in the given [state]. */
-// The mask belongs to the text field overload that takes hoisted strings, see TazzaTextField.
-@Suppress("DEPRECATION")
 @Composable
 internal fun LoginScreen(
     state: LoginUiState,

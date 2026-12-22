@@ -21,8 +21,6 @@ import com.spiderbiggen.tazza.design.preview.PreviewSurface
  * Outlined text field: 12 dp corners, label on the border, crema border and caret on focus.
  * [suffix] is a fixed text after the value, such as a unit.
  */
-// Screens hoist their text as strings, which goes with the older text field parameters.
-@Suppress("DEPRECATION")
 @Composable
 fun TazzaTextField(
     value: String,

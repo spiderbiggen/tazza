@@ -36,8 +36,6 @@ import com.spiderbiggen.tazza.design.preview.PreviewSurface
  * [valueDescription] for the number. Use [canDecrease] and [canIncrease] to stop at the ends of a
  * range, or while there is no number to step from.
  */
-// Screens hoist their text as strings, which only the older text field overload takes.
-@Suppress("DEPRECATION")
 @Composable
 fun TazzaStepper(
     value: String,
