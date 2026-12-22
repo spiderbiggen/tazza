@@ -33,8 +33,9 @@ data class EspressoStart(
 
 /**
  * One of the user's grinders, with the [grind] and [doseG] of the latest espresso with the bean and
- * this grinder. [grind] is null when that brew is from before the last calibration, because its
- * number no longer means the same. [fine] is set when the grinder has a fine dial.
+ * this grinder, or with another bean when there is none. Brews from before the last calibration do
+ * not count for [grind], because their number no longer means the same. [fine] is set when the
+ * grinder has a fine dial.
  */
 data class GrinderStart(
     val id: UserGrinderId,
@@ -63,7 +64,7 @@ class GetEspressoStartFromRepositories(
             val methods = async { methods.getMethods() }
             val models = async { grinders.getModels() }
             val own = async { grinders.getOwnGrinders() }
-            val history = async { brews.getBrews(beanId) }
+            val history = async { brews.getBrews() }
             either {
                 val beanName = bean.await().bind().name
                 val espressoIds =
@@ -84,11 +85,13 @@ class GetEspressoStartFromRepositories(
                         grinderStart(
                             grinder,
                             model,
-                            espressos.firstOrNull { it.grinderId == grinder.id },
+                            beanId,
+                            espressos.filter { it.grinderId == grinder.id },
                         )
                     }
                 }
-                val latest = starts.find { it.id == espressos.firstOrNull()?.grinderId }
+                val latestBrew = espressos.firstOrNull { it.beanId == beanId }
+                val latest = starts.find { it.id == latestBrew?.grinderId }
                 EspressoStart(
                     beanName = beanName,
                     methodId = methodId,
@@ -99,15 +102,22 @@ class GetEspressoStartFromRepositories(
         }
 }
 
-private fun grinderStart(grinder: UserGrinder, model: GrinderModel, latest: Brew?): GrinderStart {
+private fun grinderStart(
+    grinder: UserGrinder,
+    model: GrinderModel,
+    beanId: BeanId,
+    espressos: List<Brew>,
+): GrinderStart {
+    // The sort is stable, so both the bean's own brews and the others stay newest first.
+    val candidates = espressos.sortedByDescending { it.beanId == beanId }
     val calibratedAt = grinder.calibratedAt
-    val isComparable = calibratedAt == null || (latest != null && latest.brewedAt >= calibratedAt)
+    val comparable = candidates.firstOrNull { calibratedAt == null || it.brewedAt >= calibratedAt }
     return GrinderStart(
         id = grinder.id,
         name = grinder.nickname ?: "${model.brand} ${model.name}",
         main = model.main,
         fine = model.fine,
-        grind = latest?.grind?.takeIf { isComparable },
-        doseG = latest?.doseG,
+        grind = comparable?.grind,
+        doseG = candidates.firstOrNull()?.doseG,
     )
 }

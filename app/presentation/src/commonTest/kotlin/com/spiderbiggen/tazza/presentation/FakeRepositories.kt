@@ -75,7 +75,7 @@ internal class FakeBrewRepository : BrewRepository {
     var loads = 0
         private set
 
-    override suspend fun getBrews(beanId: BeanId) = brews.also { loads++ }
+    override suspend fun getBrews(beanId: BeanId?) = brews.also { loads++ }
 
     override suspend fun saveBrew(brew: Brew) =
         saveResult.onRight { brews = brews.map { listOf(brew) + it } }.also { saved += brew }

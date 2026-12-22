@@ -48,18 +48,22 @@ The form SHALL select the grinder of the latest espresso with the bean, or the u
 - **THEN** the form says a grinder has to be added first
 
 ### Requirement: Values from the last brew
-The form SHALL start with the grind setting and dose of the user's latest espresso with the same bean and grinder. It SHALL leave the grind setting empty when that brew was made before the grinder was last calibrated. Results such as yield, time and rating MUST start empty.
+The form SHALL start with the grind setting and dose of the user's latest espresso with the same bean and grinder, or with another bean when there is none. A grind setting from before the grinder was last calibrated MUST NOT be used. Results such as yield, time and rating MUST start empty.
 
 #### Scenario: Repeat brew
 - **WHEN** the latest espresso with this bean and grinder used setting 14 and 18 g
 - **THEN** the form opens with 14 and 18 g, and an empty yield and time
 
 #### Scenario: Calibrated since
-- **WHEN** the grinder was calibrated after that brew
+- **WHEN** the grinder was calibrated after the user's last espresso with it
 - **THEN** the dose is filled in and the grind setting is empty
 
+#### Scenario: New bean
+- **WHEN** the bean has no espresso yet, and the latest one with this grinder used setting 12 and 17 g
+- **THEN** the form opens with 12 and 17 g
+
 #### Scenario: First brew
-- **WHEN** the bean has no espresso yet
+- **WHEN** the user has no espresso with the grinder yet
 - **THEN** the grind setting and dose are empty
 
 ### Requirement: Keeping an unsaved brew
