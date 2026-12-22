@@ -38,11 +38,12 @@ where
     Ok(query.fetch_one(executor).await?)
 }
 
-/// Adds a brew. Returns false and changes nothing if the id is taken, whoever has it.
+/// Adds a brew, or replaces its fields when the id exists. Returns whether it was added.
+/// [`Error::NotFound`] if the brew is deleted or belongs to someone else, and
 /// [`Error::ForeignKeyViolation`] if the bean, grinder or method does not exist. It does not check
 /// who owns the grinder.
-#[instrument(name = "data.brews.insert", skip_all, fields(brew_id = %id))]
-pub async fn insert<'e, E>(
+#[instrument(name = "data.brews.put", skip_all, fields(brew_id = %id))]
+pub async fn put<'e, E>(
     executor: E,
     id: Uuid,
     owner_id: Uuid,
@@ -51,8 +52,8 @@ pub async fn insert<'e, E>(
 where
     E: Executor<'e, Database = Postgres>,
 {
-    let query = sqlx::query_file!(
-        "queries/brews/insert.sql",
+    let query = sqlx::query_file_scalar!(
+        "queries/brews/put.sql",
         id,
         owner_id,
         fields.brewed_at as _,
@@ -71,45 +72,5 @@ where
         &fields.taste_tags,
         fields.notes.as_ref()
     );
-    let done = query.execute(executor).await?;
-    Ok(done.rows_affected() == 1)
-}
-
-/// Replaces the fields of one of the owner's brews. [`Error::NotFound`] if it does not exist, is
-/// deleted or belongs to someone else, and otherwise like [`insert`].
-#[instrument(name = "data.brews.update", skip_all, fields(brew_id = %id))]
-pub async fn update<'e, E>(
-    executor: E,
-    id: Uuid,
-    owner_id: Uuid,
-    fields: &BrewFields,
-) -> Result<(), Error>
-where
-    E: Executor<'e, Database = Postgres>,
-{
-    let query = sqlx::query_file!(
-        "queries/brews/update.sql",
-        id,
-        owner_id,
-        fields.brewed_at as _,
-        fields.bean_id,
-        fields.user_grinder_id,
-        fields.method_id,
-        fields.grind_main,
-        fields.grind_fine,
-        fields.dose_g,
-        fields.yield_g,
-        fields.water_g,
-        fields.water_temp_c,
-        fields.time_s,
-        fields.rating as _,
-        fields.score,
-        &fields.taste_tags,
-        fields.notes.as_ref()
-    );
-    let done = query.execute(executor).await?;
-    if done.rows_affected() == 0 {
-        return Err(Error::NotFound);
-    }
-    Ok(())
+    Ok(query.fetch_one(executor).await?)
 }

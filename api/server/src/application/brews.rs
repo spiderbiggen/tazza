@@ -37,11 +37,7 @@ pub async fn put(
         model => model?,
     };
     check_grind(&model, fields.grind_main, fields.grind_fine).map_err(PersonalError::Invalid)?;
-    // Inserting first leaves no gap in which a simultaneous request can take the id.
-    let created = data::brews::insert(&mut *transaction, id, user.id, &fields).await?;
-    if !created {
-        data::brews::update(&mut *transaction, id, user.id, &fields).await?;
-    }
+    let created = data::brews::put(&mut *transaction, id, user.id, &fields).await?;
     let brew = data::brews::get(&mut *transaction, id, user.id).await?;
     data::commit(transaction).await?;
     Ok(if created {

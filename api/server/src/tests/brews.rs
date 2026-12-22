@@ -202,6 +202,18 @@ async fn a_brew_is_logged_and_replaced(pool: Pool) {
         assert_eq!(status, StatusCode::NOT_FOUND);
     }
     assert_eq!(list(&app, "/v1/brews", &a).await, stored);
+
+    sqlx::query("update brew set deleted_at = now()")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (status, _) = put(&app, "brews", Some(&a), another_yield).await;
+    assert_eq!(
+        status,
+        StatusCode::NOT_FOUND,
+        "a deleted brew stays deleted"
+    );
+    assert_eq!(ids(&list(&app, "/v1/brews", &a).await), [""; 0]);
 }
 
 #[sqlx::test(migrations = "../data/migrations")]
