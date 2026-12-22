@@ -43,7 +43,7 @@ Routes that need a caller SHALL read `Authorization: Bearer <token>` and respond
 - **THEN** the system responds 401
 
 #### Scenario: Anonymous catalog write
-- **WHEN** a client without a token sends `POST /v1/beans`
+- **WHEN** a client without a token sends `PUT /v1/beans/{id}`
 - **THEN** the system responds 401
 
 #### Scenario: Foreign token
