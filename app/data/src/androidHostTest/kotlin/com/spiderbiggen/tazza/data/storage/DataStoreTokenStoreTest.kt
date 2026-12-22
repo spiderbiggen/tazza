@@ -19,6 +19,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import org.junit.Assume.assumeFalse
 
@@ -98,7 +100,8 @@ class DataStoreTokenStoreTest {
             val file = File(dir, "token")
             val first = CoroutineScope(Job() + Dispatchers.IO)
             store(file, newAead(), first).save(token)
-            first.cancel()
+            // DataStore only lets go of the file once the scope has completed.
+            first.coroutineContext.job.cancelAndJoin()
 
             val withOtherKey = store(file, newAead())
             assertNull(withOtherKey.get())
