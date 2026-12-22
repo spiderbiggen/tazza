@@ -1,0 +1,123 @@
+package com.spiderbiggen.tazza.presentation.brews
+
+import com.spiderbiggen.tazza.domain.models.Brew
+import com.spiderbiggen.tazza.domain.models.BrewId
+import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.presentation.preview.completeBean
+import com.spiderbiggen.tazza.presentation.preview.oneDialGrinder
+import com.spiderbiggen.tazza.presentation.preview.sampleForm
+import com.spiderbiggen.tazza.presentation.preview.sampleStart
+import com.spiderbiggen.tazza.presentation.preview.twoDialForm
+import com.spiderbiggen.tazza.presentation.preview.twoDialGrinder
+import com.spiderbiggen.tazza.presentation.preview.twoGrindersStart
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+class LogBrewFormTest {
+    private val attempt = SaveAttempt("id", Instant.parse("2026-12-22T08:00:00Z"))
+    private val required = LogBrewForm(grinderId = "one-dial", main = "14", dose = "18")
+
+    @Test
+    fun `given only the required fields when checked then the form can be saved`() {
+        val expected =
+            Brew(
+                id = BrewId("id"),
+                brewedAt = attempt.brewedAt,
+                beanId = completeBean.id,
+                grinderId = oneDialGrinder.id,
+                methodId = sampleStart.methodId,
+                grind = GrindSetting(14.0),
+                doseG = 18.0,
+            )
+
+        assertTrue(required.canSave(sampleStart))
+        assertEquals(expected, required.toBrew(completeBean.id, sampleStart, attempt))
+    }
+
+    @Test
+    fun `given every field when turned into a brew then each is there`() {
+        val form = sampleForm.copy(tasteTags = " lemon, ,plum ", notes = " Fast\n", yield = "36,5")
+
+        val brew = form.toBrew(completeBean.id, sampleStart, attempt)
+
+        assertEquals(36.5, brew?.yieldG)
+        assertEquals(28.0, brew?.timeS)
+        assertEquals(BrewRating.Balanced, brew?.rating)
+        assertEquals(4, brew?.score)
+        assertEquals(listOf("lemon", "plum"), brew?.tasteTags)
+        assertEquals("Fast", brew?.notes)
+    }
+
+    @Test
+    fun `given an invalid field when checked then the form cannot be saved`() {
+        val invalid =
+            listOf(
+                required.copy(grinderId = null),
+                required.copy(grinderId = "gone"),
+                required.copy(main = ""),
+                required.copy(main = "0"),
+                required.copy(main = "61"),
+                required.copy(dose = ""),
+                required.copy(dose = "0"),
+                required.copy(yield = "x"),
+                required.copy(yield = "0"),
+                required.copy(time = "0"),
+            )
+        invalid.forEach {
+            assertFalse(it.canSave(sampleStart), "$it")
+            assertNull(it.toBrew(completeBean.id, sampleStart, attempt), "$it")
+        }
+    }
+
+    @Test
+    fun `given two dials when checked then both need a value inside their range`() {
+        assertTrue(twoDialForm.canSave(twoGrindersStart))
+        listOf("", "9.5").forEach {
+            assertFalse(twoDialForm.copy(fine = it).canSave(twoGrindersStart), it)
+        }
+        val brew = twoDialForm.toBrew(completeBean.id, twoGrindersStart, attempt)
+        assertEquals(GrindSetting(4.0, 7.0), brew?.grind)
+    }
+
+    @Test
+    fun `given a selected grinder when started then its grind and dose are filled in`() {
+        val form = LogBrewForm().startedFrom(sampleStart)
+
+        assertEquals(required.copy(isStarted = true), form)
+        assertEquals(form.copy(dose = "17"), form.copy(dose = "17").startedFrom(sampleStart))
+    }
+
+    @Test
+    fun `given no selected grinder when started then every value is empty`() {
+        val start = twoGrindersStart.copy(selectedGrinder = null)
+
+        assertEquals(LogBrewForm(isStarted = true), LogBrewForm().startedFrom(start))
+    }
+
+    @Test
+    fun `given another grinder when chosen then its grind replaces the old one`() {
+        val form = required.withGrinder(twoDialGrinder, previous = oneDialGrinder)
+
+        assertEquals("two-dial", form.grinderId)
+        assertEquals(listOf("4", "7", "16"), listOf(form.main, form.fine, form.dose))
+    }
+
+    @Test
+    fun `given a typed dose when another grinder is chosen then the dose is kept`() {
+        val form = required.copy(dose = "19").withGrinder(twoDialGrinder, oneDialGrinder)
+
+        assertEquals("19", form.dose)
+    }
+
+    @Test
+    fun `given the chosen grinder when chosen again then typed values are kept`() {
+        val form = required.copy(main = "20")
+
+        assertEquals(form, form.withGrinder(oneDialGrinder, oneDialGrinder))
+    }
+}

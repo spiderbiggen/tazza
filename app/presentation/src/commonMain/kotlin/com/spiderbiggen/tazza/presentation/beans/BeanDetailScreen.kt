@@ -3,16 +3,18 @@ package com.spiderbiggen.tazza.presentation.beans
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -31,34 +33,78 @@ import com.spiderbiggen.tazza.design.components.TazzaTag
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
+import com.spiderbiggen.tazza.presentation.brews.brewHistory
+import com.spiderbiggen.tazza.presentation.components.BottomActionBar
+import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.mapping.toRoastShade
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
+import com.spiderbiggen.tazza.presentation.preview.fullBrew
+import com.spiderbiggen.tazza.presentation.preview.minimalBrew
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.label_flavour
 import com.spiderbiggen.tazza.presentation.resources.label_process
 import com.spiderbiggen.tazza.presentation.resources.label_variety
-import com.spiderbiggen.tazza.presentation.resources.retry
+import com.spiderbiggen.tazza.presentation.resources.log_brew
 import com.spiderbiggen.tazza.presentation.resources.roast_description
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** One bean's facts, connected to its [viewModel]. */
+/**
+ * One bean's facts and the user's brews of it, connected to its [viewModel]. "Log brew" calls
+ * [onLogBrew], or [onLoginToLogBrew] when the user has to log in first. [onLogin] is for a login
+ * that the server no longer accepts.
+ */
 @Composable
-internal fun BeanDetailScreen(viewModel: BeanDetailViewModel, onBack: () -> Unit) {
+internal fun BeanDetailScreen(
+    viewModel: BeanDetailViewModel,
+    onBack: () -> Unit,
+    onLogBrew: () -> Unit,
+    onLoginToLogBrew: () -> Unit,
+    onLogin: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    BeanDetailScreen(state = state, onBack = onBack, onRetry = viewModel::retry)
+    val brews by viewModel.brews.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    BeanDetailScreen(
+        state = state,
+        brews = brews,
+        actions =
+            BeanDetailActions(
+                onBack = onBack,
+                onRetry = viewModel::retry,
+                onLogBrew = {
+                    scope.launch {
+                        if (viewModel.isLoggedIn()) onLogBrew() else onLoginToLogBrew()
+                    }
+                },
+                onRetryBrews = viewModel::loadBrews,
+                onLogin = onLogin,
+            ),
+    )
 }
 
-/** One bean's facts in the given [state]. */
+/** What the bean detail screen can ask for. */
+internal class BeanDetailActions(
+    val onBack: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onLogBrew: () -> Unit = {},
+    val onRetryBrews: () -> Unit = {},
+    val onLogin: () -> Unit = {},
+)
+
+/** One bean's facts and [brews] in the given [state]. */
 @Composable
 internal fun BeanDetailScreen(
     state: BeanDetailUiState,
-    onBack: () -> Unit,
-    onRetry: () -> Unit,
+    brews: BrewsUiState,
+    actions: BeanDetailActions,
     modifier: Modifier = Modifier,
 ) {
     TazzaScreen(
@@ -66,29 +112,37 @@ internal fun BeanDetailScreen(
             (state as? BeanDetailUiState.Content)?.detail?.roasterName?.let { RoasterTitle(it) }
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(onBack, stringResource(Res.string.go_back)) },
+        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        bottomBar = { if (state is BeanDetailUiState.Content) LogBrewBar(actions.onLogBrew) },
     ) { padding ->
         when (state) {
             BeanDetailUiState.Loading -> LoadingState(Modifier.padding(padding))
-            is BeanDetailUiState.Error -> {
-                val gone = state.message == ErrorMessage.BeanNotFound
+            is BeanDetailUiState.Error ->
                 ErrorState(
-                    message = state.message,
-                    actionLabel =
-                        stringResource(if (gone) Res.string.go_back else Res.string.retry),
-                    onAction = if (gone) onBack else onRetry,
-                    modifier = Modifier.padding(padding),
+                    state.message,
+                    ErrorActions(actions.onRetry, actions.onLogin, actions.onBack),
+                    Modifier.padding(padding),
                 )
-            }
             is BeanDetailUiState.Content ->
-                BeanFacts(
-                    state.detail,
-                    Modifier.fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(padding)
-                        .padding(TazzaTheme.spacing.lg),
-                )
+                LazyColumn(
+                    Modifier.fillMaxSize().padding(padding),
+                    contentPadding = PaddingValues(TazzaTheme.spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md),
+                ) {
+                    item(key = "facts") { BeanFacts(state.detail) }
+                    brewHistory(
+                        brews,
+                        ErrorActions(actions.onRetryBrews, actions.onLogin, actions.onBack),
+                    )
+                }
         }
+    }
+}
+
+@Composable
+private fun LogBrewBar(onClick: () -> Unit) {
+    BottomActionBar {
+        Button(onClick, Modifier.fillMaxWidth()) { Text(stringResource(Res.string.log_brew)) }
     }
 }
 
@@ -172,18 +226,23 @@ private fun Fact(label: String, value: String) {
 @PreviewFontScale
 @Composable
 private fun BeanDetailPreview() {
-    TazzaTheme { BeanDetailScreen(BeanDetailUiState.Content(completeDetail), {}, {}) }
+    val brews = BrewsUiState.Content(persistentListOf(fullBrew, minimalBrew))
+    TazzaTheme {
+        BeanDetailScreen(BeanDetailUiState.Content(completeDetail), brews, BeanDetailActions())
+    }
 }
 
 @PreviewLightDark
 @Composable
 private fun BeanDetailNameOnlyPreview() {
     val detail = BeanDetail(nameOnlyBean, roasterName = null, flavorTagNames = emptyList())
-    TazzaTheme { BeanDetailScreen(BeanDetailUiState.Content(detail), {}, {}) }
+    val brews = BrewsUiState.Error(ErrorMessage.Unavailable)
+    TazzaTheme { BeanDetailScreen(BeanDetailUiState.Content(detail), brews, BeanDetailActions()) }
 }
 
 @PreviewLightDark
 @Composable
 private fun BeanDetailNotFoundPreview() {
-    TazzaTheme { BeanDetailScreen(BeanDetailUiState.Error(ErrorMessage.BeanNotFound), {}, {}) }
+    val state = BeanDetailUiState.Error(ErrorMessage.BeanNotFound)
+    TazzaTheme { BeanDetailScreen(state, BrewsUiState.LoggedOut, BeanDetailActions()) }
 }

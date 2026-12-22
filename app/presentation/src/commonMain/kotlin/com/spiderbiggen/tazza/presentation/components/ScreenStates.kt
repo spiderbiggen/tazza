@@ -19,9 +19,14 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.error_bean_not_found
+import com.spiderbiggen.tazza.presentation.resources.error_login_expired
 import com.spiderbiggen.tazza.presentation.resources.error_unavailable
 import com.spiderbiggen.tazza.presentation.resources.error_unknown
+import com.spiderbiggen.tazza.presentation.resources.error_wrong_credentials
+import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.loading
+import com.spiderbiggen.tazza.presentation.resources.log_in
+import com.spiderbiggen.tazza.presentation.resources.retry
 import org.jetbrains.compose.resources.stringResource
 
 /** Centred progress indicator for a first load. */
@@ -56,6 +61,48 @@ internal fun MessageState(
     }
 }
 
+/** The text for this message. */
+@Composable
+internal fun ErrorMessage.text(): String =
+    stringResource(
+        when (this) {
+            ErrorMessage.Unavailable -> Res.string.error_unavailable
+            ErrorMessage.BeanNotFound -> Res.string.error_bean_not_found
+            ErrorMessage.LoginExpired -> Res.string.error_login_expired
+            ErrorMessage.WrongCredentials -> Res.string.error_wrong_credentials
+            ErrorMessage.Unknown -> Res.string.error_unknown
+        }
+    )
+
+/** What the user can do about an error, see [forMessage]. */
+internal class ErrorActions(
+    private val onRetry: () -> Unit,
+    private val onLogin: () -> Unit,
+    private val onBack: () -> Unit,
+) {
+    /** Label and callback of the one action that helps with [message]. */
+    @Composable
+    fun forMessage(message: ErrorMessage): Pair<String, () -> Unit> =
+        when (message) {
+            ErrorMessage.LoginExpired -> stringResource(Res.string.log_in) to onLogin
+            ErrorMessage.BeanNotFound -> stringResource(Res.string.go_back) to onBack
+            ErrorMessage.Unavailable,
+            ErrorMessage.WrongCredentials,
+            ErrorMessage.Unknown -> stringResource(Res.string.retry) to onRetry
+        }
+}
+
+/** Centred error [message] with the button from [actions] that helps with it. */
+@Composable
+internal fun ErrorState(
+    message: ErrorMessage,
+    actions: ErrorActions,
+    modifier: Modifier = Modifier,
+) {
+    val (label, onAction) = actions.forMessage(message)
+    ErrorState(message, label, onAction, modifier)
+}
+
 /** Centred error [message] with one button. */
 @Composable
 internal fun ErrorState(
@@ -64,13 +111,7 @@ internal fun ErrorState(
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val text =
-        when (message) {
-            ErrorMessage.Unavailable -> Res.string.error_unavailable
-            ErrorMessage.BeanNotFound -> Res.string.error_bean_not_found
-            ErrorMessage.Unknown -> Res.string.error_unknown
-        }
-    MessageState(stringResource(text), modifier) {
+    MessageState(message.text(), modifier) {
         Button(onClick = onAction) { Text(actionLabel) }
     }
 }

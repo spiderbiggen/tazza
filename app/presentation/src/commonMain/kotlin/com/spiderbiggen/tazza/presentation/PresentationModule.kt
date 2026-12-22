@@ -5,19 +5,26 @@ import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetailFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetBeans
 import com.spiderbiggen.tazza.domain.usecases.GetBeansFromRepositories
+import com.spiderbiggen.tazza.domain.usecases.GetEspressoStart
+import com.spiderbiggen.tazza.domain.usecases.GetEspressoStartFromRepositories
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanListViewModel
+import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
+import com.spiderbiggen.tazza.presentation.login.LoginViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 /**
  * Koin module with the use cases and view models of the screens. The entry point must also load a
- * module that binds the `:domain` repository interfaces.
+ * module that binds the `:domain` repository interfaces, and one with the [DeviceName].
  */
 val presentationModule = module {
     factory<GetBeans> { GetBeansFromRepositories(get(), get()) }
     factory<GetBeanDetail> { GetBeanDetailFromRepositories(get(), get(), get()) }
+    factory<GetEspressoStart> { GetEspressoStartFromRepositories(get(), get(), get(), get()) }
     viewModel { BeanListViewModel(get()) }
     // Takes the bean's id as a plain string, the way the navigation key holds it.
-    viewModel { (id: String) -> BeanDetailViewModel(BeanId(id), get()) }
+    viewModel { (id: String) -> BeanDetailViewModel(BeanId(id), get(), get(), get()) }
+    viewModel { (beanId: String) -> LogBrewViewModel(BeanId(beanId), get(), get(), get(), get()) }
+    viewModel { LoginViewModel(get(), get(), get()) }
 }

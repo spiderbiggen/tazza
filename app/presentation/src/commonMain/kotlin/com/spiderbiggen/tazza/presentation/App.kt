@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -13,8 +14,12 @@ import androidx.navigation3.ui.NavDisplay
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanListScreen
+import com.spiderbiggen.tazza.presentation.brews.LogBrewScreen
+import com.spiderbiggen.tazza.presentation.login.LoginScreen
 import com.spiderbiggen.tazza.presentation.navigation.BeanDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanListKey
+import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
+import com.spiderbiggen.tazza.presentation.navigation.LoginKey
 import com.spiderbiggen.tazza.presentation.navigation.navConfiguration
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -34,6 +39,10 @@ private fun Navigation() {
     val backStack = rememberNavBackStack(navConfiguration, BeanListKey)
     // The first screen stays, also when back is tapped twice while a screen is closing.
     val goBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
+    // A second tap while a screen is opening must not open another.
+    fun open(from: NavKey, to: NavKey) {
+        if (backStack.lastOrNull() == from) backStack.add(to)
+    }
     NavDisplay(
         backStack = backStack,
         onBack = goBack,
@@ -46,19 +55,34 @@ private fun Navigation() {
         entryProvider =
             entryProvider {
                 entry<BeanListKey> {
-                    BeanListScreen(
-                        onBeanClick = { id ->
-                            // A second tap while the detail is opening must not open another.
-                            if (backStack.lastOrNull() == BeanListKey) {
-                                backStack.add(BeanDetailKey(id.value))
-                            }
-                        }
-                    )
+                    BeanListScreen(onBeanClick = { open(BeanListKey, BeanDetailKey(it.value)) })
                 }
                 entry<BeanDetailKey> { key ->
                     BeanDetailScreen(
                         viewModel = koinViewModel { parametersOf(key.id) },
                         onBack = goBack,
+                        onLogBrew = { open(key, LogBrewKey(key.id)) },
+                        onLoginToLogBrew = { open(key, LoginKey(logBrewOf = key.id)) },
+                        onLogin = { open(key, LoginKey()) },
+                    )
+                }
+                entry<LogBrewKey> { key ->
+                    LogBrewScreen(
+                        viewModel = koinViewModel { parametersOf(key.beanId) },
+                        onBack = goBack,
+                        onLogin = { open(key, LoginKey()) },
+                        onSaved = { if (backStack.lastOrNull() == key) goBack() },
+                    )
+                }
+                entry<LoginKey> { key ->
+                    LoginScreen(
+                        onBack = goBack,
+                        onLoggedIn = {
+                            if (backStack.lastOrNull() == key) {
+                                goBack()
+                                key.logBrewOf?.let { backStack.add(LogBrewKey(it)) }
+                            }
+                        },
                     )
                 }
             },

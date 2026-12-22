@@ -22,8 +22,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AuthRepositoryTest {
     private val requests = mutableListOf<HttpRequestData>()
     private val store = InMemoryTokenStore()
@@ -168,4 +172,20 @@ class AuthRepositoryTest {
         auth.logout()
         assertFalse(auth.isLoggedIn())
     }
+
+    @Test
+    fun `given a wrong and a right password when logging in then only the success is announced`() =
+        runTest(UnconfinedTestDispatcher()) {
+            var status = HttpStatusCode.Unauthorized
+            val auth = koin { json(issued, status) }.get<AuthRepository>()
+            var logins = 0
+            backgroundScope.launch { auth.logins.collect { logins++ } }
+
+            auth.login("user", "wrong", "Pixel")
+            assertEquals(0, logins)
+            status = HttpStatusCode.Created
+            auth.login("user", "pw", "Pixel")
+
+            assertEquals(1, logins)
+        }
 }

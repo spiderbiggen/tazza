@@ -15,7 +15,14 @@ class NavKeysTest {
     @Test
     fun `given a back stack with every key when saved and restored then it is the same`() {
         val serializer = ListSerializer(PolymorphicSerializer(NavKey::class))
-        val backStack = listOf(BeanListKey, BeanDetailKey("bean-1"))
+        val backStack =
+            listOf(
+                BeanListKey,
+                BeanDetailKey("bean-1"),
+                LogBrewKey("bean-1"),
+                LoginKey(logBrewOf = "bean-1"),
+                LoginKey(),
+            )
 
         val saved = encodeToSavedState(serializer, backStack, navConfiguration)
 

@@ -1,0 +1,260 @@
+package com.spiderbiggen.tazza.presentation.brews
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.runComposeUiTest
+import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.usecases.EspressoStart
+import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.preview.sampleForm
+import com.spiderbiggen.tazza.presentation.preview.sampleStart
+import com.spiderbiggen.tazza.presentation.preview.twoDialForm
+import com.spiderbiggen.tazza.presentation.preview.twoGrindersStart
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+class LogBrewScreenTest {
+    private var state by mutableStateOf<LogBrewUiState>(LogBrewUiState.Loading)
+    private val texts = LogBrewTexts()
+    private var saves = 0
+    private var retries = 0
+    private var logins = 0
+    private var backs = 0
+
+    private val form
+        get() = (state as LogBrewUiState.Content).form
+
+    private fun ComposeUiTest.show(shown: LogBrewUiState) {
+        state = shown
+        (shown as? LogBrewUiState.Content)?.let { texts.show(it.form) }
+        val actions =
+            LogBrewActions(
+                onEdit = { change ->
+                    val content = state as? LogBrewUiState.Content ?: return@LogBrewActions
+                    val form = change(content.form)
+                    texts.show(form)
+                    state = content.copy(form = form)
+                },
+                onSave = { saves++ },
+                onRetry = { retries++ },
+                onLogin = { logins++ },
+                onBack = { backs++ },
+            )
+        setContent {
+            // The view model copies what is typed into the form.
+            LaunchedEffect(Unit) {
+                snapshotFlow { texts.copyInto(LogBrewForm()) }
+                    .collect { actions.onEdit { texts.copyInto(it) } }
+            }
+            TazzaTheme { LogBrewScreen(state, texts, actions) }
+        }
+    }
+
+    private fun ComposeUiTest.showForm(
+        form: LogBrewForm = sampleForm,
+        start: EspressoStart = sampleStart,
+    ) = show(LogBrewUiState.Content(start, form))
+
+    @Test
+    fun `given one dial when stepped and typed then its value changes inside the range`() =
+        runComposeUiTest {
+            showForm()
+            onNodeWithText("Pink Bourbon").assertIsDisplayed()
+            onNodeWithText("Sage the Smart Grinder Pro").assertIsDisplayed()
+            onNodeWithText("Coarse").assertDoesNotExist()
+
+            onNodeWithContentDescription("Increase grind").performClick()
+            onNodeWithContentDescription("Grind").assertTextEquals("15")
+            onNodeWithContentDescription("Decrease grind").performClick().performClick()
+            onNodeWithContentDescription("Grind").assertTextEquals("13")
+
+            onNodeWithContentDescription("Grind").performTextReplacement("60")
+            onNodeWithContentDescription("Increase grind").assertIsNotEnabled()
+            onNodeWithContentDescription("Grind").performTextReplacement("61")
+            onNodeWithText("Save").assertIsNotEnabled()
+            onNodeWithContentDescription("Grind").performTextReplacement("1")
+            onNodeWithContentDescription("Decrease grind").assertIsNotEnabled()
+            onNodeWithText("Save").assertIsEnabled()
+        }
+
+    @Test
+    fun `given an empty grind when shown then it has to be typed`() = runComposeUiTest {
+        showForm(sampleForm.copy(main = ""))
+
+        onNodeWithContentDescription("Increase grind").assertIsNotEnabled()
+        onNodeWithContentDescription("Decrease grind").assertIsNotEnabled()
+        onNodeWithText("Save").assertIsNotEnabled()
+        onNodeWithContentDescription("Grind").performTextInput("12")
+
+        onNodeWithText("Save").assertIsEnabled()
+    }
+
+    @Test
+    fun `given two dials when stepped then each moves by its own step`() = runComposeUiTest {
+        showForm(twoDialForm, twoGrindersStart)
+
+        onNodeWithContentDescription("Increase coarse").performClick()
+        onNodeWithContentDescription("Decrease fine").performClick()
+
+        onNodeWithContentDescription("Coarse").assertTextEquals("5")
+        onNodeWithContentDescription("Fine").assertTextEquals("6.5")
+    }
+
+    @Test
+    fun `given several grinders when another is chosen then its last setting is shown`() =
+        runComposeUiTest {
+            showForm(start = twoGrindersStart)
+            onNodeWithText("Sage the Smart Grinder Pro").assertIsSelected()
+
+            onNodeWithText("Office").performClick()
+
+            onNodeWithText("Office").assertIsSelected()
+            onNodeWithContentDescription("Coarse").assertTextEquals("4")
+        }
+
+    @Test
+    fun `given no grinder when shown then it says so and cannot be saved`() = runComposeUiTest {
+        showForm(LogBrewForm(dose = "18"), sampleStart.copy(grinders = emptyList()))
+
+        onNodeWithText("You need a grinder", substring = true).assertIsDisplayed()
+        onNodeWithContentDescription("Grind").assertDoesNotExist()
+        onNodeWithText("Save").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `given dose and yield when shown then the ratio is there until one is cleared`() =
+        runComposeUiTest {
+            showForm()
+            onNodeWithText("1:2.0").assertExists()
+
+            onNodeWithText("Dose").performScrollTo().performTextReplacement("")
+
+            onNodeWithText("1:2.0").assertDoesNotExist()
+            onNodeWithText("Save").assertIsNotEnabled()
+        }
+
+    @Test
+    fun `given rating and score when tapped then they are chosen and tapped again cleared`() =
+        runComposeUiTest {
+            showForm(sampleForm.copy(rating = null, score = null))
+
+            onNodeWithText("Sour").performScrollTo().performClick()
+            onNodeWithContentDescription("3 of 5").performScrollTo().performClick()
+            assertEquals(BrewRating.Sour to 3, form.rating to form.score)
+
+            onNodeWithText("Sour").performScrollTo().performClick()
+            onNodeWithContentDescription("3 of 5").performScrollTo().performClick()
+            assertEquals(null to null, form.rating to form.score)
+        }
+
+    @Test
+    fun `given the optional fields when typed in then they are kept as typed`() = runComposeUiTest {
+        showForm(sampleForm.copy(yield = "", time = ""))
+
+        onNodeWithText("Yield").performScrollTo().performTextInput("37,5")
+        onNodeWithText("Time").performScrollTo().performTextInput("30")
+        onNodeWithText("Taste tags").performScrollTo().performTextInput("lemon, plum")
+        onNodeWithText("Notes").performScrollTo().performTextInput("Fast")
+        waitForIdle()
+
+        val expected =
+            sampleForm.copy(
+                yield = "37,5",
+                time = "30",
+                tasteTags = "lemon, plum",
+                notes = "Fast",
+            )
+        assertEquals(expected, form)
+    }
+
+    @Test
+    fun `given a valid form when save is tapped then the callback runs`() = runComposeUiTest {
+        showForm()
+
+        onNodeWithText("Save").performClick()
+
+        assertEquals(1, saves)
+    }
+
+    @Test
+    fun `given a save that runs when shown then there is progress in place of the button text`() =
+        runComposeUiTest {
+            show(LogBrewUiState.Content(sampleStart, sampleForm, isSaving = true))
+
+            onNodeWithText("Save").assertDoesNotExist()
+            onNodeWithContentDescription("Loading", useUnmergedTree = true).assertExists()
+        }
+
+    @Test
+    fun `given a failed save when shown then the values stay and it can be tried again`() =
+        runComposeUiTest {
+            val failed = ErrorMessage.Unavailable
+            show(LogBrewUiState.Content(sampleStart, sampleForm, saveError = failed))
+
+            onNodeWithText("Can't reach the server").assertIsDisplayed()
+            onNodeWithText("Your brew is not saved yet.").assertIsDisplayed()
+            onNodeWithText("Log in").assertDoesNotExist()
+            onNodeWithContentDescription("Grind").assertTextEquals("14")
+            onNodeWithText("Save").assertIsEnabled()
+        }
+
+    @Test
+    fun `given a rejected token when log in is tapped then the callback runs`() = runComposeUiTest {
+        val rejected = ErrorMessage.LoginExpired
+        show(LogBrewUiState.Content(sampleStart, sampleForm, saveError = rejected))
+
+        onNodeWithText("Log in").performClick()
+
+        assertEquals(1, logins)
+    }
+
+    @Test
+    fun `given each load error when its action is tapped then the matching callback runs`() {
+        val expected =
+            mapOf(
+                ErrorMessage.Unavailable to "Retry",
+                ErrorMessage.LoginExpired to "Log in",
+                ErrorMessage.BeanNotFound to "Go back",
+            )
+        expected.forEach { (error, action) ->
+            runComposeUiTest {
+                show(LogBrewUiState.Error(error))
+                onNodeWithText(action).performClick()
+            }
+        }
+        assertEquals(listOf(1, 1, 1), listOf(retries, logins, backs))
+    }
+
+    @Test
+    fun `given a save that runs when shown then no field can be changed`() = runComposeUiTest {
+        show(LogBrewUiState.Content(twoGrindersStart, sampleForm, isSaving = true))
+
+        listOf("Grind", "Increase grind", "Decrease grind", "3 of 5").forEach {
+            onNodeWithContentDescription(it).assertIsNotEnabled()
+        }
+        listOf("Office", "Dose", "Yield", "Time", "Sour", "Taste tags", "Notes").forEach {
+            onNodeWithText(it).assertIsNotEnabled()
+        }
+    }
+}

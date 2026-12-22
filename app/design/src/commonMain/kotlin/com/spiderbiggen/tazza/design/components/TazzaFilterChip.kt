@@ -27,6 +27,7 @@ fun TazzaFilterChip(
     onClick: () -> Unit,
     label: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     accent: Color = MaterialTheme.colorScheme.primary,
     onAccent: Color = contentColorFor(accent),
 ) {
@@ -34,27 +35,30 @@ fun TazzaFilterChip(
         selected = selected,
         onClick = onClick,
         modifier = modifier,
+        enabled = enabled,
         label = { Text(label, style = MaterialTheme.typography.bodyMedium) },
-        leadingIcon = if (selected) ({ CheckMark(onAccent) }) else null,
+        leadingIcon = if (selected) ({ CheckMark() }) else null,
         shape = MaterialTheme.shapes.small,
         border = null,
         colors =
             FilterChipDefaults.filterChipColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 labelColor = MaterialTheme.colorScheme.onSurface,
+                disabledContainerColor =
+                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
                 selectedContainerColor = accent,
                 selectedLabelColor = onAccent,
+                selectedLeadingIconColor = onAccent,
             ),
     )
 }
 
 @Composable
-private fun CheckMark(color: Color) {
+private fun CheckMark() {
     Icon(
         painter = painterResource(Res.drawable.ic_check),
         contentDescription = null,
         modifier = Modifier.size(FilterChipDefaults.IconSize),
-        tint = color,
     )
 }
 
@@ -66,6 +70,7 @@ private fun TazzaFilterChipPreview() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TazzaFilterChip(selected = true, onClick = {}, label = "Pour-over")
             TazzaFilterChip(selected = false, onClick = {}, label = "Espresso")
+            TazzaFilterChip(selected = true, onClick = {}, label = "Aeropress", enabled = false)
         }
     }
 }

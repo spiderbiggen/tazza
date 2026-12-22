@@ -29,7 +29,7 @@ The app SHALL show "Blend" as the origin of a bean marked as a blend, in the lis
 - **THEN** its origin is shown as "Blend"
 
 ### Requirement: Bean detail
-Tapping a bean SHALL open a read-only screen with its name, roaster, origin, process, variety, roast level, tasting notes and flavour tags by display name. Facts the bean does not have SHALL be left out.
+Tapping a bean SHALL open a screen that shows, read-only, its name, roaster, origin, process, variety, roast level, tasting notes and flavour tags by display name. Facts the bean does not have SHALL be left out. The screen SHALL also offer to log a brew of the bean.
 
 #### Scenario: Open a bean
 - **WHEN** the user taps a bean in the list
@@ -38,6 +38,10 @@ Tapping a bean SHALL open a read-only screen with its name, roaster, origin, pro
 #### Scenario: Unknown roast level
 - **WHEN** a bean's roast level is missing or not a known level
 - **THEN** the detail screen shows a neutral thumbnail and no roast meter
+
+#### Scenario: Logged out
+- **WHEN** a logged-out user opens a bean
+- **THEN** its facts are shown and logging a brew is offered
 
 ### Requirement: Moving between list and detail
 While the app keeps running, going back from the detail screen SHALL return to the list as the user left it, without a new loading state. On Android, the open screen SHALL survive rotation and the system ending the app's process in the background.

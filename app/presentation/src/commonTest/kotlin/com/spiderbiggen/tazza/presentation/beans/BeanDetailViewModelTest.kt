@@ -7,13 +7,21 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.FakeAuthRepository
+import com.spiderbiggen.tazza.presentation.FakeBrewRepository
+import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
+import com.spiderbiggen.tazza.presentation.preview.fullBrew
+import com.spiderbiggen.tazza.presentation.preview.minimalBrew
+import com.spiderbiggen.tazza.presentation.show
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -25,11 +33,19 @@ class BeanDetailViewModelTest {
     private var result: Either<DomainError, BeanDetail> = completeDetail.right()
     private val requested = mutableListOf<BeanId>()
 
+    private val auth = FakeAuthRepository()
+    private val brewLog = FakeBrewRepository()
+
     private fun viewModel() =
-        BeanDetailViewModel(completeDetail.bean.id) { id ->
-            requested += id
-            result
-        }
+        BeanDetailViewModel(
+            completeDetail.bean.id,
+            { id ->
+                requested += id
+                result
+            },
+            auth,
+            brewLog,
+        )
 
     @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
 
@@ -75,4 +91,104 @@ class BeanDetailViewModelTest {
 
         assertEquals(BeanDetailUiState.Content(completeDetail), viewModel.state.value)
     }
+
+    @Test
+    fun `given a logged-out user when brews are loaded then none are requested`() = runTest {
+        auth.isLoggedIn = false
+        val viewModel = viewModel()
+
+        show(viewModel.brews)
+        advanceUntilIdle()
+
+        assertEquals(BrewsUiState.LoggedOut, viewModel.brews.value)
+        assertEquals(0, brewLog.loads)
+    }
+
+    @Test
+    fun `given brews when loaded then they are shown in their order`() = runTest {
+        brewLog.brews = listOf(fullBrew, minimalBrew).right()
+        val viewModel = viewModel()
+
+        show(viewModel.brews)
+        advanceUntilIdle()
+
+        val expected = BrewsUiState.Content(persistentListOf(fullBrew, minimalBrew))
+        assertEquals(expected, viewModel.brews.value)
+    }
+
+    @Test
+    fun `given no brews when loaded then the content is empty`() = runTest {
+        val viewModel = viewModel()
+
+        show(viewModel.brews)
+        advanceUntilIdle()
+
+        assertEquals(BrewsUiState.Content(persistentListOf()), viewModel.brews.value)
+    }
+
+    @Test
+    fun `given the brews fail when loaded then the bean stays and a retry shows them`() = runTest {
+        brewLog.brews = DomainError.Unavailable().left()
+        val viewModel = viewModel()
+        show(viewModel.brews)
+        advanceUntilIdle()
+        assertEquals(BrewsUiState.Error(ErrorMessage.Unavailable), viewModel.brews.value)
+        assertEquals(BeanDetailUiState.Content(completeDetail), viewModel.state.value)
+
+        brewLog.brews = listOf(fullBrew).right()
+        viewModel.loadBrews()
+        advanceUntilIdle()
+
+        assertEquals(BrewsUiState.Content(persistentListOf(fullBrew)), viewModel.brews.value)
+    }
+
+    @Test
+    fun `given a rejected token when brews are loaded then a new login is asked for`() = runTest {
+        brewLog.brews = DomainError.Unauthorized.left()
+        val viewModel = viewModel()
+
+        show(viewModel.brews)
+        advanceUntilIdle()
+
+        assertEquals(BrewsUiState.Error(ErrorMessage.LoginExpired), viewModel.brews.value)
+    }
+
+    @Test
+    fun `given shown brews when shown again after saving then they stay until the new one is there`() =
+        runTest {
+            brewLog.brews = listOf(minimalBrew).right()
+            val viewModel = viewModel()
+            val shown = show(viewModel.brews)
+            advanceUntilIdle()
+            shown.cancel()
+            advanceUntilIdle()
+
+            brewLog.saveBrew(fullBrew)
+            val states = mutableListOf<BrewsUiState>()
+            val collecting = launch { viewModel.brews.collect { states += it } }
+            advanceUntilIdle()
+            collecting.cancel()
+
+            val expected =
+                listOf(
+                    BrewsUiState.Content(persistentListOf(minimalBrew)),
+                    BrewsUiState.Content(persistentListOf(fullBrew, minimalBrew)),
+                )
+            assertEquals<List<BrewsUiState>>(expected, states)
+            assertEquals(1, requested.size)
+        }
+
+    @Test
+    fun `given shown brews when collected again right away then they are not loaded again`() =
+        runTest {
+            val viewModel = viewModel()
+            val shown = show(viewModel.brews)
+            advanceUntilIdle()
+
+            shown.cancel()
+            show(viewModel.brews)
+            advanceUntilIdle()
+
+            assertEquals(1, brewLog.loads)
+        }
 }

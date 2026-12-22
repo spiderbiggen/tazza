@@ -1,0 +1,93 @@
+# brew-logging Specification
+
+## Purpose
+
+How the user logs an espresso from a bean in the app, and sees the brews made with that bean before.
+
+## Requirements
+
+### Requirement: Espresso log form
+The app SHALL offer to log an espresso from a bean's detail screen. The form SHALL take a grinder, grind setting and dose, and optionally a yield, time, rating of sour, balanced or bitter, score of 1 to 5, taste tags and notes. It SHALL show the ratio once dose and yield are known.
+
+#### Scenario: Only the required fields
+- **WHEN** the user saves with a grinder, grind setting and dose and nothing else
+- **THEN** the brew is saved
+
+#### Scenario: Missing dose
+- **WHEN** the dose is empty or zero
+- **THEN** the form cannot be saved
+
+#### Scenario: Ratio
+- **WHEN** the dose is 18 g and the yield is 36 g
+- **THEN** the form shows a ratio of 1:2.0
+
+### Requirement: Grind setting input
+The form SHALL show one value for `single` and `clicks` grinders and two for `coarse_fine`, and SHALL accept only values inside the grinder's range. The value can be typed or changed one grinder step at a time.
+
+#### Scenario: Step up
+- **WHEN** the setting is 14 on a grinder with a step of 1 and the user taps plus
+- **THEN** the setting is 15
+
+#### Scenario: End of the range
+- **WHEN** the setting is at the grinder's maximum
+- **THEN** it cannot be increased further
+
+#### Scenario: Two dials
+- **WHEN** the chosen grinder is of type `coarse_fine`
+- **THEN** the form asks for both the coarse and the fine setting
+
+### Requirement: Choice of grinder
+The form SHALL select the grinder of the latest espresso with the bean, or the user's only grinder. With several grinders the user can choose another. Without any, the form SHALL say that a grinder is needed and SHALL NOT be savable.
+
+#### Scenario: One grinder
+- **WHEN** the user has one grinder
+- **THEN** it is selected without asking
+
+#### Scenario: No grinder
+- **WHEN** the user has no grinder
+- **THEN** the form says a grinder has to be added first
+
+### Requirement: Values from the last brew
+The form SHALL start with the grind setting and dose of the user's latest espresso with the same bean and grinder. It SHALL leave the grind setting empty when that brew was made before the grinder was last calibrated. Results such as yield, time and rating MUST start empty.
+
+#### Scenario: Repeat brew
+- **WHEN** the latest espresso with this bean and grinder used setting 14 and 18 g
+- **THEN** the form opens with 14 and 18 g, and an empty yield and time
+
+#### Scenario: Calibrated since
+- **WHEN** the grinder was calibrated after that brew
+- **THEN** the dose is filled in and the grind setting is empty
+
+#### Scenario: First brew
+- **WHEN** the bean has no espresso yet
+- **THEN** the grind setting and dose are empty
+
+### Requirement: Keeping an unsaved brew
+The form SHALL keep the entered values when saving fails, and on Android also through rotation and the system ending the app in the background. Trying again MUST NOT store the brew twice.
+
+#### Scenario: Server unreachable
+- **WHEN** saving fails because the server cannot be reached
+- **THEN** the form says so, keeps every value and lets the user try again
+
+#### Scenario: Response lost
+- **WHEN** the server stored the brew but the app did not receive the response, and the user tries again
+- **THEN** one brew is stored, with the values of the last attempt
+
+### Requirement: Brew history of a bean
+The bean detail screen SHALL show a logged-in user's brews of that bean, newest first, with the date, grind setting, dose, and the yield, time, rating and score that were logged. A failure to load them SHALL NOT hide the bean.
+
+#### Scenario: After saving
+- **WHEN** the user saves a brew
+- **THEN** the bean's detail screen is shown with the new brew at the top
+
+#### Scenario: No brews
+- **WHEN** a logged-in user has not brewed the bean
+- **THEN** the screen says there are no brews yet
+
+#### Scenario: Logged out
+- **WHEN** the user is logged out
+- **THEN** the bean is shown without brews and without an error
+
+#### Scenario: Brews fail to load
+- **WHEN** the bean loads but its brews do not
+- **THEN** the bean is shown, with a message and a retry in place of the brews

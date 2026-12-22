@@ -1,19 +1,31 @@
 package com.spiderbiggen.tazza.design.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -21,16 +33,32 @@ import androidx.compose.ui.unit.sp
 import com.spiderbiggen.tazza.design.Tabular
 import com.spiderbiggen.tazza.design.preview.PreviewSurface
 
-/** Minus and plus around a value, for grind settings. */
+/**
+ * Minus and plus around the number in [state], which can also be typed, for grind settings. The
+ * callbacks have to change [state] themselves. Screen readers read [valueDescription] for the
+ * number. Use [canDecrease] and [canIncrease] to stop at the ends of a range, or while there is no
+ * number to step from, and [enabled] to block every change.
+ */
 @Composable
 fun TazzaStepper(
-    value: String,
+    state: TextFieldState,
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
+    valueDescription: String,
+    decreaseDescription: String,
+    increaseDescription: String,
     modifier: Modifier = Modifier,
-    decreaseDescription: String = "Decrease",
-    increaseDescription: String = "Increase",
+    canDecrease: Boolean = true,
+    canIncrease: Boolean = true,
+    isError: Boolean = false,
+    enabled: Boolean = true,
 ) {
+    val color =
+        when {
+            !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            isError -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.onSurface
+        }
     Surface(
         modifier,
         shape = RoundedCornerShape(percent = 50),
@@ -41,24 +69,56 @@ fun TazzaStepper(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            StepButton("\u2212", decreaseDescription, onDecrease)
-            Text(
-                value,
-                Modifier.width(84.dp),
-                style = Tabular.merge(MaterialTheme.typography.labelLarge),
-                textAlign = TextAlign.Center,
+            StepButton("\u2212", decreaseDescription, enabled && canDecrease, onDecrease)
+            BasicTextField(
+                state = state,
+                modifier =
+                    Modifier.width(84.dp).semantics { contentDescription = valueDescription },
+                enabled = enabled,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                textStyle =
+                    Tabular.merge(MaterialTheme.typography.titleMedium)
+                        .copy(color = color, textAlign = TextAlign.Center),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Next,
+                    ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                decorator = { field ->
+                    // Its own background, so an empty value still looks like something to fill in.
+                    Box(
+                        Modifier.background(
+                                MaterialTheme.colorScheme.surface,
+                                MaterialTheme.shapes.small,
+                            )
+                            .heightIn(min = 40.dp)
+                            .padding(horizontal = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        field()
+                    }
+                },
             )
-            StepButton("+", increaseDescription, onIncrease)
+            StepButton("+", increaseDescription, enabled && canIncrease, onIncrease)
         }
     }
 }
 
-/** Default icon button size: 40 dp container inside the 48 dp minimum touch target. */
+/** Only the symbol, without a circle of its own: the pill and the value are edges enough. */
 @Composable
-private fun StepButton(symbol: String, description: String, onClick: () -> Unit) {
-    FilledTonalIconButton(
+private fun StepButton(
+    symbol: String,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    IconButton(
         onClick = onClick,
         Modifier.semantics { contentDescription = description },
+        enabled = enabled,
+        colors =
+            IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
     ) {
         Text(symbol, fontSize = 18.sp)
     }
@@ -68,6 +128,20 @@ private fun StepButton(symbol: String, description: String, onClick: () -> Unit)
 @Composable
 private fun TazzaStepperPreview() {
     PreviewSurface {
-        TazzaStepper(value = "24 clicks", onDecrease = {}, onIncrease = {})
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TazzaStepper(TextFieldState("24"), {}, {}, "Grind", "Finer", "Coarser")
+            TazzaStepper(TextFieldState(""), {}, {}, "Grind", "Finer", "Coarser")
+            TazzaStepper(
+                TextFieldState("60"),
+                {},
+                {},
+                "Grind",
+                "Finer",
+                "Coarser",
+                canIncrease = false,
+            )
+            TazzaStepper(TextFieldState("61"), {}, {}, "Grind", "Finer", "Coarser", isError = true)
+            TazzaStepper(TextFieldState("24"), {}, {}, "Grind", "Finer", "Coarser", enabled = false)
+        }
     }
 }
