@@ -17,4 +17,5 @@ See `app/AGENTS.md` for the Kotlin/Compose Multiplatform app (build setup, layou
 - Pin GitHub Actions to full commit SHAs with a version comment (e.g. `# v7.0.1`).
 - Do not add `Claude-Session` links or other session/thread links to commit messages, files or PR bodies.
 - Changes go through pull requests, not direct pushes to `main`.
+- The API and the app share one version and are released together by a `vX.Y.Z` tag; see "Releases" in `README.md`. Never create a GitHub release by hand.
 - Use Conventional Commits for commit messages and PR titles (e.g. `feat(api): add bean endpoints`, `fix(app): ...`, `chore(deps): ...`) so a changelog can be generated later. Scopes: `api`, `app`, `openspec`, `ci`, `deps`.

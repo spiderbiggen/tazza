@@ -84,7 +84,7 @@ cd app
 The app talks to the API through a generated client. The base URL is set per entry point:
 
 - **Android debug** uses `http://10.0.2.2:8080` (the emulator's alias for the host).
-- **Android release** needs your own URL, which is not committed: `./gradlew :androidApp:assembleRelease -Ptazza.apiBaseUrl=https://api.example.com`, or set `TAZZA_API_BASE_URL`. Release tasks (`assembleRelease`, `bundleRelease`, `build`, ...) fail at configuration time without one or if it is not https; debug builds, lint and tests do not need it. The app checks again at start-up.
+- **Android release** needs your own URL, which is not committed: `./gradlew :androidApp:assembleRelease -Ptazza.apiBaseUrl=https://api.example.com`, or set `tazza.apiBaseUrl` in `app/local.properties` or `TAZZA_API_BASE_URL` in the environment. Release tasks (`assembleRelease`, `bundleRelease`, `build`, ...) fail at configuration time without one or if it is not https; debug builds, lint and tests do not need it. The app checks again at start-up.
 - **Wasm admin view** uses the origin it is served from. On localhost it uses `http://localhost:8080`, and `?api=http://host:port` points it elsewhere (ignored on any other host, so a crafted link cannot capture a password). The API has no CORS configuration yet, so in a browser on another origin, such as the development server, the admin view shows its error state instead of the beans until that is added.
 
 After login the token is kept in an encrypted store on Android (Tink, key in the Android Keystore) and in memory only on Wasm.
@@ -98,4 +98,44 @@ cd api
 docker build -f Local.Dockerfile -t tazza-api .
 ```
 
-Distroless image that runs as a non-root user. It applies the migrations at startup and has a `healthcheck` subcommand instead of curl. Releases (a prebuilt static image published from CI) are not set up yet.
+Distroless image that runs as a non-root user. It applies the migrations at startup and has a `healthcheck` subcommand instead of curl. Releases publish a prebuilt static image, `ghcr.io/spiderbiggen/tazza-api`, for amd64 and arm64.
+
+## Releases
+
+The API and the app are released together, under one version. Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`, which publishes the API image, creates a GitHub release with a changelog and the signed APK, and asks Portainer to redeploy.
+
+1. In a pull request, set the new version in `api/server/Cargo.toml` and as `tazza.version` in `app/gradle.properties`. Then update the lock file and the OpenAPI document, from `api/`: `cargo run -q -- openapi > openapi.json`. Minor and patch go up to 99, because the Android version code is made from them.
+2. Merge it, and wait until CI is green on `main`. The release workflow does not run the tests.
+3. Tag that commit and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
+
+Never create the GitHub release by hand. If a job fails, rerun the failed jobs; once the release is published, the tag cannot be released again.
+
+A version such as `0.2.0-rc.1`, in the source as well as in the tag, becomes a prerelease: it does not move `latest` and is not deployed. To test the workflow itself, start it by hand from the Actions tab; it then builds everything and publishes nothing.
+
+The workflow needs these repository settings:
+
+| Setting | Kind | Description |
+| --- | --- | --- |
+| `SIGNING_KEY` | secret | The release keystore, base64 encoded |
+| `SIGNING_ALIAS` | secret | Alias of the key |
+| `SIGNING_PASSWORD` | secret | Password of both the keystore and the key |
+| `TAZZA_API_BASE_URL` | variable | The https URL of the API. It can be read from the published APK |
+| `PORTAINER_WEBHOOK_URL` | secret | Optional. Without it, nothing is deployed |
+
+Create the keystore once, outside the repository, and keep a copy of it and its password somewhere other than GitHub: without them, installed apps can no longer be updated.
+
+```sh
+keytool -genkeypair -keystore tazza-release.jks -alias tazza -keyalg RSA -keysize 4096 -validity 10000
+base64 -w 0 tazza-release.jks    # the value of SIGNING_KEY
+```
+
+To sign local release builds as well, add the settings to `app/local.properties`, which is not committed. Use forward slashes in the path:
+
+```properties
+tazza.apiBaseUrl=https://api.example.com
+tazza.signing.keystore=C:/keys/tazza-release.jks
+tazza.signing.alias=tazza
+tazza.signing.password=...
+```
+
+`./gradlew :androidApp:assembleRelease` then makes a signed APK; without a keystore it stays unsigned. A Gradle property (`-P` or `~/.gradle/gradle.properties`) with the same name takes precedence, and the environment variables that the workflow sets (`SIGNING_KEYSTORE`, `SIGNING_ALIAS`, `SIGNING_PASSWORD`) come last.

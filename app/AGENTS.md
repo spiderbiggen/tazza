@@ -9,6 +9,7 @@ Kotlin/Compose Multiplatform client. Read the root `AGENTS.md` first for the wor
 - Verified with the pinned versions: `./gradlew :androidApp:assembleDebug` and `./gradlew :adminWeb:wasmJsBrowserDevelopmentWebpack`. CI builds the app; run the relevant task before finishing a change.
 - Formatting is Spotless with ktfmt (kotlinlang style): run `./gradlew spotlessApply` before committing; CI runs `spotlessCheck`, `detekt` (config in `config/detekt/detekt.yml`) and `:androidApp:lintDebug`, then `testAndroidHostTest` and the Android and Wasm builds.
 - Coverage is Kover on `:domain`, `:data`, `:design` and `:presentation` (the generated `data.api` package is excluded in the root `kover { reports }` filter and `:data` sources are listed in `sonar-project.properties`): `./gradlew testAndroidHostTest koverXmlReport` writes `build/reports/kover/report.xml`, which the Sonar workflow imports. Add new modules with tests to the root `kover(...)` list and apply the plugin there.
+- The app version is `tazza.version` in `gradle.properties`, shared with the API; `androidApp` derives `versionCode` from it. `assembleRelease` signs the APK when `tazza.signing.keystore` (a path), `tazza.signing.alias` and `tazza.signing.password` are set, and leaves it unsigned otherwise. These and `tazza.apiBaseUrl` are read from a Gradle property, then `local.properties`, then the environment (`SIGNING_KEYSTORE`, `SIGNING_ALIAS`, `SIGNING_PASSWORD`, `TAZZA_API_BASE_URL`).
 - Don't commit `local.properties`, keystores or anything else machine-specific.
 
 ## Layout
