@@ -19,8 +19,10 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.error_bean_not_found
+import com.spiderbiggen.tazza.presentation.resources.error_login_expired
 import com.spiderbiggen.tazza.presentation.resources.error_unavailable
 import com.spiderbiggen.tazza.presentation.resources.error_unknown
+import com.spiderbiggen.tazza.presentation.resources.error_wrong_credentials
 import com.spiderbiggen.tazza.presentation.resources.loading
 import org.jetbrains.compose.resources.stringResource
 
@@ -56,6 +58,19 @@ internal fun MessageState(
     }
 }
 
+/** The text for this message. */
+@Composable
+internal fun ErrorMessage.text(): String =
+    stringResource(
+        when (this) {
+            ErrorMessage.Unavailable -> Res.string.error_unavailable
+            ErrorMessage.BeanNotFound -> Res.string.error_bean_not_found
+            ErrorMessage.LoginExpired -> Res.string.error_login_expired
+            ErrorMessage.WrongCredentials -> Res.string.error_wrong_credentials
+            ErrorMessage.Unknown -> Res.string.error_unknown
+        }
+    )
+
 /** Centred error [message] with one button. */
 @Composable
 internal fun ErrorState(
@@ -64,13 +79,7 @@ internal fun ErrorState(
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val text =
-        when (message) {
-            ErrorMessage.Unavailable -> Res.string.error_unavailable
-            ErrorMessage.BeanNotFound -> Res.string.error_bean_not_found
-            ErrorMessage.Unknown -> Res.string.error_unknown
-        }
-    MessageState(stringResource(text), modifier) {
+    MessageState(message.text(), modifier) {
         Button(onClick = onAction) { Text(actionLabel) }
     }
 }

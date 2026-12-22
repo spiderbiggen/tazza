@@ -1,0 +1,113 @@
+package com.spiderbiggen.tazza.domain.usecases
+
+import arrow.core.Either
+import arrow.core.raise.either
+import arrow.core.raise.ensureNotNull
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.Brew
+import com.spiderbiggen.tazza.domain.models.DialRange
+import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.GrinderModel
+import com.spiderbiggen.tazza.domain.models.MethodCategory
+import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.UserGrinder
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
+import com.spiderbiggen.tazza.domain.repositories.BeanRepository
+import com.spiderbiggen.tazza.domain.repositories.BrewRepository
+import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
+import com.spiderbiggen.tazza.domain.repositories.MethodRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+
+/**
+ * What logging an espresso starts from. [selectedGrinder] is the grinder of the latest espresso
+ * with the bean, or the user's only one; it is null when the user has to choose or has no grinder.
+ */
+data class EspressoStart(
+    val beanName: String,
+    val methodId: MethodId,
+    val grinders: List<GrinderStart>,
+    val selectedGrinder: UserGrinderId?,
+)
+
+/**
+ * One of the user's grinders, with the [grind] and [doseG] of the latest espresso with the bean and
+ * this grinder. [grind] is null when that brew is from before the last calibration, because its
+ * number no longer means the same. [fine] is set when the grinder has a fine dial.
+ */
+data class GrinderStart(
+    val id: UserGrinderId,
+    val name: String,
+    val main: DialRange,
+    val fine: DialRange?,
+    val grind: GrindSetting?,
+    val doseG: Double?,
+)
+
+/** Loads what is needed to log an espresso with one bean. */
+fun interface GetEspressoStart {
+    suspend operator fun invoke(beanId: BeanId): Either<DomainError, EspressoStart>
+}
+
+/** The [GetEspressoStart] that reads from the repositories. */
+class GetEspressoStartFromRepositories(
+    private val beans: BeanRepository,
+    private val methods: MethodRepository,
+    private val grinders: GrinderRepository,
+    private val brews: BrewRepository,
+) : GetEspressoStart {
+    override suspend fun invoke(beanId: BeanId): Either<DomainError, EspressoStart> =
+        coroutineScope {
+            val bean = async { beans.getBean(beanId) }
+            val methods = async { methods.getMethods() }
+            val models = async { grinders.getModels() }
+            val own = async { grinders.getOwnGrinders() }
+            val history = async { brews.getBrews(beanId) }
+            either {
+                val beanName = bean.await().bind().name
+                val espressoIds =
+                    methods
+                        .await()
+                        .bind()
+                        .filter { it.category == MethodCategory.Espresso }
+                        .map { it.id }
+                val methodId =
+                    ensureNotNull(espressoIds.firstOrNull()) {
+                        DomainError.Unexpected(IllegalStateException("No espresso method"))
+                    }
+                val modelsById = models.await().bind().associateBy { it.id }
+                val ownGrinders = own.await().bind()
+                val espressos = history.await().bind().filter { it.methodId in espressoIds }
+                val starts = ownGrinders.mapNotNull { grinder ->
+                    modelsById[grinder.modelId]?.let { model ->
+                        grinderStart(
+                            grinder,
+                            model,
+                            espressos.firstOrNull { it.grinderId == grinder.id },
+                        )
+                    }
+                }
+                val latest = starts.find { it.id == espressos.firstOrNull()?.grinderId }
+                EspressoStart(
+                    beanName = beanName,
+                    methodId = methodId,
+                    grinders = starts,
+                    selectedGrinder = (latest ?: starts.singleOrNull())?.id,
+                )
+            }
+        }
+}
+
+private fun grinderStart(grinder: UserGrinder, model: GrinderModel, latest: Brew?): GrinderStart {
+    val calibratedAt = grinder.calibratedAt
+    val isComparable = calibratedAt == null || (latest != null && latest.brewedAt >= calibratedAt)
+    return GrinderStart(
+        id = grinder.id,
+        name = grinder.nickname ?: "${model.brand} ${model.name}",
+        main = model.main,
+        fine = model.fine,
+        grind = latest?.grind?.takeIf { isComparable },
+        doseG = latest?.doseG,
+    )
+}

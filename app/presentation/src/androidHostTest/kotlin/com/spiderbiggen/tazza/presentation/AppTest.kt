@@ -1,14 +1,22 @@
 package com.spiderbiggen.tazza.presentation
 
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
+import arrow.core.left
+import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -29,9 +37,12 @@ class AppTest {
             }
         )
 
+    private val auth = FakeAuthRepository()
+    private val brews = FakeBrewRepository()
+
     @BeforeTest
     fun setUp() {
-        startKoin { modules(presentationModule, fakeRepositories(beans)) }
+        startKoin { modules(presentationModule, fakeRepositories(beans, auth, brews)) }
     }
 
     @AfterTest fun tearDown() = stopKoin()
@@ -63,6 +74,64 @@ class AppTest {
 
         onNodeWithText("Process 1").assertIsDisplayed()
     }
+
+    private fun ComposeUiTest.openLogForm() {
+        setContent { App() }
+        onNodeWithText("Bean 0").performClick()
+        onNodeWithText("Log brew").performClick()
+    }
+
+    private fun ComposeUiTest.logIn() {
+        onNodeWithText("Username").performTextInput("barista")
+        onNodeWithText("Password").performTextInput("pw")
+        onNode(hasText("Log in") and hasClickAction()).performClick()
+    }
+
+    @Test
+    fun `given a logged-out user when a brew is logged then the form opens after the login`() =
+        runComposeUiTest {
+            auth.isLoggedIn = false
+            openLogForm()
+
+            logIn()
+            onNodeWithText("Log espresso").assertIsDisplayed()
+            onNodeWithText("Bean 0").assertIsDisplayed()
+
+            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithText("Process 0").assertIsDisplayed()
+        }
+
+    @Test
+    fun `given a logged-out user when the login is abandoned then the bean is shown again`() =
+        runComposeUiTest {
+            auth.isLoggedIn = false
+            openLogForm()
+
+            onNodeWithContentDescription("Go back").performClick()
+
+            onNodeWithText("Process 0").assertIsDisplayed()
+            onNodeWithText("Brews").assertDoesNotExist()
+        }
+
+    @Test
+    fun `given a revoked token when saving and logging in again then the form has its values`() =
+        runComposeUiTest {
+            openLogForm()
+            onNodeWithContentDescription("Grind").performTextInput("14")
+            onNodeWithText("Dose").performTextInput("18")
+            brews.saveResult = DomainError.Unauthorized.left()
+            onNodeWithText("Save").performClick()
+
+            onNodeWithText("Log in").performClick()
+            logIn()
+
+            onNodeWithContentDescription("Grind").assertTextEquals("14")
+            brews.saveResult = Unit.right()
+            onNodeWithText("Save").performClick()
+            onNodeWithText("Process 0").assertIsDisplayed()
+            onNodeWithText("Grind 14", substring = true).assertExists()
+            assertEquals(brews.saved.first(), brews.saved.last())
+        }
 
     private companion object {
         const val LAST = 40

@@ -7,20 +7,27 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
 import com.spiderbiggen.tazza.presentation.preview.blendBean
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
+import com.spiderbiggen.tazza.presentation.preview.fullBrew
+import com.spiderbiggen.tazza.presentation.preview.minimalBrew
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -30,9 +37,27 @@ class BeanDetailScreenTest {
     private var backs = 0
     private var retries = 0
 
-    private fun ComposeUiTest.show(state: BeanDetailUiState) = setContent {
-        TazzaTheme { BeanDetailScreen(state, onBack = { backs++ }, onRetry = { retries++ }) }
+    private var logs = 0
+    private var brewRetries = 0
+    private var logins = 0
+
+    private fun ComposeUiTest.show(
+        state: BeanDetailUiState,
+        brews: BrewsUiState = BrewsUiState.LoggedOut,
+    ) = setContent {
+        val actions =
+            BeanDetailActions(
+                onBack = { backs++ },
+                onRetry = { retries++ },
+                onLogBrew = { logs++ },
+                onRetryBrews = { brewRetries++ },
+                onLogin = { logins++ },
+            )
+        TazzaTheme { BeanDetailScreen(state, brews, actions) }
     }
+
+    private fun ComposeUiTest.showBrews(brews: BrewsUiState) =
+        show(BeanDetailUiState.Content(completeDetail), brews)
 
     @Test
     fun `given a complete bean when shown then every fact is there`() = runComposeUiTest {
@@ -55,7 +80,8 @@ class BeanDetailScreenTest {
             show(BeanDetailUiState.Content(BeanDetail(nameOnlyBean, null, emptyList())))
 
             onNodeWithText("Mystery Bag").assertIsDisplayed()
-            onAllNodesWithText("", substring = true).assertCountEquals(1)
+            // The name and the button.
+            onAllNodesWithText("", substring = true).assertCountEquals(2)
             onNode(hasContentDescription("roast", substring = true)).assertDoesNotExist()
         }
 
@@ -99,4 +125,69 @@ class BeanDetailScreenTest {
 
             assertEquals(1, backs)
         }
+
+    @Test
+    fun `given a logged-out user when shown then logging is offered without a brew section`() =
+        runComposeUiTest {
+            showBrews(BrewsUiState.LoggedOut)
+
+            onNodeWithText("Brews").assertDoesNotExist()
+            onNodeWithText("Log brew").performClick()
+
+            assertEquals(1, logs)
+        }
+
+    @Test
+    fun `given a full and a minimal brew when shown then each has the values that were logged`() =
+        runComposeUiTest {
+            showBrews(BrewsUiState.Content(persistentListOf(fullBrew, minimalBrew)))
+
+            onNode(hasScrollToIndexAction()).performScrollToIndex(2)
+            onNodeWithText("Grind 4 / 7.5 \u00B7 18 g in \u00B7 36.5 g out \u00B7 28 s \u00B7 Sour")
+                .assertIsDisplayed()
+            onNodeWithText("22 Dec 2026", substring = true).assertIsDisplayed()
+            onNodeWithContentDescription("3 of 5", useUnmergedTree = true).assertIsDisplayed()
+
+            onNode(hasScrollToIndexAction()).performScrollToIndex(3)
+            onNodeWithText("Grind 15 \u00B7 18 g in").assertIsDisplayed()
+        }
+
+    @Test
+    fun `given no brews when shown then it says so`() = runComposeUiTest {
+        showBrews(BrewsUiState.Content(persistentListOf()))
+
+        onNodeWithText("No brews yet").assertExists()
+    }
+
+    @Test
+    fun `given brews that load when shown then the bean is there with a progress indicator`() =
+        runComposeUiTest {
+            showBrews(BrewsUiState.Loading)
+
+            onNodeWithText("Pink Bourbon").assertIsDisplayed()
+            onNodeWithContentDescription("Loading").assertExists()
+        }
+
+    @Test
+    fun `given brews that failed when retry is tapped then the bean stays and the callback runs`() =
+        runComposeUiTest {
+            showBrews(BrewsUiState.Error(ErrorMessage.Unavailable))
+
+            onNodeWithText("Pink Bourbon").assertIsDisplayed()
+            onNodeWithText("Can't reach the server").assertExists()
+            onNodeWithText("Retry").performScrollTo().performClick()
+
+            assertEquals(1, brewRetries)
+            assertEquals(0, retries)
+        }
+
+    @Test
+    fun `given a rejected token when log in is tapped then the callback runs`() = runComposeUiTest {
+        showBrews(BrewsUiState.Error(ErrorMessage.LoginExpired))
+
+        onNodeWithText("Your login is no longer valid").assertExists()
+        onNodeWithText("Log in").performScrollTo().performClick()
+
+        assertEquals(1, logins)
+    }
 }

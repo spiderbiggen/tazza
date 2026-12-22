@@ -1,0 +1,218 @@
+package com.spiderbiggen.tazza.presentation.brews
+
+import androidx.lifecycle.SavedStateHandle
+import arrow.core.Either
+import arrow.core.left
+import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.Brew
+import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.usecases.EspressoStart
+import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.FakeBrewRepository
+import com.spiderbiggen.tazza.presentation.preview.completeBean
+import com.spiderbiggen.tazza.presentation.preview.sampleStart
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LogBrewViewModelTest {
+    private var start: Either<DomainError, EspressoStart> = sampleStart.right()
+    private var starts = 0
+    private var attempts = 0
+    private val brews = FakeBrewRepository()
+    private val savedState = SavedStateHandle()
+
+    private fun viewModel() =
+        LogBrewViewModel(
+            completeBean.id,
+            {
+                starts++
+                start
+            },
+            brews,
+            savedState,
+        ) {
+            attempts++
+            SaveAttempt("id-$attempts", Instant.fromEpochSeconds(attempts.toLong()))
+        }
+
+    private fun TestScope.loaded() =
+        viewModel().also {
+            it.load()
+            advanceUntilIdle()
+        }
+
+    private val LogBrewViewModel.content
+        get() = assertIs<LogBrewUiState.Content>(state.value)
+
+    @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @AfterTest fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `given a repeat brew when loaded then grind and dose are there and results are empty`() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(LogBrewUiState.Loading, viewModel.state.value)
+
+            viewModel.load()
+            advanceUntilIdle()
+
+            val form = LogBrewForm("one-dial", main = "14", dose = "18", isStarted = true)
+            assertEquals(LogBrewUiState.Content(sampleStart, form), viewModel.state.value)
+            assertTrue(viewModel.content.canSave)
+        }
+
+    @Test
+    fun `given each error when loaded then the matching message is shown`() = runTest {
+        val expected =
+            mapOf(
+                DomainError.NotFound to ErrorMessage.BeanNotFound,
+                DomainError.Unauthorized to ErrorMessage.LoginExpired,
+                DomainError.Unavailable() to ErrorMessage.Unavailable,
+                DomainError.Invalid("details") to ErrorMessage.Unknown,
+            )
+        expected.forEach { (error, message) ->
+            start = error.left()
+            assertEquals(LogBrewUiState.Error(message), loaded().state.value)
+        }
+    }
+
+    @Test
+    fun `given a rejected token when shown again after a login then the form loads`() = runTest {
+        start = DomainError.Unauthorized.left()
+        val viewModel = loaded()
+
+        start = sampleStart.right()
+        viewModel.load()
+        advanceUntilIdle()
+
+        assertEquals("14", viewModel.content.form.main)
+    }
+
+    @Test
+    fun `given a loaded form when shown again then it is not loaded again`() = runTest {
+        val viewModel = loaded()
+        viewModel.edit { it.copy(dose = "17") }
+
+        viewModel.load()
+        advanceUntilIdle()
+
+        assertEquals(1, starts)
+        assertEquals("17", viewModel.content.form.dose)
+    }
+
+    @Test
+    fun `given an invalid form when saved then nothing is sent`() = runTest {
+        val viewModel = loaded()
+        viewModel.edit { it.copy(dose = "") }
+
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.content.canSave)
+        assertEquals(emptyList(), brews.saved)
+    }
+
+    @Test
+    fun `given a valid form when saved twice in a row then it is sent once`() = runTest {
+        val viewModel = loaded()
+
+        viewModel.save()
+        assertTrue(viewModel.content.isSaving)
+        viewModel.save()
+        advanceUntilIdle()
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.content.isSaved)
+        assertFalse(viewModel.content.isSaving)
+        assertEquals(listOf(GrindSetting(14.0)), brews.saved.map(Brew::grind))
+    }
+
+    @Test
+    fun `given a failed save when retried with another value then the id and time are the same`() =
+        runTest {
+            val viewModel = loaded()
+            brews.saveResult = DomainError.Unavailable().left()
+            viewModel.save()
+            advanceUntilIdle()
+            assertEquals(ErrorMessage.Unavailable, viewModel.content.saveError)
+            assertEquals("18", viewModel.content.form.dose)
+
+            brews.saveResult = Unit.right()
+            viewModel.edit { it.copy(dose = "17") }
+            viewModel.save()
+            advanceUntilIdle()
+
+            val (first, second) = brews.saved
+            assertEquals(first.copy(doseG = 17.0), second)
+            assertEquals(1, attempts)
+            assertTrue(viewModel.content.isSaved)
+        }
+
+    @Test
+    fun `given a rejected token when saving then the values stay and the error can be cleared`() =
+        runTest {
+            val viewModel = loaded()
+            brews.saveResult = DomainError.Unauthorized.left()
+            viewModel.edit { it.copy(yield = "36") }
+
+            viewModel.save()
+            advanceUntilIdle()
+            assertEquals(ErrorMessage.LoginExpired, viewModel.content.saveError)
+
+            viewModel.clearSaveError()
+            assertEquals(null, viewModel.content.saveError)
+            assertEquals("36", viewModel.content.form.yield)
+        }
+
+    @Test
+    fun `given the app was ended after a failed save when restored then values and id are kept`() =
+        runTest {
+            brews.saveResult = DomainError.Unavailable().left()
+            val ended = loaded()
+            ended.edit { it.copy(main = "15", yield = "36") }
+            ended.save()
+            advanceUntilIdle()
+
+            val restored = loaded()
+            assertEquals(ended.content.form, restored.content.form)
+            restored.save()
+            advanceUntilIdle()
+
+            assertEquals(brews.saved.first(), brews.saved.last())
+            assertEquals(2, brews.saved.size)
+        }
+
+    @Test
+    fun `given the default attempt when saved then the id is a version 7 uuid`() = runTest {
+        val viewModel = LogBrewViewModel(completeBean.id, { start }, brews, savedState)
+        viewModel.load()
+        advanceUntilIdle()
+
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals('7', brews.saved.single().id.value[VERSION_INDEX])
+    }
+
+    private companion object {
+        const val VERSION_INDEX = 14
+    }
+}

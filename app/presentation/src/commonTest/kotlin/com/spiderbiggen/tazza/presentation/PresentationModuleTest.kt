@@ -1,16 +1,22 @@
 package com.spiderbiggen.tazza.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailUiState
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanListUiState
 import com.spiderbiggen.tazza.presentation.beans.BeanListViewModel
+import com.spiderbiggen.tazza.presentation.brews.LogBrewUiState
+import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
+import com.spiderbiggen.tazza.presentation.login.LoginViewModel
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,5 +57,31 @@ class PresentationModuleTest {
 
             val expected = BeanDetail(nameOnlyBean, null, emptyList())
             assertEquals(BeanDetailUiState.Content(expected), viewModel.state.value)
+        }
+
+    @Test
+    fun `given a bean id when the log form view model is resolved then it loads that bean`() =
+        runTest {
+            val viewModel =
+                koin.get<LogBrewViewModel> {
+                    parametersOf(nameOnlyBean.id.value, SavedStateHandle())
+                }
+            viewModel.load()
+            advanceUntilIdle()
+
+            val content = assertIs<LogBrewUiState.Content>(viewModel.state.value)
+            assertEquals(nameOnlyBean.name, content.start.beanName)
+        }
+
+    @Test
+    fun `given fake repositories when the login view model is resolved then it can log in`() =
+        runTest {
+            val viewModel = koin.get<LoginViewModel>()
+            viewModel.setUsername("barista")
+            viewModel.setPassword("pw")
+            viewModel.submit()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.isLoggedIn)
         }
 }

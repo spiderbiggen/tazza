@@ -10,3 +10,15 @@ import kotlin.jvm.JvmInline
 
 /** Stable slug of a [FlavorTag], for example `nutty_cocoa`. */
 @JvmInline value class FlavorTagId(val value: String)
+
+/** Identifier of a brew [Method]. */
+@JvmInline value class MethodId(val value: String)
+
+/** Identifier of a shared [GrinderModel]. */
+@JvmInline value class GrinderModelId(val value: String)
+
+/** Identifier of a [UserGrinder]. */
+@JvmInline value class UserGrinderId(val value: String)
+
+/** Identifier of a [Brew]. */
+@JvmInline value class BrewId(val value: String)

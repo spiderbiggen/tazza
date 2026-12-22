@@ -4,12 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
@@ -46,6 +49,40 @@ fun RatingStars(
     }
 }
 
+/**
+ * Five stars to choose a rating with. [rating] is null when nothing is chosen yet, and [onRate]
+ * gets the tapped star, from 1 to 5. Screen readers read [starDescription] for each star.
+ */
+@Composable
+fun RatingStarsInput(
+    rating: Int?,
+    onRate: (Int) -> Unit,
+    starDescription: @Composable (Int) -> String,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.tertiary,
+) {
+    Row(modifier.selectableGroup()) {
+        for (star in 1..MAX_STARS) {
+            val description = starDescription(star)
+            IconButton(
+                onClick = { onRate(star) },
+                modifier =
+                    Modifier.semantics {
+                        contentDescription = description
+                        selected = star == rating
+                    },
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_star),
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = if (star <= (rating ?: 0)) color else color.copy(alpha = 0.25f),
+                )
+            }
+        }
+    }
+}
+
 /** Clamps a rating to the number of stars shown, 0 to 5. */
 internal fun clampRating(rating: Int): Int = rating.coerceIn(0, MAX_STARS)
 
@@ -56,6 +93,7 @@ private fun RatingStarsPreview() {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             RatingStars(rating = 4)
             RatingStars(rating = 2)
+            RatingStarsInput(rating = 3, onRate = {}, starDescription = { "$it of 5" })
         }
     }
 }

@@ -4,7 +4,7 @@ Personal coffee recipe app: pick a bean, a grinder and a brew method, and get a 
 
 ## Status
 
-Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans, brew methods and grinder models, your own grinders and the brew log. The app and the admin view list the beans in the catalog and show the details of one; nothing can be added or changed from them yet, see [Adding data by hand](#adding-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
+Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans, brew methods and grinder models, your own grinders and the brew log. The app and the admin view list the beans in the catalog, show the details of one with your brews of it, and log an espresso after a login. Beans, roasters and grinders cannot be added from them yet, see [Adding data by hand](#adding-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
 
 ## Prerequisites
 
@@ -73,7 +73,7 @@ The API reads its configuration from environment variables; a `.env` file works 
 
 ### Adding data by hand
 
-The app cannot add anything yet, so use the API. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
+The app can only log espressos, so use the API for the rest. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
 
 Log in once per shell. This asks for your username and password and keeps the token for the other commands:
 

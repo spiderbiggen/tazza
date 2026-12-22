@@ -6,6 +6,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
 
 /**
  * The one HTTP client shared by the generated APIs: JSON with the generated client's settings and
@@ -13,6 +14,9 @@ import io.ktor.serialization.kotlinx.json.json
  */
 internal fun createHttpClient(engine: HttpClientEngine, tokenStore: TokenStore): HttpClient =
     HttpClient(engine) {
-        install(ContentNegotiation) { json(ApiClient.JSON_DEFAULT) }
+        install(ContentNegotiation) { json(apiJson) }
         install(bearerTokenPlugin(tokenStore))
     }
+
+/** Also reads an optional enum with a value this version does not know as absent. */
+private val apiJson = Json(ApiClient.JSON_DEFAULT) { coerceInputValues = true }
