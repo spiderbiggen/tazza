@@ -44,15 +44,17 @@ class GetEspressoStartTest {
         grinder: UserGrinder = kitchen,
         method: Method = espresso,
         setting: Double = 14.0,
+        beanId: BeanId = bean.id,
+        doseG: Double = 18.0,
     ) =
         Brew(
             id = BrewId("$hour"),
             brewedAt = at(hour),
-            beanId = bean.id,
+            beanId = beanId,
             grinderId = grinder.id,
             methodId = method.id,
             grind = GrindSetting(setting),
-            doseG = 18.0,
+            doseG = doseG,
             yieldG = 36.0,
         )
 
@@ -70,7 +72,7 @@ class GetEspressoStartTest {
                     override suspend fun getOwnGrinders() = grinders
                 },
                 object : BrewRepository {
-                    override suspend fun getBrews(beanId: BeanId) = brews
+                    override suspend fun getBrews(beanId: BeanId?) = brews
 
                     override suspend fun saveBrew(brew: Brew) = Unit.right()
                 },
@@ -119,7 +121,7 @@ class GetEspressoStartTest {
     }
 
     @Test
-    fun `given no espresso with the bean when started then grind and dose are empty`() = runTest {
+    fun `given no espresso yet when started then grind and dose are empty`() = runTest {
         brews = listOf(brew(hour = 1, method = pourOver)).right()
 
         val start = loadedStart()
@@ -128,6 +130,63 @@ class GetEspressoStartTest {
         assertNull(start.grinders.single().grind)
         assertNull(start.grinders.single().doseG)
     }
+
+    @Test
+    fun `given only espressos with other beans when started then the latest one is used`() =
+        runTest {
+            val other = BeanId("other")
+            brews =
+                listOf(
+                        brew(hour = 3, method = pourOver, setting = 40.0, beanId = other),
+                        brew(hour = 2, setting = 12.0, beanId = other, doseG = 17.0),
+                        brew(hour = 1, setting = 20.0, beanId = other),
+                    )
+                    .right()
+
+            val grinder = loadedStart().grinders.single()
+
+            assertEquals(GrindSetting(12.0) to 17.0, grinder.grind to grinder.doseG)
+        }
+
+    @Test
+    fun `given a newer espresso with another bean when started then that of the bean is used`() =
+        runTest {
+            brews =
+                listOf(
+                        brew(hour = 2, setting = 12.0, beanId = BeanId("other"), doseG = 17.0),
+                        brew(hour = 1, setting = 20.0),
+                    )
+                    .right()
+
+            val grinder = loadedStart().grinders.single()
+
+            assertEquals(GrindSetting(20.0) to 18.0, grinder.grind to grinder.doseG)
+        }
+
+    @Test
+    fun `given only another bean was brewed since the calibration when started then its grind is used`() =
+        runTest {
+            grinders = listOf(kitchen.copy(calibratedAt = at(2))).right()
+            brews =
+                listOf(
+                        brew(hour = 3, setting = 9.0, beanId = BeanId("other"), doseG = 17.0),
+                        brew(hour = 1),
+                    )
+                    .right()
+
+            val grinder = loadedStart().grinders.single()
+
+            assertEquals(GrindSetting(9.0) to 18.0, grinder.grind to grinder.doseG)
+        }
+
+    @Test
+    fun `given several grinders when only another bean was brewed then none is selected`() =
+        runTest {
+            grinders = listOf(kitchen, office).right()
+            brews = listOf(brew(hour = 1, beanId = BeanId("other"))).right()
+
+            assertNull(loadedStart().selectedGrinder)
+        }
 
     @Test
     fun `given no grinder when started then none is selected`() = runTest {

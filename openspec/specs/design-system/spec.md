@@ -31,7 +31,7 @@ The roast level (`RoastLevel`, light to dark) SHALL be shown with a five-segment
 - **THEN** its thumbnail uses a neutral tint that matches none of the roast steps, and no meter is shown
 
 ### Requirement: Shared components
-The design module SHALL provide the components used across screens (filter chip, static tag, status pill, roast meter, card, nudge card, text field, stat value, rating stars, bean thumbnail, stepper) and screens SHALL use them instead of restyling Material parts locally.
+The design module SHALL provide the components used across screens (filter chip, static tag, status pill, roast meter, card, nudge card, text and password field, stat value, rating stars to read or to tap, bean thumbnail, stepper, back button) and screens SHALL use them instead of restyling Material parts locally.
 
 #### Scenario: Selected chip
 - **WHEN** a filter chip is selected

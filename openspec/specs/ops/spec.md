@@ -8,8 +8,6 @@ Contract and runtime requirements: OpenAPI, observability, export, backups, depl
 ### Requirement: OpenAPI contract
 The API SHALL be JSON REST under `/v1`. The OpenAPI spec MUST be generated from the Rust types and committed as `api/openapi.json`, and CI MUST fail when the committed copy differs. Kotlin client types SHALL be generated from that spec.
 
-Status: partial. The spec is generated and drift-checked in CI; Kotlin client generation is not set up.
-
 #### Scenario: Drift
 - **WHEN** a handler changes without regenerating the spec
 - **THEN** CI fails

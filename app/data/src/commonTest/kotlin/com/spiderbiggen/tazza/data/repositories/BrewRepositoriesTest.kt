@@ -83,6 +83,13 @@ class BrewRepositoriesTest {
     }
 
     @Test
+    fun `given no bean when brews are listed then there is no filter`() = runTest {
+        koin("[]").get<BrewRepository>().getBrews()
+
+        assertEquals(emptySet(), requests.single().url.parameters.names())
+    }
+
+    @Test
     fun `given every rating when listed then each is mapped`() = runTest {
         val expected = listOf("sour", "balanced", "bitter").zip(BrewRating.entries)
         expected.forEach { (value, rating) ->

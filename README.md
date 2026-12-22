@@ -15,7 +15,7 @@ Rust (the toolchain pinned in `api/rust-toolchain.toml`; rustup installs it), JD
 | Path | What |
 | --- | --- |
 | `api/` | Rust workspace: `server` (axum REST API) and `data` (migrations and compile-time checked SQL on Postgres). `openapi.json` is generated from the code and checked in CI. |
-| `app/` | Kotlin/Compose Multiplatform: `domain`, `data` (API client, storage, sync), `design`, `presentation` (screens, view models, navigation), `androidApp`, `adminWeb` (Kotlin/Wasm admin view). |
+| `app/` | Kotlin/Compose Multiplatform: `domain`, `data` (API client, storage), `design`, `presentation` (screens, view models, navigation), `androidApp`, `adminWeb` (Kotlin/Wasm admin view). |
 | `design/` | Design tokens, principles and clickable mockups (`mockups.html`). |
 | `openspec/` | Specs (`specs/`) and change proposals (`changes/`), managed with [OpenSpec](https://github.com/Fission-AI/OpenSpec). |
 
@@ -49,7 +49,7 @@ cd data && cargo sqlx prepare       # against a database with the migrations app
 Tests that need Postgres are ignored by default. To run them, point `DATABASE_URL` at a disposable server whose user may create databases (each test gets its own), and keep `SQLX_OFFLINE=true` so queries are still checked against the offline cache. CI runs them this way.
 
 ```sh
-docker run --rm -d --name tazza-test-db -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:18
+docker run --rm -d --name tazza-test-db -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:55432:5432 postgres:19
 export DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/postgres SQLX_OFFLINE=true
 cargo test --locked --workspace --all-targets --no-fail-fast -- --include-ignored
 ```
@@ -143,7 +143,7 @@ cd app
 
 The app talks to the API through a generated client. The base URL is set per entry point:
 
-- **Android debug** uses `http://10.0.2.2:8080` (the emulator's alias for the host).
+- **Android debug** uses `http://10.0.2.2:8080` (the emulator's alias for the host). On Android 17 and up, an app needs a permission to reach local addresses. Debug builds declare it but do not ask for it, so allow it once after installing: `adb shell pm grant com.spiderbiggen.tazza android.permission.ACCESS_LOCAL_NETWORK`.
 - **Android release** needs your own URL, which is not committed: `./gradlew :androidApp:assembleRelease -Ptazza.apiBaseUrl=https://api.example.com`, or set `tazza.apiBaseUrl` in `app/local.properties` or `TAZZA_API_BASE_URL` in the environment. Release tasks (`assembleRelease`, `bundleRelease`, `build`, ...) fail at configuration time without one or if it is not https; debug builds, lint and tests do not need it. The app checks again at start-up.
 - **Wasm admin view** uses the origin it is served from. On localhost it uses `http://localhost:8080`, and `?api=http://host:port` points it elsewhere (ignored on any other host, so a crafted link cannot capture a password). The API has no CORS configuration yet, so in a browser on another origin, such as the development server, the admin view shows its error state instead of the beans until that is added.
 
