@@ -1,0 +1,101 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Locks the row so its model cannot be compared with an outdated one.\nSELECT id,\n       grinder_id,\n       nickname,\n       calibrated_at AS \"calibrated_at: jiff_sqlx::Timestamp\",\n       notes,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM user_grinder\nWHERE id = $1\n  AND owner_id = $2\n  AND deleted_at IS NULL\nFOR UPDATE\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "user_grinder",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "grinder_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "user_grinder",
+            "name": "grinder_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nickname",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_grinder",
+            "name": "nickname"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "calibrated_at: jiff_sqlx::Timestamp",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "user_grinder",
+            "name": "calibrated_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_grinder",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at: jiff_sqlx::Timestamp",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "user_grinder",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "updated_at: jiff_sqlx::Timestamp",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "user_grinder",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "ae0d8c691eed5d5ccfd3aa3485e0ff870dd8377fc0a1ee6ad0dc238c8dfc3194"
+}

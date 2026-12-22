@@ -105,3 +105,148 @@ pub struct BeanFilter {
     /// A bean matches if it has any of these tags.
     pub flavor_tags: Option<Vec<String>>,
 }
+
+/// Groups brew methods that work alike.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type)]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+pub enum MethodCategory {
+    Espresso,
+    Filter,
+    Immersion,
+    Other,
+}
+
+/// A brew method, such as espresso or pour-over.
+#[derive(Debug, Clone)]
+pub struct Method {
+    pub id: Uuid,
+    pub name: String,
+    pub category: MethodCategory,
+}
+
+/// How a grinder is set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type)]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+pub enum SettingType {
+    /// One dial with numbers.
+    Single,
+    /// Clicks from the closed position.
+    Clicks,
+    /// A coarse and a fine dial.
+    CoarseFine,
+}
+
+/// Which way of a grinder's scale is finer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type)]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+pub enum FinerIs {
+    Lower,
+    Higher,
+}
+
+/// A shared grinder model. The fine range is set exactly for [`SettingType::CoarseFine`].
+#[derive(Debug, Clone)]
+pub struct Grinder {
+    pub id: Uuid,
+    pub brand: String,
+    pub name: String,
+    /// Other names the same machine is sold under.
+    pub aliases: Vec<String>,
+    pub burr_tag: Option<String>,
+    pub setting_type: SettingType,
+    pub finer_is: FinerIs,
+    pub min_main: f64,
+    pub max_main: f64,
+    pub step_main: f64,
+    pub min_fine: Option<f64>,
+    pub max_fine: Option<f64>,
+    pub step_fine: Option<f64>,
+}
+
+/// A grinder someone owns.
+#[derive(Debug, Clone)]
+pub struct UserGrinder {
+    pub id: Uuid,
+    pub grinder_id: Uuid,
+    pub nickname: Option<String>,
+    pub calibrated_at: Option<Timestamp>,
+    pub notes: Option<String>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// The fields of a user's grinder. The model is fixed once the grinder exists.
+#[derive(Debug, Clone)]
+pub struct UserGrinderFields {
+    pub grinder_id: Uuid,
+    pub nickname: Option<String>,
+    pub calibrated_at: Option<Timestamp>,
+    pub notes: Option<String>,
+}
+
+/// How a brew tasted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type)]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+pub enum Rating {
+    Sour,
+    Balanced,
+    Bitter,
+}
+
+#[derive(Debug, Clone)]
+pub struct Brew {
+    pub id: Uuid,
+    pub brewed_at: Timestamp,
+    pub bean_id: Uuid,
+    pub user_grinder_id: Uuid,
+    pub method_id: Uuid,
+    pub grind_main: f64,
+    pub grind_fine: Option<f64>,
+    pub dose_g: f64,
+    pub yield_g: Option<f64>,
+    pub water_g: Option<f64>,
+    pub water_temp_c: Option<f64>,
+    pub time_s: Option<f64>,
+    pub rating: Option<Rating>,
+    pub score: Option<i16>,
+    pub taste_tags: Vec<String>,
+    pub notes: Option<String>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// The editable fields of a brew.
+#[derive(Debug, Clone)]
+pub struct BrewFields {
+    pub brewed_at: Timestamp,
+    pub bean_id: Uuid,
+    pub user_grinder_id: Uuid,
+    pub method_id: Uuid,
+    pub grind_main: f64,
+    /// Set exactly when the grinder has a fine dial.
+    pub grind_fine: Option<f64>,
+    pub dose_g: f64,
+    /// Drink out, for espresso.
+    pub yield_g: Option<f64>,
+    /// Water in, for filter methods.
+    pub water_g: Option<f64>,
+    pub water_temp_c: Option<f64>,
+    pub time_s: Option<f64>,
+    pub rating: Option<Rating>,
+    /// From 1 to 5.
+    pub score: Option<i16>,
+    pub taste_tags: Vec<String>,
+    pub notes: Option<String>,
+}
+
+/// Filters for listing brews; `None` means no filter.
+#[derive(Debug, Clone, Default)]
+pub struct BrewFilter {
+    pub bean_id: Option<Uuid>,
+    pub user_grinder_id: Option<Uuid>,
+    pub method_id: Option<Uuid>,
+    /// Brews made at or after this moment.
+    pub from: Option<Timestamp>,
+    /// Brews made before this moment.
+    pub to: Option<Timestamp>,
+}

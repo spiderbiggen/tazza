@@ -6,19 +6,63 @@ The brew log: the data that cannot be recreated, and the input to grind nudges.
 ## Requirements
 
 ### Requirement: Logging a brew
-A brew SHALL record bean, optional bag, user grinder, optional brewer, method, optional recipe, actual dose, yield, optional temperature, time, grind setting, a rating of `sour`, `balanced` or `bitter`, an optional 1-5 score and taste tags.
+A brew SHALL record when it was made, the bean, user grinder, method, grind setting and actual dose. It MAY also record a bag, brewer, recipe, yield out, water in, temperature, time, a rating of `sour`, `balanced` or `bitter`, a 1-5 score, taste tags and notes. `PUT /v1/brews/{id}` creates or replaces one.
 
-Status: planned.
+Status: partial. Built, except bags, brewers and recipes, which do not exist yet.
 
 #### Scenario: Log without a bag
-- **WHEN** a client posts a brew with no `bag_id`
+- **WHEN** a client sends a brew with no `bag_id`
 - **THEN** the brew is saved
+
+#### Scenario: Log without results
+- **WHEN** a client sends a brew without yield, water, time, rating or score
+- **THEN** the brew is saved
+
+#### Scenario: Missing dose
+- **WHEN** a client sends a brew without a dose, or with one that is not above zero
+- **THEN** the system responds 422 and saves nothing
+
+#### Scenario: Same brew sent twice
+- **WHEN** a client sends a brew again with the same id and another yield
+- **THEN** one brew is stored, with the new yield
 
 ### Requirement: Filtering
 `GET /v1/brews` SHALL filter by bean, grinder, method and date range.
 
-Status: planned.
-
 #### Scenario: By bean
 - **WHEN** a client filters by `bean_id`
 - **THEN** only that bean's brews are returned
+
+#### Scenario: By date range
+- **WHEN** a client filters with `from` and `to`
+- **THEN** brews made at or after `from` and before `to` are returned
+
+### Requirement: Brews are personal
+Every brew endpoint SHALL need a token and SHALL only reach the caller's own brews, also for an admin. Brews are listed newest first.
+
+#### Scenario: Another user's brews
+- **WHEN** a user lists brews and another user has logged some
+- **THEN** only the caller's own brews are returned
+
+#### Scenario: Anonymous request
+- **WHEN** a client without a token sends or lists brews
+- **THEN** the system responds 401
+
+#### Scenario: Replace another user's brew
+- **WHEN** a user sends a brew with the id of another user's brew
+- **THEN** the system responds 404 and that brew is unchanged
+
+### Requirement: Valid references and settings
+A brew SHALL refer to an existing bean and method and to one of the caller's own grinders. Its grind setting MUST be inside the grinder model's range, with a fine value exactly when the model is `coarse_fine`. Anything else MUST be rejected with 422.
+
+#### Scenario: Grinder of another user
+- **WHEN** a client sends a brew with another user's grinder
+- **THEN** the system responds 422, the same as for a grinder that does not exist
+
+#### Scenario: Setting out of range
+- **WHEN** a client sends setting 61 for a grinder that goes from 1 to 60
+- **THEN** the system responds 422 and saves nothing
+
+#### Scenario: Missing fine value
+- **WHEN** a client sends only `main` for a `coarse_fine` grinder
+- **THEN** the system responds 422

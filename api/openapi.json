@@ -323,6 +323,196 @@
         ]
       }
     },
+    "/v1/brews": {
+      "get": {
+        "tags": [
+          "brews"
+        ],
+        "summary": "List the caller's brews, newest first, optionally filtered by bean, grinder, method and date.",
+        "operationId": "list_brews",
+        "parameters": [
+          {
+            "name": "bean_id",
+            "in": "query",
+            "description": "Only brews of this bean.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user_grinder_id",
+            "in": "query",
+            "description": "Only brews made with this grinder.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "method_id",
+            "in": "query",
+            "description": "Only brews made with this method.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only brews made at or after this moment.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only brews made before this moment.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Brew"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/brews/{id}": {
+      "put": {
+        "tags": [
+          "brews"
+        ],
+        "summary": "Log a brew, or replace the one with this id.",
+        "description": "The body is the whole brew: an optional field that is left out is cleared. A brew that is\ndeleted or belongs to someone else responds 404.",
+        "operationId": "put_brew",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Client-generated `UUIDv7`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrewFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Brew"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Brew"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/flavor-tags": {
       "get": {
         "tags": [
@@ -346,6 +536,29 @@
         }
       }
     },
+    "/v1/grinders": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List the grinder models.",
+        "operationId": "list_grinders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Grinder"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/health": {
       "get": {
         "tags": [],
@@ -357,6 +570,152 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/grinders": {
+      "get": {
+        "tags": [
+          "gear"
+        ],
+        "summary": "List the caller's grinders.",
+        "operationId": "list_user_grinders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserGrinder"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/me/grinders/{id}": {
+      "put": {
+        "tags": [
+          "gear"
+        ],
+        "summary": "Add a grinder to the caller's gear, or replace the one with this id.",
+        "description": "The body is the whole grinder: an optional field that is left out is cleared. A grinder that is\ndeleted or belongs to someone else responds 404.",
+        "operationId": "put_user_grinder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Client-generated `UUIDv7`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserGrinderFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserGrinder"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserGrinder"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/methods": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List the built-in brew methods.",
+        "operationId": "list_methods",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Method"
+                  }
                 }
               }
             }
@@ -675,6 +1034,223 @@
           }
         }
       },
+      "Brew": {
+        "type": "object",
+        "description": "A brew the caller logged.",
+        "required": [
+          "id",
+          "brewed_at",
+          "bean_id",
+          "user_grinder_id",
+          "method_id",
+          "grind",
+          "dose_g",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "bean_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "brewed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dose_g": {
+            "type": "number",
+            "format": "double",
+            "description": "Coffee in, in grams."
+          },
+          "grind": {
+            "$ref": "#/components/schemas/GrindSetting"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rating": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Rating"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "score": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "From 1 to 5.",
+            "maximum": 5,
+            "minimum": 1
+          },
+          "taste_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "time_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user_grinder_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of the caller's grinders."
+          },
+          "water_g": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Water in, in grams. For filter methods."
+          },
+          "water_temp_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "yield_g": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Drink out, in grams. For espresso."
+          }
+        }
+      },
+      "BrewFields": {
+        "type": "object",
+        "description": "The editable fields of a brew.",
+        "required": [
+          "brewed_at",
+          "bean_id",
+          "user_grinder_id",
+          "method_id",
+          "grind",
+          "dose_g"
+        ],
+        "properties": {
+          "bean_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "brewed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dose_g": {
+            "type": "number",
+            "format": "double",
+            "description": "Coffee in, in grams."
+          },
+          "grind": {
+            "$ref": "#/components/schemas/GrindSetting"
+          },
+          "method_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rating": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Rating"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "score": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "From 1 to 5.",
+            "maximum": 5,
+            "minimum": 1
+          },
+          "taste_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "time_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "user_grinder_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of the caller's grinders."
+          },
+          "water_g": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Water in, in grams. For filter methods."
+          },
+          "water_temp_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "yield_g": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Drink out, in grams. For espresso."
+          }
+        }
+      },
       "CreateToken": {
         "type": "object",
         "required": [
@@ -695,6 +1271,29 @@
           }
         }
       },
+      "DialRange": {
+        "type": "object",
+        "description": "The settings a dial has.",
+        "required": [
+          "min",
+          "max",
+          "step"
+        ],
+        "properties": {
+          "max": {
+            "type": "number",
+            "format": "double"
+          },
+          "min": {
+            "type": "number",
+            "format": "double"
+          },
+          "step": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "ErrorBody": {
         "type": "object",
         "description": "The body of every error response.",
@@ -706,6 +1305,14 @@
             "type": "string"
           }
         }
+      },
+      "FinerIs": {
+        "type": "string",
+        "description": "Whether a lower or a higher setting is finer, on every dial of the grinder.",
+        "enum": [
+          "lower",
+          "higher"
+        ]
       },
       "FlavorTag": {
         "type": "object",
@@ -723,6 +1330,85 @@
           }
         }
       },
+      "GrindSetting": {
+        "type": "object",
+        "description": "A setting of the grinder, inside the range of its model.",
+        "required": [
+          "main"
+        ],
+        "properties": {
+          "fine": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The fine dial, required for `coarse_fine` grinders and not allowed for others."
+          },
+          "main": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "Grinder": {
+        "type": "object",
+        "description": "A grinder model, shared by everyone who owns one.",
+        "required": [
+          "id",
+          "brand",
+          "name",
+          "setting_type",
+          "finer_is",
+          "main"
+        ],
+        "properties": {
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Other names the same machine is sold under."
+          },
+          "brand": {
+            "type": "string"
+          },
+          "burr_tag": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fine": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DialRange",
+                "description": "The range of `grind.fine`, only for `coarse_fine`."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finer_is": {
+            "$ref": "#/components/schemas/FinerIs"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "main": {
+            "$ref": "#/components/schemas/DialRange",
+            "description": "The range of `grind.main`."
+          },
+          "name": {
+            "type": "string"
+          },
+          "setting_type": {
+            "$ref": "#/components/schemas/SettingType"
+          }
+        }
+      },
       "Health": {
         "type": "object",
         "required": [
@@ -733,6 +1419,37 @@
             "type": "string"
           }
         }
+      },
+      "Method": {
+        "type": "object",
+        "description": "A brew method.",
+        "required": [
+          "id",
+          "name",
+          "category"
+        ],
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/MethodCategory"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "MethodCategory": {
+        "type": "string",
+        "description": "Groups methods that brew alike.",
+        "enum": [
+          "espresso",
+          "filter",
+          "immersion",
+          "other"
+        ]
       },
       "NewToken": {
         "type": "object",
@@ -754,6 +1471,15 @@
             "description": "The bearer token. Shown once; only its hash is stored."
           }
         }
+      },
+      "Rating": {
+        "type": "string",
+        "description": "How a brew tasted.",
+        "enum": [
+          "sour",
+          "balanced",
+          "bitter"
+        ]
       },
       "Roaster": {
         "type": "object",
@@ -815,6 +1541,98 @@
             "type": "string"
           },
           "website": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SettingType": {
+        "type": "string",
+        "description": "How a grinder is set: one numbered dial, clicks, or a coarse and a fine dial.",
+        "enum": [
+          "single",
+          "clicks",
+          "coarse_fine"
+        ]
+      },
+      "UserGrinder": {
+        "type": "object",
+        "description": "A grinder the caller owns.",
+        "required": [
+          "id",
+          "grinder_id",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "calibrated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the burrs were last moved. Settings from before do not compare with later ones."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "grinder_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The model, from `GET /v1/grinders`."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nickname": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UserGrinderFields": {
+        "type": "object",
+        "description": "The fields of a grinder the caller owns.",
+        "required": [
+          "grinder_id"
+        ],
+        "properties": {
+          "calibrated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the burrs were last moved. Settings from before do not compare with later ones."
+          },
+          "grinder_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The model, from `GET /v1/grinders`. It cannot change once the grinder exists."
+          },
+          "nickname": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
             "type": [
               "string",
               "null"

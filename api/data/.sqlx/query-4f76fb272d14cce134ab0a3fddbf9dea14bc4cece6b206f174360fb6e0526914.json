@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_grinder\nSET nickname      = $3,\n    calibrated_at = $4,\n    notes         = $5,\n    updated_at    = NOW()\nWHERE id = $1\n  AND owner_id = $2\n  AND deleted_at IS NULL\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4f76fb272d14cce134ab0a3fddbf9dea14bc4cece6b206f174360fb6e0526914"
+}
