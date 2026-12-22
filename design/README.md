@@ -47,6 +47,7 @@ In the light theme every accent is mixed toward `#2A1608` (58% accent) so text a
 
 - Cards are filled tonal surfaces. The grind nudge keeps a curved accent line along its left edge.
 - Text field: outlined, 12 dp, label sits on the border, border, label and caret turn crema on focus.
+- Stepper: minus and plus on one pill around a value that can also be typed. The buttons have no circles of their own, unlike in the mockups.
 - Bean thumbnail: bean glyph on a tint of the roast colour. A bean's single optional photo replaces it. Roasters take one optional logo.
 - Catalog: type chips, headings only under All, and a second row of bean filters (roast, origin, process, flavour, in my bags). Scan icons sit in the search bar and the barcode field.
 - Bags: Open (one row per bag) and Finished (one row per bean, expands to bags).

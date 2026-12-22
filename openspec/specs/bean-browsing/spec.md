@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How the app lets anyone browse the shared catalog's beans: a list of all beans and a read-only detail screen for one of them.
+How the app lets anyone browse the shared catalog's beans: a list of all beans and a detail screen for one of them.
 
 ## Requirements
 
