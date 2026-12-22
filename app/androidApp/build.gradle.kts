@@ -54,6 +54,9 @@ android {
     }
     buildTypes {
         release {
+            optimization {
+                enable = true
+            }
             // Not committed: pass -Ptazza.apiBaseUrl=https://... or set TAZZA_API_BASE_URL.
             // Release tasks refuse to configure without it (see above), and the app checks again
             // at start-up.
