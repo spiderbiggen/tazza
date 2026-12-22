@@ -14,6 +14,8 @@ use crate::application::auth::create_user;
 use crate::auth::password::Passwords;
 use crate::http::router;
 
+mod brews;
+
 fn passwords() -> Passwords {
     Passwords::new(2).unwrap()
 }

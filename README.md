@@ -4,7 +4,7 @@ Personal coffee recipe app: pick a bean, a grinder and a brew method, and get a 
 
 ## Status
 
-Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, and roasters and beans. The app and the admin view list the beans in the catalog and show the details of one; nothing can be added or changed from them yet. Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
+Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans, brew methods and grinder models, your own grinders and the brew log. The app and the admin view list the beans in the catalog and show the details of one; nothing can be added or changed from them yet, see [Adding data by hand](#adding-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
 
 ## Prerequisites
 
@@ -70,6 +70,66 @@ The API reads its configuration from environment variables; a `.env` file works 
 | TAZZA_ADMIN_USERNAME   |                                | Username of the first admin, created while there are no users            |
 | TAZZA_ADMIN_PASSWORD   |                                | Password of the first admin                                              |
 | RUST_LOG               | `error`                        | Tracing filter                                                           |
+
+### Adding data by hand
+
+The app cannot add anything yet, so use the API. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
+
+Log in once per shell. This asks for your username and password and keeps the token for the other commands:
+
+```sh
+API=http://localhost:8080
+new_id() { python -c 'import uuid; print(uuid.uuid7(), end="")'; }
+send() { curl -sS --fail-with-body -X PUT "$API/v1/$1" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d @-; echo; }
+
+read -rp 'Username: ' NAME; read -rsp 'Password: ' PASSWORD; echo
+TOKEN=$(NAME=$NAME PASSWORD=$PASSWORD python -c 'import json, os; print(json.dumps({"username": os.environ["NAME"], "password": os.environ["PASSWORD"], "device_name": "curl"}))' |
+  curl -sS --fail-with-body "$API/v1/auth/tokens" -H 'Content-Type: application/json' -d @- |
+  python -c 'import json, sys; print(json.load(sys.stdin)["token"], end="")')
+```
+
+Add a bean. Roast levels are `light`, `medium_light`, `medium`, `medium_dark` and `dark`, and `GET /v1/flavor-tags` lists the tags. A `roaster_id` is optional; roasters are at `roasters/<id>`, with a `name`, `country` and `website`:
+
+```sh
+BEAN=$(new_id)
+send "beans/$BEAN" <<EOF
+{"name": "Yirgacheffe", "origin_country": "Ethiopia", "process": "Washed", "roast_level": "light", "flavor_notes": ["bergamot"], "flavor_tags": ["floral"]}
+EOF
+```
+
+Add your grinder. This is the Sage (or Breville) Smart Grinder Pro; `GET /v1/grinders` lists the models:
+
+```sh
+GRINDER=$(new_id)
+send "me/grinders/$GRINDER" <<EOF
+{"grinder_id": "019b4300-0000-7000-8000-000000000101", "notes": "upper burr at 6"}
+EOF
+```
+
+After moving the burrs, send the grinder again with the time you did it. Settings from before that time do not compare with later ones:
+
+```sh
+send "me/grinders/$GRINDER" <<EOF
+{"grinder_id": "019b4300-0000-7000-8000-000000000101", "notes": "upper burr at 5", "calibrated_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
+EOF
+```
+
+Log an espresso; `GET /v1/methods` lists the other methods. The fields on the last line are optional, and `rating` is `sour`, `balanced` or `bitter`:
+
+```sh
+send "brews/$(new_id)" <<EOF
+{"brewed_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)", "bean_id": "$BEAN", "user_grinder_id": "$GRINDER",
+ "method_id": "019b4300-0000-7000-8000-000000000001", "grind": {"main": 14}, "dose_g": 18,
+ "yield_g": 36, "time_s": 28, "rating": "balanced", "score": 4}
+EOF
+```
+
+Read your grinders and brews back. In a new shell, this and `GET /v1/beans` are also where you find the ids for `BEAN` and `GRINDER`:
+
+```sh
+curl -sS "$API/v1/me/grinders" -H "Authorization: Bearer $TOKEN"
+curl -sS "$API/v1/brews?bean_id=$BEAN" -H "Authorization: Bearer $TOKEN"
+```
 
 ## App
 

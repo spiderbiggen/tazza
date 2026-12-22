@@ -4,17 +4,21 @@ use crate::AppState;
 use crate::application::Put;
 use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
-use axum::routing::{delete, get, post};
+use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
 use serde::Serialize;
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::{Modify, OpenApi, ToSchema};
 
 mod beans;
+mod brews;
 mod flavor_tags;
+mod grinders;
+mod methods;
 mod roasters;
 pub mod session;
 mod tokens;
+mod user_grinders;
 
 /// The largest body the unauthenticated token endpoint reads.
 const TOKEN_BODY_LIMIT: usize = 64 * 1024;
@@ -67,6 +71,12 @@ impl Modify for BearerAuth {
         beans::list,
         beans::get,
         beans::put,
+        methods::list,
+        grinders::list,
+        user_grinders::list,
+        user_grinders::put,
+        brews::list,
+        brews::put,
     ),
     components(schemas(Health, crate::error::ErrorBody)),
     modifiers(&BearerAuth)
@@ -88,5 +98,11 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/flavor-tags", get(flavor_tags::list))
         .route("/v1/beans", get(beans::list))
         .route("/v1/beans/{id}", get(beans::get).put(beans::put))
+        .route("/v1/methods", get(methods::list))
+        .route("/v1/grinders", get(grinders::list))
+        .route("/v1/me/grinders", get(user_grinders::list))
+        .route("/v1/me/grinders/{id}", put(user_grinders::put))
+        .route("/v1/brews", get(brews::list))
+        .route("/v1/brews/{id}", put(brews::put))
         .with_state(state)
 }

@@ -1,10 +1,12 @@
-//! The shared catalog: roasters, beans and flavour tags.
+//! The shared catalog: roasters, beans, flavour tags, brew methods and grinder models.
 
 use crate::application::Put;
 use crate::auth::SessionUser;
 use data::Pool;
 use data::Uuid;
-use data::models::{Bean, BeanFields, BeanFilter, FlavorTag, Roaster, RoasterFields};
+use data::models::{
+    Bean, BeanFields, BeanFilter, FlavorTag, Grinder, Method, Roaster, RoasterFields,
+};
 use tracing::instrument;
 
 #[derive(thiserror::Error, Debug)]
@@ -49,6 +51,16 @@ fn require_editor(user: &SessionUser, created_by: Uuid) -> Result<(), CatalogErr
 #[instrument(name = "application.catalog.list_flavor_tags", skip_all)]
 pub async fn list_flavor_tags(pool: &Pool) -> Result<Vec<FlavorTag>, CatalogError> {
     Ok(data::flavor_tags::list(pool).await?)
+}
+
+#[instrument(name = "application.catalog.list_methods", skip_all)]
+pub async fn list_methods(pool: &Pool) -> Result<Vec<Method>, CatalogError> {
+    Ok(data::methods::list(pool).await?)
+}
+
+#[instrument(name = "application.catalog.list_grinders", skip_all)]
+pub async fn list_grinders(pool: &Pool) -> Result<Vec<Grinder>, CatalogError> {
+    Ok(data::grinders::list(pool).await?)
 }
 
 #[instrument(name = "application.catalog.list_roasters", skip_all)]

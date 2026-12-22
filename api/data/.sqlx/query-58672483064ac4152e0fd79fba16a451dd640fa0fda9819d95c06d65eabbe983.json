@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE brew\nSET brewed_at       = $3,\n    bean_id         = $4,\n    user_grinder_id = $5,\n    method_id       = $6,\n    grind_main      = $7,\n    grind_fine      = $8,\n    dose_g          = $9,\n    yield_g         = $10,\n    water_g         = $11,\n    water_temp_c    = $12,\n    time_s          = $13,\n    rating          = $14,\n    score           = $15,\n    taste_tags      = $16,\n    notes           = $17,\n    updated_at      = NOW()\nWHERE id = $1\n  AND owner_id = $2\n  AND deleted_at IS NULL\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Float8",
+        "Float8",
+        "Float8",
+        "Float8",
+        "Float8",
+        "Float8",
+        "Float8",
+        "Text",
+        "Int2",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "58672483064ac4152e0fd79fba16a451dd640fa0fda9819d95c06d65eabbe983"
+}

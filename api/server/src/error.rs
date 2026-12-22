@@ -1,3 +1,4 @@
+use crate::application::PersonalError;
 use crate::application::auth::{CreateUserError, LoginError, RevokeError};
 use crate::application::catalog::CatalogError;
 use crate::auth::password::PasswordError;
@@ -70,6 +71,16 @@ impl From<CatalogError> for Error {
             CatalogError::NotFound => Error::NotFound,
             CatalogError::Forbidden => Error::Forbidden,
             CatalogError::Data(error) => error.into(),
+        }
+    }
+}
+
+impl From<PersonalError> for Error {
+    fn from(error: PersonalError) -> Self {
+        match error {
+            PersonalError::Invalid(message) => Error::Invalid(message),
+            PersonalError::NotFound => Error::NotFound,
+            PersonalError::Data(error) => error.into(),
         }
     }
 }

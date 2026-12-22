@@ -1,0 +1,22 @@
+SELECT id,
+       brewed_at AS "brewed_at: jiff_sqlx::Timestamp",
+       bean_id,
+       user_grinder_id,
+       method_id,
+       grind_main,
+       grind_fine,
+       dose_g,
+       yield_g,
+       water_g,
+       water_temp_c,
+       time_s,
+       rating AS "rating: Rating",
+       score,
+       taste_tags,
+       notes,
+       created_at AS "created_at: jiff_sqlx::Timestamp",
+       updated_at AS "updated_at: jiff_sqlx::Timestamp"
+FROM brew
+WHERE id = $1
+  AND owner_id = $2
+  AND deleted_at IS NULL
