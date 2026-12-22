@@ -21,7 +21,7 @@ Status: planned.
 
 #### Scenario: Missing temperature omitted
 - **WHEN** a recipe has no water temperature
-- **THEN** the recommendation response omits the temperature
+- **THEN** a recommendation with that recipe shows no temperature
 
 ### Requirement: Structured steps
 A recipe SHALL support optional steps of the form `{type, at_s, to_g, note}`.
