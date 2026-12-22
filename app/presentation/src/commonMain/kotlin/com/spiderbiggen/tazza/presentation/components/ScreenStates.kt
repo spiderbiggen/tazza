@@ -23,7 +23,10 @@ import com.spiderbiggen.tazza.presentation.resources.error_login_expired
 import com.spiderbiggen.tazza.presentation.resources.error_unavailable
 import com.spiderbiggen.tazza.presentation.resources.error_unknown
 import com.spiderbiggen.tazza.presentation.resources.error_wrong_credentials
+import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.loading
+import com.spiderbiggen.tazza.presentation.resources.log_in
+import com.spiderbiggen.tazza.presentation.resources.retry
 import org.jetbrains.compose.resources.stringResource
 
 /** Centred progress indicator for a first load. */
@@ -70,6 +73,35 @@ internal fun ErrorMessage.text(): String =
             ErrorMessage.Unknown -> Res.string.error_unknown
         }
     )
+
+/** What the user can do about an error, see [forMessage]. */
+internal class ErrorActions(
+    private val onRetry: () -> Unit,
+    private val onLogin: () -> Unit,
+    private val onBack: () -> Unit,
+) {
+    /** Label and callback of the one action that helps with [message]. */
+    @Composable
+    fun forMessage(message: ErrorMessage): Pair<String, () -> Unit> =
+        when (message) {
+            ErrorMessage.LoginExpired -> stringResource(Res.string.log_in) to onLogin
+            ErrorMessage.BeanNotFound -> stringResource(Res.string.go_back) to onBack
+            ErrorMessage.Unavailable,
+            ErrorMessage.WrongCredentials,
+            ErrorMessage.Unknown -> stringResource(Res.string.retry) to onRetry
+        }
+}
+
+/** Centred error [message] with the button from [actions] that helps with it. */
+@Composable
+internal fun ErrorState(
+    message: ErrorMessage,
+    actions: ErrorActions,
+    modifier: Modifier = Modifier,
+) {
+    val (label, onAction) = actions.forMessage(message)
+    ErrorState(message, label, onAction, modifier)
+}
 
 /** Centred error [message] with one button. */
 @Composable

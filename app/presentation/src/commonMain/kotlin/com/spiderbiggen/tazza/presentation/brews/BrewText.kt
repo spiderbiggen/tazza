@@ -46,7 +46,7 @@ internal fun Brew.summary(): String {
         .joinToString(" \u00B7 ")
 }
 
-private val DateAndTime = LocalDateTime.Format {
+private val DATE_AND_TIME = LocalDateTime.Format {
     day()
     char(' ')
     monthName(MonthNames.ENGLISH_ABBREVIATED)
@@ -61,4 +61,4 @@ private val DateAndTime = LocalDateTime.Format {
 /** The moment in [timeZone], for example "22 Dec 2026, 09:15". */
 internal fun Instant.toDateText(
     timeZone: TimeZone = TimeZoneContext.System.currentTimeZone()
-): String = DateAndTime.format(toLocalDateTime(timeZone))
+): String = DATE_AND_TIME.format(toLocalDateTime(timeZone))

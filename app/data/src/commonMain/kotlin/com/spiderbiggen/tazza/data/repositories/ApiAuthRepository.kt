@@ -15,10 +15,16 @@ import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.TokenStore
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
 
 internal class ApiAuthRepository(private val api: AuthApi, private val tokenStore: TokenStore) :
     AuthRepository {
+    private val mutableLogins = MutableSharedFlow<Unit>()
+    override val logins: SharedFlow<Unit> = mutableLogins.asSharedFlow()
+
     override suspend fun isLoggedIn(): Boolean = tokenStore.get() != null
 
     override suspend fun login(
@@ -35,6 +41,7 @@ internal class ApiAuthRepository(private val api: AuthApi, private val tokenStor
                 }
                 .bind()
         saveToken(issued).bind()
+        mutableLogins.emit(Unit)
     }
 
     override suspend fun logout(): Either<DomainError, Unit> {

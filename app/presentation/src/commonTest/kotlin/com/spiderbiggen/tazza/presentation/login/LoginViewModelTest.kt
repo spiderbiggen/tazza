@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.presentation.login
 
+import androidx.lifecycle.SavedStateHandle
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.DomainError
@@ -23,9 +24,10 @@ import kotlinx.coroutines.test.setMain
 @OptIn(ExperimentalCoroutinesApi::class)
 class LoginViewModelTest {
     private val auth = FakeAuthRepository(isLoggedIn = false)
+    private val savedState = SavedStateHandle()
 
     private fun viewModel(username: String = "barista", password: String = "pw") =
-        LoginViewModel(auth, DeviceName("Pixel")).also {
+        LoginViewModel(auth, DeviceName("Pixel"), savedState).also {
             it.setUsername(username)
             it.setPassword(password)
         }
@@ -44,7 +46,7 @@ class LoginViewModelTest {
 
         assertTrue(viewModel.state.value.isLoggedIn)
         assertFalse(viewModel.state.value.isSubmitting)
-        assertEquals(listOf(Triple("barista", "pw", "Pixel")), auth.logins)
+        assertEquals(listOf(Triple("barista", "pw", "Pixel")), auth.attempts)
     }
 
     @Test
@@ -83,7 +85,7 @@ class LoginViewModelTest {
             advanceUntilIdle()
             assertFalse(it.state.value.canSubmit)
         }
-        assertEquals(emptyList(), auth.logins)
+        assertEquals(emptyList(), auth.attempts)
     }
 
     @Test
@@ -96,11 +98,21 @@ class LoginViewModelTest {
         viewModel.submit()
         advanceUntilIdle()
 
-        assertEquals(1, auth.logins.size)
+        assertEquals(1, auth.attempts.size)
     }
 
     @Test
     fun `given a password when the state is printed then it is hidden`() {
         assertFalse("s3cret" in LoginUiState("barista", "s3cret").toString())
+    }
+
+    @Test
+    fun `given the app was ended when restored then the username is there and the password is not`() {
+        viewModel()
+
+        val restored = LoginViewModel(auth, DeviceName("Pixel"), savedState)
+
+        assertEquals(LoginUiState("barista"), restored.state.value)
+        assertEquals(setOf("username"), savedState.keys())
     }
 }

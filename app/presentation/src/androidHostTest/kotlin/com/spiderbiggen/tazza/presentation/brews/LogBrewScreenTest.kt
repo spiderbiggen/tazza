@@ -231,4 +231,16 @@ class LogBrewScreenTest {
         }
         assertEquals(listOf(1, 1, 1), listOf(retries, logins, backs))
     }
+
+    @Test
+    fun `given a save that runs when shown then no field can be changed`() = runComposeUiTest {
+        show(LogBrewUiState.Content(twoGrindersStart, sampleForm, isSaving = true))
+
+        listOf("Grind", "Increase grind", "Decrease grind", "3 of 5").forEach {
+            onNodeWithContentDescription(it).assertIsNotEnabled()
+        }
+        listOf("Office", "Dose", "Yield", "Time", "Sour", "Taste tags", "Notes").forEach {
+            onNodeWithText(it).assertIsNotEnabled()
+        }
+    }
 }

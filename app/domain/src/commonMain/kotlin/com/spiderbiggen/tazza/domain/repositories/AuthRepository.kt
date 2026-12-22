@@ -2,9 +2,13 @@ package com.spiderbiggen.tazza.domain.repositories
 
 import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.DomainError
+import kotlinx.coroutines.flow.SharedFlow
 
 /** Logs this device in and out of the API. */
 interface AuthRepository {
+    /** Emits after each successful [login]. */
+    val logins: SharedFlow<Unit>
+
     /** True when a token is stored. The server may still reject it, for example once revoked. */
     suspend fun isLoggedIn(): Boolean
 

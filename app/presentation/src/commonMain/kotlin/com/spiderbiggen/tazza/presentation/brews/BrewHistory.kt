@@ -21,13 +21,12 @@ import com.spiderbiggen.tazza.design.components.RatingStars
 import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorText
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.brews_empty
 import com.spiderbiggen.tazza.presentation.resources.brews_title
 import com.spiderbiggen.tazza.presentation.resources.loading
-import com.spiderbiggen.tazza.presentation.resources.log_in
-import com.spiderbiggen.tazza.presentation.resources.retry
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -47,8 +46,7 @@ internal sealed interface BrewsUiState {
 /** The brew section as items of a list that also shows the bean. */
 internal fun LazyListScope.brewHistory(
     state: BrewsUiState,
-    onRetry: () -> Unit,
-    onLogin: () -> Unit,
+    errorActions: ErrorActions,
 ) {
     if (state == BrewsUiState.LoggedOut) return
     item(key = "brews-title") {
@@ -66,7 +64,7 @@ internal fun LazyListScope.brewHistory(
                 CircularProgressIndicator(Modifier.semantics { contentDescription = description })
             }
         is BrewsUiState.Error ->
-            item(key = "brews-error") { BrewsError(state.message, onRetry, onLogin) }
+            item(key = "brews-error") { BrewsError(state.message, errorActions) }
         is BrewsUiState.Content ->
             if (state.brews.isEmpty()) {
                 item(key = "brews-empty") {
@@ -82,13 +80,11 @@ internal fun LazyListScope.brewHistory(
 }
 
 @Composable
-private fun BrewsError(message: ErrorMessage, onRetry: () -> Unit, onLogin: () -> Unit) {
-    val needsLogin = message == ErrorMessage.LoginExpired
+private fun BrewsError(message: ErrorMessage, actions: ErrorActions) {
+    val (label, onAction) = actions.forMessage(message)
     Column {
         ErrorText(message)
-        TextButton(onClick = if (needsLogin) onLogin else onRetry) {
-            Text(stringResource(if (needsLogin) Res.string.log_in else Res.string.retry))
-        }
+        TextButton(onAction) { Text(label) }
     }
 }
 

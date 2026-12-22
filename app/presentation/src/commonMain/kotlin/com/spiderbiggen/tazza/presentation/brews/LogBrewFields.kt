@@ -47,14 +47,20 @@ import com.spiderbiggen.tazza.presentation.resources.unit_gram
 import com.spiderbiggen.tazza.presentation.resources.unit_second
 import org.jetbrains.compose.resources.stringResource
 
+/** What the fields show and how they change it, unless [enabled] is false. */
+internal class FormEditor(
+    val form: LogBrewForm,
+    val enabled: Boolean,
+    val onEdit: ((LogBrewForm) -> LogBrewForm) -> Unit,
+)
+
 /** The choice of grinder and its grind setting. */
 @Composable
 internal fun GrinderFields(
     start: EspressoStart,
-    form: LogBrewForm,
-    onEdit: ((LogBrewForm) -> LogBrewForm) -> Unit,
+    editor: FormEditor,
 ) {
-    val chosen = form.grinder(start)
+    val chosen = editor.form.grinder(start)
     if (start.grinders.isEmpty()) {
         Text(stringResource(Res.string.no_grinder), color = MaterialTheme.colorScheme.error)
         return
@@ -67,43 +73,51 @@ internal fun GrinderFields(
                 start.grinders.forEach { grinder ->
                     TazzaFilterChip(
                         selected = grinder.id == chosen?.id,
-                        onClick = { onEdit { it.withGrinder(grinder, it.grinder(start)) } },
+                        onClick = { editor.onEdit { it.withGrinder(grinder, it.grinder(start)) } },
                         label = grinder.name,
+                        enabled = editor.enabled,
                     )
                 }
             }
         }
     }
-    if (chosen != null) GrindFields(chosen, form, onEdit)
+    if (chosen != null) GrindFields(chosen, editor)
 }
 
 @Composable
 private fun GrindFields(
     grinder: GrinderStart,
-    form: LogBrewForm,
-    onEdit: ((LogBrewForm) -> LogBrewForm) -> Unit,
+    editor: FormEditor,
 ) {
     val fine = grinder.fine
     Dial(
         label =
             stringResource(if (fine == null) Res.string.label_grind else Res.string.label_coarse),
-        value = form.main,
+        value = editor.form.main,
         range = grinder.main,
-        onChange = { value -> onEdit { it.copy(main = value) } },
+        enabled = editor.enabled,
+        onChange = { value -> editor.onEdit { it.copy(main = value) } },
     )
     if (fine != null) {
         Dial(
             label = stringResource(Res.string.label_fine),
-            value = form.fine,
+            value = editor.form.fine,
             range = fine,
-            onChange = { value -> onEdit { it.copy(fine = value) } },
+            enabled = editor.enabled,
+            onChange = { value -> editor.onEdit { it.copy(fine = value) } },
         )
     }
 }
 
 /** One grinder dial: a value to type or step through, inside [range]. */
 @Composable
-private fun Dial(label: String, value: String, range: DialRange, onChange: (String) -> Unit) {
+private fun Dial(
+    label: String,
+    value: String,
+    range: DialRange,
+    enabled: Boolean,
+    onChange: (String) -> Unit,
+) {
     val number = parseNumber(value)
     Row(
         Modifier.fillMaxWidth(),
@@ -133,26 +147,33 @@ private fun Dial(label: String, value: String, range: DialRange, onChange: (Stri
             canDecrease = number != null && number > range.min,
             canIncrease = number != null && number < range.max,
             isError = value.isNotBlank() && parseSetting(value, range) == null,
+            enabled = enabled,
         )
     }
 }
 
 /** Dose, yield and time, with the ratio once it is known. */
 @Composable
-internal fun AmountFields(form: LogBrewForm, onEdit: ((LogBrewForm) -> LogBrewForm) -> Unit) {
+internal fun AmountFields(editor: FormEditor) {
     val gram = stringResource(Res.string.unit_gram)
     Row(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md)) {
-        AmountField(form.dose, stringResource(Res.string.label_dose), gram, Modifier.weight(1f)) {
-            value ->
-            onEdit { it.copy(dose = value) }
-        }
         AmountField(
-            form.yield,
-            stringResource(Res.string.label_yield),
+            editor.form.dose,
+            stringResource(Res.string.label_dose),
             gram,
+            editor.enabled,
             Modifier.weight(1f),
         ) { value ->
-            onEdit { it.copy(yield = value) }
+            editor.onEdit { it.copy(dose = value) }
+        }
+        AmountField(
+            editor.form.yield,
+            stringResource(Res.string.label_yield),
+            gram,
+            editor.enabled,
+            Modifier.weight(1f),
+        ) { value ->
+            editor.onEdit { it.copy(yield = value) }
         }
     }
     Row(
@@ -160,15 +181,16 @@ internal fun AmountFields(form: LogBrewForm, onEdit: ((LogBrewForm) -> LogBrewFo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AmountField(
-            form.time,
+            editor.form.time,
             stringResource(Res.string.label_time),
             stringResource(Res.string.unit_second),
+            editor.enabled,
             Modifier.weight(1f),
         ) { value ->
-            onEdit { it.copy(time = value) }
+            editor.onEdit { it.copy(time = value) }
         }
-        val dose = parseAmount(form.dose)
-        val yield = parseAmount(form.yield)
+        val dose = parseAmount(editor.form.dose)
+        val yield = parseAmount(editor.form.yield)
         Column(Modifier.weight(1f)) {
             if (dose != null && yield != null) {
                 StatValue(formatRatio(dose, yield), stringResource(Res.string.label_ratio))
@@ -182,6 +204,7 @@ private fun AmountField(
     value: String,
     label: String,
     unit: String,
+    enabled: Boolean,
     modifier: Modifier,
     onChange: (String) -> Unit,
 ) {
@@ -192,6 +215,7 @@ private fun AmountField(
         modifier = modifier,
         suffix = unit,
         isError = !isOptionalAmount(value),
+        enabled = enabled,
         keyboardOptions =
             KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
     )
@@ -199,41 +223,47 @@ private fun AmountField(
 
 /** How the brew tasted, all optional. */
 @Composable
-internal fun ResultFields(form: LogBrewForm, onEdit: ((LogBrewForm) -> LogBrewForm) -> Unit) {
+internal fun ResultFields(editor: FormEditor) {
     // Tapping the chosen rating or score again takes it back, since both are optional.
     Labelled(stringResource(Res.string.label_taste)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
             BrewRating.entries.forEach { rating ->
                 TazzaFilterChip(
-                    selected = form.rating == rating,
+                    selected = editor.form.rating == rating,
                     onClick = {
-                        onEdit { it.copy(rating = rating.takeIf { _ -> it.rating != rating }) }
+                        editor.onEdit {
+                            it.copy(rating = rating.takeIf { _ -> it.rating != rating })
+                        }
                     },
                     label = rating.label(),
+                    enabled = editor.enabled,
                 )
             }
         }
     }
     Labelled(stringResource(Res.string.label_score)) {
         RatingStarsInput(
-            rating = form.score,
+            rating = editor.form.score,
             onRate = { score ->
-                onEdit { it.copy(score = score.takeIf { _ -> it.score != score }) }
+                editor.onEdit { it.copy(score = score.takeIf { _ -> it.score != score }) }
             },
             starDescription = { stringResource(Res.string.score_description, it) },
+            enabled = editor.enabled,
         )
     }
     TazzaTextField(
-        value = form.tasteTags,
-        onValueChange = { value -> onEdit { it.copy(tasteTags = value) } },
+        value = editor.form.tasteTags,
+        onValueChange = { value -> editor.onEdit { it.copy(tasteTags = value) } },
         label = stringResource(Res.string.label_taste_tags),
+        enabled = editor.enabled,
         placeholder = stringResource(Res.string.taste_tags_hint),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
     )
     TazzaTextField(
-        value = form.notes,
-        onValueChange = { value -> onEdit { it.copy(notes = value) } },
+        value = editor.form.notes,
+        onValueChange = { value -> editor.onEdit { it.copy(notes = value) } },
         label = stringResource(Res.string.label_notes),
+        enabled = editor.enabled,
         singleLine = false,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     )

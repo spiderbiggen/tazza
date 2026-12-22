@@ -133,6 +133,24 @@ class AppTest {
             assertEquals(brews.saved.first(), brews.saved.last())
         }
 
+    @Test
+    fun `given a revoked token when the new login is abandoned then the form still says so`() =
+        runComposeUiTest {
+            openLogForm()
+            onNodeWithContentDescription("Grind").performTextInput("14")
+            onNodeWithText("Dose").performTextInput("18")
+            brews.saveResult = DomainError.Unauthorized.left()
+            onNodeWithText("Save").performClick()
+            onNodeWithText("Log in").performClick()
+
+            onNodeWithContentDescription("Go back").performClick()
+
+            onNodeWithText("Your login is no longer valid").assertIsDisplayed()
+            onNodeWithText("Your brew is not saved yet.").assertIsDisplayed()
+            onNodeWithText("Log in").assertIsDisplayed()
+            onNodeWithContentDescription("Grind").assertTextEquals("14")
+        }
+
     private companion object {
         const val LAST = 40
     }

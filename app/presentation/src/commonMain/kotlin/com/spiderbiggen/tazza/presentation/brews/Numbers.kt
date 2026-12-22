@@ -3,11 +3,11 @@ package com.spiderbiggen.tazza.presentation.brews
 import com.spiderbiggen.tazza.domain.models.DialRange
 import kotlin.math.roundToLong
 
-private val Decimal = Regex("""\d+([.,]\d*)?|[.,]\d+""")
+private val DECIMAL = Regex("""\d+([.,]\d*)?|[.,]\d+""")
 
 /** Reads a typed number with a point or a comma, or null when it is not one. */
 internal fun parseNumber(text: String): Double? =
-    text.trim().takeIf(Decimal::matches)?.replace(',', '.')?.toDoubleOrNull()
+    text.trim().takeIf(DECIMAL::matches)?.replace(',', '.')?.toDoubleOrNull()
 
 /** Like [parseNumber], for amounts, which are above zero. */
 internal fun parseAmount(text: String): Double? = parseNumber(text)?.takeIf { it > 0 }

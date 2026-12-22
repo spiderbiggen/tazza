@@ -27,6 +27,8 @@ import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import org.koin.dsl.module
 
 /** Holds [beans] and counts how often the whole list is loaded. */
@@ -44,17 +46,22 @@ internal class FakeBeanRepository(private val beans: List<Bean> = listOf(nameOnl
         beans.find { it.id == id }?.right() ?: DomainError.NotFound.left()
 }
 
-/** Logs in with any credentials unless [loginResult] says otherwise, and records [logins]. */
+/** Logs in with any credentials unless [loginResult] says otherwise, and records [attempts]. */
 internal class FakeAuthRepository(var isLoggedIn: Boolean = true) : AuthRepository {
+    private val mutableLogins = MutableSharedFlow<Unit>()
+    override val logins = mutableLogins.asSharedFlow()
     var loginResult: Either<DomainError, Unit> = Unit.right()
-    val logins = mutableListOf<Triple<String, String, String>>()
+    val attempts = mutableListOf<Triple<String, String, String>>()
 
     override suspend fun isLoggedIn() = isLoggedIn
 
     override suspend fun login(username: String, password: String, deviceName: String) =
         loginResult.also {
-            logins += Triple(username, password, deviceName)
-            if (it.isRight()) isLoggedIn = true
+            attempts += Triple(username, password, deviceName)
+            if (it.isRight()) {
+                isLoggedIn = true
+                mutableLogins.emit(Unit)
+            }
         }
 
     override suspend fun logout() = Unit.right().also { isLoggedIn = false }

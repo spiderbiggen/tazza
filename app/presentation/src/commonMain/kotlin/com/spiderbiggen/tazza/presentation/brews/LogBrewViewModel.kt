@@ -4,19 +4,22 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spiderbiggen.tazza.domain.models.BeanId
-import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.usecases.EspressoStart
 import com.spiderbiggen.tazza.domain.usecases.GetEspressoStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -34,8 +37,12 @@ internal sealed interface LogBrewUiState {
         val saveError: ErrorMessage? = null,
         val isSaved: Boolean = false,
     ) : LogBrewUiState {
+        /** False from the moment the brew is sent, so what is stored is what the user sees. */
+        val canEdit: Boolean
+            get() = !isSaving && !isSaved
+
         val canSave: Boolean
-            get() = !isSaving && !isSaved && form.canSave(start)
+            get() = canEdit && form.canSave(start)
     }
 }
 
@@ -44,50 +51,65 @@ internal class LogBrewViewModel(
     private val beanId: BeanId,
     private val getStart: GetEspressoStart,
     private val brews: BrewRepository,
+    private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
     private val newAttempt: () -> SaveAttempt = ::createAttempt,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<LogBrewUiState>(LogBrewUiState.Loading)
-    val state: StateFlow<LogBrewUiState> = mutableState.asStateFlow()
+
+    /**
+     * Loads what the form starts from when the screen starts collecting, so a load that failed for
+     * lack of a login is repeated after it.
+     */
+    val state: StateFlow<LogBrewUiState> =
+        mutableState
+            .onStart { load() }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                LogBrewUiState.Loading,
+            )
 
     private var loading: Job? = null
 
-    /**
-     * Loads what the form starts from, unless that is there or on its way. Call it when the screen
-     * appears, so that it continues after a login.
-     */
+    init {
+        viewModelScope.launch { auth.logins.collect { clearLoginError() } }
+    }
+
+    /** Loads what the form starts from, unless that is there or on its way. */
     fun load() {
-        if (loading?.isActive == true || state.value is LogBrewUiState.Content) return
+        if (loading?.isActive == true || mutableState.value is LogBrewUiState.Content) return
         mutableState.value = LogBrewUiState.Loading
         loading = viewModelScope.launch {
             mutableState.value =
                 getStart(beanId)
                     .fold(
-                        { LogBrewUiState.Error(it.toFormMessage()) },
+                        {
+                            LogBrewUiState.Error(
+                                it.toPersonalErrorMessage(ErrorMessage.BeanNotFound)
+                            )
+                        },
                         { LogBrewUiState.Content(it, storedForm().startedFrom(it)) },
                     )
         }
     }
 
-    /** Applies [change] to what the user entered. */
-    fun edit(change: (LogBrewForm) -> LogBrewForm) = updateContent { content ->
-        val form = change(content.form)
-        savedState[FORM] = Json.encodeToString(form)
-        content.copy(form = form)
+    /** Applies [change] to what the user entered, unless that is being saved. */
+    fun edit(change: (LogBrewForm) -> LogBrewForm) {
+        val content = mutableState.value as? LogBrewUiState.Content
+        if (content?.canEdit == true) store(change(content.form))
     }
-
-    /** Call it when the user goes to log in again, after which the error no longer applies. */
-    fun clearSaveError() = updateContent { it.copy(saveError = null) }
 
     /**
      * Stores the brew. Every attempt uses the id and time of the first, so trying again after a
      * lost response does not store it twice.
      */
     fun save() {
-        val content = (state.value as? LogBrewUiState.Content)?.takeIf { it.canSave } ?: return
+        val content =
+            (mutableState.value as? LogBrewUiState.Content)?.takeIf { it.canSave } ?: return
         val attempt = content.form.attempt ?: newAttempt()
         val brew = content.form.toBrew(beanId, content.start, attempt) ?: return
-        edit { it.copy(attempt = attempt) }
+        store(content.form.copy(attempt = attempt))
         updateContent { it.copy(isSaving = true, saveError = null) }
         viewModelScope.launch {
             val result = brews.saveBrew(brew)
@@ -102,6 +124,15 @@ internal class LogBrewViewModel(
         }
     }
 
+    private fun store(form: LogBrewForm) {
+        savedState[FORM] = Json.encodeToString(form)
+        updateContent { it.copy(form = form) }
+    }
+
+    private fun clearLoginError() = updateContent {
+        if (it.saveError == ErrorMessage.LoginExpired) it.copy(saveError = null) else it
+    }
+
     private fun storedForm(): LogBrewForm =
         savedState.get<String>(FORM)?.let { Json.decodeFromString(it) } ?: LogBrewForm()
 
@@ -114,9 +145,6 @@ internal class LogBrewViewModel(
         const val FORM = "form"
     }
 }
-
-private fun DomainError.toFormMessage() =
-    if (this == DomainError.NotFound) ErrorMessage.BeanNotFound else toPersonalErrorMessage()
 
 @OptIn(ExperimentalUuidApi::class)
 private fun createAttempt() = SaveAttempt(Uuid.generateV7().toString(), Clock.System.now())

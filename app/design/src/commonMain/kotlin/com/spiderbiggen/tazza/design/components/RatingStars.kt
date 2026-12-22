@@ -59,6 +59,7 @@ fun RatingStarsInput(
     onRate: (Int) -> Unit,
     starDescription: @Composable (Int) -> String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     color: Color = MaterialTheme.colorScheme.tertiary,
 ) {
     Row(modifier.selectableGroup()) {
@@ -71,6 +72,7 @@ fun RatingStarsInput(
                         contentDescription = description
                         selected = star == rating
                     },
+                enabled = enabled,
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.ic_star),

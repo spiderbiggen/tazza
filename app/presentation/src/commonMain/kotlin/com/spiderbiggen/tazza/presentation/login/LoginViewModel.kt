@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.presentation.login
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spiderbiggen.tazza.domain.models.DomainError
@@ -33,11 +34,16 @@ internal data class LoginUiState(
 internal class LoginViewModel(
     private val auth: AuthRepository,
     private val deviceName: DeviceName,
+    private val savedState: SavedStateHandle,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(LoginUiState())
+    // Only the username is saved: the system writes saved state to disk.
+    private val mutableState = MutableStateFlow(LoginUiState(username = savedState[USERNAME] ?: ""))
     val state: StateFlow<LoginUiState> = mutableState.asStateFlow()
 
-    fun setUsername(username: String) = mutableState.update { it.copy(username = username) }
+    fun setUsername(username: String) {
+        savedState[USERNAME] = username
+        mutableState.update { it.copy(username = username) }
+    }
 
     fun setPassword(password: String) = mutableState.update { it.copy(password = password) }
 
@@ -55,6 +61,10 @@ internal class LoginViewModel(
                     .copy(isSubmitting = false)
             }
         }
+    }
+
+    private companion object {
+        const val USERNAME = "username"
     }
 }
 

@@ -19,7 +19,7 @@ See `proposal.md` for motivation. What shapes the approach:
 
 ### Login only when needed
 
-The bean screens stay public. "Log brew" checks `isLoggedIn` and opens the login screen first when needed, then continues to the form. A stored token can also be revoked on the server, which shows up as a 401. The form then keeps its values and offers to log in, with the login screen on top of it in the back stack.
+The bean screens stay public. "Log brew" checks `isLoggedIn` and opens the login screen first when needed, then continues to the form. A stored token can also be revoked on the server, which shows up as a 401. The form then keeps its values and offers to log in, with the login screen on top of it in the back stack. The message stays until a login succeeds, so going back from the login changes nothing.
 
 The device name comes from the entry point: the device model on Android, "Admin view" on Wasm.
 
@@ -51,7 +51,7 @@ The form creates the brew's id and `brewed_at` on the first attempt and reuses b
 
 ### History on the bean screen
 
-Brews load separately from the bean, so a failure there leaves the bean visible. The section reloads when the screen is shown again after saving. This is a deliberate exception to the load-once rule in `app/AGENTS.md`, and it only affects the section, not the whole screen.
+Brews load separately from the bean, so a failure there leaves the bean visible. The section reloads when the screen is shown again after saving, because the load hangs on the start of collecting its state. This is a deliberate exception to the load-once rule in `app/AGENTS.md`, and it only affects the section, not the whole screen.
 
 ## Risks / Trade-offs
 

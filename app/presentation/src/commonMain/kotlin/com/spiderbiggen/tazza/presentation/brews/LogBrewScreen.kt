@@ -25,6 +25,7 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.BottomActionBar
+import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.ErrorText
 import com.spiderbiggen.tazza.presentation.components.LoadingState
@@ -39,7 +40,6 @@ import com.spiderbiggen.tazza.presentation.resources.brew_not_saved
 import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.log_espresso_title
 import com.spiderbiggen.tazza.presentation.resources.log_in
-import com.spiderbiggen.tazza.presentation.resources.retry
 import com.spiderbiggen.tazza.presentation.resources.save
 import org.jetbrains.compose.resources.stringResource
 
@@ -64,7 +64,6 @@ internal fun LogBrewScreen(
     onSaved: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.load() }
     val isSaved = (state as? LogBrewUiState.Content)?.isSaved == true
     val currentOnSaved by rememberUpdatedState(onSaved)
     LaunchedEffect(isSaved) { if (isSaved) currentOnSaved() }
@@ -75,10 +74,7 @@ internal fun LogBrewScreen(
                 onEdit = viewModel::edit,
                 onSave = viewModel::save,
                 onRetry = viewModel::load,
-                onLogin = {
-                    viewModel.clearSaveError()
-                    onLogin()
-                },
+                onLogin = onLogin,
                 onBack = onBack,
             ),
     )
@@ -101,7 +97,12 @@ internal fun LogBrewScreen(
     ) { padding ->
         when (state) {
             LogBrewUiState.Loading -> LoadingState(Modifier.padding(padding))
-            is LogBrewUiState.Error -> LoadError(state.message, actions, Modifier.padding(padding))
+            is LogBrewUiState.Error ->
+                ErrorState(
+                    state.message,
+                    ErrorActions(actions.onRetry, actions.onLogin, actions.onBack),
+                    Modifier.padding(padding),
+                )
             is LogBrewUiState.Content ->
                 Column(
                     // Outside the scroll, so a focused field never ends up behind the save bar.
@@ -112,23 +113,13 @@ internal fun LogBrewScreen(
                     verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.lg),
                 ) {
                     Text(state.start.beanName, style = MaterialTheme.typography.headlineSmall)
-                    GrinderFields(state.start, state.form, actions.onEdit)
-                    AmountFields(state.form, actions.onEdit)
-                    ResultFields(state.form, actions.onEdit)
+                    val editor = FormEditor(state.form, state.canEdit, actions.onEdit)
+                    GrinderFields(state.start, editor)
+                    AmountFields(editor)
+                    ResultFields(editor)
                 }
         }
     }
-}
-
-@Composable
-private fun LoadError(message: ErrorMessage, actions: LogBrewActions, modifier: Modifier) {
-    val (label, onAction) =
-        when (message) {
-            ErrorMessage.LoginExpired -> Res.string.log_in to actions.onLogin
-            ErrorMessage.BeanNotFound -> Res.string.go_back to actions.onBack
-            else -> Res.string.retry to actions.onRetry
-        }
-    ErrorState(message, stringResource(label), onAction, modifier)
 }
 
 @Composable

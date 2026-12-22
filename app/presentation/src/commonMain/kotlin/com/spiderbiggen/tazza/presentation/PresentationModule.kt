@@ -25,6 +25,6 @@ val presentationModule = module {
     viewModel { BeanListViewModel(get()) }
     // Takes the bean's id as a plain string, the way the navigation key holds it.
     viewModel { (id: String) -> BeanDetailViewModel(BeanId(id), get(), get(), get()) }
-    viewModel { (beanId: String) -> LogBrewViewModel(BeanId(beanId), get(), get(), get()) }
-    viewModel { LoginViewModel(get(), get()) }
+    viewModel { (beanId: String) -> LogBrewViewModel(BeanId(beanId), get(), get(), get(), get()) }
+    viewModel { LoginViewModel(get(), get(), get()) }
 }

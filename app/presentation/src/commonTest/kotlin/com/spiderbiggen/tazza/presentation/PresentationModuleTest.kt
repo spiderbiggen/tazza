@@ -66,7 +66,7 @@ class PresentationModuleTest {
                 koin.get<LogBrewViewModel> {
                     parametersOf(nameOnlyBean.id.value, SavedStateHandle())
                 }
-            viewModel.load()
+            show(viewModel.state)
             advanceUntilIdle()
 
             val content = assertIs<LogBrewUiState.Content>(viewModel.state.value)
@@ -76,7 +76,7 @@ class PresentationModuleTest {
     @Test
     fun `given fake repositories when the login view model is resolved then it can log in`() =
         runTest {
-            val viewModel = koin.get<LoginViewModel>()
+            val viewModel = koin.get<LoginViewModel> { parametersOf(SavedStateHandle()) }
             viewModel.setUsername("barista")
             viewModel.setPassword("pw")
             viewModel.submit()

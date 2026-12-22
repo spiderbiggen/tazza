@@ -13,7 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -37,6 +36,7 @@ import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
 import com.spiderbiggen.tazza.presentation.brews.brewHistory
 import com.spiderbiggen.tazza.presentation.components.BottomActionBar
+import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
@@ -51,7 +51,6 @@ import com.spiderbiggen.tazza.presentation.resources.label_flavour
 import com.spiderbiggen.tazza.presentation.resources.label_process
 import com.spiderbiggen.tazza.presentation.resources.label_variety
 import com.spiderbiggen.tazza.presentation.resources.log_brew
-import com.spiderbiggen.tazza.presentation.resources.retry
 import com.spiderbiggen.tazza.presentation.resources.roast_description
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
@@ -73,7 +72,6 @@ internal fun BeanDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val brews by viewModel.brews.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(viewModel) { viewModel.loadBrews() }
     BeanDetailScreen(
         state = state,
         brews = brews,
@@ -119,16 +117,12 @@ internal fun BeanDetailScreen(
     ) { padding ->
         when (state) {
             BeanDetailUiState.Loading -> LoadingState(Modifier.padding(padding))
-            is BeanDetailUiState.Error -> {
-                val gone = state.message == ErrorMessage.BeanNotFound
+            is BeanDetailUiState.Error ->
                 ErrorState(
-                    message = state.message,
-                    actionLabel =
-                        stringResource(if (gone) Res.string.go_back else Res.string.retry),
-                    onAction = if (gone) actions.onBack else actions.onRetry,
-                    modifier = Modifier.padding(padding),
+                    state.message,
+                    ErrorActions(actions.onRetry, actions.onLogin, actions.onBack),
+                    Modifier.padding(padding),
                 )
-            }
             is BeanDetailUiState.Content ->
                 LazyColumn(
                     Modifier.fillMaxSize().padding(padding),
@@ -136,7 +130,10 @@ internal fun BeanDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md),
                 ) {
                     item(key = "facts") { BeanFacts(state.detail) }
-                    brewHistory(brews, actions.onRetryBrews, actions.onLogin)
+                    brewHistory(
+                        brews,
+                        ErrorActions(actions.onRetryBrews, actions.onLogin, actions.onBack),
+                    )
                 }
         }
     }

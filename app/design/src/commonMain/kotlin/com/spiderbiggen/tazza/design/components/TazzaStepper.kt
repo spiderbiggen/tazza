@@ -34,7 +34,7 @@ import com.spiderbiggen.tazza.design.preview.PreviewSurface
 /**
  * Minus and plus around a number that can also be typed, for grind settings. Screen readers read
  * [valueDescription] for the number. Use [canDecrease] and [canIncrease] to stop at the ends of a
- * range, or while there is no number to step from.
+ * range, or while there is no number to step from, and [enabled] to block every change.
  */
 @Composable
 fun TazzaStepper(
@@ -49,9 +49,14 @@ fun TazzaStepper(
     canDecrease: Boolean = true,
     canIncrease: Boolean = true,
     isError: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val color =
-        if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+        when {
+            !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            isError -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.onSurface
+        }
     Surface(
         modifier,
         shape = RoundedCornerShape(percent = 50),
@@ -62,12 +67,13 @@ fun TazzaStepper(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            StepButton("\u2212", decreaseDescription, canDecrease, onDecrease)
+            StepButton("\u2212", decreaseDescription, enabled && canDecrease, onDecrease)
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
                 modifier =
                     Modifier.width(84.dp).semantics { contentDescription = valueDescription },
+                enabled = enabled,
                 singleLine = true,
                 textStyle =
                     Tabular.merge(MaterialTheme.typography.titleMedium)
@@ -93,7 +99,7 @@ fun TazzaStepper(
                     }
                 },
             )
-            StepButton("+", increaseDescription, canIncrease, onIncrease)
+            StepButton("+", increaseDescription, enabled && canIncrease, onIncrease)
         }
     }
 }
@@ -126,6 +132,7 @@ private fun TazzaStepperPreview() {
             TazzaStepper("", {}, {}, {}, "Grind", "Finer", "Coarser")
             TazzaStepper("60", {}, {}, {}, "Grind", "Finer", "Coarser", canIncrease = false)
             TazzaStepper("61", {}, {}, {}, "Grind", "Finer", "Coarser", isError = true)
+            TazzaStepper("24", {}, {}, {}, "Grind", "Finer", "Coarser", enabled = false)
         }
     }
 }
