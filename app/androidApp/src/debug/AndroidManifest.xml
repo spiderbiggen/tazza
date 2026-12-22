@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 17 needs this to reach a local server. The app does not ask for it, see README.md. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- The debug API base URL is plain http (a local server), release stays https only. -->
     <application android:usesCleartextTraffic="true" />
 </manifest>
