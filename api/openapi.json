@@ -188,66 +188,6 @@
             }
           }
         }
-      },
-      "post": {
-        "tags": [
-          "catalog"
-        ],
-        "summary": "Add a bean to the shared catalog.",
-        "operationId": "create_bean",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewBean"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Bean"
-                }
-              }
-            }
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ]
       }
     },
     "/v1/beans/{id}": {
@@ -293,13 +233,14 @@
         "tags": [
           "catalog"
         ],
-        "summary": "Edit a bean. Allowed for its creator and for admins.",
-        "description": "The rule that blocks edits once another user's bag references the bean arrives with bags.",
-        "operationId": "update_bean",
+        "summary": "Add a bean to the shared catalog, or replace the one with this id.",
+        "description": "The body is the whole bean: an optional field that is left out is cleared. Replacing is allowed\nfor its creator and for admins. The id of a deleted bean responds 404.\n\nThe rule that blocks edits once another user's bag references the bean arrives with bags.",
+        "operationId": "put_bean",
         "parameters": [
           {
             "name": "id",
             "in": "path",
+            "description": "Client-generated `UUIDv7`.",
             "required": true,
             "schema": {
               "type": "string",
@@ -319,6 +260,17 @@
         },
         "responses": {
           "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bean"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
@@ -433,66 +385,6 @@
             }
           }
         }
-      },
-      "post": {
-        "tags": [
-          "catalog"
-        ],
-        "summary": "Add a roaster to the shared catalog.",
-        "operationId": "create_roaster",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewRoaster"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Roaster"
-                }
-              }
-            }
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ]
       }
     },
     "/v1/roasters/{id}": {
@@ -533,6 +425,99 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Add a roaster to the shared catalog, or replace the one with this id.",
+        "description": "The body is the whole roaster: an optional field that is left out is cleared. Replacing is allowed\nfor its creator and for admins. The id of a deleted roaster responds 404.",
+        "operationId": "put_roaster",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Client-generated `UUIDv7`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoasterFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Roaster"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Roaster"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     }
   },
@@ -749,55 +734,6 @@
           }
         }
       },
-      "NewBean": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/BeanFields"
-          },
-          {
-            "type": "object",
-            "required": [
-              "id"
-            ],
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "description": "Client-generated `UUIDv7`."
-              }
-            }
-          }
-        ]
-      },
-      "NewRoaster": {
-        "type": "object",
-        "required": [
-          "id",
-          "name"
-        ],
-        "properties": {
-          "country": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Client-generated `UUIDv7`."
-          },
-          "name": {
-            "type": "string"
-          },
-          "website": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
       "NewToken": {
         "type": "object",
         "required": [
@@ -853,6 +789,30 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "RoasterFields": {
+        "type": "object",
+        "description": "The editable fields of a roaster.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
           },
           "website": {
             "type": [

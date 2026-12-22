@@ -3,3 +3,10 @@
 
 pub mod auth;
 pub mod catalog;
+
+/// What a write to a client-made id did. The row is as stored afterwards.
+#[derive(Debug)]
+pub enum Put<T> {
+    Created(T),
+    Replaced(T),
+}

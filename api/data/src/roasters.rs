@@ -1,5 +1,5 @@
 use crate::Error;
-use crate::models::{NewRoaster, Roaster};
+use crate::models::{Roaster, RoasterFields};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
@@ -23,24 +23,57 @@ where
     Ok(query.fetch_one(executor).await?)
 }
 
-/// Adds a roaster. [`Error::UniqueViolation`] if the id exists.
-#[instrument(name = "data.roasters.insert", skip_all, fields(roaster_id = %roaster.id))]
-pub async fn insert<'e, E>(
-    executor: E,
-    created_by: Uuid,
-    roaster: &NewRoaster,
-) -> Result<Roaster, Error>
+/// The user who added the roaster, locking the row until the transaction ends. Call it inside a
+/// transaction before an edit that depends on who made the roaster.
+#[instrument(name = "data.roasters.creator_for_update", skip_all, fields(roaster_id = %id))]
+pub async fn creator_for_update<'e, E>(executor: E, id: Uuid) -> Result<Uuid, Error>
 where
     E: Executor<'e, Database = Postgres>,
 {
-    let query = sqlx::query_file_as!(
-        Roaster,
+    let query = sqlx::query_file!("queries/roasters/creator.sql", id);
+    Ok(query.fetch_one(executor).await?.created_by)
+}
+
+/// Adds a roaster. Returns false and changes nothing if the id is taken, also by a deleted
+/// roaster.
+#[instrument(name = "data.roasters.insert", skip_all, fields(roaster_id = %id))]
+pub async fn insert<'e, E>(
+    executor: E,
+    id: Uuid,
+    created_by: Uuid,
+    fields: &RoasterFields,
+) -> Result<bool, Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file!(
         "queries/roasters/insert.sql",
-        roaster.id,
-        &roaster.name,
-        roaster.country.as_ref(),
-        roaster.website.as_ref(),
+        id,
+        &fields.name,
+        fields.country.as_ref(),
+        fields.website.as_ref(),
         created_by
     );
-    Ok(query.fetch_one(executor).await?)
+    let done = query.execute(executor).await?;
+    Ok(done.rows_affected() == 1)
+}
+
+/// Replaces the editable fields of a roaster. [`Error::NotFound`] if the roaster does not exist.
+#[instrument(name = "data.roasters.update", skip_all, fields(roaster_id = %id))]
+pub async fn update<'e, E>(executor: E, id: Uuid, fields: &RoasterFields) -> Result<(), Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file!(
+        "queries/roasters/update.sql",
+        id,
+        &fields.name,
+        fields.country.as_ref(),
+        fields.website.as_ref()
+    );
+    let done = query.execute(executor).await?;
+    if done.rows_affected() == 0 {
+        return Err(Error::NotFound);
+    }
+    Ok(())
 }

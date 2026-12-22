@@ -1,6 +1,7 @@
 use crate::AppState;
 use crate::application::catalog;
 use crate::error::{Error, ErrorBody};
+use crate::http::put_response;
 use crate::http::session::Session;
 use axum::Json;
 use axum::extract::{Path, Query, State};
@@ -100,14 +101,6 @@ impl BeanFields {
     }
 }
 
-#[derive(Deserialize, ToSchema)]
-pub struct NewBean {
-    /// Client-generated `UUIDv7`.
-    id: Uuid,
-    #[serde(flatten)]
-    fields: BeanFields,
-}
-
 #[derive(Deserialize, IntoParams)]
 pub struct BeanQuery {
     /// Only beans with this barcode (may match several or none).
@@ -170,55 +163,36 @@ pub async fn get(
     Ok(Json(catalog::get_bean(&pool, id).await?.into()))
 }
 
-/// Add a bean to the shared catalog.
-#[utoipa::path(
-    post,
-    path = "/v1/beans", operation_id = "create_bean", tag = "catalog",
-    request_body = NewBean,
-    security(("bearer" = [])),
-    responses(
-        (status = 201, body = Bean),
-        (status = 401, body = ErrorBody),
-        (status = 409, body = ErrorBody),
-        (status = 422, body = ErrorBody),
-    )
-)]
-pub async fn create(
-    Session(user): Session,
-    State(AppState { pool, .. }): State<AppState>,
-    Json(request): Json<NewBean>,
-) -> Result<(StatusCode, Json<Bean>), Error> {
-    let (fields, tags) = request.fields.into_parts();
-    let bean = catalog::create_bean(&pool, &user, request.id, fields, &tags).await?;
-    Ok((StatusCode::CREATED, Json(bean.into())))
-}
-
-/// Edit a bean. Allowed for its creator and for admins.
+/// Add a bean to the shared catalog, or replace the one with this id.
+///
+/// The body is the whole bean: an optional field that is left out is cleared. Replacing is allowed
+/// for its creator and for admins. The id of a deleted bean responds 404.
 ///
 /// The rule that blocks edits once another user's bag references the bean arrives with bags.
 #[utoipa::path(
     put,
-    path = "/v1/beans/{id}", operation_id = "update_bean", tag = "catalog",
-    params(("id" = Uuid, Path)),
+    path = "/v1/beans/{id}", operation_id = "put_bean", tag = "catalog",
+    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`.")),
     request_body = BeanFields,
     security(("bearer" = [])),
     responses(
-        (status = 200, body = Bean),
+        (status = 200, description = "Replaced", body = Bean),
+        (status = 201, description = "Created", body = Bean),
         (status = 401, body = ErrorBody),
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
         (status = 422, body = ErrorBody),
     )
 )]
-pub async fn update(
+pub async fn put(
     Session(user): Session,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<BeanFields>,
-) -> Result<Json<Bean>, Error> {
+) -> Result<(StatusCode, Json<Bean>), Error> {
     let (fields, tags) = request.into_parts();
-    let bean = catalog::update_bean(&pool, &user, id, fields, &tags).await?;
-    Ok(Json(bean.into()))
+    let bean = catalog::put_bean(&pool, &user, id, fields, &tags).await?;
+    Ok(put_response(bean))
 }
 
 #[cfg(test)]

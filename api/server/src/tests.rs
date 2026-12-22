@@ -43,6 +43,18 @@ async fn call(
     (status, json)
 }
 
+/// Sends `body` to the `resource` with the id it holds.
+async fn put(
+    app: &Router,
+    resource: &str,
+    token: Option<&str>,
+    mut body: Value,
+) -> (StatusCode, Value) {
+    let id = body.as_object_mut().unwrap().remove("id").unwrap();
+    let uri = format!("/v1/{resource}/{}", id.as_str().unwrap());
+    call(app, "PUT", &uri, token, Some(body)).await
+}
+
 async fn login(app: &Router, user: &str, pass: &str) -> (String, String) {
     let (status, body) = call(
         app,
@@ -99,14 +111,7 @@ async fn token_lifecycle(pool: Pool) {
     assert_ne!(stored.0, token.as_bytes(), "token must be stored hashed");
 
     let roaster = json!({"id": Uuid::now_v7(), "name": "Roastery"});
-    let (status, _) = call(
-        &app,
-        "POST",
-        "/v1/roasters",
-        Some(&token),
-        Some(roaster.clone()),
-    )
-    .await;
+    let (status, _) = put(&app, "roasters", Some(&token), roaster.clone()).await;
     assert_eq!(status, StatusCode::CREATED);
 
     let (status, _) = call(
@@ -118,12 +123,11 @@ async fn token_lifecycle(pool: Pool) {
     )
     .await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let (status, _) = call(
+    let (status, _) = put(
         &app,
-        "POST",
-        "/v1/roasters",
+        "roasters",
         Some(&token),
-        Some(json!({"id": Uuid::now_v7(), "name": "Again"})),
+        json!({"id": Uuid::now_v7(), "name": "Again"}),
     )
     .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
@@ -163,22 +167,13 @@ async fn public_reads_and_authenticated_writes(pool: Pool) {
 
     let b = bean("Yirgacheffe");
     let id = b["id"].as_str().unwrap().to_owned();
-    let (status, _) = call(&app, "POST", "/v1/beans", None, Some(b.clone())).await;
+    let (status, _) = put(&app, "beans", None, b.clone()).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let (status, _) = call(
-        &app,
-        "POST",
-        "/v1/beans",
-        Some("tzz_bogus"),
-        Some(b.clone()),
-    )
-    .await;
+    let (status, _) = put(&app, "beans", Some("tzz_bogus"), b.clone()).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let (status, created) = call(&app, "POST", "/v1/beans", Some(&token), Some(b.clone())).await;
+    let (status, created) = put(&app, "beans", Some(&token), b.clone()).await;
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(created["flavor_notes"], json!(["berry"]));
-    let (status, _) = call(&app, "POST", "/v1/beans", Some(&token), Some(b)).await;
-    assert_eq!(status, StatusCode::CONFLICT);
 
     let (status, got) = call(&app, "GET", &format!("/v1/beans/{id}"), None, None).await;
     assert_eq!(status, StatusCode::OK);
@@ -197,55 +192,135 @@ async fn public_reads_and_authenticated_writes(pool: Pool) {
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
-    let (status, _) = call(
+    let (status, _) = put(
         &app,
-        "POST",
-        "/v1/beans",
+        "beans",
         Some(&token),
-        Some(json!({"id": Uuid::now_v7(), "name": "x", "roaster_id": Uuid::now_v7()})),
+        json!({"id": Uuid::now_v7(), "name": "x", "roaster_id": Uuid::now_v7()}),
     )
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
+/// The resources written with a client-made id, each with an optional field.
+const PUT_RESOURCES: [(&str, &str); 2] = [("beans", "barcode"), ("roasters", "country")];
+
 #[sqlx::test(migrations = "../data/migrations")]
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
-async fn edit_rules(pool: Pool) {
-    create_user(&pool, &passwords(), "owner", "pw", false)
+async fn put_creates_and_then_replaces_the_whole_row(pool: Pool) {
+    create_user(&pool, &passwords(), "stefan", "secret", false)
         .await
         .unwrap();
-    create_user(&pool, &passwords(), "other", "pw", false)
-        .await
-        .unwrap();
-    create_user(&pool, &passwords(), "boss", "pw", true)
-        .await
-        .unwrap();
+    let app = router(AppState::new(pool).unwrap());
+    let (_, token) = login(&app, "stefan", "secret").await;
+
+    for (resource, optional) in PUT_RESOURCES {
+        let id = Uuid::now_v7();
+        let full = json!({"id": id, "name": "A", optional: "123"});
+        let (status, created) = put(&app, resource, Some(&token), full.clone()).await;
+        assert_eq!(status, StatusCode::CREATED, "{resource}");
+        assert_eq!(created["id"], json!(id));
+
+        let (status, mut repeated) = put(&app, resource, Some(&token), full).await;
+        assert_eq!(status, StatusCode::OK, "{resource}");
+        repeated["updated_at"] = created["updated_at"].clone();
+        assert_eq!(repeated, created);
+
+        let (status, _) = put(&app, resource, Some(&token), json!({"id": id, "name": "B"})).await;
+        assert_eq!(status, StatusCode::OK, "{resource}");
+        let (_, rows) = call(&app, "GET", &format!("/v1/{resource}"), None, None).await;
+        assert_eq!(rows.as_array().unwrap().len(), 1, "{resource}");
+        assert_eq!(rows[0]["name"], "B");
+        assert_eq!(rows[0].get(optional), None, "a field left out is cleared");
+
+        let (status, _) = put(&app, resource, Some(&token), json!({"id": id, "name": " "})).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{resource}");
+    }
+}
+
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn only_the_creator_or_an_admin_may_replace(pool: Pool) {
+    for (name, is_admin) in [("owner", false), ("other", false), ("boss", true)] {
+        create_user(&pool, &passwords(), name, "pw", is_admin)
+            .await
+            .unwrap();
+    }
     let app = router(AppState::new(pool).unwrap());
     let (_, owner) = login(&app, "owner", "pw").await;
     let (_, other) = login(&app, "other", "pw").await;
     let (_, boss) = login(&app, "boss", "pw").await;
 
-    let b = bean("Original");
-    let uri = format!("/v1/beans/{}", b["id"].as_str().unwrap());
-    call(&app, "POST", "/v1/beans", Some(&owner), Some(b)).await;
-    let edit = json!({"name": "Edited"});
+    for (resource, _) in PUT_RESOURCES {
+        let id = Uuid::now_v7();
+        let named = |name: &str| json!({"id": id, "name": name});
+        let (_, created) = put(&app, resource, Some(&owner), named("Original")).await;
 
-    let (status, _) = call(&app, "PUT", &uri, None, Some(edit.clone())).await;
-    assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let (status, _) = call(&app, "PUT", &uri, Some(&other), Some(edit.clone())).await;
-    assert_eq!(status, StatusCode::FORBIDDEN);
-    let (status, body) = call(&app, "PUT", &uri, Some(&boss), Some(edit.clone())).await;
-    assert_eq!(status, StatusCode::OK);
-    assert_eq!(body["name"], "Edited");
-    let (status, _) = call(
-        &app,
-        "PUT",
-        &uri,
-        Some(&owner),
-        Some(json!({"name": "Mine"})),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK);
+        let (status, _) = put(&app, resource, None, named("Edited")).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{resource}");
+        let (status, _) = put(&app, resource, Some(&other), named("Edited")).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{resource}");
+        let uri = format!("/v1/{resource}/{id}");
+        let (_, unchanged) = call(&app, "GET", &uri, None, None).await;
+        assert_eq!(unchanged, created);
+
+        let (status, edited) = put(&app, resource, Some(&boss), named("Edited")).await;
+        assert_eq!(status, StatusCode::OK, "{resource}");
+        assert_eq!(edited["name"], "Edited");
+        assert_eq!(edited["created_by"], created["created_by"]);
+        let (status, _) = put(&app, resource, Some(&owner), named("Mine")).await;
+        assert_eq!(status, StatusCode::OK, "{resource}");
+    }
+}
+
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn a_deleted_row_is_not_revived(pool: Pool) {
+    create_user(&pool, &passwords(), "boss", "pw", true)
+        .await
+        .unwrap();
+    let app = router(AppState::new(pool.clone()).unwrap());
+    let (_, token) = login(&app, "boss", "pw").await;
+
+    let row = json!({"id": Uuid::now_v7(), "name": "A"});
+    for (resource, _) in PUT_RESOURCES {
+        put(&app, resource, Some(&token), row.clone()).await;
+    }
+    for delete in [
+        "update bean set deleted_at = now()",
+        "update roaster set deleted_at = now()",
+    ] {
+        sqlx::query(delete).execute(&pool).await.unwrap();
+    }
+    for (resource, _) in PUT_RESOURCES {
+        let (status, _) = put(&app, resource, Some(&token), row.clone()).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{resource}");
+        let (_, rows) = call(&app, "GET", &format!("/v1/{resource}"), None, None).await;
+        assert_eq!(rows, json!([]), "{resource}");
+    }
+}
+
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn simultaneous_requests_with_one_id_make_one_row(pool: Pool) {
+    create_user(&pool, &passwords(), "stefan", "secret", false)
+        .await
+        .unwrap();
+    let app = router(AppState::new(pool).unwrap());
+    let (_, token) = login(&app, "stefan", "secret").await;
+
+    for (resource, _) in PUT_RESOURCES {
+        for _ in 0..20 {
+            let row = json!({"id": Uuid::now_v7(), "name": "A"});
+            let send = || put(&app, resource, Some(&token), row.clone());
+            let ((first, _), (second, _)) = tokio::join!(send(), send());
+            let mut statuses = [first, second];
+            statuses.sort();
+            assert_eq!(statuses, [StatusCode::OK, StatusCode::CREATED]);
+        }
+        let (_, rows) = call(&app, "GET", &format!("/v1/{resource}"), None, None).await;
+        assert_eq!(rows.as_array().unwrap().len(), 20, "{resource}");
+    }
 }
 
 #[sqlx::test(migrations = "../data/migrations")]
@@ -290,7 +365,7 @@ async fn bean_filters(pool: Pool) {
         ("C", "light", "Brazil", "washed"),
     ] {
         let body = json!({"id": Uuid::now_v7(), "name": name, "roast_level": roast, "origin_country": origin, "process": process});
-        call(&app, "POST", "/v1/beans", Some(&token), Some(body)).await;
+        put(&app, "beans", Some(&token), body).await;
     }
     let names = |v: Value| -> Vec<String> {
         v.as_array()
@@ -345,41 +420,19 @@ async fn flavor_tags(pool: Pool) {
 
     let mk =
         |name: &str, tags: Value| json!({"id": Uuid::now_v7(), "name": name, "flavor_tags": tags});
-    let (status, a) = call(
+    let (status, a) = put(
         &app,
-        "POST",
-        "/v1/beans",
+        "beans",
         Some(&token),
-        Some(mk("A", json!(["fruity", "floral", "fruity"]))),
+        mk("A", json!(["fruity", "floral", "fruity"])),
     )
     .await;
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(a["flavor_tags"], json!(["floral", "fruity"]));
-    call(
-        &app,
-        "POST",
-        "/v1/beans",
-        Some(&token),
-        Some(mk("B", json!(["roasted"]))),
-    )
-    .await;
-    call(
-        &app,
-        "POST",
-        "/v1/beans",
-        Some(&token),
-        Some(mk("C", json!([]))),
-    )
-    .await;
+    put(&app, "beans", Some(&token), mk("B", json!(["roasted"]))).await;
+    put(&app, "beans", Some(&token), mk("C", json!([]))).await;
 
-    let (status, _) = call(
-        &app,
-        "POST",
-        "/v1/beans",
-        Some(&token),
-        Some(mk("D", json!(["bogus"]))),
-    )
-    .await;
+    let (status, _) = put(&app, "beans", Some(&token), mk("D", json!(["bogus"]))).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     let (_, v) = call(&app, "GET", "/v1/beans?name=D", None, None).await;
     assert_eq!(
@@ -417,6 +470,18 @@ async fn flavor_tags(pool: Pool) {
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(edited["flavor_tags"], json!(["spicy"]));
+
+    let (status, _) = call(
+        &app,
+        "PUT",
+        &uri,
+        Some(&token),
+        Some(json!({"name": "Changed", "flavor_tags": ["bogus"]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (_, unchanged) = call(&app, "GET", &uri, None, None).await;
+    assert_eq!(unchanged, edited, "a failed replace changes nothing");
 }
 
 #[sqlx::test(migrations = "../data/migrations")]
@@ -428,13 +493,11 @@ async fn bearer_scheme_is_case_insensitive(pool: Pool) {
     let app = router(AppState::new(pool).unwrap());
     let (_, token) = login(&app, "stefan", "secret").await;
     let req = Request::builder()
-        .method("POST")
-        .uri("/v1/roasters")
+        .method("PUT")
+        .uri(format!("/v1/roasters/{}", Uuid::now_v7()))
         .header(header::AUTHORIZATION, format!("bearer {token}"))
         .header(header::CONTENT_TYPE, "application/json")
-        .body(Body::from(
-            json!({"id": Uuid::now_v7(), "name": "R"}).to_string(),
-        ))
+        .body(Body::from(json!({"name": "R"}).to_string()))
         .unwrap();
     assert_eq!(
         app.oneshot(req).await.unwrap().status(),

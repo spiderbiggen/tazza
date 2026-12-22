@@ -69,7 +69,6 @@ impl From<CatalogError> for Error {
             CatalogError::Invalid(message) => Error::Invalid(message),
             CatalogError::NotFound => Error::NotFound,
             CatalogError::Forbidden => Error::Forbidden,
-            CatalogError::AlreadyExists => Error::Conflict("Already exists"),
             CatalogError::Data(error) => error.into(),
         }
     }
