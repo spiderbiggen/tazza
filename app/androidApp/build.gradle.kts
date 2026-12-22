@@ -84,12 +84,12 @@ android {
     buildFeatures { buildConfig = true }
     namespace = "com.spiderbiggen.tazza.android"
     compileSdk {
-        version = release(37) { minorApiLevel = 1 }
+        version = release(37) { minorApiLevel = 2 }
     }
     defaultConfig {
         applicationId = "com.spiderbiggen.tazza"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersion
     }
