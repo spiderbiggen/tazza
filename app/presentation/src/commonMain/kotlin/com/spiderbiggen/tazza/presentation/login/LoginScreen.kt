@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.presentation.login
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -14,6 +15,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -83,6 +86,7 @@ internal fun LoginScreen(
             TazzaTextField(
                 state = username,
                 label = stringResource(Res.string.username),
+                modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username },
                 keyboardOptions =
                     KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
             )

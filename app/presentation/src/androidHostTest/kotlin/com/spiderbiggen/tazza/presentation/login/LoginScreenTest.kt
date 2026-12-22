@@ -5,10 +5,13 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -75,6 +78,18 @@ class LoginScreenTest {
         assertEquals("s3cret".length, drawn.length)
         assertTrue(SemanticsProperties.Password in field)
     }
+
+    @Test
+    fun `given the login when shown then a password manager can fill in both fields`() =
+        runComposeUiTest {
+            show(LoginUiState())
+
+            mapOf("Username" to ContentType.Username, "Password" to ContentType.Password).forEach {
+                (label, type) ->
+                onNode(hasText(label) and hasSetTextAction())
+                    .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentType, type))
+            }
+        }
 
     @Test
     fun `given empty fields when typed in then they hold the text`() = runComposeUiTest {
