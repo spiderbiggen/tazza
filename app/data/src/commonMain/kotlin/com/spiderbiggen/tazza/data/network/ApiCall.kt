@@ -40,6 +40,11 @@ internal suspend fun <A : Any, B> apiCall(
         decodeFailure(e, redactDecodeErrors).left()
     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
         DomainError.Unavailable(e).left()
+    } catch (@Suppress("TooGenericExceptionCaught") e: Error) {
+        // Ktor's Js engine reports a failed fetch (server down, CORS) as a plain Error. Subclasses,
+        // such as running out of memory, are not network failures.
+        if (e::class != Error::class) throw e
+        DomainError.Unavailable(e).left()
     }
 
 internal fun Int.toError(): DomainError =

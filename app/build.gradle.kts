@@ -49,10 +49,16 @@ kover {
                     "androidx.compose.ui.tooling.preview.PreviewLightDark",
                     "androidx.compose.ui.tooling.preview.PreviewFontScale",
                 )
-                packages("com.spiderbiggen.tazza.design.preview")
+                packages(
+                    "com.spiderbiggen.tazza.design.preview",
+                    "com.spiderbiggen.tazza.presentation.preview",
+                )
                 // Generated: Compose compiler lambda holders and the compose-resources accessors.
                 classes("*.ComposableSingletons\$*")
-                packages("com.spiderbiggen.tazza.design.resources")
+                packages(
+                    "com.spiderbiggen.tazza.design.resources",
+                    "com.spiderbiggen.tazza.presentation.resources",
+                )
             }
         }
     }

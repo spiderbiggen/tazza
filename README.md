@@ -4,7 +4,7 @@ Personal coffee recipe app: pick a bean, a grinder and a brew method, and get a 
 
 ## Status
 
-Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, and roasters and beans. Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
+Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, and roasters and beans. The app and the admin view list the beans in the catalog and show the details of one; nothing can be added or changed from them yet. Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
 
 ## Prerequisites
 
@@ -85,7 +85,7 @@ The app talks to the API through a generated client. The base URL is set per ent
 
 - **Android debug** uses `http://10.0.2.2:8080` (the emulator's alias for the host).
 - **Android release** needs your own URL, which is not committed: `./gradlew :androidApp:assembleRelease -Ptazza.apiBaseUrl=https://api.example.com`, or set `TAZZA_API_BASE_URL`. Release tasks (`assembleRelease`, `bundleRelease`, `build`, ...) fail at configuration time without one or if it is not https; debug builds, lint and tests do not need it. The app checks again at start-up.
-- **Wasm admin view** uses the origin it is served from. On localhost it uses `http://localhost:8080`, and `?api=http://host:port` points it elsewhere (ignored on any other host, so a crafted link cannot capture a password). The API has no CORS configuration yet, so a browser on another origin cannot log in until that is added.
+- **Wasm admin view** uses the origin it is served from. On localhost it uses `http://localhost:8080`, and `?api=http://host:port` points it elsewhere (ignored on any other host, so a crafted link cannot capture a password). The API has no CORS configuration yet, so in a browser on another origin, such as the development server, the admin view shows its error state instead of the beans until that is added.
 
 After login the token is kept in an encrypted store on Android (Tink, key in the Android Keystore) and in memory only on Wasm.
 

@@ -21,6 +21,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
@@ -185,6 +186,17 @@ class CatalogRepositoriesTest {
     }
 
     @Test
+    fun `given a failed browser fetch when listed then Unavailable is returned`() = runTest {
+        // Ktor's Js engine throws a plain Error, not an Exception.
+        val repos = repositories {
+            @Suppress("TooGenericExceptionThrown") throw Error("Fail to fetch")
+        }
+
+        val error = assertIs<DomainError.Unavailable>(repos.beans.getBeans().leftOrNull())
+        assertEquals("Fail to fetch", error.cause?.message)
+    }
+
+    @Test
     fun `given a body that does not match the contract when fetched then Unexpected is returned`() =
         runTest {
             val repos = repositories { json("""{"unexpected":true}""") }
@@ -192,5 +204,13 @@ class CatalogRepositoriesTest {
             val result = repos.beans.getBean(BeanId("b1"))
 
             assertIs<DomainError.Unexpected>(result.leftOrNull())
+        }
+
+    @Test
+    fun `given a fatal error when listed then it is not mistaken for a network failure`() =
+        runTest {
+            val repos = repositories { throw AssertionError("fatal") }
+
+            assertFailsWith<AssertionError> { repos.beans.getBeans() }
         }
 }
