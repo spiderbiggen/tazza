@@ -69,6 +69,7 @@ internal fun LogBrewScreen(
     LaunchedEffect(isSaved) { if (isSaved) currentOnSaved() }
     LogBrewScreen(
         state = state,
+        texts = viewModel.texts,
         actions =
             LogBrewActions(
                 onEdit = viewModel::edit,
@@ -80,10 +81,11 @@ internal fun LogBrewScreen(
     )
 }
 
-/** The espresso log form in the given [state]. */
+/** The espresso log form in the given [state], with [texts] in its text fields. */
 @Composable
 internal fun LogBrewScreen(
     state: LogBrewUiState,
+    texts: LogBrewTexts,
     actions: LogBrewActions,
     modifier: Modifier = Modifier,
 ) {
@@ -113,7 +115,7 @@ internal fun LogBrewScreen(
                     verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.lg),
                 ) {
                     Text(state.start.beanName, style = MaterialTheme.typography.headlineSmall)
-                    val editor = FormEditor(state.form, state.canEdit, actions.onEdit)
+                    val editor = FormEditor(state.form, texts, state.canEdit, actions.onEdit)
                     GrinderFields(state.start, editor)
                     AmountFields(editor)
                     ResultFields(editor)
@@ -154,7 +156,11 @@ private fun SaveBar(state: LogBrewUiState.Content, actions: LogBrewActions) {
 @Composable
 private fun LogBrewPreview() {
     TazzaTheme {
-        LogBrewScreen(LogBrewUiState.Content(sampleStart, sampleForm), LogBrewActions())
+        LogBrewScreen(
+            LogBrewUiState.Content(sampleStart, sampleForm),
+            LogBrewTexts(sampleForm),
+            LogBrewActions(),
+        )
     }
 }
 
@@ -167,12 +173,13 @@ private fun LogBrewTwoDialsPreview() {
             twoDialForm,
             saveError = ErrorMessage.LoginExpired,
         )
-    TazzaTheme { LogBrewScreen(state, LogBrewActions()) }
+    TazzaTheme { LogBrewScreen(state, LogBrewTexts(twoDialForm), LogBrewActions()) }
 }
 
 @PreviewLightDark
 @Composable
 private fun LogBrewNoGrinderPreview() {
     val start = sampleStart.copy(grinders = emptyList(), selectedGrinder = null)
-    TazzaTheme { LogBrewScreen(LogBrewUiState.Content(start, LogBrewForm()), LogBrewActions()) }
+    val state = LogBrewUiState.Content(start, LogBrewForm())
+    TazzaTheme { LogBrewScreen(state, LogBrewTexts(), LogBrewActions()) }
 }

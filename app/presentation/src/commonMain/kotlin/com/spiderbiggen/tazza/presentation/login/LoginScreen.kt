@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,13 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
+import com.spiderbiggen.tazza.design.components.TazzaPasswordField
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.ErrorText
@@ -50,19 +49,19 @@ internal fun LoginScreen(
     LaunchedEffect(state.isLoggedIn) { if (state.isLoggedIn) currentOnLoggedIn() }
     LoginScreen(
         state = state,
-        onUsernameChange = viewModel::setUsername,
-        onPasswordChange = viewModel::setPassword,
+        username = viewModel.username,
+        password = viewModel.password,
         onSubmit = viewModel::submit,
         onBack = onBack,
     )
 }
 
-/** The login screen in the given [state]. */
+/** The login screen in the given [state], with [username] and [password] in its text fields. */
 @Composable
 internal fun LoginScreen(
     state: LoginUiState,
-    onUsernameChange: (String) -> Unit,
-    onPasswordChange: (String) -> Unit,
+    username: TextFieldState,
+    password: TextFieldState,
     onSubmit: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -82,23 +81,15 @@ internal fun LoginScreen(
             verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.lg),
         ) {
             TazzaTextField(
-                value = state.username,
-                onValueChange = onUsernameChange,
+                state = username,
                 label = stringResource(Res.string.username),
                 keyboardOptions =
                     KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
             )
-            TazzaTextField(
-                value = state.password,
-                onValueChange = onPasswordChange,
+            TazzaPasswordField(
+                state = password,
                 label = stringResource(Res.string.password),
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions =
-                    KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
-                    ),
-                keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+                onDone = onSubmit,
             )
             state.error?.let { ErrorText(it) }
             SubmitButton(
@@ -115,12 +106,20 @@ internal fun LoginScreen(
 @PreviewFontScale
 @Composable
 private fun LoginPreview() {
-    TazzaTheme { LoginScreen(LoginUiState("barista", "secret"), {}, {}, {}, {}) }
+    TazzaTheme {
+        LoginScreen(
+            LoginUiState(isFilledIn = true),
+            TextFieldState("barista"),
+            TextFieldState("secret"),
+            {},
+            {},
+        )
+    }
 }
 
 @PreviewLightDark
 @Composable
 private fun LoginWrongPasswordPreview() {
-    val state = LoginUiState("barista", error = ErrorMessage.WrongCredentials)
-    TazzaTheme { LoginScreen(state, {}, {}, {}, {}) }
+    val state = LoginUiState(error = ErrorMessage.WrongCredentials)
+    TazzaTheme { LoginScreen(state, TextFieldState("barista"), TextFieldState(), {}, {}) }
 }

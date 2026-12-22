@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,9 +48,10 @@ import com.spiderbiggen.tazza.presentation.resources.unit_gram
 import com.spiderbiggen.tazza.presentation.resources.unit_second
 import org.jetbrains.compose.resources.stringResource
 
-/** What the fields show and how they change it, unless [enabled] is false. */
+/** What the fields show and how they change it, unless [enabled] is false. [texts] are typed in. */
 internal class FormEditor(
     val form: LogBrewForm,
+    val texts: LogBrewTexts,
     val enabled: Boolean,
     val onEdit: ((LogBrewForm) -> LogBrewForm) -> Unit,
 )
@@ -93,18 +95,18 @@ private fun GrindFields(
     Dial(
         label =
             stringResource(if (fine == null) Res.string.label_grind else Res.string.label_coarse),
-        value = editor.form.main,
+        state = editor.texts.main,
         range = grinder.main,
         enabled = editor.enabled,
-        onChange = { value -> editor.onEdit { it.copy(main = value) } },
+        onStep = { value -> editor.onEdit { it.copy(main = value) } },
     )
     if (fine != null) {
         Dial(
             label = stringResource(Res.string.label_fine),
-            value = editor.form.fine,
+            state = editor.texts.fine,
             range = fine,
             enabled = editor.enabled,
-            onChange = { value -> editor.onEdit { it.copy(fine = value) } },
+            onStep = { value -> editor.onEdit { it.copy(fine = value) } },
         )
     }
 }
@@ -113,11 +115,12 @@ private fun GrindFields(
 @Composable
 private fun Dial(
     label: String,
-    value: String,
+    state: TextFieldState,
     range: DialRange,
     enabled: Boolean,
-    onChange: (String) -> Unit,
+    onStep: (String) -> Unit,
 ) {
+    val value = state.text.toString()
     val number = parseNumber(value)
     Row(
         Modifier.fillMaxWidth(),
@@ -137,10 +140,9 @@ private fun Dial(
             )
         }
         TazzaStepper(
-            value = value,
-            onValueChange = onChange,
-            onDecrease = { number?.let { onChange(formatNumber(it.stepDown(range))) } },
-            onIncrease = { number?.let { onChange(formatNumber(it.stepUp(range))) } },
+            state = state,
+            onDecrease = { number?.let { onStep(formatNumber(it.stepDown(range))) } },
+            onIncrease = { number?.let { onStep(formatNumber(it.stepUp(range))) } },
             valueDescription = label,
             decreaseDescription = stringResource(Res.string.grind_decrease, label.lowercase()),
             increaseDescription = stringResource(Res.string.grind_increase, label.lowercase()),
@@ -158,37 +160,31 @@ internal fun AmountFields(editor: FormEditor) {
     val gram = stringResource(Res.string.unit_gram)
     Row(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md)) {
         AmountField(
-            editor.form.dose,
+            editor.texts.dose,
             stringResource(Res.string.label_dose),
             gram,
             editor.enabled,
             Modifier.weight(1f),
-        ) { value ->
-            editor.onEdit { it.copy(dose = value) }
-        }
+        )
         AmountField(
-            editor.form.yield,
+            editor.texts.yield,
             stringResource(Res.string.label_yield),
             gram,
             editor.enabled,
             Modifier.weight(1f),
-        ) { value ->
-            editor.onEdit { it.copy(yield = value) }
-        }
+        )
     }
     Row(
         horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AmountField(
-            editor.form.time,
+            editor.texts.time,
             stringResource(Res.string.label_time),
             stringResource(Res.string.unit_second),
             editor.enabled,
             Modifier.weight(1f),
-        ) { value ->
-            editor.onEdit { it.copy(time = value) }
-        }
+        )
         val dose = parseAmount(editor.form.dose)
         val yield = parseAmount(editor.form.yield)
         Column(Modifier.weight(1f)) {
@@ -201,20 +197,18 @@ internal fun AmountFields(editor: FormEditor) {
 
 @Composable
 private fun AmountField(
-    value: String,
+    state: TextFieldState,
     label: String,
     unit: String,
     enabled: Boolean,
     modifier: Modifier,
-    onChange: (String) -> Unit,
 ) {
     TazzaTextField(
-        value = value,
-        onValueChange = onChange,
+        state = state,
         label = label,
         modifier = modifier,
         suffix = unit,
-        isError = !isOptionalAmount(value),
+        isError = !isOptionalAmount(state.text.toString()),
         enabled = enabled,
         keyboardOptions =
             KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
@@ -252,16 +246,14 @@ internal fun ResultFields(editor: FormEditor) {
         )
     }
     TazzaTextField(
-        value = editor.form.tasteTags,
-        onValueChange = { value -> editor.onEdit { it.copy(tasteTags = value) } },
+        state = editor.texts.tasteTags,
         label = stringResource(Res.string.label_taste_tags),
         enabled = editor.enabled,
         placeholder = stringResource(Res.string.taste_tags_hint),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
     )
     TazzaTextField(
-        value = editor.form.notes,
-        onValueChange = { value -> editor.onEdit { it.copy(notes = value) } },
+        state = editor.texts.notes,
         label = stringResource(Res.string.label_notes),
         enabled = editor.enabled,
         singleLine = false,

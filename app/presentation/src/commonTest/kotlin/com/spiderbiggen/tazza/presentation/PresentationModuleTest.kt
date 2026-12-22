@@ -77,8 +77,8 @@ class PresentationModuleTest {
     fun `given fake repositories when the login view model is resolved then it can log in`() =
         runTest {
             val viewModel = koin.get<LoginViewModel> { parametersOf(SavedStateHandle()) }
-            viewModel.setUsername("barista")
-            viewModel.setPassword("pw")
+            viewModel.username.type("barista")
+            viewModel.password.type("pw")
             viewModel.submit()
             advanceUntilIdle()
 

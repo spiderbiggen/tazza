@@ -1,5 +1,8 @@
 package com.spiderbiggen.tazza.presentation
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -11,3 +14,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun TestScope.show(flow: Flow<*>): Job =
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { flow.collect {} }
+
+/** Replaces the text the way typing does. Without a screen, nothing else announces the change. */
+internal fun TextFieldState.type(text: String) {
+    setTextAndPlaceCursorAtEnd(text)
+    Snapshot.sendApplyNotifications()
+}

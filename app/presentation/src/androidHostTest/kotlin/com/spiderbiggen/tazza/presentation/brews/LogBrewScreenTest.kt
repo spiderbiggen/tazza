@@ -1,8 +1,10 @@
 package com.spiderbiggen.tazza.presentation.brews
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -34,6 +36,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class LogBrewScreenTest {
     private var state by mutableStateOf<LogBrewUiState>(LogBrewUiState.Loading)
+    private val texts = LogBrewTexts()
     private var saves = 0
     private var retries = 0
     private var logins = 0
@@ -44,18 +47,28 @@ class LogBrewScreenTest {
 
     private fun ComposeUiTest.show(shown: LogBrewUiState) {
         state = shown
+        (shown as? LogBrewUiState.Content)?.let { texts.show(it.form) }
         val actions =
             LogBrewActions(
                 onEdit = { change ->
-                    val content = state as LogBrewUiState.Content
-                    state = content.copy(form = change(content.form))
+                    val content = state as? LogBrewUiState.Content ?: return@LogBrewActions
+                    val form = change(content.form)
+                    texts.show(form)
+                    state = content.copy(form = form)
                 },
                 onSave = { saves++ },
                 onRetry = { retries++ },
                 onLogin = { logins++ },
                 onBack = { backs++ },
             )
-        setContent { TazzaTheme { LogBrewScreen(state, actions) } }
+        setContent {
+            // The view model copies what is typed into the form.
+            LaunchedEffect(Unit) {
+                snapshotFlow { texts.copyInto(LogBrewForm()) }
+                    .collect { actions.onEdit { texts.copyInto(it) } }
+            }
+            TazzaTheme { LogBrewScreen(state, texts, actions) }
+        }
     }
 
     private fun ComposeUiTest.showForm(
@@ -163,6 +176,7 @@ class LogBrewScreenTest {
         onNodeWithText("Time").performScrollTo().performTextInput("30")
         onNodeWithText("Taste tags").performScrollTo().performTextInput("lemon, plum")
         onNodeWithText("Notes").performScrollTo().performTextInput("Fast")
+        waitForIdle()
 
         val expected =
             sampleForm.copy(

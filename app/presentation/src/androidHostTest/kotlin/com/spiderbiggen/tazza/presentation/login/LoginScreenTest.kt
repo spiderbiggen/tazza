@@ -1,10 +1,12 @@
 package com.spiderbiggen.tazza.presentation.login
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,11 +24,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -34,17 +38,21 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class LoginScreenTest {
     private var state by mutableStateOf(LoginUiState())
+    private val username = TextFieldState()
+    private val password = TextFieldState()
     private var submits = 0
     private var backs = 0
 
-    private fun ComposeUiTest.show(shown: LoginUiState) {
+    private fun ComposeUiTest.show(shown: LoginUiState, name: String = "", secret: String = "") {
         state = shown
+        username.setTextAndPlaceCursorAtEnd(name)
+        password.setTextAndPlaceCursorAtEnd(secret)
         setContent {
             TazzaTheme {
                 LoginScreen(
                     state = state,
-                    onUsernameChange = { state = state.copy(username = it) },
-                    onPasswordChange = { state = state.copy(password = it) },
+                    username = username,
+                    password = password,
                     onSubmit = { submits++ },
                     onBack = { backs++ },
                 )
@@ -56,30 +64,33 @@ class LoginScreenTest {
 
     @Test
     fun `given a password when shown then its text is hidden`() = runComposeUiTest {
-        show(LoginUiState("barista", "s3cret"))
+        show(LoginUiState(isFilledIn = true), "barista", "s3cret")
 
         onNodeWithText("barista").assertIsDisplayed()
-        val field = onNode(hasText("Password") and hasSetTextAction()).fetchSemanticsNode()
-        val shown = field.config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
-        assertFalse("s3cret" in shown)
-        assertEquals("s3cret".length, shown.length)
+        val field = onNode(hasText("Password") and hasSetTextAction()).fetchSemanticsNode().config
+        val layouts = mutableListOf<TextLayoutResult>()
+        field[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val drawn = layouts.single().layoutInput.text.text
+        assertFalse("s3cret".any(drawn::contains))
+        assertEquals("s3cret".length, drawn.length)
+        assertTrue(SemanticsProperties.Password in field)
     }
 
     @Test
-    fun `given empty fields when typed in then the callbacks run`() = runComposeUiTest {
+    fun `given empty fields when typed in then they hold the text`() = runComposeUiTest {
         show(LoginUiState())
 
         onNode(button).assertIsNotEnabled()
         onNodeWithText("Username").performTextInput("barista")
         onNodeWithText("Password").performTextInput("pw")
 
-        assertEquals("barista" to "pw", state.username to state.password)
+        assertEquals("barista" to "pw", username.text.toString() to password.text.toString())
     }
 
     @Test
     fun `given both fields when submitted by button or keyboard then the callback runs`() =
         runComposeUiTest {
-            show(LoginUiState("barista", "pw"))
+            show(LoginUiState(isFilledIn = true), "barista", "pw")
 
             onNode(button).assertIsEnabled().performClick()
             onNode(hasText("Password") and hasSetTextAction()).performImeAction()
@@ -90,7 +101,7 @@ class LoginScreenTest {
     @Test
     fun `given a running login when shown then there is progress and no second submit`() =
         runComposeUiTest {
-            show(LoginUiState("barista", "pw", isSubmitting = true))
+            show(LoginUiState(isFilledIn = true, isSubmitting = true), "barista", "pw")
 
             onNodeWithContentDescription("Loading", useUnmergedTree = true).assertExists()
             onNode(
@@ -112,7 +123,7 @@ class LoginScreenTest {
             )
         expected.forEach { (error, text) ->
             runComposeUiTest {
-                show(LoginUiState("barista", error = error))
+                show(LoginUiState(error = error), "barista")
                 onNodeWithText(text).assertIsDisplayed()
             }
         }

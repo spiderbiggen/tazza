@@ -7,6 +7,7 @@ import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.presentation.DeviceName
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
+import com.spiderbiggen.tazza.presentation.type
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -28,8 +29,8 @@ class LoginViewModelTest {
 
     private fun viewModel(username: String = "barista", password: String = "pw") =
         LoginViewModel(auth, DeviceName("Pixel"), savedState).also {
-            it.setUsername(username)
-            it.setPassword(password)
+            it.username.type(username)
+            it.password.type(password)
         }
 
     @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
@@ -57,8 +58,9 @@ class LoginViewModelTest {
         viewModel.submit()
         advanceUntilIdle()
 
-        val expected = LoginUiState("barista", error = ErrorMessage.WrongCredentials)
-        assertEquals(expected, viewModel.state.value)
+        assertEquals(LoginUiState(error = ErrorMessage.WrongCredentials), viewModel.state.value)
+        assertEquals("barista", viewModel.username.text.toString())
+        assertEquals("", viewModel.password.text.toString())
     }
 
     @Test
@@ -102,17 +104,28 @@ class LoginViewModelTest {
     }
 
     @Test
-    fun `given a password when the state is printed then it is hidden`() {
-        assertFalse("s3cret" in LoginUiState("barista", "s3cret").toString())
-    }
+    fun `given both fields when typed in then the login can be sent until one is cleared`() =
+        runTest {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.canSubmit)
+
+            viewModel.password.type("")
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.canSubmit)
+        }
 
     @Test
-    fun `given the app was ended when restored then the username is there and the password is not`() {
-        viewModel()
+    fun `given the app was ended when restored then the username is there and the password is not`() =
+        runTest {
+            viewModel()
+            advanceUntilIdle()
 
-        val restored = LoginViewModel(auth, DeviceName("Pixel"), savedState)
+            val restored = LoginViewModel(auth, DeviceName("Pixel"), savedState)
 
-        assertEquals(LoginUiState("barista"), restored.state.value)
-        assertEquals(setOf("username"), savedState.keys())
-    }
+            assertEquals("barista", restored.username.text.toString())
+            assertEquals("", restored.password.text.toString())
+            assertEquals(setOf("username"), savedState.keys())
+        }
 }

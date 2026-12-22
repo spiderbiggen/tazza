@@ -14,6 +14,7 @@ import com.spiderbiggen.tazza.presentation.FakeBrewRepository
 import com.spiderbiggen.tazza.presentation.preview.completeBean
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
 import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.type
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -252,6 +253,58 @@ class LogBrewViewModelTest {
 
         assertEquals(ErrorMessage.Unavailable, viewModel.content.saveError)
         assertTrue(viewModel.content.canEdit)
+    }
+
+    @Test
+    fun `given typed texts when the app was ended then they are restored in form and fields`() =
+        runTest {
+            val ended = loaded()
+            assertEquals("18", ended.texts.dose.text.toString())
+
+            ended.texts.dose.type("17,5")
+            ended.texts.notes.type("Fast")
+            advanceUntilIdle()
+
+            assertEquals("17,5" to "Fast", ended.content.form.run { dose to notes })
+            val restored = loaded()
+            assertEquals(ended.content.form, restored.content.form)
+            assertEquals("17,5", restored.texts.dose.text.toString())
+        }
+
+    @Test
+    fun `given a text typed right before saving when saved then it is sent`() = runTest {
+        val viewModel = loaded()
+
+        viewModel.texts.dose.type("17")
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(17.0, brews.saved.single().doseG)
+    }
+
+    @Test
+    fun `given a typed text when another value is edited right after then both are kept`() =
+        runTest {
+            val viewModel = loaded()
+
+            viewModel.texts.dose.type("17")
+            viewModel.edit { it.copy(main = "15") }
+            advanceUntilIdle()
+
+            assertEquals("17" to "15", viewModel.content.form.run { dose to main })
+            assertEquals("15", viewModel.texts.main.text.toString())
+        }
+
+    @Test
+    fun `given a running save when typed then the field shows what was sent`() = runTest {
+        val viewModel = loaded()
+
+        viewModel.save()
+        viewModel.texts.dose.type("99")
+        advanceUntilIdle()
+
+        assertEquals("18", viewModel.texts.dose.text.toString())
+        assertEquals(18.0, brews.saved.single().doseG)
     }
 
     private companion object {

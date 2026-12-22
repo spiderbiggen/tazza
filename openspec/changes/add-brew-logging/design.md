@@ -43,7 +43,7 @@ The device name comes from the entry point: the device model on Android, "Admin 
 
 Grind and dose start at the values of the user's latest espresso with this bean and grinder, taken from the history the detail screen also uses. The grind is left empty when that brew predates `calibrated_at`, because the number no longer means the same. `-` and `+` need a value to step from, so the number can also be typed.
 
-The form's values live in saved state, so they survive rotation and process death. *Alternative:* a form per method category. It has no user yet, and the API already stores what it would need.
+The form's values live in saved state, so they survive rotation and process death. Each text field has a `TextFieldState` in the view model, which copies what is typed into the form. A field then never waits for the view model to show a key, and the form stays one immutable value to validate, store and save. *Alternative:* a form per method category. It has no user yet, and the API already stores what it would need.
 
 ### Saving once
 

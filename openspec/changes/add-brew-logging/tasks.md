@@ -15,6 +15,7 @@
 
 - [x] 3.1 Add the form's view model, with its values in saved state; verify tests cover validation, stepping and range ends, the ratio, reusing the id and time on a retry, a changed value on a retry, and restoring the values
 - [x] 3.2 Add the form screen with strings and previews, reusing the design components and extending `TazzaStepper` for a typed value; verify node tests cover one and two dials, no grinder, a grinder choice, a failed save and the disabled save button
+- [x] 3.3 Give each text field a `TextFieldState` and the password a secure field (#51); verify the build has no text field deprecation warnings, and tests cover typing, a key typed right before saving, and restoring what was typed
 
 ## 4. History
 
@@ -25,7 +26,7 @@
 ## 5. Integration checks
 
 - [x] 5.1 Run the app checks that CI runs; verify all pass
-- [x] 5.2 On an Android emulator against a local API, check the `app-login` and `brew-logging` scenarios in light and dark theme, including stopping the server, revoking the token and process death; note any that could not be checked
+- [x] 5.2 On an Android emulator against a local API, check the `app-login` and `brew-logging` scenarios in light and dark theme, including stopping the server, revoking the token and process death; note any that could not be checked (all could be checked; the text fields of 3.3 were checked again afterwards, in light theme and in Chrome)
 - [x] 5.3 Build and start the admin view; verify the bean screens still work, or show the error state when CORS blocks the API
 
 ## Workflow follow-up

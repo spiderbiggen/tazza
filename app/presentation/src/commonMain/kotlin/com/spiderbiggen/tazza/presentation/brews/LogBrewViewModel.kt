@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.presentation.brews
 
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -70,10 +71,16 @@ internal class LogBrewViewModel(
                 LogBrewUiState.Loading,
             )
 
+    /** What is in the text fields. Typing in them changes the form in [state]. */
+    val texts = LogBrewTexts()
+
     private var loading: Job? = null
 
     init {
         viewModelScope.launch { auth.logins.collect { clearLoginError() } }
+        viewModelScope.launch {
+            snapshotFlow { texts.copyInto(LogBrewForm()) }.collect { copyTexts() }
+        }
     }
 
     /** Loads what the form starts from, unless that is there or on its way. */
@@ -89,7 +96,11 @@ internal class LogBrewViewModel(
                                 it.toPersonalErrorMessage(ErrorMessage.BeanNotFound)
                             )
                         },
-                        { LogBrewUiState.Content(it, storedForm().startedFrom(it)) },
+                        {
+                            val form = storedForm().startedFrom(it)
+                            texts.show(form)
+                            LogBrewUiState.Content(it, form)
+                        },
                     )
         }
     }
@@ -97,7 +108,7 @@ internal class LogBrewViewModel(
     /** Applies [change] to what the user entered, unless that is being saved. */
     fun edit(change: (LogBrewForm) -> LogBrewForm) {
         val content = mutableState.value as? LogBrewUiState.Content
-        if (content?.canEdit == true) store(change(content.form))
+        if (content?.canEdit == true) store(change(texts.copyInto(content.form)))
     }
 
     /**
@@ -105,6 +116,7 @@ internal class LogBrewViewModel(
      * lost response does not store it twice.
      */
     fun save() {
+        copyTexts()
         val content =
             (mutableState.value as? LogBrewUiState.Content)?.takeIf { it.canSave } ?: return
         val attempt = content.form.attempt ?: newAttempt()
@@ -126,7 +138,14 @@ internal class LogBrewViewModel(
 
     private fun store(form: LogBrewForm) {
         savedState[FORM] = Json.encodeToString(form)
+        texts.show(form)
         updateContent { it.copy(form = form) }
+    }
+
+    /** Brings the form up to date with the fields, or undoes what was typed during a save. */
+    private fun copyTexts() {
+        val content = mutableState.value as? LogBrewUiState.Content ?: return
+        if (content.canEdit) edit { it } else texts.show(content.form)
     }
 
     private fun clearLoginError() = updateContent {
