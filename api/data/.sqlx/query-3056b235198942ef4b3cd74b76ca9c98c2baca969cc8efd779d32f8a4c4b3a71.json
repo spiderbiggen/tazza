@@ -1,0 +1,98 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id,\n       brand,\n       name,\n       aliases,\n       category AS \"category: MethodCategory\",\n       temp_control AS \"temp_control: TempControl\",\n       notes\nFROM brewer\nWHERE deleted_at IS NULL\nORDER BY brand, name, id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "brewer",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "brand",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "brewer",
+            "name": "brand"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "brewer",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "aliases",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "brewer",
+            "name": "aliases"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "category: MethodCategory",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "brewer",
+            "name": "category"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "temp_control: TempControl",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "brewer",
+            "name": "temp_control"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "brewer",
+            "name": "notes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "3056b235198942ef4b3cd74b76ca9c98c2baca969cc8efd779d32f8a4c4b3a71"
+}

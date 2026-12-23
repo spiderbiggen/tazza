@@ -106,7 +106,7 @@ pub struct BeanFilter {
     pub flavor_tags: Option<Vec<String>>,
 }
 
-/// Groups brew methods that work alike.
+/// Groups brew methods, and the brewers for them, that work alike.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type)]
 #[sqlx(type_name = "text", rename_all = "snake_case")]
 pub enum MethodCategory {
@@ -184,6 +184,50 @@ pub struct UserGrinderFields {
     pub notes: Option<String>,
 }
 
+/// Whether the temperature a brewer brews at is known.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type)]
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+pub enum TempControl {
+    /// Nobody knows the temperature.
+    None,
+    /// One setting.
+    Fixed,
+    /// The user chooses it, on the brewer or with a kettle.
+    Adjustable,
+}
+
+/// A shared brewer model.
+#[derive(Debug, Clone)]
+pub struct Brewer {
+    pub id: Uuid,
+    pub brand: String,
+    pub name: String,
+    /// Other names the same brewer is sold under.
+    pub aliases: Vec<String>,
+    pub category: MethodCategory,
+    pub temp_control: TempControl,
+    pub notes: Option<String>,
+}
+
+/// A brewer someone owns.
+#[derive(Debug, Clone)]
+pub struct UserBrewer {
+    pub id: Uuid,
+    pub brewer_id: Uuid,
+    pub nickname: Option<String>,
+    pub notes: Option<String>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// The fields of a user's brewer. The model is fixed once the brewer exists.
+#[derive(Debug, Clone)]
+pub struct UserBrewerFields {
+    pub brewer_id: Uuid,
+    pub nickname: Option<String>,
+    pub notes: Option<String>,
+}
+
 /// One purchase of a bean.
 #[derive(Debug, Clone)]
 pub struct Bag {
@@ -229,6 +273,7 @@ pub struct Brew {
     pub bean_id: Uuid,
     pub bag_id: Option<Uuid>,
     pub user_grinder_id: Uuid,
+    pub user_brewer_id: Option<Uuid>,
     pub method_id: Uuid,
     pub grind_main: f64,
     pub grind_fine: Option<f64>,
@@ -252,6 +297,7 @@ pub struct BrewFields {
     pub bean_id: Uuid,
     pub bag_id: Option<Uuid>,
     pub user_grinder_id: Uuid,
+    pub user_brewer_id: Option<Uuid>,
     pub method_id: Uuid,
     pub grind_main: f64,
     /// Set exactly when the grinder has a fine dial.

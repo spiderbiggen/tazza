@@ -27,6 +27,7 @@ use sqlx::postgres::{PgConnectOptions, PgDatabaseError, PgPoolOptions};
 
 pub mod bags;
 pub mod beans;
+pub mod brewers;
 pub mod brews;
 pub mod flavor_tags;
 pub mod grinders;
@@ -34,6 +35,7 @@ pub mod methods;
 pub mod models;
 pub mod roasters;
 pub mod tokens;
+pub mod user_brewers;
 pub mod user_grinders;
 pub mod users;
 

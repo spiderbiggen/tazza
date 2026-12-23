@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_brewer (id, owner_id, brewer_id, nickname, notes)\nVALUES ($1, $2, $3, $4, $5)\nON CONFLICT (id) DO NOTHING\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aa6a77ea2983437ec3a65b04d5bc54b15f49fb4252678868d1dd63a52541c286"
+}

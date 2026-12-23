@@ -507,6 +507,29 @@
         ]
       }
     },
+    "/v1/brewers": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List the brewer models.",
+        "operationId": "list_brewers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Brewer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/brews": {
       "get": {
         "tags": [
@@ -761,6 +784,175 @@
         }
       }
     },
+    "/v1/me/brewers": {
+      "get": {
+        "tags": [
+          "gear"
+        ],
+        "summary": "List the caller's brewers.",
+        "operationId": "list_user_brewers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserBrewer"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/me/brewers/{id}": {
+      "put": {
+        "tags": [
+          "gear"
+        ],
+        "summary": "Add a brewer to the caller's gear, or replace the one with this id.",
+        "description": "The body is the whole brewer: an optional field that is left out is cleared. A brewer that is\ndeleted or belongs to someone else responds 404.",
+        "operationId": "put_user_brewer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Client-generated `UUIDv7`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserBrewerFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserBrewer"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserBrewer"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "gear"
+        ],
+        "summary": "Delete one of the caller's brewers. Its brews stay as they are.",
+        "operationId": "delete_user_brewer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/me/grinders": {
       "get": {
         "tags": [
@@ -868,6 +1060,52 @@
             }
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "gear"
+        ],
+        "summary": "Delete one of the caller's grinders. Its brews stay as they are.",
+        "operationId": "delete_user_grinder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1456,6 +1694,14 @@
             "type": "string",
             "format": "date-time"
           },
+          "user_brewer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The brewer it was made with."
+          },
           "user_grinder_id": {
             "type": "string",
             "format": "uuid",
@@ -1565,6 +1811,14 @@
             ],
             "format": "double"
           },
+          "user_brewer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The brewer it was made with, one of the caller's own."
+          },
           "user_grinder_id": {
             "type": "string",
             "format": "uuid",
@@ -1592,6 +1846,49 @@
             ],
             "format": "double",
             "description": "Drink out, in grams. For espresso."
+          }
+        }
+      },
+      "Brewer": {
+        "type": "object",
+        "description": "A brewer model, shared by everyone who owns one.",
+        "required": [
+          "id",
+          "brand",
+          "name",
+          "category",
+          "temp_control"
+        ],
+        "properties": {
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Other names the same brewer is sold under."
+          },
+          "brand": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/MethodCategory",
+            "description": "The kind of methods it is for."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "temp_control": {
+            "$ref": "#/components/schemas/TempControl"
           }
         }
       },
@@ -1900,6 +2197,82 @@
           "clicks",
           "coarse_fine"
         ]
+      },
+      "TempControl": {
+        "type": "string",
+        "description": "Whether the temperature a brewer brews at is known: `none` when nobody knows it, `fixed` when it\nhas one setting, and `adjustable` when the user chooses it, also with a kettle.",
+        "enum": [
+          "none",
+          "fixed",
+          "adjustable"
+        ]
+      },
+      "UserBrewer": {
+        "type": "object",
+        "description": "A brewer the caller owns.",
+        "required": [
+          "id",
+          "brewer_id",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "brewer_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The model, from `GET /v1/brewers`."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nickname": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UserBrewerFields": {
+        "type": "object",
+        "description": "The fields of a brewer the caller owns.",
+        "required": [
+          "brewer_id"
+        ],
+        "properties": {
+          "brewer_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The model, from `GET /v1/brewers`. It cannot change once the brewer exists."
+          },
+          "nickname": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "UserGrinder": {
         "type": "object",
