@@ -1,0 +1,129 @@
+package com.spiderbiggen.tazza.presentation.bags
+
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runComposeUiTest
+import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.preview.completeDetail
+import com.spiderbiggen.tazza.presentation.preview.openBag
+import com.spiderbiggen.tazza.presentation.preview.sampleToday
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlinx.datetime.LocalDate
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+class BagFormScreenTest {
+    private var form by mutableStateOf(BagForm("id"))
+    private val calls = mutableListOf<String>()
+
+    private fun ComposeUiTest.show(stored: Bag? = null, saveError: ErrorMessage? = null) =
+        setContent {
+            val state =
+                BagFormUiState.Content(
+                    completeDetail,
+                    stored,
+                    sampleToday,
+                    form,
+                    saveError = saveError,
+                )
+            val actions =
+                BagFormActions(
+                    onEdit = { form = it(form) },
+                    onSave = { calls += "save" },
+                    onLogin = { calls += "login" },
+                )
+            TazzaTheme { BagFormScreen(state, rememberTextFieldState(), actions) }
+        }
+
+    @Test
+    fun `given a new bag when a common date is tapped twice then it is chosen and then none`() =
+        runComposeUiTest {
+            show()
+            onNodeWithText("Add bag").assertIsDisplayed()
+            onNodeWithText("Kiln & Co \u00B7 Colombia").assertIsDisplayed()
+
+            onNodeWithText("Yesterday").performClick().assertIsSelected()
+            assertEquals(LocalDate(2026, 12, 23), form.roastedOn)
+            onNodeWithText("Roasted 23 Dec 2026").assertIsDisplayed()
+            onNodeWithText("Resting. At its best from 30 Dec 2026.").assertIsDisplayed()
+
+            onNodeWithText("Yesterday").performClick()
+            assertNull(form.roastedOn)
+        }
+
+    @Test
+    fun `given dates further back when shown then the form says what they mean`() =
+        runComposeUiTest {
+            show()
+            onNodeWithText("A week ago").performClick()
+            onNodeWithText("In its peak window until 14 Jan 2027.").assertIsDisplayed()
+
+            form = form.copy(roastedOn = LocalDate(2026, 11, 1))
+
+            onNodeWithText("Past its usual peak.").assertIsDisplayed()
+            onNodeWithText("Pick date").assertIsSelected()
+        }
+
+    @Test
+    fun `given the calendar when a day is confirmed or cancelled then only the first counts`() =
+        runComposeUiTest {
+            form = form.copy(roastedOn = LocalDate(2026, 11, 1))
+            show()
+            onNodeWithText("Pick date").performClick()
+            onNodeWithText("November 5", substring = true).performClick()
+            onNodeWithText("OK").performClick()
+            assertEquals(LocalDate(2026, 11, 5), form.roastedOn)
+
+            onNodeWithText("Pick date").performClick()
+            onNodeWithText("November 6", substring = true).performClick()
+            onNodeWithText("Cancel").performClick()
+            assertEquals(LocalDate(2026, 11, 5), form.roastedOn)
+        }
+
+    @Test
+    fun `given sizes when a common one is chosen after another then the field is gone`() =
+        runComposeUiTest {
+            show()
+            onNodeWithText("Save").assertIsEnabled()
+
+            onNodeWithText("Other").performClick()
+            onNode(hasSetTextAction()).assertIsDisplayed()
+            onNodeWithText("Save").assertIsNotEnabled()
+
+            onNodeWithText("340 g").performClick().assertIsSelected()
+            onNode(hasSetTextAction()).assertDoesNotExist()
+            onNodeWithText("Save").performClick()
+
+            assertEquals(340.0, form.size)
+            assertEquals(listOf("save"), calls)
+        }
+
+    @Test
+    fun `given a stored bag and a rejected token when shown then a login is offered`() =
+        runComposeUiTest {
+            show(stored = openBag, saveError = ErrorMessage.LoginExpired)
+
+            onNodeWithText("Edit bag").assertIsDisplayed()
+            onNodeWithText("Your bag is not saved yet.").assertIsDisplayed()
+            onNodeWithText("Log in").performClick()
+
+            assertEquals(listOf("login"), calls)
+        }
+}

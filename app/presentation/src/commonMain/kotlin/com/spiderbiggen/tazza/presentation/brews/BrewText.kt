@@ -13,6 +13,7 @@ import com.spiderbiggen.tazza.presentation.resources.rating_balanced
 import com.spiderbiggen.tazza.presentation.resources.rating_bitter
 import com.spiderbiggen.tazza.presentation.resources.rating_sour
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.TimeZoneContext
@@ -48,12 +49,16 @@ internal fun Brew.summary(): String =
         )
         .joinToString(" \u00B7 ")
 
-private val DATE_AND_TIME = LocalDateTime.Format {
+private val DATE = LocalDate.Format {
     day()
     char(' ')
     monthName(MonthNames.ENGLISH_ABBREVIATED)
     char(' ')
     year()
+}
+
+private val DATE_AND_TIME = LocalDateTime.Format {
+    date(DATE)
     chars(", ")
     hour()
     char(':')
@@ -64,3 +69,6 @@ private val DATE_AND_TIME = LocalDateTime.Format {
 internal fun Instant.toDateText(
     timeZone: TimeZone = TimeZoneContext.System.currentTimeZone()
 ): String = DATE_AND_TIME.format(toLocalDateTime(timeZone))
+
+/** The day, for example "22 Dec 2026". */
+internal fun LocalDate.toDateText(): String = DATE.format(this)

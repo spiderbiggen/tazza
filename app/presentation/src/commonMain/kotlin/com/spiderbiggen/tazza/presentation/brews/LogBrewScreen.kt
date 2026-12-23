@@ -117,6 +117,7 @@ internal fun LogBrewScreen(
                 FormColumn(padding) {
                     Text(state.start.beanName, style = MaterialTheme.typography.headlineSmall)
                     val editor = FormEditor(state.form, texts, state.canEdit, actions.onEdit)
+                    BagField(state.start.bags, editor)
                     GrinderFields(state.start, editor, actions.onAddGrinder)
                     state.grinderError?.let { GrinderError(it, actions) }
                     AmountFields(editor)

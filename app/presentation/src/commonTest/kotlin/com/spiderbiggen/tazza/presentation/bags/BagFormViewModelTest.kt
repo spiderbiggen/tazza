@@ -1,0 +1,175 @@
+package com.spiderbiggen.tazza.presentation.bags
+
+import androidx.lifecycle.SavedStateHandle
+import arrow.core.Either
+import arrow.core.left
+import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.domain.models.BagId
+import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.usecases.BeanDetail
+import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.FakeAuthRepository
+import com.spiderbiggen.tazza.presentation.FakeBagRepository
+import com.spiderbiggen.tazza.presentation.preview.completeDetail
+import com.spiderbiggen.tazza.presentation.preview.finishedBag
+import com.spiderbiggen.tazza.presentation.preview.sampleToday
+import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.type
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class BagFormViewModelTest {
+    private var bean: Either<DomainError, BeanDetail> = completeDetail.right()
+    private val bags = FakeBagRepository(listOf(finishedBag).right())
+    private val auth = FakeAuthRepository()
+    private val savedState = SavedStateHandle()
+
+    private fun TestScope.loaded(bagId: BagId? = null) =
+        BagFormViewModel(completeDetail.bean.id, bagId, { bean }, bags, auth, savedState) {
+                sampleToday
+            }
+            .also {
+                show(it.state)
+                advanceUntilIdle()
+            }
+
+    private val BagFormViewModel.content
+        get() = assertIs<BagFormUiState.Content>(state.value)
+
+    @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @AfterTest fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `given a new bag when saved right away then only its bean is stored`() = runTest {
+        val viewModel = loaded()
+
+        viewModel.save()
+        advanceUntilIdle()
+
+        val saved = bags.saved.single()
+        assertEquals(Bag(saved.id, completeDetail.bean.id), saved)
+        assertTrue(viewModel.content.isSaved)
+        assertFalse(viewModel.content.canEdit)
+    }
+
+    @Test
+    fun `given another size when it is typed then it counts once it is above zero`() = runTest {
+        val viewModel = loaded()
+        viewModel.edit { it.copy(roastedOn = sampleToday, isOtherSize = true) }
+        advanceUntilIdle()
+        assertFalse(viewModel.content.canSave)
+        viewModel.otherSize.type("0")
+        advanceUntilIdle()
+        assertFalse(viewModel.content.canSave)
+
+        viewModel.otherSize.type("227,5")
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(sampleToday to 227.5, bags.saved.single().run { roastedOn to weightG })
+    }
+
+    @Test
+    fun `given a stored bag when corrected then the fields that are not shown are kept`() =
+        runTest {
+            val viewModel = loaded(finishedBag.id)
+            assertEquals(finishedBag.weightG, viewModel.content.form.size)
+
+            viewModel.edit { it.copy(roastedOn = sampleToday, size = null) }
+            viewModel.save()
+            advanceUntilIdle()
+
+            val expected = finishedBag.copy(roastedOn = sampleToday, weightG = null)
+            assertEquals(listOf(expected), bags.saved)
+        }
+
+    @Test
+    fun `given a stored bag with an unusual size when loaded then it is in the field`() = runTest {
+        bags.bags = listOf(finishedBag.copy(weightG = 227.0)).right()
+
+        val viewModel = loaded(finishedBag.id)
+
+        assertTrue(viewModel.content.form.isOtherSize)
+        assertEquals("227", viewModel.otherSize.text.toString())
+    }
+
+    @Test
+    fun `given a failed save when repeated then the bag has the same id`() = runTest {
+        bags.changeResult = DomainError.Unavailable().left()
+        val viewModel = loaded()
+        viewModel.save()
+        viewModel.save()
+        advanceUntilIdle()
+        assertEquals(ErrorMessage.Unavailable, viewModel.content.saveError)
+
+        bags.changeResult = Unit.right()
+        viewModel.edit { it.copy(size = BAG_SIZES.first()) }
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(2, bags.saved.size)
+        assertEquals(1, bags.saved.map { it.id }.toSet().size)
+        assertEquals(250.0, bags.saved.last().weightG)
+    }
+
+    @Test
+    fun `given a rejected token when logged in again then the message is gone`() = runTest {
+        bags.changeResult = DomainError.Unauthorized.left()
+        val viewModel = loaded()
+        viewModel.save()
+        advanceUntilIdle()
+        assertEquals(ErrorMessage.LoginExpired, viewModel.content.saveError)
+
+        auth.login("barista", "pw", "device")
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.content.saveError)
+    }
+
+    @Test
+    fun `given entered values when the app was ended then they and the id are restored`() =
+        runTest {
+            val before = loaded()
+            before.edit { it.copy(roastedOn = sampleToday, isOtherSize = true) }
+            before.otherSize.type("227")
+            advanceUntilIdle()
+
+            val after = loaded()
+
+            assertEquals(before.content.form, after.content.form)
+            assertEquals("227", after.otherSize.text.toString())
+        }
+
+    @Test
+    fun `given a missing bean or bag when loaded then each has its message`() = runTest {
+        assertEquals(
+            BagFormUiState.Error(ErrorMessage.BagNotFound),
+            loaded(BagId("gone")).state.value,
+        )
+
+        bean = DomainError.NotFound.left()
+        val viewModel = loaded()
+        assertEquals(BagFormUiState.Error(ErrorMessage.BeanNotFound), viewModel.state.value)
+
+        bean = completeDetail.right()
+        viewModel.load()
+        advanceUntilIdle()
+        assertEquals(completeDetail, viewModel.content.bean)
+    }
+}

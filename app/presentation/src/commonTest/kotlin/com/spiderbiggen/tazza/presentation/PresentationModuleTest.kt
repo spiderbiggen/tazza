@@ -12,6 +12,7 @@ import com.spiderbiggen.tazza.presentation.brews.LogBrewUiState
 import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
 import com.spiderbiggen.tazza.presentation.gear.AddGrinderViewModel
 import com.spiderbiggen.tazza.presentation.login.LoginViewModel
+import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import kotlin.test.AfterTest
@@ -68,7 +69,7 @@ class PresentationModuleTest {
         runTest {
             val viewModel =
                 koin.get<LogBrewViewModel> {
-                    parametersOf(nameOnlyBean.id.value, SavedStateHandle())
+                    parametersOf(LogBrewKey(nameOnlyBean.id.value), SavedStateHandle())
                 }
             show(viewModel.state)
             advanceUntilIdle()

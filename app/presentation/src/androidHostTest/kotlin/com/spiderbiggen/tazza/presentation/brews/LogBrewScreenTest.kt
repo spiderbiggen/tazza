@@ -20,16 +20,19 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.usecases.EspressoStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.preview.nudgedStart
+import com.spiderbiggen.tazza.presentation.preview.openBag
 import com.spiderbiggen.tazza.presentation.preview.sampleForm
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
 import com.spiderbiggen.tazza.presentation.preview.twoDialForm
 import com.spiderbiggen.tazza.presentation.preview.twoGrindersStart
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -100,6 +103,27 @@ class LogBrewScreenTest {
             onNodeWithContentDescription("Decrease grind").assertIsNotEnabled()
             onNodeWithText("Save").assertIsEnabled()
         }
+
+    @Test
+    fun `given open bags when one is tapped and tapped again then it is chosen and then none`() =
+        runComposeUiTest {
+            val second = openBag.copy(id = BagId("second"), roastedOn = null, weightG = null)
+            showForm(start = sampleStart.copy(bags = listOf(openBag, second)))
+
+            onNodeWithText("Roasted 10 Dec 2026 \u00B7 250 g").performClick().assertIsSelected()
+            onNodeWithText("No roast date").performClick().assertIsSelected()
+            assertEquals("second", (state as LogBrewUiState.Content).form.bagId)
+
+            onNodeWithText("No roast date").performClick()
+            assertNull((state as LogBrewUiState.Content).form.bagId)
+        }
+
+    @Test
+    fun `given no open bags when shown then the form does not mention bags`() = runComposeUiTest {
+        showForm()
+
+        onNodeWithText("Bag").assertDoesNotExist()
+    }
 
     @Test
     fun `given an empty grind when shown then it has to be typed`() = runComposeUiTest {

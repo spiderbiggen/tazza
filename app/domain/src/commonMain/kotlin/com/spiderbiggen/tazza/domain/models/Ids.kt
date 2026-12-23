@@ -22,3 +22,6 @@ import kotlin.jvm.JvmInline
 
 /** Identifier of a [Brew]. */
 @JvmInline value class BrewId(val value: String)
+
+/** Identifier of a [Bag]. */
+@JvmInline value class BagId(val value: String)

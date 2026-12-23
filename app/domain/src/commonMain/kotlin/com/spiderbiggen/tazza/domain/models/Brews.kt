@@ -25,7 +25,7 @@ enum class BrewRating {
 
 /**
  * A brew the user made. [doseG] is the coffee that went in and [yieldG] the drink that came out, in
- * grams. [score] is from 1 to 5.
+ * grams. [score] is from 1 to 5. [bagId] is the bag the coffee came from, when that is known.
  */
 data class Brew(
     val id: BrewId,
@@ -41,4 +41,5 @@ data class Brew(
     val score: Int? = null,
     val tasteTags: List<String> = emptyList(),
     val notes: String? = null,
+    val bagId: BagId? = null,
 )

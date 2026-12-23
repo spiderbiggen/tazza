@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindSetting
@@ -16,6 +17,7 @@ import com.spiderbiggen.tazza.presentation.preview.completeBean
 import com.spiderbiggen.tazza.presentation.preview.finerNudge
 import com.spiderbiggen.tazza.presentation.preview.nudgedStart
 import com.spiderbiggen.tazza.presentation.preview.oneDialGrinder
+import com.spiderbiggen.tazza.presentation.preview.openBag
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
 import com.spiderbiggen.tazza.presentation.preview.twoGrindersStart
 import com.spiderbiggen.tazza.presentation.show
@@ -42,6 +44,7 @@ import kotlinx.coroutines.test.setMain
 class LogBrewViewModelTest {
     private var start: Either<DomainError, EspressoStart> = sampleStart.right()
     private var starts = 0
+    private val startedFrom = mutableListOf<BagId?>()
     private var attempts = 0
     private val brews = FakeBrewRepository()
     private val auth = FakeAuthRepository()
@@ -50,7 +53,9 @@ class LogBrewViewModelTest {
     private fun viewModel() =
         LogBrewViewModel(
             completeBean.id,
-            {
+            openBag.id,
+            { _, bagId ->
+                startedFrom += bagId
                 starts++
                 start
             },
@@ -88,6 +93,17 @@ class LogBrewViewModelTest {
             assertEquals(LogBrewUiState.Content(sampleStart, form), viewModel.state.value)
             assertTrue(viewModel.content.canSave)
         }
+
+    @Test
+    fun `given a bag when loaded and saved then the brew is from it`() = runTest {
+        start = sampleStart.copy(bags = listOf(openBag), selectedBag = openBag.id).right()
+        val viewModel = loaded()
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf<BagId?>(openBag.id), startedFrom)
+        assertEquals(openBag.id, brews.saved.single().bagId)
+    }
 
     @Test
     fun `given each error when loaded then the matching message is shown`() = runTest {
@@ -222,7 +238,8 @@ class LogBrewViewModelTest {
 
     @Test
     fun `given the default attempt when saved then the id is a version 7 uuid`() = runTest {
-        val viewModel = LogBrewViewModel(completeBean.id, { start }, brews, auth, savedState)
+        val viewModel =
+            LogBrewViewModel(completeBean.id, null, { _, _ -> start }, brews, auth, savedState)
         show(viewModel.state)
         advanceUntilIdle()
 
