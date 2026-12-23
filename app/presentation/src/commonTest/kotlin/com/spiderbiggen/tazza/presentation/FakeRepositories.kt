@@ -4,6 +4,8 @@ import arrow.core.Either
 import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanFilter
 import com.spiderbiggen.tazza.domain.models.BeanId
@@ -19,6 +21,7 @@ import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
+import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
@@ -124,6 +127,29 @@ internal class FakeBrewRepository : BrewRepository {
         saveResult.onRight { brews = brews.map { listOf(brew) + it } }.also { saved += brew }
 }
 
+/** Holds [bags]. Every attempt to change one is in [saved] or [deleted], also the failed ones. */
+internal class FakeBagRepository(
+    var bags: Either<DomainError, List<Bag>> = emptyList<Bag>().right()
+) : BagRepository {
+    var changeResult: Either<DomainError, Unit> = Unit.right()
+    val saved = mutableListOf<Bag>()
+    val deleted = mutableListOf<BagId>()
+
+    override suspend fun getBags(beanId: BeanId?) = bags.map { all ->
+        all.filter { beanId == null || it.beanId == beanId }
+    }
+
+    override suspend fun saveBag(bag: Bag) = changeResult.also {
+        saved += bag
+        if (it.isRight()) bags = bags.map { all -> all.filter { it.id != bag.id } + bag }
+    }
+
+    override suspend fun deleteBag(id: BagId) = changeResult.also {
+        deleted += id
+        if (it.isRight()) bags = bags.map { all -> all.filter { it.id != id } }
+    }
+}
+
 /** One espresso method, and one grinder with one dial unless [own] says otherwise. */
 internal class FakeGear(
     var own: List<UserGrinder> =
@@ -156,10 +182,12 @@ internal fun fakeRepositories(
     gear: FakeGear = FakeGear(),
     roasters: RoasterRepository = FakeRoasterRepository(),
     flavorTags: FlavorTagRepository = FakeFlavorTagRepository(),
+    bags: BagRepository = FakeBagRepository(),
 ) = module {
     single { DeviceName("Test device") }
     single<AuthRepository> { auth }
     single<BrewRepository> { brews }
+    single<BagRepository> { bags }
     single<MethodRepository> { gear }
     single<GrinderRepository> { gear }
     single<BeanRepository> { beans }

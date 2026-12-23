@@ -5,6 +5,7 @@ import com.spiderbiggen.tazza.data.api.model.FinerIs as ApiFinerIs
 import com.spiderbiggen.tazza.data.api.model.MethodCategory as ApiMethodCategory
 import com.spiderbiggen.tazza.data.api.model.Rating as ApiRating
 import com.spiderbiggen.tazza.data.api.model.UserGrinderFields
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
@@ -100,6 +101,7 @@ internal fun ApiBrew.toDomain() =
         score = score,
         tasteTags = tasteTags.orEmpty(),
         notes = notes,
+        bagId = bagId?.let(::BagId),
     )
 
 internal fun Brew.toApiFields() =
@@ -110,6 +112,7 @@ internal fun Brew.toApiFields() =
         grind = ApiGrindSetting(main = grind.main, fine = grind.fine),
         methodId = methodId.value,
         userGrinderId = grinderId.value,
+        bagId = bagId?.value,
         notes = notes,
         rating =
             when (rating) {

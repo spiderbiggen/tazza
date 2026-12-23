@@ -21,6 +21,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.arrow.core)
+            api(libs.kotlinx.datetime)
             implementation(libs.kotlinx.coroutines.core)
         }
         commonTest.dependencies {

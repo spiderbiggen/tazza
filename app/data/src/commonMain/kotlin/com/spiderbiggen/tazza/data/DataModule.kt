@@ -1,11 +1,13 @@
 package com.spiderbiggen.tazza.data
 
 import com.spiderbiggen.tazza.data.api.client.AuthApi
+import com.spiderbiggen.tazza.data.api.client.BagsApi
 import com.spiderbiggen.tazza.data.api.client.BrewsApi
 import com.spiderbiggen.tazza.data.api.client.CatalogApi
 import com.spiderbiggen.tazza.data.api.client.GearApi
 import com.spiderbiggen.tazza.data.network.createHttpClient
 import com.spiderbiggen.tazza.data.repositories.ApiAuthRepository
+import com.spiderbiggen.tazza.data.repositories.ApiBagRepository
 import com.spiderbiggen.tazza.data.repositories.ApiBeanRepository
 import com.spiderbiggen.tazza.data.repositories.ApiBrewRepository
 import com.spiderbiggen.tazza.data.repositories.ApiFlavorTagRepository
@@ -13,6 +15,7 @@ import com.spiderbiggen.tazza.data.repositories.ApiGrinderRepository
 import com.spiderbiggen.tazza.data.repositories.ApiMethodRepository
 import com.spiderbiggen.tazza.data.repositories.ApiRoasterRepository
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
+import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
@@ -34,12 +37,14 @@ fun dataModule(baseUrl: String) = module {
     single { CatalogApi(baseUrl, get<HttpClient>()) }
     single { AuthApi(baseUrl, get<HttpClient>()) }
     single { GearApi(baseUrl, get<HttpClient>()) }
+    single { BagsApi(baseUrl, get<HttpClient>()) }
     single { BrewsApi(baseUrl, get<HttpClient>()) }
     single<RoasterRepository> { ApiRoasterRepository(get()) }
     single<BeanRepository> { ApiBeanRepository(get()) }
     single<FlavorTagRepository> { ApiFlavorTagRepository(get()) }
     single<MethodRepository> { ApiMethodRepository(get()) }
     single<GrinderRepository> { ApiGrinderRepository(get(), get()) }
+    single<BagRepository> { ApiBagRepository(get()) }
     single<BrewRepository> { ApiBrewRepository(get()) }
     single<AuthRepository> { ApiAuthRepository(get(), get()) }
 }

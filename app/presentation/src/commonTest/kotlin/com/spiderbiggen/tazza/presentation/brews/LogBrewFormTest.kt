@@ -8,6 +8,7 @@ import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.presentation.preview.completeBean
 import com.spiderbiggen.tazza.presentation.preview.nudgedStart
 import com.spiderbiggen.tazza.presentation.preview.oneDialGrinder
+import com.spiderbiggen.tazza.presentation.preview.openBag
 import com.spiderbiggen.tazza.presentation.preview.sampleForm
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
 import com.spiderbiggen.tazza.presentation.preview.twoDialForm
@@ -53,6 +54,17 @@ class LogBrewFormTest {
         assertEquals(4, brew?.score)
         assertEquals(listOf("lemon", "plum"), brew?.tasteTags)
         assertEquals("Fast", brew?.notes)
+    }
+
+    @Test
+    fun `given a bag that is not offered when turned into a brew then it is left out`() {
+        val start = sampleStart.copy(bags = listOf(openBag))
+        fun bagOf(id: String?) =
+            required.copy(bagId = id).toBrew(completeBean.id, start, attempt)?.bagId
+
+        assertEquals(openBag.id, bagOf(openBag.id.value))
+        assertNull(bagOf("gone"))
+        assertNull(bagOf(null))
     }
 
     @Test

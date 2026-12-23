@@ -6,6 +6,7 @@ import com.spiderbiggen.tazza.domain.models.DomainError
 internal enum class ErrorMessage {
     Unavailable,
     BeanNotFound,
+    BagNotFound,
     LoginExpired,
     WrongCredentials,
     Unknown,

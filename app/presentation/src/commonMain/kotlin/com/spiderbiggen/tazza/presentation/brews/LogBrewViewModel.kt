@@ -4,6 +4,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
@@ -48,9 +49,10 @@ internal sealed interface LogBrewUiState {
     }
 }
 
-/** The form to log an espresso with the bean with this [beanId]. */
+/** The form to log an espresso with the bean with this [beanId], from the bag [bagId] if given. */
 internal class LogBrewViewModel(
     private val beanId: BeanId,
+    private val bagId: BagId?,
     private val getStart: GetEspressoStart,
     private val brews: BrewRepository,
     private val auth: AuthRepository,
@@ -98,7 +100,7 @@ internal class LogBrewViewModel(
         mutableState.value = LogBrewUiState.Loading
         loading = viewModelScope.launch {
             mutableState.value =
-                getStart(beanId)
+                getStart(beanId, bagId)
                     .fold(
                         {
                             LogBrewUiState.Error(
@@ -126,7 +128,7 @@ internal class LogBrewViewModel(
     private fun loadAddedGrinder() {
         updateContent { it.copy(grinderError = null) }
         loading = viewModelScope.launch {
-            getStart(beanId)
+            getStart(beanId, bagId)
                 .onLeft { error ->
                     updateContent { it.copy(grinderError = error.toPersonalErrorMessage()) }
                 }

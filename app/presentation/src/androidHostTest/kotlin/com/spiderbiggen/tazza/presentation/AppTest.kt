@@ -3,10 +3,14 @@ package com.spiderbiggen.tazza.presentation
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,6 +20,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
@@ -42,11 +48,15 @@ class AppTest {
     private val brews = FakeBrewRepository()
     private val gear = FakeGear()
     private val roasters = FakeRoasterRepository()
+    private val bags = FakeBagRepository()
 
     @BeforeTest
     fun setUp() {
         startKoin {
-            modules(presentationModule, fakeRepositories(beans, auth, brews, gear, roasters))
+            modules(
+                presentationModule,
+                fakeRepositories(beans, auth, brews, gear, roasters, bags = bags),
+            )
         }
     }
 
@@ -60,7 +70,7 @@ class AppTest {
 
             onNodeWithText("Bean $LAST").performClick()
             onNodeWithText("Process $LAST").assertIsDisplayed()
-            onNodeWithText("Beans").assertDoesNotExist()
+            onNode(hasText("Beans") and isHeading()).assertDoesNotExist()
 
             onNodeWithContentDescription("Go back").performClick()
             onNodeWithText("Bean $LAST").assertIsDisplayed()
@@ -191,7 +201,7 @@ class AppTest {
             onNodeWithText("New bean").assertIsDisplayed()
 
             onNodeWithContentDescription("Go back").performClick()
-            onNodeWithText("Beans").assertIsDisplayed()
+            onNode(hasText("Beans") and isHeading()).assertIsDisplayed()
         }
 
     @Test
@@ -230,6 +240,110 @@ class AppTest {
             val brew = brews.saved.single()
             assertEquals(gear.own.single().id to 18.0, brew.grinderId to brew.doseG)
         }
+
+    private fun ComposeUiTest.addBag() {
+        onNodeWithText("Bean 0").performClick()
+        onNodeWithText("Add bag").performClick()
+    }
+
+    @Test
+    fun `given a user when a bag is added and brewed then what is left of it is shown`() =
+        runComposeUiTest {
+            setContent { App() }
+            addBag()
+            onNodeWithText("250 g").performScrollTo().performClick()
+            onNodeWithText("Save").performClick()
+
+            onNodeWithText("My bags").assertIsDisplayed()
+            onNodeWithText("Bags").assertIsSelected()
+            onNodeWithText("250 g left").assertIsDisplayed()
+            onNodeWithText("Bean 0").performClick()
+            onNodeWithText("Bags").assertDoesNotExist()
+            onNodeWithText("Brew this bag").performClick()
+            onNodeWithContentDescription("Grind").performTextInput("14")
+            onNodeWithText("Dose").performTextInput("18")
+            onNodeWithText("Save").performClick()
+
+            onNodeWithText("232 g left of 250 g").assertIsDisplayed()
+            onNodeWithText("about 12 brews").assertIsDisplayed()
+            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithText("232 g left").assertIsDisplayed()
+            assertEquals(bags.saved.single().id, brews.saved.single().bagId)
+        }
+
+    @Test
+    fun `given a logged-out user when a bag is added then the form opens after the login`() =
+        runComposeUiTest {
+            auth.isLoggedIn = false
+            setContent { App() }
+            addBag()
+
+            logIn()
+
+            onNodeWithText("Bag size").assertIsDisplayed()
+            onNodeWithText("Bean 0").assertIsDisplayed()
+        }
+
+    @Test
+    fun `given a logged-out user when they log in from the bags then the bags are shown`() =
+        runComposeUiTest {
+            auth.isLoggedIn = false
+            setContent { App() }
+            onNodeWithText("Bags").performClick()
+            onNodeWithText("Log in to see your bags").assertIsDisplayed()
+
+            onNodeWithText("Log in").performClick()
+            logIn()
+
+            onNodeWithText("You have no open bags. Choose a bean to add one.").assertIsDisplayed()
+        }
+
+    @Test
+    fun `given a scrolled list when the bags are shown and closed then the list is as it was`() =
+        runComposeUiTest {
+            setContent { App() }
+            onNode(hasScrollToIndexAction()).performScrollToIndex(LAST)
+
+            onNodeWithText("Bags").performClick()
+            onNodeWithText("My bags").assertIsDisplayed()
+            onNodeWithText("Choose a bean").performClick()
+
+            onNodeWithText("Bean $LAST").assertIsDisplayed()
+        }
+
+    @Test
+    fun `given a bag when it is finished and bought again then it is with the finished bags`() =
+        runComposeUiTest {
+            bags.bags = listOf(Bag(BagId("old"), BeanId("0"))).right()
+            setContent { App() }
+            onNodeWithText("Bags").performClick()
+            onNodeWithText("Bean 0").performClick()
+            onNodeWithText("Finish").performClick()
+            onNodeWithText("Brew this bag").assertDoesNotExist()
+            onNodeWithContentDescription("Go back").performClick()
+
+            onNodeWithText("Finished \u00B7 1").performClick()
+            onNodeWithText("Bean 0").performClick()
+            onNodeWithText("Buy again").performClick()
+            onNodeWithText("Save").performClick()
+
+            onNodeWithText("Open \u00B7 1").assertIsDisplayed()
+            assertEquals(listOf("0", "0"), bags.bags.getOrNull()?.map { it.beanId.value })
+        }
+
+    @Test
+    fun `given a bag when it is deleted then the bags are shown without it`() = runComposeUiTest {
+        bags.bags = listOf(Bag(BagId("old"), BeanId("0"))).right()
+        setContent { App() }
+        onNodeWithText("Bags").performClick()
+        onNodeWithText("Bean 0").performClick()
+
+        onNodeWithText("Delete").performClick()
+        onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
+
+        onNodeWithText("Open \u00B7 0").assertIsDisplayed()
+        assertEquals(listOf(BagId("old")), bags.deleted)
+    }
 
     private companion object {
         const val LAST = 40

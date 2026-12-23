@@ -13,8 +13,17 @@ import kotlinx.serialization.modules.subclass
 /** The detail screen of the bean with this [id]. */
 @Serializable internal data class BeanDetailKey(val id: String) : NavKey
 
-/** The form to log an espresso with the bean with this [beanId]. */
-@Serializable internal data class LogBrewKey(val beanId: String) : NavKey
+/** The form to log an espresso with the bean with this [beanId], from the bag with this [bagId]. */
+@Serializable internal data class LogBrewKey(val beanId: String, val bagId: String? = null) : NavKey
+
+/** The user's own bags. */
+@Serializable internal data object BagListKey : NavKey
+
+/** The screen of the bag with this [id]. */
+@Serializable internal data class BagDetailKey(val id: String) : NavKey
+
+/** The form for a new bag of the bean with this [beanId], or to correct the one with [bagId]. */
+@Serializable internal data class BagFormKey(val beanId: String, val bagId: String? = null) : NavKey
 
 /** The form to add a bean. */
 @Serializable internal data object AddBeanKey : NavKey
@@ -38,6 +47,9 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(BeanListKey::class)
             subclass(BeanDetailKey::class)
             subclass(LogBrewKey::class)
+            subclass(BagListKey::class)
+            subclass(BagDetailKey::class)
+            subclass(BagFormKey::class)
             subclass(AddBeanKey::class)
             subclass(AddGrinderKey::class)
             subclass(LoginKey::class)

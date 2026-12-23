@@ -1,17 +1,31 @@
 package com.spiderbiggen.tazza.presentation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.components.NavigationIcon
+import com.spiderbiggen.tazza.design.components.TazzaNavigationBar
+import com.spiderbiggen.tazza.design.components.TazzaNavigationItem
+import com.spiderbiggen.tazza.presentation.bags.BagDetailScreen
+import com.spiderbiggen.tazza.presentation.bags.BagFormScreen
+import com.spiderbiggen.tazza.presentation.bags.BagListActions
+import com.spiderbiggen.tazza.presentation.bags.BagListScreen
 import com.spiderbiggen.tazza.presentation.beans.AddBeanScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanListScreen
@@ -20,11 +34,20 @@ import com.spiderbiggen.tazza.presentation.gear.AddGrinderScreen
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
 import com.spiderbiggen.tazza.presentation.navigation.AddBeanKey
 import com.spiderbiggen.tazza.presentation.navigation.AddGrinderKey
+import com.spiderbiggen.tazza.presentation.navigation.BagDetailKey
+import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
+import com.spiderbiggen.tazza.presentation.navigation.BagListKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanListKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.navigation.LoginKey
+import com.spiderbiggen.tazza.presentation.navigation.Navigator
 import com.spiderbiggen.tazza.presentation.navigation.navConfiguration
+import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.main_bags
+import com.spiderbiggen.tazza.presentation.resources.main_beans
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -38,18 +61,23 @@ fun App() {
     }
 }
 
+/** The screens in the bar at the bottom. The app starts on the beans. */
+private enum class MainScreen(
+    val key: NavKey,
+    val icon: NavigationIcon,
+    val label: StringResource,
+) {
+    Bags(BagListKey, NavigationIcon.Bag, Res.string.main_bags),
+    Beans(BeanListKey, NavigationIcon.Catalog, Res.string.main_beans),
+}
+
 @Composable
 private fun Navigation() {
     val backStack = rememberNavBackStack(navConfiguration, BeanListKey)
-    // The first screen stays, also when back is tapped twice while a screen is closing.
-    val goBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
-    // A second tap while a screen is opening must not open another.
-    fun open(from: NavKey, to: NavKey) {
-        if (backStack.lastOrNull() == from) backStack.add(to)
-    }
+    val navigator = remember(backStack) { Navigator(backStack) }
     NavDisplay(
         backStack = backStack,
-        onBack = goBack,
+        onBack = navigator::goBack,
         // Saved state and a view model store per entry, so both end when their screen is popped.
         entryDecorators =
             listOf(
@@ -58,62 +86,136 @@ private fun Navigation() {
             ),
         entryProvider =
             entryProvider {
-                entry<BeanListKey> {
-                    BeanListScreen(
-                        onBeanClick = { open(BeanListKey, BeanDetailKey(it.value)) },
-                        onAddBean = { open(BeanListKey, AddBeanKey) },
-                        onLoginToAddBean = { open(BeanListKey, LoginKey(AddBeanKey)) },
-                    )
-                }
-                entry<AddBeanKey> {
-                    AddBeanScreen(
-                        onBack = goBack,
-                        onLogin = { open(AddBeanKey, LoginKey()) },
-                        onSaved = {
-                            // The new bean takes the place of the form, so back leads to the list.
-                            if (backStack.lastOrNull() == AddBeanKey) {
-                                backStack[backStack.lastIndex] = BeanDetailKey(it.value)
-                            }
-                        },
-                    )
-                }
-                entry<BeanDetailKey> { key ->
-                    BeanDetailScreen(
-                        viewModel = koinViewModel { parametersOf(key.id) },
-                        onBack = goBack,
-                        onLogBrew = { open(key, LogBrewKey(key.id)) },
-                        onLoginToLogBrew = { open(key, LoginKey(LogBrewKey(key.id))) },
-                        onLogin = { open(key, LoginKey()) },
-                    )
-                }
-                entry<LogBrewKey> { key ->
-                    LogBrewScreen(
-                        viewModel = koinViewModel { parametersOf(key.beanId) },
-                        onBack = goBack,
-                        onLogin = { open(key, LoginKey()) },
-                        onAddGrinder = { open(key, AddGrinderKey(it.value)) },
-                        onSaved = { if (backStack.lastOrNull() == key) goBack() },
-                    )
-                }
-                entry<AddGrinderKey> { key ->
-                    AddGrinderScreen(
-                        viewModel = koinViewModel { parametersOf(key.id) },
-                        onBack = goBack,
-                        onLogin = { open(key, LoginKey()) },
-                        onSaved = { if (backStack.lastOrNull() == key) goBack() },
-                    )
-                }
-                entry<LoginKey> { key ->
-                    LoginScreen(
-                        onBack = goBack,
-                        onLoggedIn = {
-                            if (backStack.lastOrNull() == key) {
-                                goBack()
-                                key.continueTo?.let(backStack::add)
-                            }
-                        },
-                    )
-                }
+                beanEntries(navigator)
+                bagEntries(navigator)
+                brewEntries(navigator)
+                loginEntry(navigator)
             },
     )
+}
+
+/**
+ * A main [screen] above the bar. The bar is part of the screen, so a list keeps its size, and with
+ * it its place, while another screen moves over it.
+ */
+@Composable
+private fun WithMainBar(navigator: Navigator, screen: MainScreen, content: @Composable () -> Unit) {
+    Scaffold(
+        bottomBar = {
+            TazzaNavigationBar {
+                MainScreen.entries.forEach {
+                    TazzaNavigationItem(
+                        selected = it == screen,
+                        onClick = { navigator.showMain(it.key) },
+                        icon = it.icon,
+                        label = stringResource(it.label),
+                    )
+                }
+            }
+        },
+        // The screen takes care of the other insets.
+        contentWindowInsets = WindowInsets(0),
+    ) { padding ->
+        Box(Modifier.padding(padding).consumeWindowInsets(padding)) { content() }
+    }
+}
+
+/** Opens [to] on top of [from], after a login when the user [isLoggedIn] is false. */
+private fun Navigator.openPersonal(from: NavKey, to: NavKey, isLoggedIn: Boolean) =
+    open(from, if (isLoggedIn) to else LoginKey(to))
+
+private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
+    entry<BeanListKey> {
+        WithMainBar(navigator, MainScreen.Beans) {
+            BeanListScreen(
+                onBeanClick = { navigator.open(BeanListKey, BeanDetailKey(it.value)) },
+                onAddBean = { navigator.open(BeanListKey, AddBeanKey) },
+                onLoginToAddBean = { navigator.open(BeanListKey, LoginKey(AddBeanKey)) },
+            )
+        }
+    }
+    entry<AddBeanKey> {
+        AddBeanScreen(
+            onBack = navigator::goBack,
+            onLogin = { navigator.open(AddBeanKey, LoginKey()) },
+            onSaved = { navigator.replace(AddBeanKey, BeanDetailKey(it.value)) },
+        )
+    }
+    entry<BeanDetailKey> { key ->
+        BeanDetailScreen(
+            viewModel = koinViewModel { parametersOf(key.id) },
+            onBack = navigator::goBack,
+            onLogBrew = { navigator.openPersonal(key, LogBrewKey(key.id), it) },
+            onAddBag = { navigator.openPersonal(key, BagFormKey(key.id), it) },
+            onLogin = { navigator.open(key, LoginKey()) },
+        )
+    }
+}
+
+private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
+    entry<BagListKey> {
+        WithMainBar(navigator, MainScreen.Bags) {
+            BagListScreen(
+                BagListActions(
+                    onBagClick = { navigator.open(BagListKey, BagDetailKey(it.value)) },
+                    onChooseBean = { navigator.showMain(BeanListKey) },
+                    onBuyAgain = { navigator.open(BagListKey, BagFormKey(it.value)) },
+                    onLogin = { navigator.open(BagListKey, LoginKey()) },
+                )
+            )
+        }
+    }
+    entry<BagDetailKey> { key ->
+        BagDetailScreen(
+            viewModel = koinViewModel { parametersOf(key.id) },
+            onBack = { navigator.close(key) },
+            onLogin = { navigator.open(key, LoginKey()) },
+            onBrew = { navigator.open(key, LogBrewKey(it.beanId.value, it.id.value)) },
+            onEdit = { navigator.open(key, BagFormKey(it.beanId.value, it.id.value)) },
+        )
+    }
+    entry<BagFormKey> { key ->
+        BagFormScreen(
+            viewModel = koinViewModel { parametersOf(key) },
+            onBack = navigator::goBack,
+            onLogin = { navigator.open(key, LoginKey()) },
+            onSaved = {
+                // A new bag is shown among the others, a corrected one on its own screen.
+                if (key.bagId != null) navigator.close(key)
+                else if (navigator.current == key) navigator.showMain(BagListKey)
+            },
+        )
+    }
+}
+
+private fun EntryProviderScope<NavKey>.brewEntries(navigator: Navigator) {
+    entry<LogBrewKey> { key ->
+        LogBrewScreen(
+            viewModel = koinViewModel { parametersOf(key) },
+            onBack = navigator::goBack,
+            onLogin = { navigator.open(key, LoginKey()) },
+            onAddGrinder = { navigator.open(key, AddGrinderKey(it.value)) },
+            onSaved = { navigator.close(key) },
+        )
+    }
+    entry<AddGrinderKey> { key ->
+        AddGrinderScreen(
+            viewModel = koinViewModel { parametersOf(key.id) },
+            onBack = navigator::goBack,
+            onLogin = { navigator.open(key, LoginKey()) },
+            onSaved = { navigator.close(key) },
+        )
+    }
+}
+
+private fun EntryProviderScope<NavKey>.loginEntry(navigator: Navigator) {
+    entry<LoginKey> { key ->
+        LoginScreen(
+            onBack = navigator::goBack,
+            onLoggedIn = {
+                val next = key.continueTo
+                if (next == null) navigator.close(key) else navigator.replace(key, next)
+            },
+        )
+    }
 }

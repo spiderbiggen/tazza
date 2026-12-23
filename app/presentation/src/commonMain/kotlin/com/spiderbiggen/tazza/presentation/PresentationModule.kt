@@ -1,7 +1,12 @@
 package com.spiderbiggen.tazza.presentation
 
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
+import com.spiderbiggen.tazza.domain.usecases.GetBagDetail
+import com.spiderbiggen.tazza.domain.usecases.GetBagDetailFromRepositories
+import com.spiderbiggen.tazza.domain.usecases.GetBags
+import com.spiderbiggen.tazza.domain.usecases.GetBagsFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetBeanBrews
 import com.spiderbiggen.tazza.domain.usecases.GetBeanBrewsFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
@@ -12,12 +17,17 @@ import com.spiderbiggen.tazza.domain.usecases.GetEspressoStart
 import com.spiderbiggen.tazza.domain.usecases.GetEspressoStartFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.SaveBean
 import com.spiderbiggen.tazza.domain.usecases.SaveBeanToRepositories
+import com.spiderbiggen.tazza.presentation.bags.BagDetailViewModel
+import com.spiderbiggen.tazza.presentation.bags.BagFormViewModel
+import com.spiderbiggen.tazza.presentation.bags.BagListViewModel
 import com.spiderbiggen.tazza.presentation.beans.AddBeanViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanListViewModel
 import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
 import com.spiderbiggen.tazza.presentation.gear.AddGrinderViewModel
 import com.spiderbiggen.tazza.presentation.login.LoginViewModel
+import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
+import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -29,13 +39,24 @@ val presentationModule = module {
     factory<GetBeans> { GetBeansFromRepositories(get(), get()) }
     factory<GetBeanDetail> { GetBeanDetailFromRepositories(get(), get(), get()) }
     factory<GetBeanBrews> { GetBeanBrewsFromRepositories(get(), get(), get()) }
-    factory<GetEspressoStart> { GetEspressoStartFromRepositories(get(), get(), get(), get()) }
+    factory<GetEspressoStart> {
+        GetEspressoStartFromRepositories(get(), get(), get(), get(), get())
+    }
+    factory<GetBags> { GetBagsFromRepositories(get(), get(), get()) }
+    factory<GetBagDetail> { GetBagDetailFromRepositories(get(), get(), get()) }
     factory<SaveBean> { SaveBeanToRepositories(get(), get()) }
     viewModel { BeanListViewModel(get(), get(), get()) }
     viewModel { AddBeanViewModel(get(), get(), get(), get(), get()) }
     // Takes the bean's id as a plain string, the way the navigation key holds it.
     viewModel { (id: String) -> BeanDetailViewModel(BeanId(id), get(), get(), get()) }
-    viewModel { (beanId: String) -> LogBrewViewModel(BeanId(beanId), get(), get(), get(), get()) }
+    viewModel { (key: LogBrewKey) ->
+        LogBrewViewModel(BeanId(key.beanId), key.bagId?.let(::BagId), get(), get(), get(), get())
+    }
+    viewModel { BagListViewModel(get(), get()) }
+    viewModel { (id: String) -> BagDetailViewModel(BagId(id), get(), get()) }
+    viewModel { (key: BagFormKey) ->
+        BagFormViewModel(BeanId(key.beanId), key.bagId?.let(::BagId), get(), get(), get(), get())
+    }
     viewModel { (id: String) ->
         AddGrinderViewModel(UserGrinderId(id), get(), get(), get())
     }
