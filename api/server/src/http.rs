@@ -10,6 +10,7 @@ use serde::Serialize;
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::{Modify, OpenApi, ToSchema};
 
+mod bags;
 mod beans;
 mod brews;
 mod flavor_tags;
@@ -75,6 +76,9 @@ impl Modify for BearerAuth {
         grinders::list,
         user_grinders::list,
         user_grinders::put,
+        bags::list,
+        bags::put,
+        bags::delete,
         brews::list,
         brews::put,
     ),
@@ -102,6 +106,8 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/grinders", get(grinders::list))
         .route("/v1/me/grinders", get(user_grinders::list))
         .route("/v1/me/grinders/{id}", put(user_grinders::put))
+        .route("/v1/bags", get(bags::list))
+        .route("/v1/bags/{id}", put(bags::put).delete(bags::delete))
         .route("/v1/brews", get(brews::list))
         .route("/v1/brews/{id}", put(brews::put))
         .with_state(state)

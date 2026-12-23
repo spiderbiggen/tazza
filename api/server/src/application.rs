@@ -2,6 +2,7 @@
 //! see `layering.rs`.
 
 pub mod auth;
+pub mod bags;
 pub mod brews;
 pub mod catalog;
 pub mod gear;

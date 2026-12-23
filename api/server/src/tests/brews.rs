@@ -7,7 +7,7 @@ const ESPRESSO: &str = "019b4300-0000-7000-8000-000000000001";
 const POUR_OVER: &str = "019b4300-0000-7000-8000-000000000002";
 
 /// An app with the users `a` and `b` and the admin `boss`, and their tokens in that order.
-async fn setup(pool: &Pool) -> (Router, [String; 3]) {
+pub(super) async fn setup(pool: &Pool) -> (Router, [String; 3]) {
     for (name, is_admin) in [("a", false), ("b", false), ("boss", true)] {
         create_user(pool, &passwords(), name, "pw", is_admin)
             .await
@@ -20,7 +20,7 @@ async fn setup(pool: &Pool) -> (Router, [String; 3]) {
     (app, [a, b, boss])
 }
 
-async fn add_grinder(app: &Router, token: &str) -> Uuid {
+pub(super) async fn add_grinder(app: &Router, token: &str) -> Uuid {
     let id = Uuid::now_v7();
     let grinder = json!({"id": id, "grinder_id": SMART_GRINDER_PRO});
     let (status, _) = put(app, "me/grinders", Some(token), grinder).await;
@@ -28,7 +28,7 @@ async fn add_grinder(app: &Router, token: &str) -> Uuid {
     id
 }
 
-async fn add_bean(app: &Router, token: &str) -> Uuid {
+pub(super) async fn add_bean(app: &Router, token: &str) -> Uuid {
     let id = Uuid::now_v7();
     let (status, _) = put(app, "beans", Some(token), json!({"id": id, "name": "A"})).await;
     assert_eq!(status, StatusCode::CREATED);
@@ -36,7 +36,7 @@ async fn add_bean(app: &Router, token: &str) -> Uuid {
 }
 
 /// A brew with only the required fields.
-fn brew(bean: Uuid, grinder: Uuid) -> Value {
+pub(super) fn brew(bean: Uuid, grinder: Uuid) -> Value {
     json!({
         "id": Uuid::now_v7(),
         "brewed_at": "2026-12-22T08:00:00Z",
@@ -49,7 +49,7 @@ fn brew(bean: Uuid, grinder: Uuid) -> Value {
 }
 
 /// `value` with the fields of `changes` set.
-fn with(mut value: Value, changes: Value) -> Value {
+pub(super) fn with(mut value: Value, changes: Value) -> Value {
     let Value::Object(changes) = changes else {
         panic!("changes must be an object");
     };
@@ -57,13 +57,13 @@ fn with(mut value: Value, changes: Value) -> Value {
     value
 }
 
-async fn list(app: &Router, uri: &str, token: &str) -> Vec<Value> {
+pub(super) async fn list(app: &Router, uri: &str, token: &str) -> Vec<Value> {
     let (status, body) = call(app, "GET", uri, Some(token), None).await;
     assert_eq!(status, StatusCode::OK, "{uri}");
     body.as_array().unwrap().clone()
 }
 
-fn ids(rows: &[Value]) -> Vec<&str> {
+pub(super) fn ids(rows: &[Value]) -> Vec<&str> {
     rows.iter().map(|row| row["id"].as_str().unwrap()).collect()
 }
 

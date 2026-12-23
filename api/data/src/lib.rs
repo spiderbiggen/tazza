@@ -25,6 +25,7 @@ use sqlx::Postgres;
 use sqlx::error::{DatabaseError, ErrorKind};
 use sqlx::postgres::{PgConnectOptions, PgDatabaseError, PgPoolOptions};
 
+pub mod bags;
 pub mod beans;
 pub mod brews;
 pub mod flavor_tags;
@@ -36,7 +37,7 @@ pub mod tokens;
 pub mod user_grinders;
 pub mod users;
 
-pub use jiff_sqlx::Timestamp;
+pub use jiff_sqlx::{Date, Timestamp};
 pub use uuid::Uuid;
 
 #[derive(thiserror::Error, Debug)]
