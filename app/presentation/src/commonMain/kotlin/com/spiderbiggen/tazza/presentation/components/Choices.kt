@@ -1,0 +1,40 @@
+package com.spiderbiggen.tazza.presentation.components
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import arrow.core.Either
+import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.retry
+import com.spiderbiggen.tazza.presentation.toErrorMessage
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+import org.jetbrains.compose.resources.stringResource
+
+/** What the user can choose from in a form, which loads separately from the form itself. */
+internal sealed interface Choices<out T> {
+    data object Loading : Choices<Nothing>
+
+    data class Loaded<T>(val items: ImmutableList<T>) : Choices<T>
+
+    data class Failed(val message: ErrorMessage) : Choices<Nothing>
+}
+
+/** The choices that were loaded, or why they were not. */
+internal fun <T> Either<DomainError, List<T>>.toChoices(): Choices<T> =
+    fold({ Choices.Failed(it.toErrorMessage()) }, { Choices.Loaded(it.toImmutableList()) })
+
+/** Says that choices could not be loaded, in the place where they would be. */
+@Composable
+internal fun ChoicesError(message: ErrorMessage, onRetry: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        ErrorText(message, Modifier.weight(1f))
+        TextButton(onRetry) { Text(stringResource(Res.string.retry)) }
+    }
+}

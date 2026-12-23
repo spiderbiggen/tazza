@@ -42,6 +42,7 @@ class LogBrewScreenTest {
     private var retries = 0
     private var logins = 0
     private var backs = 0
+    private var grinderAdds = 0
 
     private val form
         get() = (state as LogBrewUiState.Content).form
@@ -61,6 +62,7 @@ class LogBrewScreenTest {
                 onRetry = { retries++ },
                 onLogin = { logins++ },
                 onBack = { backs++ },
+                onAddGrinder = { grinderAdds++ },
             )
         setContent {
             // The view model copies what is typed into the form.
@@ -295,8 +297,36 @@ class LogBrewScreenTest {
         listOf("Grind", "Increase grind", "Decrease grind", "3 of 5").forEach {
             onNodeWithContentDescription(it).assertIsNotEnabled()
         }
-        listOf("Office", "Dose", "Yield", "Time", "Sour", "Taste tags", "Notes").forEach {
-            onNodeWithText(it).assertIsNotEnabled()
+        listOf("Office", "Add grinder", "Dose", "Yield", "Time", "Sour", "Taste tags", "Notes")
+            .forEach {
+                onNodeWithText(it).assertIsNotEnabled()
+            }
+    }
+
+    @Test
+    fun `given no, one or several grinders when add is tapped then the callback runs`() {
+        val none = sampleStart.copy(grinders = emptyList(), selectedGrinder = null)
+        listOf(none, sampleStart, twoGrindersStart).forEach { start ->
+            runComposeUiTest {
+                showForm(if (start == none) LogBrewForm() else sampleForm, start)
+                onNodeWithText("Add grinder").performClick()
+            }
         }
+
+        assertEquals(3, grinderAdds)
+    }
+
+    @Test
+    fun `given a new grinder that failed to load when its action is tapped then it runs`() {
+        listOf(ErrorMessage.Unavailable to "Retry", ErrorMessage.LoginExpired to "Log in")
+            .forEach { (error, action) ->
+                runComposeUiTest {
+                    show(LogBrewUiState.Content(sampleStart, sampleForm, grinderError = error))
+                    onNodeWithContentDescription("Grind").assertTextEquals("14")
+                    onNodeWithText(action).performScrollTo().performClick()
+                }
+            }
+
+        assertEquals(1 to 1, retries to logins)
     }
 }

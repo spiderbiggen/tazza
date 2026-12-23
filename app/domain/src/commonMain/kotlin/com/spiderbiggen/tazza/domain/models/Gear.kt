@@ -21,7 +21,7 @@ enum class FinerIs {
 
 /**
  * A grinder model in the shared catalog. [fine] is set when it has a second, fine dial. [finerIs]
- * goes for both dials.
+ * goes for both dials. [aliases] are other names the same machine is sold under.
  */
 data class GrinderModel(
     val id: GrinderModelId,
@@ -30,6 +30,7 @@ data class GrinderModel(
     val finerIs: FinerIs,
     val main: DialRange,
     val fine: DialRange?,
+    val aliases: List<String> = emptyList(),
 )
 
 /**
@@ -40,4 +41,5 @@ data class UserGrinder(
     val modelId: GrinderModelId,
     val nickname: String?,
     val calibratedAt: Instant?,
+    val notes: String? = null,
 )

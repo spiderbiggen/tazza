@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.data.repositories
 import arrow.core.Either
 import com.spiderbiggen.tazza.data.api.client.CatalogApi
 import com.spiderbiggen.tazza.data.api.client.GearApi
+import com.spiderbiggen.tazza.data.mapping.toApiFields
 import com.spiderbiggen.tazza.data.mapping.toDomain
 import com.spiderbiggen.tazza.data.network.apiCall
 import com.spiderbiggen.tazza.domain.models.DomainError
@@ -17,4 +18,7 @@ internal class ApiGrinderRepository(private val catalog: CatalogApi, private val
 
     override suspend fun getOwnGrinders(): Either<DomainError, List<UserGrinder>> =
         apiCall(gear::listUserGrinders) { list -> list.map { it.toDomain() } }
+
+    override suspend fun saveGrinder(grinder: UserGrinder): Either<DomainError, Unit> =
+        apiCall({ gear.putUserGrinder(grinder.id.value, grinder.toApiFields()) }) {}
 }

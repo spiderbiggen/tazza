@@ -1,8 +1,10 @@
 package com.spiderbiggen.tazza.data.mapping
 
 import com.spiderbiggen.tazza.data.api.model.Bean as ApiBean
+import com.spiderbiggen.tazza.data.api.model.BeanFields
 import com.spiderbiggen.tazza.data.api.model.FlavorTag as ApiFlavorTag
 import com.spiderbiggen.tazza.data.api.model.Roaster as ApiRoaster
+import com.spiderbiggen.tazza.data.api.model.RoasterFields
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.FlavorTag
@@ -27,6 +29,23 @@ internal fun ApiBean.toDomain() =
         flavorTags = flavorTags.orEmpty().map(::FlavorTagId),
         isBlend = isBlend,
         barcode = barcode,
+    )
+
+internal fun Roaster.toApiFields() =
+    RoasterFields(name = name, country = country, website = website)
+
+internal fun Bean.toApiFields() =
+    BeanFields(
+        name = name,
+        barcode = barcode,
+        flavorNotes = flavorNotes,
+        flavorTags = flavorTags.map { it.value },
+        isBlend = isBlend,
+        originCountry = originCountry,
+        process = process,
+        roastLevel = roastLevel?.toApiValue(),
+        roasterId = roasterId?.value,
+        variety = variety,
     )
 
 internal fun ApiFlavorTag.toDomain() = FlavorTag(id = FlavorTagId(id), name = name)

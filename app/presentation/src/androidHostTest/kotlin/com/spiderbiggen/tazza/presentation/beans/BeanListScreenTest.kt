@@ -33,10 +33,19 @@ import org.robolectric.RobolectricTestRunner
 class BeanListScreenTest {
     private val clicked = mutableListOf<BeanId>()
     private var retries = 0
+    private var adds = 0
+
+    /** The only bean; the button to add one can be clicked too. */
+    private val row = hasClickAction() and !hasContentDescription("Add bean")
 
     private fun ComposeUiTest.show(state: BeanListUiState) = setContent {
         TazzaTheme {
-            BeanListScreen(state, onBeanClick = { clicked += it }, onRetry = { retries++ })
+            BeanListScreen(
+                state,
+                onBeanClick = { clicked += it },
+                onAddBean = { adds++ },
+                onRetry = { retries++ },
+            )
         }
     }
 
@@ -47,7 +56,7 @@ class BeanListScreenTest {
     fun `given a complete bean when shown then its row has every fact`() = runComposeUiTest {
         show(content(completeBean, "Kiln & Co"))
 
-        onNode(hasClickAction())
+        onNode(row)
             .assertTextEquals("Pink Bourbon", "Kiln & Co \u00B7 Colombia", "Red apple, Caramel")
         onNodeWithContentDescription("Medium-light roast", useUnmergedTree = true)
             .assertIsDisplayed()
@@ -58,7 +67,7 @@ class BeanListScreenTest {
         runComposeUiTest {
             show(content(nameOnlyBean))
 
-            onNode(hasClickAction()).assertTextEquals("Mystery Bag")
+            onNode(row).assertTextEquals("Mystery Bag")
             onNode(hasContentDescription("roast", substring = true), useUnmergedTree = true)
                 .assertDoesNotExist()
         }
@@ -67,7 +76,7 @@ class BeanListScreenTest {
     fun `given a blend with a country when shown then its origin is blend`() = runComposeUiTest {
         show(content(blendBean))
 
-        onNode(hasClickAction()).assertTextEquals("House Espresso", "Blend")
+        onNode(row).assertTextEquals("House Espresso", "Blend")
     }
 
     @Test
@@ -83,6 +92,21 @@ class BeanListScreenTest {
 
         onNodeWithText("No beans yet").assertIsDisplayed()
         onNodeWithText("Retry").assertDoesNotExist()
+    }
+
+    @Test
+    fun `given a list with or without beans when add is tapped then the callback runs`() {
+        runComposeUiTest {
+            show(content(nameOnlyBean))
+            onNodeWithContentDescription("Add bean").performClick()
+        }
+        runComposeUiTest {
+            show(BeanListUiState.Content(persistentListOf()))
+            onNodeWithContentDescription("Add bean").performClick()
+            onNodeWithText("Add bean").performClick()
+        }
+
+        assertEquals(3, adds)
     }
 
     @Test

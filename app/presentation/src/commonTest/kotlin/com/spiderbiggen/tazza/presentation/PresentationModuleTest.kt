@@ -3,13 +3,16 @@ package com.spiderbiggen.tazza.presentation
 import androidx.lifecycle.SavedStateHandle
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
+import com.spiderbiggen.tazza.presentation.beans.AddBeanViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailUiState
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanListUiState
 import com.spiderbiggen.tazza.presentation.beans.BeanListViewModel
 import com.spiderbiggen.tazza.presentation.brews.LogBrewUiState
 import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
+import com.spiderbiggen.tazza.presentation.gear.AddGrinderViewModel
 import com.spiderbiggen.tazza.presentation.login.LoginViewModel
+import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -43,6 +46,7 @@ class PresentationModuleTest {
     fun `given fake repositories when the list view model is resolved then it loads them`() =
         runTest {
             val viewModel = koin.get<BeanListViewModel>()
+            show(viewModel.state)
             advanceUntilIdle()
 
             val expected = persistentListOf(BeanWithRoaster(nameOnlyBean, null))
@@ -74,6 +78,27 @@ class PresentationModuleTest {
         }
 
     @Test
+    fun `given fake repositories when the bean form view model is resolved then it can save`() =
+        runTest {
+            val viewModel = koin.get<AddBeanViewModel> { parametersOf(SavedStateHandle()) }
+            viewModel.texts.name.type("Gesha")
+            viewModel.save()
+            advanceUntilIdle()
+
+            assertEquals('7', viewModel.state.value.savedBean?.value?.get(VERSION_INDEX))
+        }
+
+    @Test
+    fun `given an id when the grinder form view model is resolved then it can save`() = runTest {
+        val viewModel = koin.get<AddGrinderViewModel> { parametersOf("new", SavedStateHandle()) }
+        viewModel.edit { it.copy(modelId = aliasedModel.id.value) }
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.isSaved)
+    }
+
+    @Test
     fun `given fake repositories when the login view model is resolved then it can log in`() =
         runTest {
             val viewModel = koin.get<LoginViewModel> { parametersOf(SavedStateHandle()) }
@@ -84,4 +109,8 @@ class PresentationModuleTest {
 
             assertTrue(viewModel.state.value.isLoggedIn)
         }
+
+    private companion object {
+        const val VERSION_INDEX = 14
+    }
 }

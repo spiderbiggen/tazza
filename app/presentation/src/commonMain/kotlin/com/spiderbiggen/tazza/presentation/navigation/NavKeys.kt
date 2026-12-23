@@ -16,11 +16,17 @@ import kotlinx.serialization.modules.subclass
 /** The form to log an espresso with the bean with this [beanId]. */
 @Serializable internal data class LogBrewKey(val beanId: String) : NavKey
 
+/** The form to add a bean. */
+@Serializable internal data object AddBeanKey : NavKey
+
+/** The form to add a grinder, which is stored under this [id]. */
+@Serializable internal data class AddGrinderKey(val id: String) : NavKey
+
 /**
- * The login screen. After a login it makes place for the log form of the bean [logBrewOf], or for
- * the screen below it when that is null.
+ * The login screen. After a login it makes place for [continueTo], or for the screen below it when
+ * that is null.
  */
-@Serializable internal data class LoginKey(val logBrewOf: String? = null) : NavKey
+@Serializable internal data class LoginKey(val continueTo: NavKey? = null) : NavKey
 
 /**
  * How the back stack is saved. Every key must be registered here: Wasm has no reflection to find
@@ -32,6 +38,8 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(BeanListKey::class)
             subclass(BeanDetailKey::class)
             subclass(LogBrewKey::class)
+            subclass(AddBeanKey::class)
+            subclass(AddGrinderKey::class)
             subclass(LoginKey::class)
         }
     }

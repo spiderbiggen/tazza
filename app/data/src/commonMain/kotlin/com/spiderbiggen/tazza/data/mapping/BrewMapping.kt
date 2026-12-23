@@ -4,6 +4,7 @@ import com.spiderbiggen.tazza.data.api.model.BrewFields
 import com.spiderbiggen.tazza.data.api.model.FinerIs as ApiFinerIs
 import com.spiderbiggen.tazza.data.api.model.MethodCategory as ApiMethodCategory
 import com.spiderbiggen.tazza.data.api.model.Rating as ApiRating
+import com.spiderbiggen.tazza.data.api.model.UserGrinderFields
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
@@ -56,6 +57,7 @@ internal fun ApiGrinder.toDomain() =
             },
         main = main.toDomain(),
         fine = fine?.toDomain(),
+        aliases = aliases.orEmpty(),
     )
 
 private fun ApiDialRange.toDomain() = DialRange(min = min, max = max, step = step)
@@ -66,6 +68,15 @@ internal fun ApiUserGrinder.toDomain() =
         modelId = GrinderModelId(grinderId),
         nickname = nickname,
         calibratedAt = calibratedAt,
+        notes = notes,
+    )
+
+internal fun UserGrinder.toApiFields() =
+    UserGrinderFields(
+        grinderId = modelId.value,
+        calibratedAt = calibratedAt,
+        nickname = nickname,
+        notes = notes,
     )
 
 internal fun ApiBrew.toDomain() =

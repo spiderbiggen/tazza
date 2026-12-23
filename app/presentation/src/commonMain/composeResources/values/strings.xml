@@ -33,7 +33,7 @@
     <string name="grind_range">%1$s to %2$s</string>
     <string name="grind_decrease">Decrease %1$s</string>
     <string name="grind_increase">Increase %1$s</string>
-    <string name="no_grinder">You need a grinder to log a brew. Add one first; the app cannot do that yet.</string>
+    <string name="no_grinder">You need a grinder to log a brew. Add yours first.</string>
     <string name="label_dose">Dose</string>
     <string name="label_yield">Yield</string>
     <string name="label_time">Time</string>
@@ -65,4 +65,20 @@
     <string name="nudge_coarsest">The last one at %1$s was bitter, but your grinder cannot go coarser.</string>
     <string name="grind_suggested">Suggested: %1$s</string>
     <string name="grind_use">Use</string>
+    <string name="add_bean">Add bean</string>
+    <string name="add_bean_title">New bean</string>
+    <string name="label_bean_name">Name</string>
+    <string name="label_roaster">Roaster</string>
+    <string name="label_origin">Origin country</string>
+    <string name="label_roast">Roast level</string>
+    <string name="label_tasting_notes">Tasting notes</string>
+    <string name="roaster_add">Add “%1$s”</string>
+    <string name="roaster_choose">Choose a roaster or clear this field.</string>
+    <string name="roaster_new">Added as a new roaster when you save.</string>
+    <string name="bean_not_saved">Your bean is not saved yet.</string>
+    <string name="add_grinder">Add grinder</string>
+    <string name="add_grinder_title">New grinder</string>
+    <string name="label_model">Model</string>
+    <string name="label_nickname">Nickname</string>
+    <string name="grinder_not_saved">Your grinder is not saved yet.</string>
 </resources>

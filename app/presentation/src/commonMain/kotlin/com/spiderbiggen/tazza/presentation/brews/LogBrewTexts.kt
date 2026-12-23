@@ -1,8 +1,8 @@
 package com.spiderbiggen.tazza.presentation.brews
 
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Stable
+import com.spiderbiggen.tazza.presentation.components.show
 
 /**
  * The text fields of the log form, starting with the texts of [form]. They hold what is being
@@ -40,8 +40,4 @@ internal class LogBrewTexts(form: LogBrewForm = LogBrewForm()) {
         tasteTags.show(form.tasteTags)
         notes.show(form.notes)
     }
-}
-
-private fun TextFieldState.show(shown: String) {
-    if (!text.contentEquals(shown)) setTextAndPlaceCursorAtEnd(shown)
 }

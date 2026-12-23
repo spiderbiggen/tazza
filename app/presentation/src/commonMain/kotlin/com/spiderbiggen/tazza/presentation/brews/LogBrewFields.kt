@@ -27,7 +27,9 @@ import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.usecases.EspressoStart
 import com.spiderbiggen.tazza.domain.usecases.GrinderStart
+import com.spiderbiggen.tazza.presentation.components.Labelled
 import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.add_grinder
 import com.spiderbiggen.tazza.presentation.resources.grind_decrease
 import com.spiderbiggen.tazza.presentation.resources.grind_increase
 import com.spiderbiggen.tazza.presentation.resources.grind_range
@@ -60,15 +62,17 @@ internal class FormEditor(
     val onEdit: ((LogBrewForm) -> LogBrewForm) -> Unit,
 )
 
-/** The choice of grinder and its grind setting. */
+/** The choice of grinder and its grind setting. [onAddGrinder] is for one that is not there. */
 @Composable
 internal fun GrinderFields(
     start: EspressoStart,
     editor: FormEditor,
+    onAddGrinder: () -> Unit,
 ) {
     val chosen = editor.form.grinder(start)
     if (start.grinders.isEmpty()) {
         Text(stringResource(Res.string.no_grinder), color = MaterialTheme.colorScheme.error)
+        AddGrinderButton(editor.enabled, onAddGrinder)
         return
     }
     Labelled(stringResource(Res.string.label_grinder)) {
@@ -86,8 +90,14 @@ internal fun GrinderFields(
                 }
             }
         }
+        AddGrinderButton(editor.enabled, onAddGrinder)
     }
     if (chosen != null) GrindFields(chosen, editor)
+}
+
+@Composable
+private fun AddGrinderButton(enabled: Boolean, onClick: () -> Unit) {
+    TextButton(onClick, enabled = enabled) { Text(stringResource(Res.string.add_grinder)) }
 }
 
 @Composable
@@ -275,12 +285,4 @@ internal fun ResultFields(editor: FormEditor) {
         singleLine = false,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     )
-}
-
-@Composable
-private fun Labelled(label: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs)) {
-        Text(label, style = MaterialTheme.typography.titleMedium)
-        content()
-    }
 }

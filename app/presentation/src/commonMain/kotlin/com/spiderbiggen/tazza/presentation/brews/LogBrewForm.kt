@@ -17,7 +17,8 @@ import kotlinx.serialization.Serializable
  * app.
  *
  * [isStarted] tells that the starting values are filled in, so they never overwrite the user's.
- * [attempt] is set by the first attempt to save.
+ * [attempt] is set by the first attempt to save. [newGrinderId] is the id of the grinder the user
+ * went to add, until the form knows whether they did.
  */
 @Serializable
 internal data class LogBrewForm(
@@ -33,6 +34,7 @@ internal data class LogBrewForm(
     val notes: String = "",
     val isStarted: Boolean = false,
     val attempt: SaveAttempt? = null,
+    val newGrinderId: String? = null,
 )
 
 /** Identifies the brew on every attempt to save it, so that a repeat replaces the first. */
@@ -62,6 +64,13 @@ internal fun LogBrewForm.withGrinder(grinder: GrinderStart, previous: GrinderSta
             dose = if (isDoseUntouched) grinder.doseG.toText() else dose,
         )
         .withGrind(grinder.grind)
+}
+
+/** Chooses the grinder the user went to add, if they did. */
+internal fun LogBrewForm.withAddedGrinder(start: EspressoStart): LogBrewForm {
+    val added = start.grinders.find { it.id.value == newGrinderId }
+    val form = if (added == null) this else withGrinder(added, previous = grinder(start))
+    return form.copy(newGrinderId = null)
 }
 
 /** Fills in [grind], or clears the dials when there is none. */

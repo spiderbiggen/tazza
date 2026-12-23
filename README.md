@@ -4,7 +4,7 @@ Personal coffee recipe app: pick a bean, a grinder and a brew method, and get a 
 
 ## Status
 
-Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans, brew methods and grinder models, your own grinders and the brew log. The app and the admin view list the beans in the catalog, show the details of one with your brews of it, log an espresso after a login, and suggest the next grind setting from how the last one tasted. Beans, roasters and grinders cannot be added from them yet, see [Adding data by hand](#adding-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
+Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans, brew methods and grinder models, your own grinders and the brew log. The app and the admin view list the beans in the catalog, show the details of one with your brews of it, and suggest the next grind setting from how the last one tasted. After a login you can add a bean with its roaster, add your grinder and log an espresso. Nothing can be corrected from them yet, see [Adding and correcting data by hand](#adding-and-correcting-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
 
 ## Prerequisites
 
@@ -71,9 +71,9 @@ The API reads its configuration from environment variables; a `.env` file works 
 | TAZZA_ADMIN_PASSWORD   |                                | Password of the first admin                                              |
 | RUST_LOG               | `error`                        | Tracing filter                                                           |
 
-### Adding data by hand
+### Adding and correcting data by hand
 
-The app can only log espressos, so use the API for the rest. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
+The app can add beans, roasters by name, your grinders and espressos. Use the API to correct them, to record that you moved the burrs of a grinder, and for what the forms leave out: barcodes, a roaster's country and website, and other methods than espresso. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
 
 Log in once per shell. This asks for your username and password and keeps the token for the other commands:
 
