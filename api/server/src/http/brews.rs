@@ -50,6 +50,17 @@ pub struct GrindSetting {
     fine: Option<f64>,
 }
 
+impl GrindSetting {
+    pub fn new(main: f64, fine: Option<f64>) -> Self {
+        Self { main, fine }
+    }
+
+    /// The main and the fine dial.
+    pub fn into_parts(self) -> (f64, Option<f64>) {
+        (self.main, self.fine)
+    }
+}
+
 /// A brew the caller logged.
 #[derive(Serialize, ToSchema)]
 pub struct Brew {

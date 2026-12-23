@@ -73,7 +73,7 @@ The API reads its configuration from environment variables; a `.env` file works 
 
 ### Adding and correcting data by hand
 
-The app can add beans, roasters by name, your grinders and brewers, bags and espressos, and correct your bags, grinders and brewers. Use the API to correct the rest, and for what the forms leave out: recipes and your own brew methods, the brewer of an espresso, barcodes, a roaster's country and website, the price, dates of purchase and opening and notes of a bag, and other methods than espresso. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
+The app can add beans, roasters by name, your grinders and brewers, bags and espressos, and correct your bags, grinders and brewers. Use the API to correct the rest, and for what the forms leave out: the settings you normally use, recipes and your own brew methods, the brewer of an espresso, barcodes, a roaster's country and website, the price, dates of purchase and opening and notes of a bag, and other methods than espresso. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
 
 Log in once per shell. This asks for your username and password and keeps the token for the other commands:
 
@@ -111,6 +111,15 @@ After moving the burrs, turn on "I moved the burrs" in the app, or send the grin
 ```sh
 send "me/grinders/$GRINDER" <<EOF
 {"grinder_id": "019b4300-0000-7000-8000-000000000101", "notes": "upper burr at 5", "calibrated_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
+EOF
+```
+
+Say which setting you normally use for a method, and how far a bean is from it. This replaces all such references of the grinder:
+
+```sh
+send "me/grinders/$GRINDER/references" <<EOF
+[{"method_id": "019b4300-0000-7000-8000-000000000001", "grind": {"main": 14}, "set_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "bean_offsets": [{"bean_id": "$BEAN", "amount": -1}]}]
 EOF
 ```
 

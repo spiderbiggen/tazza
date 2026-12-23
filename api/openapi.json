@@ -1122,6 +1122,141 @@
         ]
       }
     },
+    "/v1/me/grinders/{id}/references": {
+      "get": {
+        "tags": [
+          "gear"
+        ],
+        "summary": "List the settings the caller normally uses on one of their grinders.",
+        "operationId": "list_grind_references",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GrindReference"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "gear"
+        ],
+        "summary": "Replace all references of one of the caller's grinders.",
+        "description": "A reference that is left out is removed, with its offsets.",
+        "operationId": "put_grind_references",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GrindReference"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GrindReference"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/me/methods": {
       "get": {
         "tags": [
@@ -2031,6 +2166,25 @@
           }
         }
       },
+      "BeanOffset": {
+        "type": "object",
+        "description": "How far a bean is from a reference.",
+        "required": [
+          "bean_id",
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double",
+            "description": "Added to `fine` on a `coarse_fine` grinder and to `main` on others. It can be negative."
+          },
+          "bean_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "Brew": {
         "type": "object",
         "description": "A brew the caller logged.",
@@ -2439,6 +2593,37 @@
           "min": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "GrindReference": {
+        "type": "object",
+        "description": "The setting the caller normally uses for a method on their grinder.",
+        "required": [
+          "method_id",
+          "grind",
+          "set_at"
+        ],
+        "properties": {
+          "bean_offsets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BeanOffset"
+            },
+            "description": "At most one per bean."
+          },
+          "grind": {
+            "$ref": "#/components/schemas/GrindSetting"
+          },
+          "method_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A built-in method or one of the caller's own. At most one reference per method."
+          },
+          "set_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was set. It does not count when that is before the grinder's `calibrated_at`."
           }
         }
       },

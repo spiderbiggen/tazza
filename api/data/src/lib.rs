@@ -30,6 +30,7 @@ pub mod beans;
 pub mod brewers;
 pub mod brews;
 pub mod flavor_tags;
+pub mod grind_references;
 pub mod grinders;
 pub mod methods;
 pub mod models;

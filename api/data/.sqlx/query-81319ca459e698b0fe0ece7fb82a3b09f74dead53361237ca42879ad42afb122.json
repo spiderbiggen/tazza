@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- The offsets go with it.\nDELETE\nFROM grind_reference\nWHERE user_grinder_id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "81319ca459e698b0fe0ece7fb82a3b09f74dead53361237ca42879ad42afb122"
+}
