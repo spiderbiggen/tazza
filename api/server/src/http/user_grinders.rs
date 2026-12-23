@@ -111,3 +111,24 @@ pub async fn put(
     let grinder = gear::put_grinder(&pool, &user, id, request.into()).await?;
     Ok(put_response(grinder))
 }
+
+/// Delete one of the caller's grinders. Its brews stay as they are.
+#[utoipa::path(
+    delete,
+    path = "/v1/me/grinders/{id}", operation_id = "delete_user_grinder", tag = "gear",
+    params(("id" = Uuid, Path)),
+    security(("bearer" = [])),
+    responses(
+        (status = 204, description = "Deleted"),
+        (status = 401, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+    )
+)]
+pub async fn delete(
+    Session(user): Session,
+    State(AppState { pool, .. }): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, Error> {
+    gear::delete_grinder(&pool, &user, id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}

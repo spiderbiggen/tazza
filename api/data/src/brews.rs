@@ -40,8 +40,8 @@ where
 
 /// Adds a brew, or replaces its fields when the id exists. Returns whether it was added.
 /// [`Error::NotFound`] if the brew is deleted or belongs to someone else, and
-/// [`Error::ForeignKeyViolation`] if the bean, bag, grinder or method does not exist. It does not
-/// check who owns the bag and grinder.
+/// [`Error::ForeignKeyViolation`] if the bean, bag, grinder, brewer or method does not exist. It does
+/// not check who owns the bag, grinder and brewer.
 #[instrument(name = "data.brews.put", skip_all, fields(brew_id = %id))]
 pub async fn put<'e, E>(
     executor: E,
@@ -71,7 +71,8 @@ where
         fields.score,
         &fields.taste_tags,
         fields.notes.as_ref(),
-        fields.bag_id
+        fields.bag_id,
+        fields.user_brewer_id
     );
     Ok(query.fetch_one(executor).await?)
 }

@@ -4,7 +4,7 @@ Personal coffee recipe app: pick a bean, a grinder and a brew method, and get a 
 
 ## Status
 
-Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans, brew methods and grinder models, your own grinders, your bags of beans and the brew log. The app and the admin view list the beans in the catalog, show the details of one with your brews of it, and suggest the next grind setting from how the last one tasted. After a login you can add a bean with its roaster, add your grinder, log an espresso, and keep track of your bags: how fresh they are, how much is left and which ones you finished. Only bags can be corrected from them yet, see [Adding and correcting data by hand](#adding-and-correcting-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
+Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans, brew methods, grinder and brewer models, your own grinders and brewers, your bags of beans and the brew log. The app and the admin view list the beans in the catalog, show the details of one with your brews of it, and suggest the next grind setting from how the last one tasted. After a login you can add a bean with its roaster, add your grinder, log an espresso, and keep track of your bags: how fresh they are, how much is left and which ones you finished. Only bags can be corrected from them yet, see [Adding and correcting data by hand](#adding-and-correcting-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
 
 ## Prerequisites
 
@@ -73,7 +73,7 @@ The API reads its configuration from environment variables; a `.env` file works 
 
 ### Adding and correcting data by hand
 
-The app can add beans, roasters by name, your grinders, bags and espressos. Use the API to correct all of these but bags, to record that you moved the burrs of a grinder, and for what the forms leave out: barcodes, a roaster's country and website, the price, dates of purchase and opening and notes of a bag, and other methods than espresso. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
+The app can add beans, roasters by name, your grinders, bags and espressos. Use the API to correct all of these but bags, to record that you moved the burrs of a grinder, to add your brewers, and for what the forms leave out: barcodes, a roaster's country and website, the price, dates of purchase and opening and notes of a bag, and other methods than espresso. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
 
 Log in once per shell. This asks for your username and password and keeps the token for the other commands:
 
@@ -114,6 +114,15 @@ send "me/grinders/$GRINDER" <<EOF
 EOF
 ```
 
+Add your brewer. This is the Sage (or Breville) Bambino Plus; `GET /v1/brewers` lists the models:
+
+```sh
+BREWER=$(new_id)
+send "me/brewers/$BREWER" <<EOF
+{"brewer_id": "019b4300-0000-7000-8000-000000000201", "nickname": "Kitchen"}
+EOF
+```
+
 Add the bag you bought. Only `bean_id` is required, and `finished_on` marks it as empty:
 
 ```sh
@@ -124,13 +133,13 @@ send "bags/$BAG" <<EOF
 EOF
 ```
 
-Log an espresso; `GET /v1/methods` lists the other methods. The fields on the last line are optional, and `rating` is `sour`, `balanced` or `bitter`:
+Log an espresso; `GET /v1/methods` lists the other methods. The fields from `user_brewer_id` on are optional, and `rating` is `sour`, `balanced` or `bitter`:
 
 ```sh
 send "brews/$(new_id)" <<EOF
 {"brewed_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)", "bean_id": "$BEAN", "user_grinder_id": "$GRINDER",
  "method_id": "019b4300-0000-7000-8000-000000000001", "grind": {"main": 14}, "dose_g": 18,
- "yield_g": 36, "time_s": 28, "rating": "balanced", "score": 4}
+ "user_brewer_id": "$BREWER", "yield_g": 36, "time_s": 28, "rating": "balanced", "score": 4}
 EOF
 ```
 

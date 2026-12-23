@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_brewer\nSET deleted_at = NOW(),\n    updated_at = NOW()\nWHERE id = $1\n  AND owner_id = $2\n  AND deleted_at IS NULL\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d5de84271fd6d791b82cf585606ea1b18b1d1d133392222141f6ae6eae5737c3"
+}

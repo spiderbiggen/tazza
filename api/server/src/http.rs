@@ -12,6 +12,7 @@ use utoipa::{Modify, OpenApi, ToSchema};
 
 mod bags;
 mod beans;
+mod brewers;
 mod brews;
 mod flavor_tags;
 mod grinders;
@@ -19,6 +20,7 @@ mod methods;
 mod roasters;
 pub mod session;
 mod tokens;
+mod user_brewers;
 mod user_grinders;
 
 /// The largest body the unauthenticated token endpoint reads.
@@ -74,8 +76,13 @@ impl Modify for BearerAuth {
         beans::put,
         methods::list,
         grinders::list,
+        brewers::list,
         user_grinders::list,
         user_grinders::put,
+        user_grinders::delete,
+        user_brewers::list,
+        user_brewers::put,
+        user_brewers::delete,
         bags::list,
         bags::put,
         bags::delete,
@@ -104,8 +111,17 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/beans/{id}", get(beans::get).put(beans::put))
         .route("/v1/methods", get(methods::list))
         .route("/v1/grinders", get(grinders::list))
+        .route("/v1/brewers", get(brewers::list))
         .route("/v1/me/grinders", get(user_grinders::list))
-        .route("/v1/me/grinders/{id}", put(user_grinders::put))
+        .route(
+            "/v1/me/grinders/{id}",
+            put(user_grinders::put).delete(user_grinders::delete),
+        )
+        .route("/v1/me/brewers", get(user_brewers::list))
+        .route(
+            "/v1/me/brewers/{id}",
+            put(user_brewers::put).delete(user_brewers::delete),
+        )
         .route("/v1/bags", get(bags::list))
         .route("/v1/bags/{id}", put(bags::put).delete(bags::delete))
         .route("/v1/brews", get(brews::list))
