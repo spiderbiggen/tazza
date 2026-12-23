@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Leaves the row alone and returns nothing if it is deleted, built in or belongs to someone else.\nINSERT INTO method (id, owner_id, name, category)\nVALUES ($1, $2, $3, $4)\nON CONFLICT (id) DO UPDATE\n    SET name       = excluded.name,\n        category   = excluded.category,\n        updated_at = NOW()\n    WHERE method.owner_id = excluded.owner_id\n      AND method.deleted_at IS NULL\nRETURNING old.id IS NULL AS \"created!\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "created!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "50083a2cb53d1555c769b1f482e3b2a5bfdf2697523294650c5142cc405b45c0"
+}

@@ -4,12 +4,12 @@ use crate::error::Error;
 use axum::Json;
 use axum::extract::State;
 use data::models;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
 /// Groups methods that brew alike.
-#[derive(Clone, Copy, Serialize, ToSchema)]
+#[derive(Clone, Copy, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum MethodCategory {
     Espresso,
@@ -25,6 +25,17 @@ impl From<models::MethodCategory> for MethodCategory {
             models::MethodCategory::Filter => Self::Filter,
             models::MethodCategory::Immersion => Self::Immersion,
             models::MethodCategory::Other => Self::Other,
+        }
+    }
+}
+
+impl From<MethodCategory> for models::MethodCategory {
+    fn from(value: MethodCategory) -> Self {
+        match value {
+            MethodCategory::Espresso => Self::Espresso,
+            MethodCategory::Filter => Self::Filter,
+            MethodCategory::Immersion => Self::Immersion,
+            MethodCategory::Other => Self::Other,
         }
     }
 }

@@ -89,6 +89,9 @@ pub struct Brew {
     taste_tags: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     notes: Option<String>,
+    /// The recipe it followed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    recipe_id: Option<Uuid>,
     #[schema(value_type = String, format = DateTime)]
     created_at: Timestamp,
     #[schema(value_type = String, format = DateTime)]
@@ -118,6 +121,7 @@ impl From<models::Brew> for Brew {
             score: brew.score,
             taste_tags: brew.taste_tags,
             notes: brew.notes,
+            recipe_id: brew.recipe_id,
             created_at: brew.created_at.to_jiff(),
             updated_at: brew.updated_at.to_jiff(),
         }
@@ -153,6 +157,8 @@ pub struct BrewFields {
     #[serde(default)]
     taste_tags: Vec<String>,
     notes: Option<String>,
+    /// The recipe it followed, one of the caller's own or a public one.
+    recipe_id: Option<Uuid>,
 }
 
 impl From<BrewFields> for models::BrewFields {
@@ -175,6 +181,7 @@ impl From<BrewFields> for models::BrewFields {
             score: fields.score,
             taste_tags: fields.taste_tags,
             notes: fields.notes,
+            recipe_id: fields.recipe_id,
         }
     }
 }

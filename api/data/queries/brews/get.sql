@@ -16,6 +16,7 @@ SELECT id,
        score,
        taste_tags,
        notes,
+       recipe_id,
        created_at AS "created_at: jiff_sqlx::Timestamp",
        updated_at AS "updated_at: jiff_sqlx::Timestamp"
 FROM brew

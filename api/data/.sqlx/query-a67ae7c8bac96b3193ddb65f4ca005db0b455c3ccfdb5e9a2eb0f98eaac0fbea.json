@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE\nFROM grind_range\nWHERE recipe_id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a67ae7c8bac96b3193ddb65f4ca005db0b455c3ccfdb5e9a2eb0f98eaac0fbea"
+}

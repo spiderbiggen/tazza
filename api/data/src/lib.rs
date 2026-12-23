@@ -33,6 +33,7 @@ pub mod flavor_tags;
 pub mod grinders;
 pub mod methods;
 pub mod models;
+pub mod recipes;
 pub mod roasters;
 pub mod tokens;
 pub mod user_brewers;

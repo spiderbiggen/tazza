@@ -1,5 +1,6 @@
 //! The brew log.
 
+use crate::application::recipes::require_method;
 use crate::application::{PersonalError, Put};
 use crate::auth::SessionUser;
 use data::models::{Brew, BrewFields, BrewFilter, Grinder, SettingType};
@@ -17,7 +18,7 @@ pub async fn list(
 
 /// Logs a brew, or replaces its fields when the id exists. The grinder must be the user's own and
 /// the grind setting must fit its model. A bag must be the user's own and hold the same bean,
-/// and a brewer must be the user's own.
+/// and a brewer must be the user's own. The method and recipe must be ones the user can see.
 #[instrument(name = "application.brews.put", skip_all, fields(brew_id = %id, user_id = %user.id))]
 pub async fn put(
     pool: &Pool,
@@ -56,6 +57,14 @@ pub async fn put(
             }
             brewer => brewer?,
         };
+    }
+    require_method(&mut transaction, user, fields.method_id).await?;
+    if let Some(recipe_id) = fields.recipe_id
+        && !data::recipes::is_readable(&mut *transaction, recipe_id, user.id).await?
+    {
+        return Err(PersonalError::Invalid(
+            "recipe_id is not your recipe or a public one",
+        ));
     }
     let created = data::brews::put(&mut *transaction, id, user.id, &fields).await?;
     let brew = data::brews::get(&mut *transaction, id, user.id).await?;

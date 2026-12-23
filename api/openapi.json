@@ -1122,6 +1122,359 @@
         ]
       }
     },
+    "/v1/me/methods": {
+      "get": {
+        "tags": [
+          "recipes"
+        ],
+        "summary": "List the caller's own brew methods, without the built-in ones.",
+        "operationId": "list_user_methods",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Method"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/me/methods/{id}": {
+      "put": {
+        "tags": [
+          "recipes"
+        ],
+        "summary": "Add a brew method, or replace the one with this id.",
+        "description": "A method that is built in, deleted or belongs to someone else responds 404.",
+        "operationId": "put_user_method",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Client-generated `UUIDv7`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MethodFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Method"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Method"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "recipes"
+        ],
+        "summary": "Delete one of the caller's own brew methods. Its recipes and brews stay as they are.",
+        "operationId": "delete_user_method",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/me/recipes": {
+      "get": {
+        "tags": [
+          "recipes"
+        ],
+        "summary": "List the caller's own recipes, optionally of one method.",
+        "operationId": "list_user_recipes",
+        "parameters": [
+          {
+            "name": "method_id",
+            "in": "query",
+            "description": "Only recipes for this method.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Recipe"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/me/recipes/{id}": {
+      "put": {
+        "tags": [
+          "recipes"
+        ],
+        "summary": "Add a recipe, or replace the one with this id.",
+        "description": "The body is the whole recipe, with its steps and grind ranges: an optional field that is left\nout is cleared. A recipe that is built in, deleted or belongs to someone else responds 404.",
+        "operationId": "put_user_recipe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Client-generated `UUIDv7`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recipe"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recipe"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "recipes"
+        ],
+        "summary": "Delete one of the caller's own recipes. Its brews stay as they are.",
+        "operationId": "delete_user_recipe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/methods": {
       "get": {
         "tags": [
@@ -1138,6 +1491,84 @@
                   "items": {
                     "$ref": "#/components/schemas/Method"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/recipes": {
+      "get": {
+        "tags": [
+          "recipes"
+        ],
+        "summary": "List the built-in recipes and those their owners share, optionally of one method.",
+        "operationId": "list_recipes",
+        "parameters": [
+          {
+            "name": "method_id",
+            "in": "query",
+            "description": "Only recipes for this method.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Recipe"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/recipes/{id}": {
+      "get": {
+        "tags": [
+          "recipes"
+        ],
+        "summary": "Get a built-in or shared recipe.",
+        "operationId": "get_recipe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recipe"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -1667,6 +2098,14 @@
               }
             ]
           },
+          "recipe_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The recipe it followed."
+          },
           "score": {
             "type": [
               "integer",
@@ -1787,6 +2226,14 @@
                 "type": "null"
               }
             ]
+          },
+          "recipe_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The recipe it followed, one of the caller's own or a public one."
           },
           "score": {
             "type": [
@@ -1971,6 +2418,30 @@
           }
         }
       },
+      "GrindRange": {
+        "type": "object",
+        "description": "The settings to start in on a grinder model, both inside the range of its main dial.",
+        "required": [
+          "grinder_id",
+          "min",
+          "max"
+        ],
+        "properties": {
+          "grinder_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The model, from `GET /v1/grinders`. At most one range per model."
+          },
+          "max": {
+            "type": "number",
+            "format": "double"
+          },
+          "min": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "GrindSetting": {
         "type": "object",
         "description": "A setting of the grinder, inside the range of its model.",
@@ -2092,6 +2563,22 @@
           "other"
         ]
       },
+      "MethodFields": {
+        "type": "object",
+        "description": "The editable fields of a brew method of the caller's own.",
+        "required": [
+          "name",
+          "category"
+        ],
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/MethodCategory"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "NewToken": {
         "type": "object",
         "required": [
@@ -2121,6 +2608,277 @@
           "balanced",
           "bitter"
         ]
+      },
+      "Recipe": {
+        "type": "object",
+        "description": "How to brew.",
+        "required": [
+          "id",
+          "is_builtin",
+          "is_public",
+          "name",
+          "method_id",
+          "dose_g",
+          "target_g",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "bean_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The bean it was made for."
+          },
+          "brewer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The brewer model it was made for."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dose_g": {
+            "type": "number",
+            "format": "double",
+            "description": "Coffee in, in grams."
+          },
+          "grind_ranges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrindRange"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_builtin": {
+            "type": "boolean",
+            "description": "Ships with the app and belongs to nobody."
+          },
+          "is_public": {
+            "type": "boolean",
+            "description": "Can be read without a token."
+          },
+          "method_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rest": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RestWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeStep"
+            }
+          },
+          "target_g": {
+            "type": "number",
+            "format": "double",
+            "description": "Drink out for espresso and water in for other methods, in grams."
+          },
+          "temp_note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The temperature in words, such as \"just off the boil\"."
+          },
+          "time_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "water_temp_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "RecipeFields": {
+        "type": "object",
+        "description": "The editable fields of a recipe of the caller's own.",
+        "required": [
+          "name",
+          "method_id",
+          "dose_g",
+          "target_g"
+        ],
+        "properties": {
+          "bean_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The bean it is for. Left out for a recipe for any bean."
+          },
+          "brewer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The brewer model it is for, from `GET /v1/brewers`. Left out for a recipe for any brewer."
+          },
+          "dose_g": {
+            "type": "number",
+            "format": "double",
+            "description": "Coffee in, in grams."
+          },
+          "grind_ranges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrindRange"
+            }
+          },
+          "is_public": {
+            "type": "boolean",
+            "description": "Lets anyone read it. Only for recipes with a built-in method."
+          },
+          "method_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A built-in method or one of the caller's own."
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rest": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RestWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeStep"
+            }
+          },
+          "target_g": {
+            "type": "number",
+            "format": "double",
+            "description": "Drink out for espresso and water in for other methods, in grams."
+          },
+          "temp_note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The temperature in words, such as \"just off the boil\"."
+          },
+          "time_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "water_temp_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Not allowed for a brewer without a known temperature."
+          }
+        }
+      },
+      "RecipeStep": {
+        "type": "object",
+        "description": "A step of a recipe. Steps are in order of time.",
+        "required": [
+          "type",
+          "at_s"
+        ],
+        "properties": {
+          "at_s": {
+            "type": "number",
+            "format": "double",
+            "description": "Seconds after the start of the brew."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to_g": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What the scale shows at the end of the step, in grams."
+          },
+          "type": {
+            "$ref": "#/components/schemas/StepType"
+          }
+        }
+      },
+      "RestWindow": {
+        "type": "object",
+        "description": "The days after the roast that the coffee is at its best with a recipe.",
+        "required": [
+          "from_day",
+          "to_day"
+        ],
+        "properties": {
+          "from_day": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "to_day": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
       },
       "Roaster": {
         "type": "object",
@@ -2196,6 +2954,20 @@
           "single",
           "clicks",
           "coarse_fine"
+        ]
+      },
+      "StepType": {
+        "type": "string",
+        "description": "What to do in a step.",
+        "enum": [
+          "bloom",
+          "pour",
+          "wait",
+          "stir",
+          "press",
+          "pre_infuse",
+          "extract",
+          "stop"
         ]
       },
       "TempControl": {
