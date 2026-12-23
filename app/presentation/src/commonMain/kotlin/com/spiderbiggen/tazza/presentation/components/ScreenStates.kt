@@ -20,6 +20,7 @@ import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.error_bag_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_bean_not_found
+import com.spiderbiggen.tazza.presentation.resources.error_gear_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_login_expired
 import com.spiderbiggen.tazza.presentation.resources.error_unavailable
 import com.spiderbiggen.tazza.presentation.resources.error_unknown
@@ -70,6 +71,7 @@ internal fun ErrorMessage.text(): String =
             ErrorMessage.Unavailable -> Res.string.error_unavailable
             ErrorMessage.BeanNotFound -> Res.string.error_bean_not_found
             ErrorMessage.BagNotFound -> Res.string.error_bag_not_found
+            ErrorMessage.GearNotFound -> Res.string.error_gear_not_found
             ErrorMessage.LoginExpired -> Res.string.error_login_expired
             ErrorMessage.WrongCredentials -> Res.string.error_wrong_credentials
             ErrorMessage.Unknown -> Res.string.error_unknown
@@ -88,7 +90,8 @@ internal class ErrorActions(
         when (message) {
             ErrorMessage.LoginExpired -> stringResource(Res.string.log_in) to onLogin
             ErrorMessage.BeanNotFound,
-            ErrorMessage.BagNotFound -> stringResource(Res.string.go_back) to onBack
+            ErrorMessage.BagNotFound,
+            ErrorMessage.GearNotFound -> stringResource(Res.string.go_back) to onBack
             ErrorMessage.Unavailable,
             ErrorMessage.WrongCredentials,
             ErrorMessage.Unknown -> stringResource(Res.string.retry) to onRetry

@@ -30,15 +30,19 @@ import com.spiderbiggen.tazza.presentation.beans.AddBeanScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanListScreen
 import com.spiderbiggen.tazza.presentation.brews.LogBrewScreen
-import com.spiderbiggen.tazza.presentation.gear.AddGrinderScreen
+import com.spiderbiggen.tazza.presentation.gear.GearActions
+import com.spiderbiggen.tazza.presentation.gear.GearFormScreen
+import com.spiderbiggen.tazza.presentation.gear.GearKind
+import com.spiderbiggen.tazza.presentation.gear.GearScreen
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
 import com.spiderbiggen.tazza.presentation.navigation.AddBeanKey
-import com.spiderbiggen.tazza.presentation.navigation.AddGrinderKey
 import com.spiderbiggen.tazza.presentation.navigation.BagDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
 import com.spiderbiggen.tazza.presentation.navigation.BagListKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanListKey
+import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
+import com.spiderbiggen.tazza.presentation.navigation.GearKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.navigation.LoginKey
 import com.spiderbiggen.tazza.presentation.navigation.Navigator
@@ -46,6 +50,7 @@ import com.spiderbiggen.tazza.presentation.navigation.navConfiguration
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.main_bags
 import com.spiderbiggen.tazza.presentation.resources.main_beans
+import com.spiderbiggen.tazza.presentation.resources.main_gear
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -69,6 +74,7 @@ private enum class MainScreen(
 ) {
     Bags(BagListKey, NavigationIcon.Bag, Res.string.main_bags),
     Beans(BeanListKey, NavigationIcon.Catalog, Res.string.main_beans),
+    Gear(GearKey, NavigationIcon.Gear, Res.string.main_gear),
 }
 
 @Composable
@@ -89,6 +95,7 @@ private fun Navigation() {
                 beanEntries(navigator)
                 bagEntries(navigator)
                 brewEntries(navigator)
+                gearEntries(navigator)
                 loginEntry(navigator)
             },
     )
@@ -194,16 +201,34 @@ private fun EntryProviderScope<NavKey>.brewEntries(navigator: Navigator) {
             viewModel = koinViewModel { parametersOf(key) },
             onBack = navigator::goBack,
             onLogin = { navigator.open(key, LoginKey()) },
-            onAddGrinder = { navigator.open(key, AddGrinderKey(it.value)) },
+            onAddGrinder = {
+                navigator.open(key, GearFormKey(GearKind.Grinder, it.value, isNew = true))
+            },
             onSaved = { navigator.close(key) },
         )
     }
-    entry<AddGrinderKey> { key ->
-        AddGrinderScreen(
-            viewModel = koinViewModel { parametersOf(key.id) },
+}
+
+private fun EntryProviderScope<NavKey>.gearEntries(navigator: Navigator) {
+    entry<GearKey> {
+        WithMainBar(navigator, MainScreen.Gear) {
+            GearScreen(
+                GearActions(
+                    onAdd = { navigator.open(GearKey, GearFormKey(it, newId(), isNew = true)) },
+                    onOpen = { kind, id ->
+                        navigator.open(GearKey, GearFormKey(kind, id, isNew = false))
+                    },
+                    onLogin = { navigator.open(GearKey, LoginKey()) },
+                )
+            )
+        }
+    }
+    entry<GearFormKey> { key ->
+        GearFormScreen(
+            viewModel = koinViewModel { parametersOf(key) },
             onBack = navigator::goBack,
             onLogin = { navigator.open(key, LoginKey()) },
-            onSaved = { navigator.close(key) },
+            onDone = { navigator.close(key) },
         )
     }
 }

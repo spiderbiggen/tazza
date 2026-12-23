@@ -10,6 +10,7 @@ import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanFilter
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
+import com.spiderbiggen.tazza.domain.models.BrewerModel
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.GrinderModel
@@ -18,17 +19,21 @@ import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.domain.models.UserBrewer
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
+import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
+import com.spiderbiggen.tazza.presentation.preview.bambinoPlus
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -172,6 +177,28 @@ internal class FakeGear(
         attempts += grinder
         if (it.isRight()) own = own.filter { it.id != grinder.id } + grinder
     }
+
+    override suspend fun deleteGrinder(id: UserGrinderId) = saveResult.also {
+        if (it.isRight()) own = own.filter { it.id != id }
+    }
+}
+
+/** One brewer model, and the user's [own] brewers. */
+internal class FakeBrewerRepository(var own: List<UserBrewer> = emptyList()) : BrewerRepository {
+    var changeResult: Either<DomainError, Unit> = Unit.right()
+
+    override suspend fun getModels(): Either<DomainError, List<BrewerModel>> =
+        listOf(bambinoPlus).right()
+
+    override suspend fun getOwnBrewers() = own.right()
+
+    override suspend fun saveBrewer(brewer: UserBrewer) = changeResult.onRight {
+        own = own.filter { it.id != brewer.id } + brewer
+    }
+
+    override suspend fun deleteBrewer(id: UserBrewerId) = changeResult.onRight {
+        own = own.filter { it.id != id }
+    }
 }
 
 /** Binds these repositories together. */
@@ -183,11 +210,13 @@ internal fun fakeRepositories(
     roasters: RoasterRepository = FakeRoasterRepository(),
     flavorTags: FlavorTagRepository = FakeFlavorTagRepository(),
     bags: BagRepository = FakeBagRepository(),
+    brewers: BrewerRepository = FakeBrewerRepository(),
 ) = module {
     single { DeviceName("Test device") }
     single<AuthRepository> { auth }
     single<BrewRepository> { brews }
     single<BagRepository> { bags }
+    single<BrewerRepository> { brewers }
     single<MethodRepository> { gear }
     single<GrinderRepository> { gear }
     single<BeanRepository> { beans }

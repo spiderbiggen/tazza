@@ -13,6 +13,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.spiderbiggen.tazza.design.preview.PreviewSurface
 import com.spiderbiggen.tazza.design.resources.Res
 import com.spiderbiggen.tazza.design.resources.ic_bag
+import com.spiderbiggen.tazza.design.resources.ic_gear
 import com.spiderbiggen.tazza.design.resources.ic_search
 import org.jetbrains.compose.resources.painterResource
 
@@ -20,6 +21,7 @@ import org.jetbrains.compose.resources.painterResource
 enum class NavigationIcon {
     Bag,
     Catalog,
+    Gear,
 }
 
 /** Bar at the bottom with a [TazzaNavigationItem] for each main screen. */
@@ -59,6 +61,7 @@ private val NavigationIcon.drawable
         when (this) {
             NavigationIcon.Bag -> Res.drawable.ic_bag
             NavigationIcon.Catalog -> Res.drawable.ic_search
+            NavigationIcon.Gear -> Res.drawable.ic_gear
         }
 
 @PreviewLightDark
@@ -68,6 +71,7 @@ private fun TazzaNavigationBarPreview() {
         TazzaNavigationBar {
             TazzaNavigationItem(true, {}, NavigationIcon.Bag, "Bags")
             TazzaNavigationItem(false, {}, NavigationIcon.Catalog, "Beans")
+            TazzaNavigationItem(false, {}, NavigationIcon.Gear, "Gear")
         }
     }
 }
