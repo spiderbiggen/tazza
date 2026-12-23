@@ -7,6 +7,7 @@ internal enum class ErrorMessage {
     Unavailable,
     BeanNotFound,
     BagNotFound,
+    GearNotFound,
     LoginExpired,
     WrongCredentials,
     Unknown,

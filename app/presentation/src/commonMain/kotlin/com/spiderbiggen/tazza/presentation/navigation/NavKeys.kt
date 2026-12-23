@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.presentation.navigation
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
+import com.spiderbiggen.tazza.presentation.gear.GearKind
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -28,8 +29,12 @@ import kotlinx.serialization.modules.subclass
 /** The form to add a bean. */
 @Serializable internal data object AddBeanKey : NavKey
 
-/** The form to add a grinder, which is stored under this [id]. */
-@Serializable internal data class AddGrinderKey(val id: String) : NavKey
+/** The user's own grinders and brewers. */
+@Serializable internal data object GearKey : NavKey
+
+/** The form for the user's own grinder or brewer with this [id], which [isNew] or exists. */
+@Serializable
+internal data class GearFormKey(val kind: GearKind, val id: String, val isNew: Boolean) : NavKey
 
 /**
  * The login screen. After a login it makes place for [continueTo], or for the screen below it when
@@ -51,7 +56,8 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(BagDetailKey::class)
             subclass(BagFormKey::class)
             subclass(AddBeanKey::class)
-            subclass(AddGrinderKey::class)
+            subclass(GearKey::class)
+            subclass(GearFormKey::class)
             subclass(LoginKey::class)
         }
     }

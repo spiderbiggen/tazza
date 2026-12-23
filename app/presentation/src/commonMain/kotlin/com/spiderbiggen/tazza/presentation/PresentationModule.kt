@@ -2,7 +2,6 @@ package com.spiderbiggen.tazza.presentation
 
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
-import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.usecases.GetBagDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBagDetailFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetBags
@@ -15,6 +14,8 @@ import com.spiderbiggen.tazza.domain.usecases.GetBeans
 import com.spiderbiggen.tazza.domain.usecases.GetBeansFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetEspressoStart
 import com.spiderbiggen.tazza.domain.usecases.GetEspressoStartFromRepositories
+import com.spiderbiggen.tazza.domain.usecases.GetGear
+import com.spiderbiggen.tazza.domain.usecases.GetGearFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.SaveBean
 import com.spiderbiggen.tazza.domain.usecases.SaveBeanToRepositories
 import com.spiderbiggen.tazza.presentation.bags.BagDetailViewModel
@@ -24,9 +25,14 @@ import com.spiderbiggen.tazza.presentation.beans.AddBeanViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanListViewModel
 import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
-import com.spiderbiggen.tazza.presentation.gear.AddGrinderViewModel
+import com.spiderbiggen.tazza.presentation.gear.BrewerStore
+import com.spiderbiggen.tazza.presentation.gear.GearFormViewModel
+import com.spiderbiggen.tazza.presentation.gear.GearKind
+import com.spiderbiggen.tazza.presentation.gear.GearViewModel
+import com.spiderbiggen.tazza.presentation.gear.GrinderStore
 import com.spiderbiggen.tazza.presentation.login.LoginViewModel
 import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
+import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -44,6 +50,7 @@ val presentationModule = module {
     }
     factory<GetBags> { GetBagsFromRepositories(get(), get(), get()) }
     factory<GetBagDetail> { GetBagDetailFromRepositories(get(), get(), get()) }
+    factory<GetGear> { GetGearFromRepositories(get(), get()) }
     factory<SaveBean> { SaveBeanToRepositories(get(), get()) }
     viewModel { BeanListViewModel(get(), get(), get()) }
     viewModel { AddBeanViewModel(get(), get(), get(), get(), get()) }
@@ -57,8 +64,14 @@ val presentationModule = module {
     viewModel { (key: BagFormKey) ->
         BagFormViewModel(BeanId(key.beanId), key.bagId?.let(::BagId), get(), get(), get(), get())
     }
-    viewModel { (id: String) ->
-        AddGrinderViewModel(UserGrinderId(id), get(), get(), get())
+    viewModel { GearViewModel(get(), get()) }
+    viewModel { (key: GearFormKey) ->
+        val store =
+            when (key.kind) {
+                GearKind.Grinder -> GrinderStore(get())
+                GearKind.Brewer -> BrewerStore(get())
+            }
+        GearFormViewModel(key, store, get(), get())
     }
     viewModel { LoginViewModel(get(), get(), get()) }
 }

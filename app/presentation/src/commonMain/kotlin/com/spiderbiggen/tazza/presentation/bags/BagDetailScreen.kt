@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,21 +30,21 @@ import com.spiderbiggen.tazza.presentation.beans.RoasterTitle
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
 import com.spiderbiggen.tazza.presentation.brews.brewHistory
 import com.spiderbiggen.tazza.presentation.components.BottomActionBar
+import com.spiderbiggen.tazza.presentation.components.DeleteDialog
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.ErrorText
 import com.spiderbiggen.tazza.presentation.components.LoadingState
+import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.preview.finishedDetail
 import com.spiderbiggen.tazza.presentation.preview.openDetail
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.bag_brew
-import com.spiderbiggen.tazza.presentation.resources.bag_delete
 import com.spiderbiggen.tazza.presentation.resources.bag_delete_consequence
 import com.spiderbiggen.tazza.presentation.resources.bag_delete_question
 import com.spiderbiggen.tazza.presentation.resources.bag_not_changed
-import com.spiderbiggen.tazza.presentation.resources.cancel
 import com.spiderbiggen.tazza.presentation.resources.go_back
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -132,7 +131,12 @@ private fun BagContent(
     val detail = state.detail
     var asksToDelete by rememberSaveable { mutableStateOf(false) }
     if (asksToDelete) {
-        DeleteDialog(onDelete = actions.onDelete, onDismiss = { asksToDelete = false })
+        DeleteDialog(
+            question = stringResource(Res.string.bag_delete_question),
+            consequence = stringResource(Res.string.bag_delete_consequence),
+            onDelete = actions.onDelete,
+            onDismiss = { asksToDelete = false },
+        )
     }
     LazyColumn(
         modifier.fillMaxSize(),
@@ -169,26 +173,6 @@ private fun ChangeError(message: ErrorMessage, actions: ErrorActions) {
             TextButton(onAction) { Text(label) }
         }
     }
-}
-
-@Composable
-private fun DeleteDialog(onDelete: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.bag_delete_question)) },
-        text = { Text(stringResource(Res.string.bag_delete_consequence)) },
-        confirmButton = {
-            TextButton({
-                onDismiss()
-                onDelete()
-            }) {
-                Text(stringResource(Res.string.bag_delete))
-            }
-        },
-        dismissButton = {
-            TextButton(onDismiss) { Text(stringResource(Res.string.cancel)) }
-        },
-    )
 }
 
 @PreviewLightDark

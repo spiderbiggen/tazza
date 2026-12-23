@@ -4,13 +4,19 @@ import androidx.lifecycle.SavedStateHandle
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.UserBrewer
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
+import com.spiderbiggen.tazza.presentation.FakeBrewerRepository
 import com.spiderbiggen.tazza.presentation.FakeGear
 import com.spiderbiggen.tazza.presentation.components.Choices
+import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
+import com.spiderbiggen.tazza.presentation.preview.bambinoPlus
+import com.spiderbiggen.tazza.presentation.preview.sampleGearModels
 import com.spiderbiggen.tazza.presentation.preview.sampleModels
 import com.spiderbiggen.tazza.presentation.type
 import kotlin.test.AfterTest
@@ -19,6 +25,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Instant
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -29,13 +37,23 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class AddGrinderViewModelTest {
+class GearFormViewModelTest {
     private val gear = FakeGear(own = emptyList()).apply { models = sampleModels.right() }
     private val auth = FakeAuthRepository()
     private val savedState = SavedStateHandle()
     private val id = UserGrinderId("new")
+    private val now = Instant.parse("2026-12-24T08:00:00Z")
+    private val stored =
+        UserGrinder(
+            UserGrinderId("old"),
+            aliasedModel.id,
+            "Kitchen",
+            Instant.parse("2026-12-02T08:00:00Z"),
+            "Burr at 6",
+        )
 
-    private fun viewModel() = AddGrinderViewModel(id, gear, auth, savedState)
+    private fun viewModel(key: GearFormKey = GearFormKey(GearKind.Grinder, id.value, true)) =
+        GearFormViewModel(key, GrinderStore(gear), auth, savedState) { now }
 
     private fun TestScope.chosen() =
         viewModel().also {
@@ -51,7 +69,7 @@ class AddGrinderViewModelTest {
     fun `given no model when saved then nothing is sent`() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
-        assertEquals(Choices.Loaded(sampleModels), viewModel.state.value.models)
+        assertEquals(Choices.Loaded(sampleGearModels), viewModel.state.value.models)
 
         viewModel.save()
         advanceUntilIdle()
@@ -70,7 +88,7 @@ class AddGrinderViewModelTest {
             advanceUntilIdle()
 
             assertEquals(listOf(UserGrinder(id, aliasedModel.id, null, null)), gear.attempts)
-            assertTrue(viewModel.state.value.isSaved)
+            assertTrue(viewModel.state.value.isDone)
         }
 
     @Test
@@ -95,10 +113,10 @@ class AddGrinderViewModelTest {
         assertEquals(Choices.Failed(ErrorMessage.Unavailable), viewModel.state.value.models)
 
         gear.models = sampleModels.right()
-        viewModel.loadModels()
+        viewModel.load()
         advanceUntilIdle()
 
-        assertEquals(Choices.Loaded(sampleModels), viewModel.state.value.models)
+        assertEquals(Choices.Loaded(sampleGearModels), viewModel.state.value.models)
         assertEquals("Kitchen", viewModel.state.value.form.nickname)
     }
 
@@ -108,7 +126,7 @@ class AddGrinderViewModelTest {
         gear.saveResult = DomainError.Unavailable().left()
         viewModel.save()
         advanceUntilIdle()
-        assertEquals(ErrorMessage.Unavailable, viewModel.state.value.saveError)
+        assertEquals(ErrorMessage.Unavailable, viewModel.state.value.sendError)
 
         gear.saveResult = Unit.right()
         viewModel.texts.nickname.type("Kitchen")
@@ -125,12 +143,12 @@ class AddGrinderViewModelTest {
         gear.saveResult = DomainError.Unauthorized.left()
         viewModel.save()
         advanceUntilIdle()
-        assertEquals(ErrorMessage.LoginExpired, viewModel.state.value.saveError)
+        assertEquals(ErrorMessage.LoginExpired, viewModel.state.value.sendError)
 
         auth.login("barista", "pw", "Pixel")
         advanceUntilIdle()
 
-        assertEquals(null, viewModel.state.value.saveError)
+        assertEquals(null, viewModel.state.value.sendError)
         assertEquals(aliasedModel.id.value, viewModel.state.value.form.modelId)
     }
 
@@ -144,5 +162,129 @@ class AddGrinderViewModelTest {
 
         assertEquals(ended.state.value.form, restored.state.value.form)
         assertEquals("Kitchen", restored.texts.nickname.text.toString())
+    }
+
+    private fun existing() = viewModel(GearFormKey(GearKind.Grinder, stored.id.value, false))
+
+    @Test
+    fun `given an own grinder when its nickname changes then the rest is stored as it was`() =
+        runTest {
+            gear.own = listOf(stored)
+            val viewModel = existing()
+            assertFalse(viewModel.state.value.canEdit)
+            advanceUntilIdle()
+            assertEquals("Kitchen", viewModel.texts.nickname.text.toString())
+            assertEquals(stored.calibratedAt, viewModel.state.value.calibratedAt)
+            val own = Choices.Loaded(persistentListOf(sampleGearModels.first()))
+            assertEquals(own, viewModel.state.value.models)
+
+            viewModel.texts.nickname.type("Office")
+            viewModel.save()
+            advanceUntilIdle()
+
+            assertEquals(listOf(stored.copy(nickname = "Office")), gear.own)
+        }
+
+    @Test
+    fun `given moved burrs when saved then the grinder is calibrated now`() = runTest {
+        gear.own = listOf(stored)
+        val viewModel = existing()
+        advanceUntilIdle()
+
+        viewModel.edit { it.copy(hasMovedBurrs = true) }
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(stored.copy(calibratedAt = now)), gear.own)
+    }
+
+    @Test
+    fun `given a changed form when the app was ended then the stored values do not replace it`() =
+        runTest {
+            gear.own = listOf(stored)
+            val ended = existing()
+            advanceUntilIdle()
+            ended.texts.nickname.type("")
+            advanceUntilIdle()
+
+            val restored = existing()
+            advanceUntilIdle()
+
+            assertEquals("", restored.state.value.form.nickname)
+            assertEquals("Burr at 6", restored.texts.notes.text.toString())
+        }
+
+    @Test
+    fun `given a grinder that is gone when opened then that is said and nothing is sent`() =
+        runTest {
+            gear.own = emptyList()
+            val viewModel = existing()
+            advanceUntilIdle()
+            assertEquals(
+                Choices.Failed(ErrorMessage.GearNotFound),
+                viewModel.state.value.models,
+            )
+
+            viewModel.save()
+            viewModel.delete()
+            advanceUntilIdle()
+
+            assertEquals(emptyList(), gear.attempts)
+            assertFalse(viewModel.state.value.isDone)
+        }
+
+    @Test
+    fun `given a grinder when deleted then it is gone unless that fails`() = runTest {
+        gear.own = listOf(stored)
+        val viewModel = existing()
+        advanceUntilIdle()
+        gear.saveResult = DomainError.Unavailable().left()
+        viewModel.delete()
+        advanceUntilIdle()
+        assertEquals(ErrorMessage.Unavailable, viewModel.state.value.sendError)
+
+        gear.saveResult = Unit.right()
+        viewModel.delete()
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), gear.own)
+        assertTrue(viewModel.state.value.isDone)
+    }
+
+    @Test
+    fun `given new gear when deleted then nothing happens`() = runTest {
+        val viewModel = chosen()
+
+        viewModel.delete()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.isDone)
+    }
+
+    @Test
+    fun `given a brewer when added and corrected then its fields are stored`() = runTest {
+        val brewers = FakeBrewerRepository()
+        fun form(isNew: Boolean) =
+            GearFormViewModel(
+                GearFormKey(GearKind.Brewer, "b", isNew),
+                BrewerStore(brewers),
+                auth,
+                SavedStateHandle(),
+            )
+        val adding = form(isNew = true)
+        advanceUntilIdle()
+        adding.edit { it.copy(modelId = bambinoPlus.id.value) }
+        adding.save()
+        advanceUntilIdle()
+        val brewer = UserBrewer(UserBrewerId("b"), bambinoPlus.id)
+        assertEquals(listOf(brewer), brewers.own)
+
+        val correcting = form(isNew = false)
+        advanceUntilIdle()
+        correcting.texts.notes.type("54 mm")
+        correcting.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(brewer.copy(notes = "54 mm")), brewers.own)
     }
 }

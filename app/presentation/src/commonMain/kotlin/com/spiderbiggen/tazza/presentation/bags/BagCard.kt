@@ -19,8 +19,8 @@ import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.domain.usecases.BagDetail
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.brews.toDateText
+import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.resources.Res
-import com.spiderbiggen.tazza.presentation.resources.bag_delete
 import com.spiderbiggen.tazza.presentation.resources.bag_edit
 import com.spiderbiggen.tazza.presentation.resources.bag_finish
 import com.spiderbiggen.tazza.presentation.resources.bag_finished
@@ -29,6 +29,7 @@ import com.spiderbiggen.tazza.presentation.resources.bag_reopen
 import com.spiderbiggen.tazza.presentation.resources.bag_this
 import com.spiderbiggen.tazza.presentation.resources.brews_left
 import com.spiderbiggen.tazza.presentation.resources.day_count
+import com.spiderbiggen.tazza.presentation.resources.delete
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import org.jetbrains.compose.resources.pluralStringResource
@@ -79,7 +80,7 @@ internal fun BagCard(
                 }
                 TextButton(onAskToDelete, enabled = enabled) {
                     Text(
-                        stringResource(Res.string.bag_delete),
+                        stringResource(Res.string.delete),
                         color = MaterialTheme.colorScheme.error,
                     )
                 }

@@ -37,14 +37,16 @@ internal fun ApiMethod.toDomain() =
     Method(
         id = MethodId(id),
         name = name,
-        category =
-            when (category) {
-                ApiMethodCategory.espresso -> MethodCategory.Espresso
-                ApiMethodCategory.filter -> MethodCategory.Filter
-                ApiMethodCategory.immersion -> MethodCategory.Immersion
-                ApiMethodCategory.other -> MethodCategory.Other
-            },
+        category = category.toDomain(),
     )
+
+internal fun ApiMethodCategory.toDomain() =
+    when (this) {
+        ApiMethodCategory.espresso -> MethodCategory.Espresso
+        ApiMethodCategory.filter -> MethodCategory.Filter
+        ApiMethodCategory.immersion -> MethodCategory.Immersion
+        ApiMethodCategory.other -> MethodCategory.Other
+    }
 
 internal fun ApiGrinder.toDomain() =
     GrinderModel(

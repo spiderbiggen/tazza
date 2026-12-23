@@ -1,22 +1,20 @@
 package com.spiderbiggen.tazza.presentation.gear
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -27,173 +25,231 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaTextField
-import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.Choices
-import com.spiderbiggen.tazza.presentation.components.ChoicesError
+import com.spiderbiggen.tazza.presentation.components.DeleteDialog
+import com.spiderbiggen.tazza.presentation.components.ErrorActions
+import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.FormColumn
-import com.spiderbiggen.tazza.presentation.components.Labelled
+import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
-import com.spiderbiggen.tazza.presentation.preview.aliasedModel
-import com.spiderbiggen.tazza.presentation.preview.sampleModels
+import com.spiderbiggen.tazza.presentation.preview.sampleGearModels
+import com.spiderbiggen.tazza.presentation.preview.storedGrinder
 import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.add_brewer_title
 import com.spiderbiggen.tazza.presentation.resources.add_grinder_title
+import com.spiderbiggen.tazza.presentation.resources.brewer_not_changed
+import com.spiderbiggen.tazza.presentation.resources.brewer_not_saved
+import com.spiderbiggen.tazza.presentation.resources.delete_brewer
+import com.spiderbiggen.tazza.presentation.resources.delete_brewer_question
+import com.spiderbiggen.tazza.presentation.resources.delete_grinder
+import com.spiderbiggen.tazza.presentation.resources.delete_grinder_question
+import com.spiderbiggen.tazza.presentation.resources.edit_brewer_title
+import com.spiderbiggen.tazza.presentation.resources.edit_grinder_title
+import com.spiderbiggen.tazza.presentation.resources.gear_delete_consequence
 import com.spiderbiggen.tazza.presentation.resources.go_back
+import com.spiderbiggen.tazza.presentation.resources.grinder_not_changed
 import com.spiderbiggen.tazza.presentation.resources.grinder_not_saved
-import com.spiderbiggen.tazza.presentation.resources.label_model
 import com.spiderbiggen.tazza.presentation.resources.label_nickname
 import com.spiderbiggen.tazza.presentation.resources.label_notes
+import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** What the grinder form can ask for. */
-internal class AddGrinderActions(
-    val onEdit: ((AddGrinderForm) -> AddGrinderForm) -> Unit = {},
+/** What the gear form can ask for. */
+internal class GearFormActions(
+    val onEdit: ((GearForm) -> GearForm) -> Unit = {},
     val onSave: () -> Unit = {},
-    val onRetryModels: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+    val onRetry: () -> Unit = {},
     val onLogin: () -> Unit = {},
     val onBack: () -> Unit = {},
 )
 
 /**
- * The form to add a grinder, connected to its [viewModel]. [onSaved] runs once the grinder is
- * stored, and [onLogin] when the server wants a new login.
+ * The form for own gear, connected to its [viewModel]. [onDone] runs once it is stored or deleted,
+ * and [onLogin] when the server wants a new login.
  */
 @Composable
-internal fun AddGrinderScreen(
-    viewModel: AddGrinderViewModel,
+internal fun GearFormScreen(
+    viewModel: GearFormViewModel,
     onBack: () -> Unit,
     onLogin: () -> Unit,
-    onSaved: () -> Unit,
+    onDone: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val currentOnSaved by rememberUpdatedState(onSaved)
-    LaunchedEffect(state.isSaved) { if (state.isSaved) currentOnSaved() }
-    AddGrinderScreen(
+    val currentOnDone by rememberUpdatedState(onDone)
+    LaunchedEffect(state.isDone) { if (state.isDone) currentOnDone() }
+    GearFormScreen(
         state = state,
         texts = viewModel.texts,
         actions =
-            AddGrinderActions(
+            GearFormActions(
                 onEdit = viewModel::edit,
                 onSave = viewModel::save,
-                onRetryModels = viewModel::loadModels,
+                onDelete = viewModel::delete,
+                onRetry = viewModel::load,
                 onLogin = onLogin,
                 onBack = onBack,
             ),
     )
 }
 
-/** The form to add a grinder in the given [state], with [texts] in its text fields. */
+/** The form for own gear in the given [state], with [texts] in its text fields. */
 @Composable
-internal fun AddGrinderScreen(
-    state: AddGrinderUiState,
-    texts: AddGrinderTexts,
-    actions: AddGrinderActions,
+internal fun GearFormScreen(
+    state: GearFormUiState,
+    texts: GearTexts,
+    actions: GearFormActions,
     modifier: Modifier = Modifier,
 ) {
+    val labels = GearLabels.of(state)
+    // Without its stored values there is nothing to correct.
+    val hasForm = state.isNew || state.models is Choices.Loaded
     TazzaScreen(
-        title = {
-            Text(stringResource(Res.string.add_grinder_title), Modifier.semantics { heading() })
-        },
+        title = { Text(stringResource(labels.title), Modifier.semantics { heading() }) },
         modifier = modifier,
         navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
         bottomBar = {
-            SaveBar(
-                SaveStatus(state.canSave, state.isSaving, state.saveError),
-                notSaved = stringResource(Res.string.grinder_not_saved),
-                onSave = actions.onSave,
-                onLogin = actions.onLogin,
-            )
-        },
-    ) { padding ->
-        FormColumn(padding) {
-            ModelField(state, actions)
-            TazzaTextField(
-                state = texts.nickname,
-                label = stringResource(Res.string.label_nickname),
-                enabled = state.canEdit,
-                keyboardOptions =
-                    KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        imeAction = ImeAction.Next,
-                    ),
-            )
-            TazzaTextField(
-                state = texts.notes,
-                label = stringResource(Res.string.label_notes),
-                enabled = state.canEdit,
-                singleLine = false,
-                keyboardOptions =
-                    KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ModelField(state: AddGrinderUiState, actions: AddGrinderActions) {
-    Labelled(stringResource(Res.string.label_model)) {
-        when (val models = state.models) {
-            Choices.Loading -> Unit
-            is Choices.Failed -> ChoicesError(models.message, actions.onRetryModels)
-            is Choices.Loaded ->
-                Column(Modifier.selectableGroup()) {
-                    models.items.forEach { model ->
-                        ModelRow(
-                            model,
-                            isSelected = model.id.value == state.form.modelId,
-                            enabled = state.canEdit,
-                            onClick = {
-                                actions.onEdit { it.copy(modelId = model.id.value) }
-                            },
-                        )
-                    }
-                }
-        }
-    }
-}
-
-/** One model with the other names it is sold under. */
-@Composable
-private fun ModelRow(
-    model: GrinderModel,
-    isSelected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth()
-            .selectable(isSelected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = TazzaTheme.spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(isSelected, onClick = null, enabled = enabled)
-        Column(Modifier.padding(start = TazzaTheme.spacing.md)) {
-            Text("${model.brand} ${model.name}")
-            if (model.aliases.isNotEmpty()) {
-                Text(
-                    model.aliases.joinToString(", "),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
+            if (hasForm) {
+                SaveBar(
+                    SaveStatus(state.canSave, state.isSending, state.sendError),
+                    notSaved = stringResource(labels.notSaved),
+                    onSave = actions.onSave,
+                    onLogin = actions.onLogin,
                 )
             }
+        },
+    ) { padding ->
+        when (val models = state.models) {
+            is Choices.Failed if !hasForm ->
+                ErrorState(
+                    models.message,
+                    ErrorActions(actions.onRetry, actions.onLogin, actions.onBack),
+                    Modifier.padding(padding),
+                )
+            Choices.Loading if !hasForm -> LoadingState(Modifier.padding(padding))
+            else -> GearFields(state, texts, actions, padding)
         }
+    }
+}
+
+@Composable
+private fun GearFields(
+    state: GearFormUiState,
+    texts: GearTexts,
+    actions: GearFormActions,
+    padding: PaddingValues,
+) {
+    FormColumn(padding) {
+        ModelField(state, actions)
+        TazzaTextField(
+            state = texts.nickname,
+            label = stringResource(Res.string.label_nickname),
+            enabled = state.canEdit,
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Next,
+                ),
+        )
+        TazzaTextField(
+            state = texts.notes,
+            label = stringResource(Res.string.label_notes),
+            enabled = state.canEdit,
+            singleLine = false,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        )
+        if (!state.isNew) {
+            if (state.kind == GearKind.Grinder) BurrsField(state, actions)
+            DeleteButton(GearLabels.of(state), state.canEdit, actions.onDelete)
+        }
+    }
+}
+
+/** Deletes the gear after the user confirms it. */
+@Composable
+private fun DeleteButton(labels: GearLabels, enabled: Boolean, onDelete: () -> Unit) {
+    var asks by rememberSaveable { mutableStateOf(false) }
+    if (asks) {
+        DeleteDialog(
+            question = stringResource(labels.deleteQuestion),
+            consequence = stringResource(Res.string.gear_delete_consequence),
+            onDelete = onDelete,
+            onDismiss = { asks = false },
+        )
+    }
+    TextButton(
+        onClick = { asks = true },
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+    ) {
+        Text(stringResource(labels.delete))
+    }
+}
+
+/** The texts that name the kind of gear. */
+private class GearLabels(
+    val title: StringResource,
+    val notSaved: StringResource,
+    val delete: StringResource,
+    val deleteQuestion: StringResource,
+) {
+    companion object {
+        fun of(state: GearFormUiState): GearLabels =
+            when (state.kind) {
+                GearKind.Grinder ->
+                    GearLabels(
+                        if (state.isNew) Res.string.add_grinder_title
+                        else Res.string.edit_grinder_title,
+                        if (state.isNew) Res.string.grinder_not_saved
+                        else Res.string.grinder_not_changed,
+                        Res.string.delete_grinder,
+                        Res.string.delete_grinder_question,
+                    )
+                GearKind.Brewer ->
+                    GearLabels(
+                        if (state.isNew) Res.string.add_brewer_title
+                        else Res.string.edit_brewer_title,
+                        if (state.isNew) Res.string.brewer_not_saved
+                        else Res.string.brewer_not_changed,
+                        Res.string.delete_brewer,
+                        Res.string.delete_brewer_question,
+                    )
+            }
     }
 }
 
 @PreviewLightDark
 @PreviewFontScale
 @Composable
-private fun AddGrinderPreview() {
-    val form = AddGrinderForm(aliasedModel.id.value, nickname = "Kitchen")
-    val state = AddGrinderUiState(form, Choices.Loaded(sampleModels))
-    TazzaTheme { AddGrinderScreen(state, AddGrinderTexts(form), AddGrinderActions()) }
+private fun NewGrinderPreview() {
+    val form = GearForm(sampleGearModels.first().id, nickname = "Kitchen")
+    val state =
+        GearFormUiState(GearKind.Grinder, form = form, models = Choices.Loaded(sampleGearModels))
+    TazzaTheme { GearFormScreen(state, GearTexts(form), GearFormActions()) }
 }
 
 @PreviewLightDark
 @Composable
-private fun AddGrinderNoModelsPreview() {
-    val state = AddGrinderUiState(models = Choices.Failed(ErrorMessage.Unavailable))
-    TazzaTheme { AddGrinderScreen(state, AddGrinderTexts(), AddGrinderActions()) }
+private fun EditGrinderPreview() {
+    val form = GearForm(isStarted = false).startedFrom(storedGrinder)
+    val state =
+        GearFormUiState(
+            GearKind.Grinder,
+            isNew = false,
+            form = form,
+            models = Choices.Loaded(persistentListOf(sampleGearModels.first())),
+            calibratedAt = storedGrinder.calibratedAt,
+        )
+    TazzaTheme { GearFormScreen(state, GearTexts(form), GearFormActions()) }
+}
+
+@PreviewLightDark
+@Composable
+private fun NewBrewerNoModelsPreview() {
+    val state = GearFormUiState(GearKind.Brewer, models = Choices.Failed(ErrorMessage.Unavailable))
+    TazzaTheme { GearFormScreen(state, GearTexts(), GearFormActions()) }
 }

@@ -28,6 +28,8 @@ import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.FormColumn
 import com.spiderbiggen.tazza.presentation.components.LoadingState
+import com.spiderbiggen.tazza.presentation.components.Muted
+import com.spiderbiggen.tazza.presentation.components.RowTitle
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
@@ -132,7 +134,7 @@ private fun BeanCard(detail: BeanDetail) {
         ) {
             BeanThumb(bean.roastLevel?.toRoastShade())
             Column(verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs)) {
-                BeanName(bean.name)
+                RowTitle(bean.name)
                 val source = listOfNotNull(detail.roasterName, bean.originText())
                 if (source.isNotEmpty()) Muted(source.joinToString(" \u00B7 "))
                 BeanRoast(bean)

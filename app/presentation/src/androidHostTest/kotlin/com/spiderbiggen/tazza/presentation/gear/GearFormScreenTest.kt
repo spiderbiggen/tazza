@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -20,39 +21,44 @@ import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.Choices
-import com.spiderbiggen.tazza.presentation.preview.sampleModels
+import com.spiderbiggen.tazza.presentation.preview.sampleGearModels
+import com.spiderbiggen.tazza.presentation.preview.storedGrinder
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-class AddGrinderScreenTest {
-    private var state by mutableStateOf(AddGrinderUiState())
-    private val texts = AddGrinderTexts()
+class GearFormScreenTest {
+    private var state by mutableStateOf(GearFormUiState(GearKind.Grinder))
+    private val texts = GearTexts()
     private val calls = mutableListOf<String>()
-    private val loaded = AddGrinderUiState(models = Choices.Loaded(sampleModels))
-    private val chosen = loaded.copy(form = AddGrinderForm("smart"))
+    private val loaded =
+        GearFormUiState(GearKind.Grinder, models = Choices.Loaded(sampleGearModels))
+    private val chosen = loaded.copy(form = GearForm("smart"))
 
-    private fun ComposeUiTest.show(shown: AddGrinderUiState) {
+    private fun ComposeUiTest.show(shown: GearFormUiState) {
         state = shown
         texts.show(shown.form)
         val actions =
-            AddGrinderActions(
+            GearFormActions(
                 onEdit = { change -> state = state.copy(form = change(state.form)) },
                 onSave = { calls += "save" },
-                onRetryModels = { calls += "models" },
+                onRetry = { calls += "models" },
+                onDelete = { calls += "delete" },
                 onLogin = { calls += "login" },
                 onBack = { calls += "back" },
             )
         setContent {
             // The view model copies what is typed into the form.
             LaunchedEffect(Unit) {
-                snapshotFlow { texts.copyInto(AddGrinderForm()) }
+                snapshotFlow { texts.copyInto(GearForm()) }
                     .collect { actions.onEdit { texts.copyInto(it) } }
             }
-            TazzaTheme { AddGrinderScreen(state, texts, actions) }
+            TazzaTheme { GearFormScreen(state, texts, actions) }
         }
     }
 
@@ -80,12 +86,12 @@ class AddGrinderScreenTest {
         onNodeWithText("Notes").performScrollTo().performTextInput("Burr at 6")
         waitForIdle()
 
-        assertEquals(AddGrinderForm("smart", "Kitchen", "Burr at 6"), state.form)
+        assertEquals(GearForm("smart", "Kitchen", "Burr at 6"), state.form)
     }
 
     @Test
     fun `given models that failed when retried then the callback runs`() = runComposeUiTest {
-        show(AddGrinderUiState(models = Choices.Failed(ErrorMessage.Unavailable)))
+        show(GearFormUiState(GearKind.Grinder, models = Choices.Failed(ErrorMessage.Unavailable)))
         onNodeWithText("Can't reach the server").assertIsDisplayed()
         onNodeWithText("Save").assertIsNotEnabled()
 
@@ -97,7 +103,7 @@ class AddGrinderScreenTest {
     @Test
     fun `given a save that runs when shown then there is progress and nothing can be changed`() =
         runComposeUiTest {
-            show(chosen.copy(isSaving = true))
+            show(chosen.copy(isSending = true))
 
             onNodeWithContentDescription("Loading", useUnmergedTree = true).assertExists()
             listOf("Two Dials", "Nickname", "Notes").forEach {
@@ -107,7 +113,7 @@ class AddGrinderScreenTest {
 
     @Test
     fun `given a rejected token when log in is tapped then the callback runs`() = runComposeUiTest {
-        show(chosen.copy(saveError = ErrorMessage.LoginExpired))
+        show(chosen.copy(sendError = ErrorMessage.LoginExpired))
         onNodeWithText("Your login is no longer valid").assertIsDisplayed()
         onNodeWithText("Your grinder is not saved yet.").assertIsDisplayed()
 
@@ -115,4 +121,64 @@ class AddGrinderScreenTest {
 
         assertEquals(listOf("login"), calls)
     }
+
+    private val existing =
+        GearFormUiState(
+            GearKind.Grinder,
+            isNew = false,
+            form = GearForm().startedFrom(storedGrinder),
+            models = Choices.Loaded(persistentListOf(sampleGearModels.first())),
+            calibratedAt = storedGrinder.calibratedAt,
+        )
+
+    @Test
+    fun `given an own grinder when shown then its model is fixed and the burrs can be moved`() =
+        runComposeUiTest {
+            show(existing)
+            onNodeWithText("Edit grinder").assertIsDisplayed()
+            onNodeWithText("Kitchen").assertIsDisplayed()
+            onNodeWithText("Sage the Smart Grinder Pro").assertHasNoClickAction()
+            onNodeWithText("Settings count since 2 Dec 2026", substring = true).assertExists()
+
+            onNodeWithText("I moved the burrs").performScrollTo().performClick()
+
+            assertTrue(state.form.hasMovedBurrs)
+        }
+
+    @Test
+    fun `given an own grinder when deleted then it asks first`() = runComposeUiTest {
+        show(existing)
+        onNodeWithText("Delete grinder").performScrollTo().performClick()
+        onNodeWithText("Brews you made with it stay in the history.").assertIsDisplayed()
+        onNodeWithText("Cancel").performClick()
+        assertEquals(emptyList(), calls)
+
+        onNodeWithText("Delete grinder").performClick()
+        onNodeWithText("Delete").performClick()
+
+        assertEquals(listOf("delete"), calls)
+        onNodeWithText("Cancel").assertDoesNotExist()
+    }
+
+    @Test
+    fun `given an own brewer when shown then there are no burrs`() = runComposeUiTest {
+        show(existing.copy(kind = GearKind.Brewer, sendError = ErrorMessage.Unavailable))
+
+        onNodeWithText("Edit brewer").assertIsDisplayed()
+        onNodeWithText("Delete brewer").assertExists()
+        onNodeWithText("Your brewer is not changed.").assertIsDisplayed()
+        onNodeWithText("Burrs").assertDoesNotExist()
+    }
+
+    @Test
+    fun `given a grinder that is gone when shown then only going back is offered`() =
+        runComposeUiTest {
+            show(existing.copy(models = Choices.Failed(ErrorMessage.GearNotFound)))
+            onNodeWithText("This is no longer in your gear").assertIsDisplayed()
+            onNodeWithText("Save").assertDoesNotExist()
+
+            onNodeWithText("Go back").performClick()
+
+            assertEquals(listOf("back"), calls)
+        }
 }

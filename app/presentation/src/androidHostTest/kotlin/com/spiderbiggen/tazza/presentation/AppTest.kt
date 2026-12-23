@@ -24,6 +24,7 @@ import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.presentation.preview.minimalBrew
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -344,6 +345,49 @@ class AppTest {
         onNodeWithText("Open \u00B7 0").assertIsDisplayed()
         assertEquals(listOf(BagId("old")), bags.deleted)
     }
+
+    @Test
+    fun `given a grinder when its burrs were moved then a brew starts without its old setting`() =
+        runComposeUiTest {
+            val own = gear.own.single()
+            brews.brews = listOf(minimalBrew.copy(beanId = BeanId("0"), grinderId = own.id)).right()
+            setContent { App() }
+            onNodeWithText("Gear").performClick()
+            onNodeWithText("Gear").assertIsSelected()
+            onNodeWithText("Sage the Smart Grinder Pro").performClick()
+            onNodeWithText("Gear").assertDoesNotExist()
+            onNodeWithText("Nickname").performTextInput("Kitchen")
+            onNodeWithText("I moved the burrs").performScrollTo().performClick()
+            onNodeWithText("Save").performClick()
+            onNodeWithText("Kitchen").assertIsDisplayed()
+
+            onNodeWithText("Beans").performClick()
+            onNodeWithText("Bean 0").performClick()
+            onNodeWithText("Log brew").performClick()
+
+            onNodeWithText("Kitchen").assertIsDisplayed()
+            onNodeWithContentDescription("Grind").assertTextEquals("")
+            onNodeWithText("18").assertExists()
+        }
+
+    @Test
+    fun `given a logged-out user when they add a brewer after a login then it can be deleted`() =
+        runComposeUiTest {
+            auth.isLoggedIn = false
+            setContent { App() }
+            onNodeWithText("Gear").performClick()
+            onNodeWithText("Log in").performClick()
+            logIn()
+            onNodeWithText("Add brewer").performClick()
+            onNodeWithText("Sage the Bambino Plus").performClick()
+            onNodeWithText("Save").performClick()
+
+            onNodeWithText("Sage the Bambino Plus").performClick()
+            onNodeWithText("Delete brewer").performScrollTo().performClick()
+            onNodeWithText("Delete").performClick()
+
+            onNodeWithText("You have no brewers yet").assertIsDisplayed()
+        }
 
     private companion object {
         const val LAST = 40
