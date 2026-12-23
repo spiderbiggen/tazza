@@ -1,8 +1,8 @@
 use crate::AppState;
 use crate::application::gear;
 use crate::error::{Error, ErrorBody};
-use crate::http::put_response;
 use crate::http::session::Session;
+use crate::http::{DeleteResponses, Deleted, put_response};
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -109,17 +109,13 @@ pub async fn put(
     path = "/v1/me/brewers/{id}", operation_id = "delete_user_brewer", tag = "gear",
     params(("id" = Uuid, Path)),
     security(("bearer" = [])),
-    responses(
-        (status = 204, description = "Deleted"),
-        (status = 401, body = ErrorBody),
-        (status = 404, body = ErrorBody),
-    )
+    responses(DeleteResponses)
 )]
 pub async fn delete(
     Session(user): Session,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
-) -> Result<StatusCode, Error> {
+) -> Result<Deleted, Error> {
     gear::delete_brewer(&pool, &user, id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(Deleted)
 }
