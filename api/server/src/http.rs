@@ -2,13 +2,15 @@
 
 use crate::AppState;
 use crate::application::Put;
+use crate::error::ErrorBody;
 use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
 use serde::Serialize;
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
-use utoipa::{Modify, OpenApi, ToSchema};
+use utoipa::{IntoResponses, Modify, OpenApi, ToSchema};
 
 mod bags;
 mod beans;
@@ -43,6 +45,27 @@ fn put_response<T, B: From<T>>(put: Put<T>) -> (StatusCode, Json<B>) {
         Put::Created(row) => (StatusCode::CREATED, Json(row.into())),
         Put::Replaced(row) => (StatusCode::OK, Json(row.into())),
     }
+}
+
+/// What deleting one of the caller's rows responds with, and its documentation.
+struct Deleted;
+
+impl IntoResponse for Deleted {
+    fn into_response(self) -> Response {
+        StatusCode::NO_CONTENT.into_response()
+    }
+}
+
+/// The documented responses of a handler that returns [`Deleted`].
+#[derive(IntoResponses)]
+#[expect(dead_code, reason = "only read by the derive")]
+enum DeleteResponses {
+    #[response(status = 204, description = "Deleted")]
+    Deleted,
+    #[response(status = 401)]
+    Unauthorized(ErrorBody),
+    #[response(status = 404)]
+    NotFound(ErrorBody),
 }
 
 struct BearerAuth;
@@ -89,7 +112,7 @@ impl Modify for BearerAuth {
         brews::list,
         brews::put,
     ),
-    components(schemas(Health, crate::error::ErrorBody)),
+    components(schemas(Health, ErrorBody)),
     modifiers(&BearerAuth)
 )]
 pub struct ApiDoc;
