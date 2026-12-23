@@ -20,13 +20,17 @@ A user grinder SHALL reference a shared grinder model and carry a nickname and `
 - **THEN** both `main` and `fine` are used and clients render both
 
 ### Requirement: Brewer units
-A brewer model SHALL declare temperature control as `none`, `fixed` or `adjustable`. A user brewer references a model and carries a nickname.
+A brewer model SHALL declare a category (`espresso`, `filter`, `immersion` or `other`) and its temperature control: `none` when the brew temperature is unknown, `fixed` when it has one setting, or `adjustable` when the user chooses it, also with a kettle. A user brewer references a model and carries a nickname and notes.
 
-Status: planned.
+Status: partial. Built, except recipes, which do not exist yet.
 
 #### Scenario: No temperature control
 - **WHEN** a recipe is made for a brewer with control `none`
 - **THEN** the recipe has no water temperature
+
+#### Scenario: Kettle
+- **WHEN** a client reads the model of the Hario V60 02
+- **THEN** its temperature control is `adjustable`
 
 ### Requirement: Grind references
 A user MAY store per-method anchors and per-bean offsets on a user grinder, via `GET/PUT /v1/me/grinders/{id}/references`. There SHALL be no conversion between grinders.
@@ -52,7 +56,7 @@ A machine sold under several brands SHALL be one grinder model, with one primary
 - **THEN** the Smart Grinder Pro appears once, under Sage, with its Breville name among the aliases
 
 ### Requirement: Managing own grinders
-A user SHALL be able to list their own grinders with `GET /v1/me/grinders`, and add or edit one with `PUT /v1/me/grinders/{id}`, with a token. Nickname, `calibrated_at` and notes can be edited; changing the model MUST be rejected with 422. Other users' grinders MUST be reported as not found.
+A user SHALL be able to list their own grinders with `GET /v1/me/grinders`, add or edit one with `PUT /v1/me/grinders/{id}`, and delete one with `DELETE /v1/me/grinders/{id}`, with a token. Nickname, `calibrated_at` and notes can be edited; changing the model MUST be rejected with 422. Other users' grinders MUST be reported as not found.
 
 #### Scenario: Add a grinder
 - **WHEN** a user sends a grinder with an existing model and a new id
@@ -67,8 +71,12 @@ A user SHALL be able to list their own grinders with `GET /v1/me/grinders`, and 
 - **THEN** the system responds 422 and the grinder is unchanged
 
 #### Scenario: Another user's grinder
-- **WHEN** a user edits a grinder that belongs to someone else
+- **WHEN** a user edits or deletes a grinder that belongs to someone else
 - **THEN** the system responds 404
+
+#### Scenario: Delete a grinder
+- **WHEN** a user deletes a grinder that has brews
+- **THEN** the system responds 204, the grinder is no longer listed, and its brews are unchanged
 
 ### Requirement: Meaning of a step
 The step of a grinder model's dial SHALL be the smallest change worth making, in the units shown on the dial. On a grinder with clicks or marks this is usually one of them; a stepless grinder SHALL have a step too. A setting between two steps MUST be accepted when it is inside the range.
@@ -106,3 +114,22 @@ The weight of a bag MUST be above zero, its price MUST NOT be negative, and it M
 #### Scenario: Finished before opened
 - **WHEN** a client sends a bag opened on 2026-12-10 and finished on 2026-12-09
 - **THEN** the system responds 422 and saves nothing
+
+### Requirement: Managing own brewers
+A user SHALL be able to list their own brewers with `GET /v1/me/brewers`, add or edit one with `PUT /v1/me/brewers/{id}`, and delete one with `DELETE /v1/me/brewers/{id}`, with a token. Changing the model MUST be rejected with 422. Other users' brewers MUST be reported as not found.
+
+#### Scenario: Add a brewer
+- **WHEN** a user sends a brewer with an existing model and a new id
+- **THEN** the system responds 201 and the brewer is in their list
+
+#### Scenario: Change the brewer model
+- **WHEN** a user sends their existing brewer with another model
+- **THEN** the system responds 422 and the brewer is unchanged
+
+#### Scenario: Another user's brewer
+- **WHEN** a user edits or deletes a brewer that belongs to someone else
+- **THEN** the system responds 404
+
+#### Scenario: Delete a brewer
+- **WHEN** a user deletes a brewer that has brews
+- **THEN** the system responds 204, the brewer is no longer listed, and its brews are unchanged
