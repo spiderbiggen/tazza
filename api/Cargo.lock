@@ -305,6 +305,7 @@ name = "data"
 version = "0.1.0"
 dependencies = [
  "jiff-sqlx",
+ "serde",
  "sqlx",
  "thiserror",
  "tokio",

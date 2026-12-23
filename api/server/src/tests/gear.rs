@@ -3,8 +3,8 @@
 use super::brews::{add_bean, add_grinder, brew, ids, list, setup, with};
 use super::*;
 
-const BAMBINO_PLUS: &str = "019b4300-0000-7000-8000-000000000201";
-const V60: &str = "019b4300-0000-7000-8000-000000000203";
+pub(super) const BAMBINO_PLUS: &str = "019b4300-0000-7000-8000-000000000201";
+pub(super) const V60: &str = "019b4300-0000-7000-8000-000000000203";
 
 async fn add_brewer(app: &Router, token: &str) -> Uuid {
     let id = Uuid::now_v7();
@@ -14,7 +14,7 @@ async fn add_brewer(app: &Router, token: &str) -> Uuid {
     id
 }
 
-async fn delete(app: &Router, token: Option<&str>, path: &str, id: Uuid) -> StatusCode {
+pub(super) async fn delete(app: &Router, token: Option<&str>, path: &str, id: Uuid) -> StatusCode {
     call(app, "DELETE", &format!("/v1/{path}/{id}"), token, None)
         .await
         .0

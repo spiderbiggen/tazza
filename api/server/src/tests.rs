@@ -17,6 +17,7 @@ use crate::http::router;
 mod bags;
 mod brews;
 mod gear;
+mod recipes;
 
 fn passwords() -> Passwords {
     Passwords::new(2).unwrap()

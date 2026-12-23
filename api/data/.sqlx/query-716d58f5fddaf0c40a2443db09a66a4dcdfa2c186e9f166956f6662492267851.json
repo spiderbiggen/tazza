@@ -1,0 +1,236 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Public recipes when $1 is NULL, or else the recipes of that owner. For $2 and $3, NULL means \"no\n-- filter\".\nSELECT id,\n       owner_id IS NULL AS \"is_builtin!\",\n       method_id,\n       bean_id,\n       brewer_id,\n       name,\n       dose_g,\n       target_g,\n       water_temp_c,\n       temp_note,\n       time_s,\n       rest_from_day,\n       rest_to_day,\n       steps AS \"steps: Json<Vec<RecipeStep>>\",\n       (SELECT COALESCE(JSONB_AGG(TO_JSONB(g) - 'recipe_id' ORDER BY g.grinder_id), '[]')\n        FROM grind_range g\n        WHERE g.recipe_id = recipe.id) AS \"grind_ranges!: Json<Vec<GrindRange>>\",\n       notes,\n       is_public,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM recipe\nWHERE CASE WHEN $1::uuid IS NULL THEN is_public ELSE owner_id = $1 END\n  AND ($2::uuid IS NULL OR id = $2)\n  AND ($3::uuid IS NULL OR method_id = $3)\n  AND deleted_at IS NULL\nORDER BY name, id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "is_builtin!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "method_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "method_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "bean_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "bean_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "brewer_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "brewer_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "dose_g",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "dose_g"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "target_g",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "target_g"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "water_temp_c",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "water_temp_c"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "temp_note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "temp_note"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "time_s",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "time_s"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "rest_from_day",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "rest_from_day"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "rest_to_day",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "rest_to_day"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "steps: Json<Vec<RecipeStep>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "steps"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "grind_ranges!: Json<Vec<GrindRange>>",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "is_public",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "is_public"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "created_at: jiff_sqlx::Timestamp",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "updated_at: jiff_sqlx::Timestamp",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      null,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "716d58f5fddaf0c40a2443db09a66a4dcdfa2c186e9f166956f6662492267851"
+}

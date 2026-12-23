@@ -2,9 +2,9 @@
 
 use super::*;
 
-const SMART_GRINDER_PRO: &str = "019b4300-0000-7000-8000-000000000101";
-const ESPRESSO: &str = "019b4300-0000-7000-8000-000000000001";
-const POUR_OVER: &str = "019b4300-0000-7000-8000-000000000002";
+pub(super) const SMART_GRINDER_PRO: &str = "019b4300-0000-7000-8000-000000000101";
+pub(super) const ESPRESSO: &str = "019b4300-0000-7000-8000-000000000001";
+pub(super) const POUR_OVER: &str = "019b4300-0000-7000-8000-000000000002";
 
 /// An app with the users `a` and `b` and the admin `boss`, and their tokens in that order.
 pub(super) async fn setup(pool: &Pool) -> (Router, [String; 3]) {
@@ -96,9 +96,15 @@ async fn built_in_methods_and_grinders_are_public(pool: Pool) {
 
     let (status, grinders) = call(&app, "GET", "/v1/grinders", None, None).await;
     assert_eq!(status, StatusCode::OK);
+    let grinders = grinders.as_array().unwrap();
+    let brands: Vec<&str> = grinders
+        .iter()
+        .map(|grinder| grinder["brand"].as_str().unwrap())
+        .collect();
+    assert_eq!(brands, ["1Zpresso", "Comandante", "Eureka", "Sage"]);
     assert_eq!(
-        grinders,
-        json!([{
+        grinders[3],
+        json!({
             "id": SMART_GRINDER_PRO,
             "brand": "Sage",
             "name": "the Smart Grinder Pro",
@@ -107,7 +113,7 @@ async fn built_in_methods_and_grinders_are_public(pool: Pool) {
             "setting_type": "single",
             "finer_is": "lower",
             "main": {"min": 1.0, "max": 60.0, "step": 1.0},
-        }])
+        })
     );
 }
 
@@ -293,7 +299,7 @@ async fn a_two_dial_grinder_needs_both_settings(pool: Pool) {
     assert_eq!(created["grind"], both);
 
     let (_, grinders) = call(&app, "GET", "/v1/grinders", None, None).await;
-    let two = &grinders.as_array().unwrap()[1];
+    let two = grinders.as_array().unwrap().last().unwrap();
     assert_eq!(two["fine"], json!({"min": 0.0, "max": 9.0, "step": 1.0}));
 }
 

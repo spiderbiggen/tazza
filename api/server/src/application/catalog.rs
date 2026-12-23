@@ -70,7 +70,7 @@ pub async fn list_flavor_tags(pool: &Pool) -> Result<Vec<FlavorTag>, CatalogErro
 
 #[instrument(name = "application.catalog.list_methods", skip_all)]
 pub async fn list_methods(pool: &Pool) -> Result<Vec<Method>, CatalogError> {
-    Ok(data::methods::list(pool).await?)
+    Ok(data::methods::list(pool, None).await?)
 }
 
 #[instrument(name = "application.catalog.list_grinders", skip_all)]

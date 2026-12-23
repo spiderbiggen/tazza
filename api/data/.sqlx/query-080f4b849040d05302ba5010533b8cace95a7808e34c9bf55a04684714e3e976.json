@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- A NULL parameter means \"no filter\". The date range includes $5 and excludes $6.\nSELECT id,\n       brewed_at AS \"brewed_at: jiff_sqlx::Timestamp\",\n       bean_id,\n       bag_id,\n       user_grinder_id,\n       user_brewer_id,\n       method_id,\n       grind_main,\n       grind_fine,\n       dose_g,\n       yield_g,\n       water_g,\n       water_temp_c,\n       time_s,\n       rating AS \"rating: Rating\",\n       score,\n       taste_tags,\n       notes,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM brew\nWHERE owner_id = $1\n  AND deleted_at IS NULL\n  AND ($2::uuid IS NULL OR bean_id = $2)\n  AND ($3::uuid IS NULL OR user_grinder_id = $3)\n  AND ($4::uuid IS NULL OR method_id = $4)\n  AND ($5::timestamptz IS NULL OR brewed_at >= $5)\n  AND ($6::timestamptz IS NULL OR brewed_at < $6)\nORDER BY brewed_at DESC, id DESC\n",
+  "query": "-- A NULL parameter means \"no filter\". The date range includes $5 and excludes $6.\nSELECT id,\n       brewed_at AS \"brewed_at: jiff_sqlx::Timestamp\",\n       bean_id,\n       bag_id,\n       user_grinder_id,\n       user_brewer_id,\n       method_id,\n       grind_main,\n       grind_fine,\n       dose_g,\n       yield_g,\n       water_g,\n       water_temp_c,\n       time_s,\n       rating AS \"rating: Rating\",\n       score,\n       taste_tags,\n       notes,\n       recipe_id,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM brew\nWHERE owner_id = $1\n  AND deleted_at IS NULL\n  AND ($2::uuid IS NULL OR bean_id = $2)\n  AND ($3::uuid IS NULL OR user_grinder_id = $3)\n  AND ($4::uuid IS NULL OR method_id = $4)\n  AND ($5::timestamptz IS NULL OR brewed_at >= $5)\n  AND ($6::timestamptz IS NULL OR brewed_at < $6)\nORDER BY brewed_at DESC, id DESC\n",
   "describe": {
     "columns": [
       {
@@ -203,6 +203,17 @@
       },
       {
         "ordinal": 18,
+        "name": "recipe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "recipe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
         "name": "created_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
@@ -213,7 +224,7 @@
         }
       },
       {
-        "ordinal": 19,
+        "ordinal": 20,
         "name": "updated_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
@@ -253,9 +264,10 @@
       true,
       false,
       true,
+      true,
       false,
       false
     ]
   },
-  "hash": "790baf078ad0b9c5e1112b7b9fed33f057f0717c64305127a78990d1ab435cf6"
+  "hash": "080f4b849040d05302ba5010533b8cace95a7808e34c9bf55a04684714e3e976"
 }

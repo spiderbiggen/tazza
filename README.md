@@ -4,7 +4,7 @@ Personal coffee recipe app: pick a bean, a grinder and a brew method, and get a 
 
 ## Status
 
-Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans, brew methods, grinder and brewer models, your own grinders and brewers, your bags of beans and the brew log. The app and the admin view list the beans in the catalog, show the details of one with your brews of it, and suggest the next grind setting from how the last one tasted. After a login you can add a bean with its roaster, add your grinders and brewers, log an espresso, and keep track of your bags: how fresh they are, how much is left and which ones you finished. Only bags, grinders and brewers can be corrected from them yet, see [Adding and correcting data by hand](#adding-and-correcting-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
+Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans, brew methods, grinder and brewer models, your own grinders and brewers, your bags of beans, recipes, brew methods and the brew log. The app and the admin view list the beans in the catalog, show the details of one with your brews of it, and suggest the next grind setting from how the last one tasted. After a login you can add a bean with its roaster, add your grinders and brewers, log an espresso, and keep track of your bags: how fresh they are, how much is left and which ones you finished. Only bags, grinders and brewers can be corrected from them yet, see [Adding and correcting data by hand](#adding-and-correcting-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
 
 ## Prerequisites
 
@@ -73,7 +73,7 @@ The API reads its configuration from environment variables; a `.env` file works 
 
 ### Adding and correcting data by hand
 
-The app can add beans, roasters by name, your grinders and brewers, bags and espressos, and correct your bags, grinders and brewers. Use the API to correct the rest, and for what the forms leave out: the brewer of an espresso, barcodes, a roaster's country and website, the price, dates of purchase and opening and notes of a bag, and other methods than espresso. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
+The app can add beans, roasters by name, your grinders and brewers, bags and espressos, and correct your bags, grinders and brewers. Use the API to correct the rest, and for what the forms leave out: recipes and your own brew methods, the brewer of an espresso, barcodes, a roaster's country and website, the price, dates of purchase and opening and notes of a bag, and other methods than espresso. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
 
 Log in once per shell. This asks for your username and password and keeps the token for the other commands:
 
@@ -133,13 +133,32 @@ send "bags/$BAG" <<EOF
 EOF
 ```
 
+Add a recipe. `GET /v1/recipes` lists the built-in and shared ones. Only the name, method, dose and target weight are required; the target is the drink out for espresso and the water in for other methods. `bean_id` and `brewer_id` (a model from `GET /v1/brewers`) limit it to one bean or brewer, and `is_public` shares it with everyone:
+
+```sh
+RECIPE=$(new_id)
+send "me/recipes/$RECIPE" <<EOF
+{"name": "Morning shot", "method_id": "019b4300-0000-7000-8000-000000000001", "dose_g": 18, "target_g": 38, "time_s": 30,
+ "bean_id": "$BEAN", "rest": {"from_day": 7, "to_day": 28}, "steps": [{"type": "pre_infuse", "at_s": 0}, {"type": "extract", "at_s": 8}],
+ "grind_ranges": [{"grinder_id": "019b4300-0000-7000-8000-000000000101", "min": 12, "max": 16}]}
+EOF
+```
+
+Add a brew method of your own. Its `category` is `espresso`, `filter`, `immersion` or `other`:
+
+```sh
+send "me/methods/$(new_id)" <<EOF
+{"name": "Moka pot", "category": "other"}
+EOF
+```
+
 Log an espresso; `GET /v1/methods` lists the other methods. The fields from `user_brewer_id` on are optional, and `rating` is `sour`, `balanced` or `bitter`:
 
 ```sh
 send "brews/$(new_id)" <<EOF
 {"brewed_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)", "bean_id": "$BEAN", "user_grinder_id": "$GRINDER",
  "method_id": "019b4300-0000-7000-8000-000000000001", "grind": {"main": 14}, "dose_g": 18,
- "user_brewer_id": "$BREWER", "yield_g": 36, "time_s": 28, "rating": "balanced", "score": 4}
+ "user_brewer_id": "$BREWER", "recipe_id": "$RECIPE", "yield_g": 36, "time_s": 28, "rating": "balanced", "score": 4}
 EOF
 ```
 
