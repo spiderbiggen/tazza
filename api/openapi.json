@@ -105,6 +105,190 @@
         ]
       }
     },
+    "/v1/bags": {
+      "get": {
+        "tags": [
+          "bags"
+        ],
+        "summary": "List the caller's bags, the latest roast date first and bags without one last.",
+        "operationId": "list_bags",
+        "parameters": [
+          {
+            "name": "bean_id",
+            "in": "query",
+            "description": "Only bags of this bean.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Bag"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/bags/{id}": {
+      "put": {
+        "tags": [
+          "bags"
+        ],
+        "summary": "Add a bag, or replace the one with this id.",
+        "description": "The body is the whole bag: an optional field that is left out is cleared. A bag that is deleted\nor belongs to someone else responds 404.",
+        "operationId": "put_bag",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Client-generated `UUIDv7`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BagFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bag"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bag"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "bags"
+        ],
+        "summary": "Delete one of the caller's bags. Brews made from it stay as they are.",
+        "operationId": "delete_bag",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/beans": {
       "get": {
         "tags": [
@@ -882,6 +1066,150 @@
   },
   "components": {
     "schemas": {
+      "Bag": {
+        "type": "object",
+        "description": "One purchase of a bean by the caller.",
+        "required": [
+          "id",
+          "bean_id",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "bean_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "When the bag was empty. A bag without it is still in use."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "opened_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "price_cents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "purchased_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "roasted_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "weight_g": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What the bag held when it was bought, in grams."
+          }
+        }
+      },
+      "BagFields": {
+        "type": "object",
+        "description": "The fields of a bag.",
+        "required": [
+          "bean_id"
+        ],
+        "properties": {
+          "bean_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "It cannot change once the bag exists."
+          },
+          "finished_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "When the bag was empty. A bag without it is still in use."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "opened_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "price_cents": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "purchased_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "roasted_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "weight_g": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What the bag held when it was bought, in grams."
+          }
+        }
+      },
       "Bean": {
         "type": "object",
         "required": [
@@ -1049,6 +1377,14 @@
           "updated_at"
         ],
         "properties": {
+          "bag_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The bag it was made from."
+          },
           "bean_id": {
             "type": "string",
             "format": "uuid"
@@ -1162,6 +1498,14 @@
           "dose_g"
         ],
         "properties": {
+          "bag_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The bag it was made from, one of the caller's own and of the same bean."
+          },
           "bean_id": {
             "type": "string",
             "format": "uuid"

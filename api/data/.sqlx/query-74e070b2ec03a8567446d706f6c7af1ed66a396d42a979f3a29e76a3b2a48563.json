@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bag\nSET roasted_on   = $3,\n    purchased_on = $4,\n    weight_g     = $5,\n    price_cents  = $6,\n    opened_on    = $7,\n    finished_on  = $8,\n    notes        = $9,\n    updated_at   = NOW()\nWHERE id = $1\n  AND owner_id = $2\n  AND deleted_at IS NULL\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date",
+        "Float8",
+        "Int4",
+        "Date",
+        "Date",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "74e070b2ec03a8567446d706f6c7af1ed66a396d42a979f3a29e76a3b2a48563"
+}

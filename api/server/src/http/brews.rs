@@ -57,6 +57,9 @@ pub struct Brew {
     #[schema(value_type = String, format = DateTime)]
     brewed_at: Timestamp,
     bean_id: Uuid,
+    /// The bag it was made from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bag_id: Option<Uuid>,
     /// One of the caller's grinders.
     user_grinder_id: Uuid,
     method_id: Uuid,
@@ -95,6 +98,7 @@ impl From<models::Brew> for Brew {
             id: brew.id,
             brewed_at: brew.brewed_at.to_jiff(),
             bean_id: brew.bean_id,
+            bag_id: brew.bag_id,
             user_grinder_id: brew.user_grinder_id,
             method_id: brew.method_id,
             grind: GrindSetting {
@@ -122,6 +126,8 @@ pub struct BrewFields {
     #[schema(value_type = String, format = DateTime)]
     brewed_at: Timestamp,
     bean_id: Uuid,
+    /// The bag it was made from, one of the caller's own and of the same bean.
+    bag_id: Option<Uuid>,
     /// One of the caller's grinders.
     user_grinder_id: Uuid,
     method_id: Uuid,
@@ -148,6 +154,7 @@ impl From<BrewFields> for models::BrewFields {
         Self {
             brewed_at: fields.brewed_at.into(),
             bean_id: fields.bean_id,
+            bag_id: fields.bag_id,
             user_grinder_id: fields.user_grinder_id,
             method_id: fields.method_id,
             grind_main: fields.grind.main,

@@ -1,6 +1,7 @@
 SELECT id,
        brewed_at AS "brewed_at: jiff_sqlx::Timestamp",
        bean_id,
+       bag_id,
        user_grinder_id,
        method_id,
        grind_main,

@@ -1,6 +1,6 @@
 //! Rows read from and written to the database.
 
-use jiff_sqlx::Timestamp;
+use jiff_sqlx::{Date, Timestamp};
 use uuid::Uuid;
 
 /// A user as needed to check a password.
@@ -184,6 +184,35 @@ pub struct UserGrinderFields {
     pub notes: Option<String>,
 }
 
+/// One purchase of a bean.
+#[derive(Debug, Clone)]
+pub struct Bag {
+    pub id: Uuid,
+    pub bean_id: Uuid,
+    pub roasted_on: Option<Date>,
+    pub purchased_on: Option<Date>,
+    pub weight_g: Option<f64>,
+    pub price_cents: Option<i32>,
+    pub opened_on: Option<Date>,
+    pub finished_on: Option<Date>,
+    pub notes: Option<String>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// The fields of a bag. The bean is fixed once the bag exists.
+#[derive(Debug, Clone)]
+pub struct BagFields {
+    pub bean_id: Uuid,
+    pub roasted_on: Option<Date>,
+    pub purchased_on: Option<Date>,
+    pub weight_g: Option<f64>,
+    pub price_cents: Option<i32>,
+    pub opened_on: Option<Date>,
+    pub finished_on: Option<Date>,
+    pub notes: Option<String>,
+}
+
 /// How a brew tasted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type)]
 #[sqlx(type_name = "text", rename_all = "snake_case")]
@@ -198,6 +227,7 @@ pub struct Brew {
     pub id: Uuid,
     pub brewed_at: Timestamp,
     pub bean_id: Uuid,
+    pub bag_id: Option<Uuid>,
     pub user_grinder_id: Uuid,
     pub method_id: Uuid,
     pub grind_main: f64,
@@ -220,6 +250,7 @@ pub struct Brew {
 pub struct BrewFields {
     pub brewed_at: Timestamp,
     pub bean_id: Uuid,
+    pub bag_id: Option<Uuid>,
     pub user_grinder_id: Uuid,
     pub method_id: Uuid,
     pub grind_main: f64,
