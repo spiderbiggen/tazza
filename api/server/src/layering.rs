@@ -1,5 +1,5 @@
 //! Guards the dependency direction of the service: `http` depends on `application`, which depends
-//! on `auth`, `images` and `data`, and never the other way around.
+//! on `auth`, `images`, `shopify` and `data`, and never the other way around.
 //!
 //! The application layer and the helpers it uses must not know about the transport. That keeps their
 //! errors and results independent of how a request arrives, and lets `http` decide how failures
@@ -25,6 +25,8 @@ const INNER_LAYERS: &[&str] = &[
     "auth.rs",
     "images",
     "images.rs",
+    "shopify",
+    "shopify.rs",
 ];
 
 fn rust_files(path: &Path, files: &mut Vec<PathBuf>) {

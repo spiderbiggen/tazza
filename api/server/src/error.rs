@@ -2,8 +2,10 @@ use crate::application::PersonalError;
 use crate::application::auth::{CreateUserError, LoginError, RevokeError};
 use crate::application::catalog::CatalogError;
 use crate::application::images::ImageError;
+use crate::application::imports::ImportError;
 use crate::auth::password::PasswordError;
 use crate::images::ProcessError;
+use crate::shopify::web::FetchError;
 use axum::Json;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -28,6 +30,9 @@ pub enum Error {
     TooLarge,
     #[error("{0}")]
     Unsupported(&'static str),
+    /// Another server did not do its part.
+    #[error("{0}")]
+    Upstream(&'static str),
     #[error(transparent)]
     Image(ImageError),
     #[error(transparent)]
@@ -101,6 +106,25 @@ impl From<ImageError> for Error {
     }
 }
 
+impl From<ImportError> for Error {
+    fn from(error: ImportError) -> Self {
+        match error {
+            ImportError::Invalid(message) => Error::Invalid(message),
+            ImportError::NotFound => Error::NotFound,
+            ImportError::Fetch(FetchError::Refused) => {
+                Error::Upstream("The shop does not allow this")
+            }
+            ImportError::Fetch(FetchError::TooLarge) => {
+                Error::Upstream("The shop sent too much to read")
+            }
+            ImportError::Fetch(FetchError::Unreachable | FetchError::NotFound) => {
+                Error::Upstream("The shop cannot be reached")
+            }
+            ImportError::Catalog(error) => error.into(),
+        }
+    }
+}
+
 impl From<PersonalError> for Error {
     fn from(error: PersonalError) -> Self {
         match error {
@@ -121,6 +145,7 @@ impl IntoResponse for Error {
             Error::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Error::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Error::Unsupported(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Error::Upstream(_) => StatusCode::BAD_GATEWAY,
             Error::Image(_) | Error::Data(_) | Error::Password(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
             }

@@ -6,6 +6,7 @@ use axum::{
 };
 use data::Pool;
 use http_body_util::BodyExt;
+use reqwest::Url;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::io;
@@ -19,12 +20,14 @@ use crate::auth::password::Passwords;
 use crate::http::router;
 use crate::images::Size;
 use crate::images::store::ImageStore;
+use crate::shopify::web::{FetchError, Web};
 
 mod bags;
 mod brews;
 mod catalog;
 mod gear;
 mod images;
+mod imports;
 mod recipes;
 mod references;
 
@@ -55,8 +58,24 @@ impl ImageStore for MemoryStore {
     }
 }
 
+/// A few files under their addresses, instead of the internet.
+#[derive(Default)]
+struct FakeWeb(HashMap<String, Result<Vec<u8>, FetchError>>);
+
+#[async_trait]
+impl Web for FakeWeb {
+    async fn get(&self, url: Url, _limit: usize) -> Result<Vec<u8>, FetchError> {
+        let file = self.0.get(url.as_str());
+        file.cloned().unwrap_or(Err(FetchError::Unreachable))
+    }
+}
+
+fn state_with(pool: Pool, store: MemoryStore, web: FakeWeb) -> AppState {
+    AppState::new(pool, Box::new(store), Arc::new(web)).unwrap()
+}
+
 fn state(pool: Pool) -> AppState {
-    AppState::new(pool, Box::new(MemoryStore::default())).unwrap()
+    state_with(pool, MemoryStore::default(), FakeWeb::default())
 }
 
 fn passwords() -> Passwords {
