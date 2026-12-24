@@ -38,6 +38,7 @@ import com.spiderbiggen.tazza.presentation.resources.catalog_nothing
 import com.spiderbiggen.tazza.presentation.resources.catalog_search
 import com.spiderbiggen.tazza.presentation.resources.catalog_search_clear
 import com.spiderbiggen.tazza.presentation.resources.retry
+import com.spiderbiggen.tazza.presentation.scan.ScanButton
 import org.jetbrains.compose.resources.stringResource
 
 /** The search, the filters and what they leave of the catalog. */
@@ -57,7 +58,12 @@ internal fun CatalogList(
                 search,
                 stringResource(Res.string.catalog_search),
                 side.fillMaxWidth(),
-                trailingIcon = if (search.text.isEmpty()) null else ({ ClearSearch(search) }),
+                trailingIcon = {
+                    Row {
+                        if (search.text.isNotEmpty()) ClearSearch(search)
+                        ScanButton(actions.onScanned)
+                    }
+                },
             )
         }
         item(key = "types") { CatalogTypes(selection.type, actions.onSelect) }

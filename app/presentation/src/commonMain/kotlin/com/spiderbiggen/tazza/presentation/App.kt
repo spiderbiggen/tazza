@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -67,6 +68,8 @@ import com.spiderbiggen.tazza.presentation.resources.catalog_title
 import com.spiderbiggen.tazza.presentation.resources.main_bags
 import com.spiderbiggen.tazza.presentation.resources.main_gear
 import com.spiderbiggen.tazza.presentation.resources.main_home
+import com.spiderbiggen.tazza.presentation.scan.LocalBarcodeScanner
+import com.spiderbiggen.tazza.presentation.scan.rememberBarcodeScanner
 import com.spiderbiggen.tazza.presentation.timer.TimerScreen
 import com.spiderbiggen.tazza.presentation.timer.toTimerSetup
 import org.jetbrains.compose.resources.StringResource
@@ -82,9 +85,10 @@ fun App() {
     setSingletonImageLoaderFactory { context ->
         ImageLoader.Builder(context).components(photoComponents).crossfade(true).build()
     }
+    val scanner = LocalBarcodeScanner.current ?: rememberBarcodeScanner()
     TazzaTheme {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Navigation()
+            CompositionLocalProvider(LocalBarcodeScanner provides scanner) { Navigation() }
         }
     }
 }
@@ -221,6 +225,10 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
                     onAddBag = { id, isLoggedIn ->
                         navigator.openPersonal(CatalogKey, BagFormKey(id.value), isLoggedIn)
                     },
+                    onUnknownBarcode = { barcode, isLoggedIn ->
+                        val key = BeanFormKey(barcode = barcode)
+                        navigator.openPersonal(CatalogKey, key, isLoggedIn)
+                    },
                     onAddGear = { kind, model, isLoggedIn ->
                         val key = GearFormKey(kind, newId(), isNew = true, model)
                         navigator.openPersonal(CatalogKey, key, isLoggedIn)
@@ -244,6 +252,8 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
                 val from = navigator.current
                 val detail = BeanDetailKey(it.value)
                 if (from != null && from != detail) navigator.open(from, detail)
+                // The user has a bag of it in their hand.
+                if (key.barcode != null) navigator.open(detail, BagFormKey(it.value))
             },
             onDeleted = {
                 navigator.close(key)

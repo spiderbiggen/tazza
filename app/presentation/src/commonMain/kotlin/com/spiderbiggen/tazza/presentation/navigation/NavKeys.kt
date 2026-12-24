@@ -52,8 +52,12 @@ internal data class TimerKey(val beanId: String, val bagId: String, val setup: T
 internal data class CatalogFormKey(val kind: CatalogKind, val id: String, val isNew: Boolean) :
     NavKey
 
-/** The form for the bean with this [id], or for a new one when that is null. */
-@Serializable internal data class BeanFormKey(val id: String? = null) : NavKey
+/**
+ * The form for the bean with this [id], or for a new one when that is null. A new one starts with
+ * the [barcode] of a scanned bag if there is one.
+ */
+@Serializable
+internal data class BeanFormKey(val id: String? = null, val barcode: String? = null) : NavKey
 
 /** The user's own grinders and brewers. */
 @Serializable internal data object GearKey : NavKey

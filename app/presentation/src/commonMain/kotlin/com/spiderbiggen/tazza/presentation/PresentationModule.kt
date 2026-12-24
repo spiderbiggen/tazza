@@ -79,7 +79,7 @@ val presentationModule = module {
     viewModel { CatalogViewModel(get(), get(), get(), get(), get()) }
     factory { BeanStore(get(), get(), get(), get()) }
     viewModel { (key: BeanFormKey) ->
-        BeanFormViewModel(key.id?.let(::BeanId), get(), get(), get(), get(), get())
+        BeanFormViewModel(key, get(), get(), get(), get(), get())
     }
     // Takes the bean's id as a plain string, the way the navigation key holds it.
     viewModel { (id: String) -> BeanDetailViewModel(BeanId(id), get(), get(), get(), get()) }
