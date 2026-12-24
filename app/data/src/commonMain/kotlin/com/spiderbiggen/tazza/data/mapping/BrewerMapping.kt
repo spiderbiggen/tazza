@@ -49,7 +49,7 @@ internal fun BrewerModel.toApiFields() =
         notes = notes,
     )
 
-private fun MethodCategory.toApi() =
+internal fun MethodCategory.toApi() =
     when (this) {
         MethodCategory.Espresso -> ApiMethodCategory.espresso
         MethodCategory.Filter -> ApiMethodCategory.filter

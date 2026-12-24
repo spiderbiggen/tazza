@@ -87,6 +87,10 @@ class GetBeanBrewsTest {
                     override suspend fun getMethods() = methods
 
                     override suspend fun getOwnMethods() = emptyList<Method>().right()
+
+                    override suspend fun saveMethod(method: Method) = Unit.right()
+
+                    override suspend fun deleteMethod(id: MethodId) = Unit.right()
                 },
                 object : GrinderRepository {
                     override suspend fun getModels() = models

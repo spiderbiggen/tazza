@@ -74,6 +74,7 @@ internal class ErrorActions(
             ErrorMessage.BagNotFound,
             ErrorMessage.BrewNotFound,
             ErrorMessage.RecipeNotFound,
+            ErrorMessage.MethodNotFound,
             ErrorMessage.GearNotFound,
             ErrorMessage.NotInCatalog,
             ErrorMessage.UsedByOthers,

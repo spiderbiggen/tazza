@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.data.mapping
 
 import com.spiderbiggen.tazza.data.api.model.BrewFields
 import com.spiderbiggen.tazza.data.api.model.MethodCategory as ApiMethodCategory
+import com.spiderbiggen.tazza.data.api.model.MethodFields
 import com.spiderbiggen.tazza.data.api.model.Rating as ApiRating
 import com.spiderbiggen.tazza.data.api.model.UserGrinderFields
 import com.spiderbiggen.tazza.domain.models.BagId
@@ -33,6 +34,8 @@ internal fun ApiMethod.toDomain() =
         name = name,
         category = category.toDomain(),
     )
+
+internal fun Method.toApiFields() = MethodFields(category = category.toApi(), name = name)
 
 internal fun ApiMethodCategory.toDomain() =
     when (this) {

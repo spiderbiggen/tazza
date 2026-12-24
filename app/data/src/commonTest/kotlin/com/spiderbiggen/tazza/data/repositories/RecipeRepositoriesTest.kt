@@ -198,4 +198,20 @@ class RecipeRepositoriesTest {
 
         assertEquals(Unit.right(), saved)
     }
+
+    @Test
+    fun `given an own method when saved and deleted then it is sent`() = runTest {
+        val row = """{"id":"m9","name":"Moka pot","category":"other"}"""
+        val methods = koin("/v1/me/methods/m9" to row).get<MethodRepository>()
+        val moka = Method(MethodId("m9"), "Moka pot", MethodCategory.Other)
+
+        assertEquals(Unit.right(), methods.saveMethod(moka))
+        assertEquals(Unit.right(), methods.deleteMethod(moka.id))
+
+        assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), requests.map { it.method })
+        assertEquals(
+            Json.parseToJsonElement("""{"category":"other","name":"Moka pot"}"""),
+            Json.parseToJsonElement(requests.first().body.toByteArray().decodeToString()),
+        )
+    }
 }

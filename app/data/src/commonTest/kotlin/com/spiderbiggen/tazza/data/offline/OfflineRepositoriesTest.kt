@@ -17,6 +17,7 @@ import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
+import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.RecipeId
@@ -261,6 +262,10 @@ class OfflineRepositoriesTest {
 
         val stored = recipes.getRecipes().getOrNull()?.last()
         assertEquals(another, stored?.copy(updatedAt = another.updatedAt))
+        val moka = Method(MethodId("m3"), "Moka pot", MethodCategory.Other)
+        assertEquals(Unit.right(), methods.saveMethod(moka))
+        assertEquals(Unit.right(), methods.deleteMethod(MethodId("m2")))
+        assertEquals(listOf(moka).right(), methods.getOwnMethods())
     }
 
     @Test
