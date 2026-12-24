@@ -10,8 +10,10 @@ import com.spiderbiggen.tazza.presentation.beans.BeanListUiState
 import com.spiderbiggen.tazza.presentation.beans.BeanListViewModel
 import com.spiderbiggen.tazza.presentation.brews.LogBrewUiState
 import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
-import com.spiderbiggen.tazza.presentation.gear.AddGrinderViewModel
+import com.spiderbiggen.tazza.presentation.gear.GearFormViewModel
+import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.login.LoginViewModel
+import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
@@ -90,13 +92,16 @@ class PresentationModuleTest {
         }
 
     @Test
-    fun `given an id when the grinder form view model is resolved then it can save`() = runTest {
-        val viewModel = koin.get<AddGrinderViewModel> { parametersOf("new", SavedStateHandle()) }
-        viewModel.edit { it.copy(modelId = aliasedModel.id.value) }
-        viewModel.save()
-        advanceUntilIdle()
+    fun `given a kind when the gear form view model is resolved then it can save`() = runTest {
+        GearKind.entries.forEach { kind ->
+            val key = GearFormKey(kind, "new", isNew = true)
+            val viewModel = koin.get<GearFormViewModel> { parametersOf(key, SavedStateHandle()) }
+            viewModel.edit { it.copy(modelId = aliasedModel.id.value) }
+            viewModel.save()
+            advanceUntilIdle()
 
-        assertTrue(viewModel.state.value.isSaved)
+            assertTrue(viewModel.state.value.isDone)
+        }
     }
 
     @Test

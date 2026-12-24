@@ -9,6 +9,7 @@ import com.spiderbiggen.tazza.data.network.apiCall
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.UserGrinder
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 
 internal class ApiGrinderRepository(private val catalog: CatalogApi, private val gear: GearApi) :
@@ -21,4 +22,7 @@ internal class ApiGrinderRepository(private val catalog: CatalogApi, private val
 
     override suspend fun saveGrinder(grinder: UserGrinder): Either<DomainError, Unit> =
         apiCall({ gear.putUserGrinder(grinder.id.value, grinder.toApiFields()) }) {}
+
+    override suspend fun deleteGrinder(id: UserGrinderId): Either<DomainError, Unit> =
+        apiCall({ gear.deleteUserGrinder(id.value) }) {}
 }

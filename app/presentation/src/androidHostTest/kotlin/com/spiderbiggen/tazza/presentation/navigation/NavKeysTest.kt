@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.presentation.navigation
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
+import com.spiderbiggen.tazza.presentation.gear.GearKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.serialization.PolymorphicSerializer
@@ -26,7 +27,9 @@ class NavKeysTest {
                 BagFormKey("bean-1"),
                 BagFormKey("bean-1", "bag-1"),
                 AddBeanKey,
-                AddGrinderKey("grinder-1"),
+                GearKey,
+                GearFormKey(GearKind.Grinder, "grinder-1", isNew = true),
+                GearFormKey(GearKind.Brewer, "brewer-1", isNew = false),
                 LoginKey(LogBrewKey("bean-1")),
                 LoginKey(AddBeanKey),
                 LoginKey(),

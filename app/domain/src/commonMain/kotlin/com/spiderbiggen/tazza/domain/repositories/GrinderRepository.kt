@@ -4,6 +4,7 @@ import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.UserGrinder
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 
 /** The shared grinder models and the user's own grinders. */
 interface GrinderRepository {
@@ -18,4 +19,7 @@ interface GrinderRepository {
      * The model of a stored grinder cannot change.
      */
     suspend fun saveGrinder(grinder: UserGrinder): Either<DomainError, Unit>
+
+    /** Deletes one of the user's grinders. Its brews keep referring to it. */
+    suspend fun deleteGrinder(id: UserGrinderId): Either<DomainError, Unit>
 }

@@ -135,7 +135,7 @@ private fun grinderStart(
     val comparable = candidates.firstOrNull { calibratedAt == null || it.brewedAt >= calibratedAt }
     return GrinderStart(
         id = grinder.id,
-        name = grinder.nickname ?: "${model.brand} ${model.name}",
+        name = OwnGrinder(grinder, model).name,
         main = model.main,
         fine = model.fine,
         grind = comparable?.grind,

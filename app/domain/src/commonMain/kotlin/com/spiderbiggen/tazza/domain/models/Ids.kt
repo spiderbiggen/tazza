@@ -25,3 +25,9 @@ import kotlin.jvm.JvmInline
 
 /** Identifier of a [Bag]. */
 @JvmInline value class BagId(val value: String)
+
+/** Identifier of a shared [BrewerModel]. */
+@JvmInline value class BrewerModelId(val value: String)
+
+/** Identifier of a [UserBrewer]. */
+@JvmInline value class UserBrewerId(val value: String)

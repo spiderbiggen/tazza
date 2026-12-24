@@ -38,6 +38,9 @@ import com.spiderbiggen.tazza.presentation.beans.originText
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.brews.toDateText
 import com.spiderbiggen.tazza.presentation.components.MessageState
+import com.spiderbiggen.tazza.presentation.components.Muted
+import com.spiderbiggen.tazza.presentation.components.RowDivider
+import com.spiderbiggen.tazza.presentation.components.RowTitle
 import com.spiderbiggen.tazza.presentation.mapping.toRoastShade
 import com.spiderbiggen.tazza.presentation.preview.sampleBags
 import com.spiderbiggen.tazza.presentation.resources.Res
@@ -75,7 +78,7 @@ private fun OpenBagRow(item: BagOverview, today: LocalDate, onClick: () -> Unit)
     ) {
         BeanThumb(bean.roastLevel?.toRoastShade())
         Column(verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs)) {
-            BeanName(bean.name)
+            RowTitle(bean.name)
             bean.originText()?.let { Muted(it) }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm),
@@ -145,7 +148,7 @@ private fun FinishedBeanRow(item: FinishedBean, actions: BagListActions) {
                 Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs),
             ) {
-                BeanName(bean.name)
+                RowTitle(bean.name)
                 Muted(
                     listOfNotNull(
                             item.bean.roasterName,

@@ -91,6 +91,8 @@ class GetEspressoStartTest {
                     override suspend fun getOwnGrinders() = grinders
 
                     override suspend fun saveGrinder(grinder: UserGrinder) = Unit.right()
+
+                    override suspend fun deleteGrinder(id: UserGrinderId) = Unit.right()
                 },
                 object : BrewRepository {
                     override suspend fun getBrews(beanId: BeanId?) = brews
