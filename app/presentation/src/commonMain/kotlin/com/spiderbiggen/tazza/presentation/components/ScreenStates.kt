@@ -72,6 +72,7 @@ internal class ErrorActions(
             ErrorMessage.LoginExpired -> stringResource(Res.string.log_in) to onLogin
             ErrorMessage.BeanNotFound,
             ErrorMessage.BagNotFound,
+            ErrorMessage.BrewNotFound,
             ErrorMessage.GearNotFound,
             ErrorMessage.NotInCatalog,
             ErrorMessage.UsedByOthers,

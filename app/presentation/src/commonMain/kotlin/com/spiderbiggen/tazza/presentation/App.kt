@@ -20,6 +20,7 @@ import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.request.crossfade
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.presentation.account.AccountScreen
 import com.spiderbiggen.tazza.presentation.bags.BagDetailScreen
@@ -120,6 +121,8 @@ private fun Navigation() {
 private fun Navigator.openPersonal(from: NavKey, to: NavKey, isLoggedIn: Boolean) =
     open(from, if (isLoggedIn) to else LoginKey(to))
 
+private fun Brew.toKey() = LogBrewKey(beanId.value, brewId = id.value)
+
 private fun Recommendation.toTimerKey() =
     TimerKey(bag.bag.beanId.value, bag.bag.id.value, toTimerSetup())
 
@@ -188,6 +191,7 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
             viewModel = koinViewModel { parametersOf(key.id) },
             onBack = navigator::goBack,
             onLogBrew = { navigator.openPersonal(key, LogBrewKey(key.id), it) },
+            onOpenBrew = { navigator.open(key, it.toKey()) },
             onAddBag = { navigator.openPersonal(key, BagFormKey(key.id), it) },
             onLogin = { navigator.open(key, LoginKey()) },
             onEdit = { navigator.open(key, BeanFormKey(key.id)) },
@@ -215,6 +219,7 @@ private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
             onLogin = { navigator.open(key, LoginKey()) },
             onBrew = { navigator.open(key, LogBrewKey(it.beanId.value, it.id.value)) },
             onStartRecipe = { navigator.open(key, it.toTimerKey()) },
+            onOpenBrew = { navigator.open(key, it.toKey()) },
             onEdit = { navigator.open(key, BagFormKey(it.beanId.value, it.id.value)) },
         )
     }
@@ -241,7 +246,7 @@ private fun EntryProviderScope<NavKey>.brewEntries(navigator: Navigator) {
             onAddGrinder = {
                 navigator.open(key, GearFormKey(GearKind.Grinder, it.value, isNew = true))
             },
-            onSaved = {
+            onDone = {
                 navigator.close(key)
                 // The brew that the timer was for is done.
                 (navigator.current as? TimerKey)?.let(navigator::close)

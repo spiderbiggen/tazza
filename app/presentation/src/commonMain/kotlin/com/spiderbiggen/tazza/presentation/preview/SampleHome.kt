@@ -15,10 +15,6 @@ import com.spiderbiggen.tazza.presentation.timer.TimerSetup
 import com.spiderbiggen.tazza.presentation.timer.toTimerSetup
 import kotlin.time.Instant
 
-internal val espressoMethod = Method(MethodId("espresso"), "Espresso", MethodCategory.Espresso)
-
-internal val pourOverMethod = Method(MethodId("pour"), "Pour-over", MethodCategory.Filter)
-
 private val espressoRecipe =
     Recipe(
         id = RecipeId("classic"),

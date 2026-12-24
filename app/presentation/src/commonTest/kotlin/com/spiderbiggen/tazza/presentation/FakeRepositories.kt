@@ -11,6 +11,7 @@ import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanFilter
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
+import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewerModel
 import com.spiderbiggen.tazza.domain.models.BrewerModelId
 import com.spiderbiggen.tazza.domain.models.DomainError
@@ -236,7 +237,19 @@ internal class FakeBrewRepository : BrewRepository {
     override suspend fun getBrews(beanId: BeanId?) = brews.also { loads++ }
 
     override suspend fun saveBrew(brew: Brew) =
-        saveResult.onRight { brews = brews.map { listOf(brew) + it } }.also { saved += brew }
+        saveResult
+            .onRight {
+                // One that is corrected keeps its place.
+                brews = brews.map { all ->
+                    if (all.none { it.id == brew.id }) listOf(brew) + all
+                    else all.map { if (it.id == brew.id) brew else it }
+                }
+            }
+            .also { saved += brew }
+
+    override suspend fun deleteBrew(id: BrewId) = saveResult.onRight {
+        brews = brews.map { all -> all.filter { it.id != id } }
+    }
 }
 
 /** Holds [bags]. Every attempt to change one is in [saved] or [deleted], also the failed ones. */

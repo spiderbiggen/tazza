@@ -1,8 +1,8 @@
 use crate::AppState;
 use crate::application::brews;
 use crate::error::{Error, ErrorBody};
-use crate::http::put_response;
 use crate::http::session::{EditedAt, Editor, Session};
+use crate::http::{DeleteResponses, Deleted, put_response};
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -273,4 +273,21 @@ pub async fn put(
 ) -> Result<(StatusCode, Json<Brew>), Error> {
     let brew = brews::put(&pool, &edit, id, request.into()).await?;
     Ok(put_response(brew))
+}
+
+/// Delete one of the caller's brews.
+#[utoipa::path(
+    delete,
+    path = "/v1/brews/{id}", operation_id = "delete_brew", tag = "brews",
+    params(("id" = Uuid, Path), EditedAt),
+    security(("bearer" = [])),
+    responses(DeleteResponses)
+)]
+pub async fn delete(
+    Editor(edit): Editor,
+    State(AppState { pool, .. }): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Deleted, Error> {
+    brews::delete(&pool, &edit, id).await?;
+    Ok(Deleted)
 }

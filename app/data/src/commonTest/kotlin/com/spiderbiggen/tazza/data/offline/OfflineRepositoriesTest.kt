@@ -154,6 +154,9 @@ class OfflineRepositoriesTest {
 
         assertEquals(brew, brews.getBrews().getOrNull()?.first())
         assertEquals(listOf(brew).right(), brews.getBrews(BeanId("b2")))
+
+        assertEquals(Unit.right(), brews.deleteBrew(BrewId("w1")))
+        assertEquals(listOf(brew).right(), brews.getBrews())
     }
 
     @Test
