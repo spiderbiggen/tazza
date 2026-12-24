@@ -1,5 +1,5 @@
 use crate::models::{Method, MethodCategory, MethodFields};
-use crate::{Error, Timestamp};
+use crate::{Error, Timestamp, require_row};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
@@ -64,9 +64,5 @@ where
     E: Executor<'e, Database = Postgres>,
 {
     let query = sqlx::query_file!("queries/methods/delete.sql", id, owner_id);
-    let done = query.execute(executor).await?;
-    if done.rows_affected() == 0 {
-        return Err(Error::NotFound);
-    }
-    Ok(())
+    require_row(&query.execute(executor).await?)
 }

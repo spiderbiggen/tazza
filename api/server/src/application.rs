@@ -36,6 +36,23 @@ pub enum Put<T> {
     Replaced(T),
 }
 
+impl<T> Put<T> {
+    fn new(created: bool, row: T) -> Self {
+        if created {
+            Self::Created(row)
+        } else {
+            Self::Replaced(row)
+        }
+    }
+}
+
+fn require_name(name: &str) -> Result<(), &'static str> {
+    if name.trim().is_empty() {
+        return Err("name is required");
+    }
+    Ok(())
+}
+
 /// Why a workflow on the caller's own rows failed. Someone else's row is [`Self::NotFound`], so
 /// that ids cannot be probed.
 #[derive(thiserror::Error, Debug)]
@@ -58,4 +75,12 @@ impl From<data::Error> for PersonalError {
             error => Self::Data(error),
         }
     }
+}
+
+/// The row that a field refers to. When there is none, the field is wrong, and not the address.
+fn referred<T>(row: Result<T, data::Error>, message: &'static str) -> Result<T, PersonalError> {
+    row.map_err(|error| match error {
+        data::Error::NotFound => PersonalError::Invalid(message),
+        error => error.into(),
+    })
 }

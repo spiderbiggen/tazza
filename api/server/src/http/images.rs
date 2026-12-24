@@ -6,7 +6,8 @@ use crate::http::{CatalogDeleteResponses, Deleted};
 use crate::images::Size;
 use axum::Json;
 use axum::extract::multipart::{MultipartError, MultipartRejection};
-use axum::extract::{Multipart, Path, Query, State};
+use axum::extract::{FromRequestParts, Multipart, Path, Query, State};
+use axum::http::request::Parts;
 use axum::http::{StatusCode, header};
 use axum::response::IntoResponse;
 use data::models;
@@ -147,18 +148,18 @@ pub async fn create(
     )
 )]
 pub async fn get(
-    session: Result<Session, Error>,
-    State(AppState { pool, images, .. }): State<AppState>,
+    State(state): State<AppState>,
+    mut request: Parts,
     Path(id): Path<Uuid>,
     Query(ImageQuery { size }): Query<ImageQuery>,
 ) -> Result<impl IntoResponse, Error> {
-    let caching = if images::is_public(&pool, id).await? {
+    let caching = if images::is_public(&state.pool, id).await? {
         "public, max-age=31536000, immutable"
     } else {
-        session?;
+        Session::from_request_parts(&mut request, &state).await?;
         "private, max-age=31536000, immutable"
     };
-    let file = images::load(&images, id, size.into()).await?;
+    let file = images::load(&state.images, id, size.into()).await?;
     let headers = [
         (header::CONTENT_TYPE, "image/webp"),
         (header::CACHE_CONTROL, caching),

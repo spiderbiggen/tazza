@@ -1,5 +1,5 @@
-use crate::Error;
 use crate::models::{Bean, BeanFields, BeanFilter};
+use crate::{Error, require_row};
 use sqlx::{Executor, PgConnection, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
@@ -87,11 +87,7 @@ where
         fields.barcode.as_ref(),
         fields.image_id
     );
-    let done = query.execute(executor).await?;
-    if done.rows_affected() == 0 {
-        return Err(Error::NotFound);
-    }
-    Ok(())
+    require_row(&query.execute(executor).await?)
 }
 
 /// Replaces the flavour tags of a bean. Repeated slugs count once and an unknown slug gives

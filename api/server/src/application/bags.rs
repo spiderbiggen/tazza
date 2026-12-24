@@ -41,11 +41,7 @@ pub async fn put(
     }
     let bag = data::bags::get_for_update(&mut *transaction, id, user.id).await?;
     data::commit(transaction).await?;
-    Ok(if created {
-        Put::Created(bag)
-    } else {
-        Put::Replaced(bag)
-    })
+    Ok(Put::new(created, bag))
 }
 
 /// Deletes a bag. Its brews stay as they are.

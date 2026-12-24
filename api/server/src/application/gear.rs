@@ -42,11 +42,7 @@ pub async fn put_grinder(
     }
     let grinder = data::user_grinders::get_for_update(&mut *transaction, id, user.id).await?;
     data::commit(transaction).await?;
-    Ok(if created {
-        Put::Created(grinder)
-    } else {
-        Put::Replaced(grinder)
-    })
+    Ok(Put::new(created, grinder))
 }
 
 /// Deletes a grinder. Its brews stay as they are.
@@ -91,11 +87,7 @@ pub async fn put_brewer(
     }
     let brewer = data::user_brewers::get_for_update(&mut *transaction, id, user.id).await?;
     data::commit(transaction).await?;
-    Ok(if created {
-        Put::Created(brewer)
-    } else {
-        Put::Replaced(brewer)
-    })
+    Ok(Put::new(created, brewer))
 }
 
 /// Deletes a brewer. Its brews stay as they are.
