@@ -320,6 +320,10 @@
     <string name="usual_none">No usual setting</string>
     <string name="usual_set">Set</string>
     <string name="usual_set_for">Set the usual setting for %1$s</string>
+    <string name="offsets_title">Per bean</string>
+    <string name="offset_hint">For a bean that needs another setting than usual. It counts until you have brewed that bean.</string>
+    <string name="offset_lower">Lower %1$s setting for %2$s</string>
+    <string name="offset_higher">Higher %1$s setting for %2$s</string>
     <string name="usual_remove">Remove</string>
     <string name="usual_remove_for">Remove the usual setting for %1$s</string>
     <string name="settings_not_saved">Your settings are not saved yet.</string>

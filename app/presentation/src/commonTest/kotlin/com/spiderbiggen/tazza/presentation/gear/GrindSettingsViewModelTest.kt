@@ -5,11 +5,13 @@ import androidx.lifecycle.SavedStateHandle
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.usecases.Home
+import com.spiderbiggen.tazza.domain.usecases.UsualGrind
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeGear
@@ -90,6 +92,36 @@ class GrindSettingsViewModelTest {
     }
 
     @Test
+    fun `given offsets when one is changed then the others stay and the dial ends`() = runTest {
+        val finished = BeanId("finished")
+        val stored =
+            GrindReference(espressoMethod.id, GrindSetting(3.0), now, mapOf(finished to 4.0))
+        home =
+            sampleHome.copy(references = mapOf(UserGrinderId("kitchen") to listOf(stored))).right()
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        val bean = viewModel.content.form.settings.beans.first().id
+        val field = viewModel.content.form.fields.first()
+        val lowest = viewModel.content.form.settings.own.model.main.min
+
+        generateSequence { field.nextOffset(bean, -1) }.forEach { field.setOffset(bean, it) }
+        Snapshot.sendApplyNotifications()
+        advanceUntilIdle()
+        val restored = viewModel()
+        advanceUntilIdle()
+        restored.save()
+        advanceUntilIdle()
+
+        val offsets = mapOf(finished to 4.0, bean to lowest - 3.0)
+        assertEquals(listOf(stored.copy(beanOffsets = offsets)), gear.references)
+
+        field.setOffset(bean, 0.0)
+        assertEquals(mapOf(finished to 4.0), field.usual?.beanOffsets)
+        field.main.show("")
+        assertEquals(null, field.nextOffset(bean, 1))
+    }
+
+    @Test
     fun `given typed settings when the app is ended then they are still there`() = runTest {
         val stored = GrindReference(espressoMethod.id, GrindSetting(12.0), now)
         home =
@@ -108,7 +140,7 @@ class GrindSettingsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(
-            mapOf(pourOverMethod.id to GrindSetting(41.0)),
+            mapOf(pourOverMethod.id to UsualGrind(GrindSetting(41.0))),
             restored.content.form.usual,
         )
     }
