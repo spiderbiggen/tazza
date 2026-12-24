@@ -88,9 +88,17 @@ A brew SHALL refer to an existing bean, to a built-in method or one of the calle
 - **WHEN** a user deletes another user's brew, or one that is already deleted
 - **THEN** the system responds 404 and nothing changes
 
-### Requirement: Recipe of a corrected brew
-A stored brew SHALL be able to keep its recipe when it is replaced, also when that recipe was deleted or is no longer public.
+### Requirement: References of a corrected brew
+A stored brew SHALL be able to keep its grinder, bag, brewer, method and recipe when it is replaced, also when they were deleted or when the recipe is no longer public. Its grind setting MUST still fit the grinder. A deleted one MUST NOT be used for another brew.
 
 #### Scenario: Recipe deleted since
 - **WHEN** a client corrects a brew whose recipe was deleted after it was logged, and sends the same recipe
 - **THEN** the brew is replaced and keeps the recipe
+
+#### Scenario: Gear deleted since
+- **WHEN** a client corrects the score of a brew whose grinder, bag, brewer and method were deleted, and sends the same ones
+- **THEN** the brew is replaced and keeps them
+
+#### Scenario: New brew with a deleted grinder
+- **WHEN** a client sends a new brew with a deleted grinder
+- **THEN** the system responds 422 and saves nothing
