@@ -1,16 +1,25 @@
-use crate::Error;
 use crate::models::{Method, MethodCategory, MethodFields};
+use crate::{Error, Timestamp};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
 
 /// The built-in brew methods, or those of `owner_id`, by name.
 #[instrument(name = "data.methods.list", skip_all)]
-pub async fn list<'e, E>(executor: E, owner_id: Option<Uuid>) -> Result<Vec<Method>, Error>
+pub async fn list<'e, E>(
+    executor: E,
+    owner_id: Option<Uuid>,
+    changed_since: Option<Timestamp>,
+) -> Result<Vec<Method>, Error>
 where
     E: Executor<'e, Database = Postgres>,
 {
-    let query = sqlx::query_file_as!(Method, "queries/methods/list.sql", owner_id);
+    let query = sqlx::query_file_as!(
+        Method,
+        "queries/methods/list.sql",
+        owner_id,
+        changed_since as _
+    );
     Ok(query.fetch_all(executor).await?)
 }
 

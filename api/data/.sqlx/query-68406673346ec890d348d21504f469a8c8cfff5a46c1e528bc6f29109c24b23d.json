@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,\n       brand,\n       name,\n       aliases,\n       burr_tag,\n       setting_type AS \"setting_type: SettingType\",\n       finer_is AS \"finer_is: FinerIs\",\n       min_main,\n       max_main,\n       step_main,\n       min_fine,\n       max_fine,\n       step_fine,\n       created_by\nFROM grinder\nWHERE deleted_at IS NULL\nORDER BY brand, name, id\n",
+  "query": "SELECT id,\n       brand,\n       name,\n       aliases,\n       burr_tag,\n       setting_type AS \"setting_type: SettingType\",\n       finer_is AS \"finer_is: FinerIs\",\n       min_main,\n       max_main,\n       step_main,\n       min_fine,\n       max_fine,\n       step_fine,\n       created_by\nFROM grinder\nWHERE deleted_at IS NULL\n  AND ($1::timestamptz IS NULL OR changed_at > $1)\n  AND ($2::uuid[] IS NULL OR id = ANY ($2))\nORDER BY brand, name, id\n",
   "describe": {
     "columns": [
       {
@@ -159,7 +159,10 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Timestamptz",
+        "UuidArray"
+      ]
     },
     "nullable": [
       false,
@@ -178,5 +181,5 @@
       true
     ]
   },
-  "hash": "94e2eba2f3943adaf563d6378e822dcec7bdd09874e240c07eda42828fd45757"
+  "hash": "68406673346ec890d348d21504f469a8c8cfff5a46c1e528bc6f29109c24b23d"
 }

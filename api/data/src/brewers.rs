@@ -1,16 +1,21 @@
 use crate::Error;
-use crate::models::{Brewer, BrewerFields, MethodCategory, TempControl};
+use crate::models::{Brewer, BrewerFields, MethodCategory, RowFilter, TempControl};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
 
 /// The shared brewer models, by brand and name.
 #[instrument(name = "data.brewers.list", skip_all)]
-pub async fn list<'e, E>(executor: E) -> Result<Vec<Brewer>, Error>
+pub async fn list<'e, E>(executor: E, rows: &RowFilter) -> Result<Vec<Brewer>, Error>
 where
     E: Executor<'e, Database = Postgres>,
 {
-    let query = sqlx::query_file_as!(Brewer, "queries/brewers/list.sql");
+    let query = sqlx::query_file_as!(
+        Brewer,
+        "queries/brewers/list.sql",
+        rows.changed_since as _,
+        rows.ids.as_deref()
+    );
     Ok(query.fetch_all(executor).await?)
 }
 

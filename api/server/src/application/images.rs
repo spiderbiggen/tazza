@@ -1,5 +1,6 @@
 //! Photos of beans and roasters.
 
+use crate::application::Edit;
 use crate::application::catalog::{self, CatalogError, CatalogKind};
 use crate::auth::SessionUser;
 use crate::images::{Images, ProcessError, Size};
@@ -107,7 +108,11 @@ pub async fn delete(
     user: &SessionUser,
     id: Uuid,
 ) -> Result<(), CatalogError> {
-    catalog::delete(pool, user, CatalogKind::Image, id).await?;
+    let edit = Edit {
+        user: *user,
+        made_at: None,
+    };
+    catalog::delete(pool, &edit, CatalogKind::Image, id).await?;
     remove_files(images, id).await;
     Ok(())
 }

@@ -2,10 +2,10 @@
 
 use crate::application::brews::check_grind;
 use crate::application::recipes::require_method;
-use crate::application::{PersonalError, Put};
+use crate::application::{Edit, PersonalError, Put};
 use crate::auth::SessionUser;
 use data::models::{GrindReference, UserBrewer, UserBrewerFields, UserGrinder, UserGrinderFields};
-use data::{Pool, Uuid};
+use data::{Pool, Timestamp, Uuid};
 use std::collections::HashSet;
 use tracing::instrument;
 
@@ -13,20 +13,22 @@ use tracing::instrument;
 pub async fn list_grinders(
     pool: &Pool,
     user: &SessionUser,
+    changed_since: Option<Timestamp>,
 ) -> Result<Vec<UserGrinder>, PersonalError> {
-    Ok(data::user_grinders::list(pool, user.id).await?)
+    Ok(data::user_grinders::list(pool, user.id, changed_since).await?)
 }
 
 /// Adds a grinder to the user's gear, or replaces its fields when the id exists. The model of an
 /// existing grinder cannot change, because its brews hold settings of that model.
-#[instrument(name = "application.gear.put_grinder", skip_all, fields(user_grinder_id = %id, user_id = %user.id))]
+#[instrument(name = "application.gear.put_grinder", skip_all, fields(user_grinder_id = %id, user_id = %edit.user.id))]
 pub async fn put_grinder(
     pool: &Pool,
-    user: &SessionUser,
+    edit: &Edit,
     id: Uuid,
     fields: UserGrinderFields,
 ) -> Result<Put<UserGrinder>, PersonalError> {
-    let mut transaction = data::begin(pool).await?;
+    let user = &edit.user;
+    let mut transaction = edit.begin(pool).await?;
     // Inserting first leaves no gap in which a simultaneous request can take the id.
     let created = data::user_grinders::insert(&mut *transaction, id, user.id, &fields).await?;
     if !created {
@@ -48,33 +50,34 @@ pub async fn put_grinder(
 }
 
 /// Deletes a grinder. Its brews stay as they are.
-#[instrument(name = "application.gear.delete_grinder", skip_all, fields(user_grinder_id = %id, user_id = %user.id))]
-pub async fn delete_grinder(
-    pool: &Pool,
-    user: &SessionUser,
-    id: Uuid,
-) -> Result<(), PersonalError> {
-    Ok(data::user_grinders::delete(pool, id, user.id).await?)
+#[instrument(name = "application.gear.delete_grinder", skip_all, fields(user_grinder_id = %id, user_id = %edit.user.id))]
+pub async fn delete_grinder(pool: &Pool, edit: &Edit, id: Uuid) -> Result<(), PersonalError> {
+    let user = &edit.user;
+    let mut transaction = edit.begin(pool).await?;
+    data::user_grinders::delete(&mut *transaction, id, user.id).await?;
+    Ok(data::commit(transaction).await?)
 }
 
 #[instrument(name = "application.gear.list_brewers", skip_all, fields(user_id = %user.id))]
 pub async fn list_brewers(
     pool: &Pool,
     user: &SessionUser,
+    changed_since: Option<Timestamp>,
 ) -> Result<Vec<UserBrewer>, PersonalError> {
-    Ok(data::user_brewers::list(pool, user.id).await?)
+    Ok(data::user_brewers::list(pool, user.id, changed_since).await?)
 }
 
 /// Adds a brewer to the user's gear, or replaces its fields when the id exists. The model of an
 /// existing brewer cannot change, because its brews were made with that model.
-#[instrument(name = "application.gear.put_brewer", skip_all, fields(user_brewer_id = %id, user_id = %user.id))]
+#[instrument(name = "application.gear.put_brewer", skip_all, fields(user_brewer_id = %id, user_id = %edit.user.id))]
 pub async fn put_brewer(
     pool: &Pool,
-    user: &SessionUser,
+    edit: &Edit,
     id: Uuid,
     fields: UserBrewerFields,
 ) -> Result<Put<UserBrewer>, PersonalError> {
-    let mut transaction = data::begin(pool).await?;
+    let user = &edit.user;
+    let mut transaction = edit.begin(pool).await?;
     // Inserting first leaves no gap in which a simultaneous request can take the id.
     let created = data::user_brewers::insert(&mut *transaction, id, user.id, &fields).await?;
     if !created {
@@ -96,9 +99,12 @@ pub async fn put_brewer(
 }
 
 /// Deletes a brewer. Its brews stay as they are.
-#[instrument(name = "application.gear.delete_brewer", skip_all, fields(user_brewer_id = %id, user_id = %user.id))]
-pub async fn delete_brewer(pool: &Pool, user: &SessionUser, id: Uuid) -> Result<(), PersonalError> {
-    Ok(data::user_brewers::delete(pool, id, user.id).await?)
+#[instrument(name = "application.gear.delete_brewer", skip_all, fields(user_brewer_id = %id, user_id = %edit.user.id))]
+pub async fn delete_brewer(pool: &Pool, edit: &Edit, id: Uuid) -> Result<(), PersonalError> {
+    let user = &edit.user;
+    let mut transaction = edit.begin(pool).await?;
+    data::user_brewers::delete(&mut *transaction, id, user.id).await?;
+    Ok(data::commit(transaction).await?)
 }
 
 /// The settings the user normally uses on one of their grinders.
@@ -113,14 +119,15 @@ pub async fn list_references(
 }
 
 /// Replaces all references of one of the user's grinders. Each setting must fit the grinder.
-#[instrument(name = "application.gear.replace_references", skip_all, fields(user_grinder_id = %id, user_id = %user.id))]
+#[instrument(name = "application.gear.replace_references", skip_all, fields(user_grinder_id = %id, user_id = %edit.user.id))]
 pub async fn replace_references(
     pool: &Pool,
-    user: &SessionUser,
+    edit: &Edit,
     id: Uuid,
     references: Vec<GrindReference>,
 ) -> Result<Vec<GrindReference>, PersonalError> {
-    let mut transaction = data::begin(pool).await?;
+    let user = &edit.user;
+    let mut transaction = edit.begin(pool).await?;
     // Locks the grinder, so two requests cannot mix their references.
     data::user_grinders::get_for_update(&mut *transaction, id, user.id).await?;
     let model = data::user_grinders::model(&mut *transaction, id, user.id).await?;

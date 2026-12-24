@@ -36,7 +36,7 @@ pub enum Error {
     #[error(transparent)]
     Image(ImageError),
     #[error(transparent)]
-    Data(#[from] data::Error),
+    Data(data::Error),
     #[error(transparent)]
     Password(#[from] PasswordError),
 }
@@ -45,6 +45,15 @@ pub enum Error {
 #[derive(Serialize, ToSchema)]
 pub struct ErrorBody {
     error: String,
+}
+
+impl From<data::Error> for Error {
+    fn from(error: data::Error) -> Self {
+        match error {
+            data::Error::Outdated(_) => Self::Conflict("A later edit is stored"),
+            error => Self::Data(error),
+        }
+    }
 }
 
 impl From<LoginError> for Error {

@@ -33,4 +33,6 @@ WHERE deleted_at IS NULL
                                                                       origin_country, process, variety,
                                                                       ARRAY_TO_STRING(flavor_notes, ' '))),
                                                       LOWER(word)) = 0))
+  AND ($8::timestamptz IS NULL OR changed_at > $8)
+  AND ($9::uuid[] IS NULL OR id = ANY ($9))
 ORDER BY name, id

@@ -1,7 +1,7 @@
 use crate::AppState;
 use crate::application::recipes;
 use crate::error::{Error, ErrorBody};
-use crate::http::session::Session;
+use crate::http::session::{EditedAt, Editor, Session};
 use crate::http::{DeleteResponses, Deleted, put_response};
 use axum::Json;
 use axum::extract::{Path, Query, State};
@@ -255,6 +255,18 @@ impl From<RecipeFields> for models::RecipeFields {
 pub struct RecipeQuery {
     /// Only recipes for this method.
     method_id: Option<Uuid>,
+    /// Only recipes that were stored after this moment. It does not tell which were deleted.
+    #[param(value_type = Option<String>, format = DateTime)]
+    updated_since: Option<Timestamp>,
+}
+
+impl RecipeQuery {
+    fn rows(&self) -> models::RowFilter {
+        models::RowFilter {
+            changed_since: self.updated_since.map(Into::into),
+            ids: None,
+        }
+    }
 }
 
 /// List the built-in recipes and those their owners share, optionally of one method.
@@ -268,7 +280,7 @@ pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
     Query(query): Query<RecipeQuery>,
 ) -> Result<Json<Vec<Recipe>>, Error> {
-    let recipes = recipes::list_public(&pool, query.method_id).await?;
+    let recipes = recipes::list_public(&pool, query.method_id, &query.rows()).await?;
     Ok(Json(recipes.into_iter().map(Into::into).collect()))
 }
 
@@ -299,7 +311,7 @@ pub async fn list_own(
     State(AppState { pool, .. }): State<AppState>,
     Query(query): Query<RecipeQuery>,
 ) -> Result<Json<Vec<Recipe>>, Error> {
-    let recipes = recipes::list_own(&pool, &user, query.method_id).await?;
+    let recipes = recipes::list_own(&pool, &user, query.method_id, &query.rows()).await?;
     Ok(Json(recipes.into_iter().map(Into::into).collect()))
 }
 
@@ -310,7 +322,7 @@ pub async fn list_own(
 #[utoipa::path(
     put,
     path = "/v1/me/recipes/{id}", operation_id = "put_user_recipe", tag = "recipes",
-    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`.")),
+    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = RecipeFields,
     security(("bearer" = [])),
     responses(
@@ -318,16 +330,17 @@ pub async fn list_own(
         (status = 201, description = "Created", body = Recipe),
         (status = 401, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, description = "A later edit is stored", body = ErrorBody),
         (status = 422, body = ErrorBody),
     )
 )]
 pub async fn put(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<RecipeFields>,
 ) -> Result<(StatusCode, Json<Recipe>), Error> {
-    let recipe = recipes::put(&pool, &user, id, request.into()).await?;
+    let recipe = recipes::put(&pool, &edit, id, request.into()).await?;
     Ok(put_response(recipe))
 }
 
@@ -335,15 +348,15 @@ pub async fn put(
 #[utoipa::path(
     delete,
     path = "/v1/me/recipes/{id}", operation_id = "delete_user_recipe", tag = "recipes",
-    params(("id" = Uuid, Path)),
+    params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(DeleteResponses)
 )]
 pub async fn delete(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<Deleted, Error> {
-    recipes::delete(&pool, &user, id).await?;
+    recipes::delete(&pool, &edit, id).await?;
     Ok(Deleted)
 }

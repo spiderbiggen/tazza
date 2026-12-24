@@ -1,16 +1,25 @@
-use crate::Error;
 use crate::models::{FinerIs, Grinder, SettingType, UserGrinder, UserGrinderFields};
+use crate::{Error, Timestamp};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
 
 /// The owner's grinders, oldest first.
 #[instrument(name = "data.user_grinders.list", skip_all)]
-pub async fn list<'e, E>(executor: E, owner_id: Uuid) -> Result<Vec<UserGrinder>, Error>
+pub async fn list<'e, E>(
+    executor: E,
+    owner_id: Uuid,
+    changed_since: Option<Timestamp>,
+) -> Result<Vec<UserGrinder>, Error>
 where
     E: Executor<'e, Database = Postgres>,
 {
-    let query = sqlx::query_file_as!(UserGrinder, "queries/user_grinders/list.sql", owner_id);
+    let query = sqlx::query_file_as!(
+        UserGrinder,
+        "queries/user_grinders/list.sql",
+        owner_id,
+        changed_since as _
+    );
     Ok(query.fetch_all(executor).await?)
 }
 

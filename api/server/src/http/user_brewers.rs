@@ -1,10 +1,10 @@
 use crate::AppState;
 use crate::application::gear;
 use crate::error::{Error, ErrorBody};
-use crate::http::session::Session;
-use crate::http::{DeleteResponses, Deleted, put_response};
+use crate::http::session::{EditedAt, Editor, Session};
+use crate::http::{DeleteResponses, Deleted, ListQuery, put_response};
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use data::models;
 use jiff::Timestamp;
@@ -63,15 +63,16 @@ impl From<UserBrewerFields> for models::UserBrewerFields {
 /// List the caller's brewers.
 #[utoipa::path(
     get,
-    path = "/v1/me/brewers", operation_id = "list_user_brewers", tag = "gear",
+    path = "/v1/me/brewers", operation_id = "list_user_brewers", tag = "gear", params(ListQuery),
     security(("bearer" = [])),
     responses((status = 200, body = Vec<UserBrewer>), (status = 401, body = ErrorBody))
 )]
 pub async fn list(
     Session(user): Session,
     State(AppState { pool, .. }): State<AppState>,
+    Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<UserBrewer>>, Error> {
-    let brewers = gear::list_brewers(&pool, &user).await?;
+    let brewers = gear::list_brewers(&pool, &user, query.changed_since()).await?;
     Ok(Json(brewers.into_iter().map(Into::into).collect()))
 }
 
@@ -82,7 +83,7 @@ pub async fn list(
 #[utoipa::path(
     put,
     path = "/v1/me/brewers/{id}", operation_id = "put_user_brewer", tag = "gear",
-    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`.")),
+    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = UserBrewerFields,
     security(("bearer" = [])),
     responses(
@@ -90,16 +91,17 @@ pub async fn list(
         (status = 201, description = "Created", body = UserBrewer),
         (status = 401, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, description = "A later edit is stored", body = ErrorBody),
         (status = 422, body = ErrorBody),
     )
 )]
 pub async fn put(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<UserBrewerFields>,
 ) -> Result<(StatusCode, Json<UserBrewer>), Error> {
-    let brewer = gear::put_brewer(&pool, &user, id, request.into()).await?;
+    let brewer = gear::put_brewer(&pool, &edit, id, request.into()).await?;
     Ok(put_response(brewer))
 }
 
@@ -107,15 +109,15 @@ pub async fn put(
 #[utoipa::path(
     delete,
     path = "/v1/me/brewers/{id}", operation_id = "delete_user_brewer", tag = "gear",
-    params(("id" = Uuid, Path)),
+    params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(DeleteResponses)
 )]
 pub async fn delete(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<Deleted, Error> {
-    gear::delete_brewer(&pool, &user, id).await?;
+    gear::delete_brewer(&pool, &edit, id).await?;
     Ok(Deleted)
 }

@@ -1,16 +1,21 @@
 use crate::Error;
-use crate::models::{FinerIs, Grinder, GrinderFields, SettingType};
+use crate::models::{FinerIs, Grinder, GrinderFields, RowFilter, SettingType};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
 
 /// The shared grinder models, by brand and name.
 #[instrument(name = "data.grinders.list", skip_all)]
-pub async fn list<'e, E>(executor: E) -> Result<Vec<Grinder>, Error>
+pub async fn list<'e, E>(executor: E, rows: &RowFilter) -> Result<Vec<Grinder>, Error>
 where
     E: Executor<'e, Database = Postgres>,
 {
-    let query = sqlx::query_file_as!(Grinder, "queries/grinders/list.sql");
+    let query = sqlx::query_file_as!(
+        Grinder,
+        "queries/grinders/list.sql",
+        rows.changed_since as _,
+        rows.ids.as_deref()
+    );
     Ok(query.fetch_all(executor).await?)
 }
 

@@ -72,6 +72,22 @@ pub struct FlavorTag {
     pub name: String,
 }
 
+/// Which rows of a list to return. The default is all.
+#[derive(Debug, Clone, Default)]
+pub struct RowFilter {
+    /// Rows that were stored after this moment.
+    pub changed_since: Option<Timestamp>,
+    /// Rows with one of these ids.
+    pub ids: Option<Vec<Uuid>>,
+}
+
+/// A row of the table `kind`.
+#[derive(Debug, Clone)]
+pub struct RowRef {
+    pub kind: String,
+    pub id: Uuid,
+}
+
 #[derive(Debug, Clone)]
 pub struct Bean {
     pub id: Uuid,
@@ -140,6 +156,7 @@ pub struct BeanFilter {
     pub flavor_tags: Option<Vec<String>>,
     /// Each of these has to be in what the bean says about itself or in the name of its roaster.
     pub words: Option<Vec<String>>,
+    pub rows: RowFilter,
 }
 
 /// Groups brew methods, and the brewers for them, that work alike.
@@ -405,6 +422,8 @@ pub struct BrewFilter {
     pub from: Option<Timestamp>,
     /// Brews made before this moment.
     pub to: Option<Timestamp>,
+    /// Brews that were stored after this moment.
+    pub changed_since: Option<Timestamp>,
 }
 
 /// What to do in a step of a recipe.

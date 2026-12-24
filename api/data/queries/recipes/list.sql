@@ -26,4 +26,6 @@ WHERE CASE WHEN $1::uuid IS NULL THEN is_public ELSE owner_id = $1 END
   AND ($2::uuid IS NULL OR id = $2)
   AND ($3::uuid IS NULL OR method_id = $3)
   AND deleted_at IS NULL
+  AND ($4::timestamptz IS NULL OR changed_at > $4)
+  AND ($5::uuid[] IS NULL OR id = ANY ($5))
 ORDER BY name, id

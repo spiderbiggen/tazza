@@ -22,7 +22,8 @@ where
         filter.user_grinder_id,
         filter.method_id,
         filter.from as _,
-        filter.to as _
+        filter.to as _,
+        filter.changed_since as _
     );
     Ok(query.fetch_all(executor).await?)
 }
