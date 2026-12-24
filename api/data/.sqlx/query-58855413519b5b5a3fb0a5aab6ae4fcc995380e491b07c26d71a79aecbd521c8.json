@@ -1,0 +1,234 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- The owner's brews with names instead of ids, newest first. Gear, bags and recipes may be deleted.\nSELECT brew.brewed_at AS \"brewed_at: jiff_sqlx::Timestamp\",\n       method.name AS \"method!\",\n       roaster.name AS \"roaster?\",\n       bean.name AS \"bean!\",\n       bag.roasted_on AS \"roasted_on: jiff_sqlx::Date\",\n       COALESCE(user_grinder.nickname, CONCAT_WS(' ', grinder.brand, grinder.name)) AS \"grinder!\",\n       brew.grind_main,\n       brew.grind_fine,\n       CASE\n           WHEN user_brewer.id IS NOT NULL\n               THEN COALESCE(user_brewer.nickname, CONCAT_WS(' ', brewer.brand, brewer.name)) END AS \"brewer?\",\n       recipe.name AS \"recipe?\",\n       brew.dose_g,\n       brew.yield_g,\n       brew.water_g,\n       brew.water_temp_c,\n       brew.time_s,\n       brew.rating,\n       brew.score,\n       brew.taste_tags,\n       brew.notes\nFROM brew\n         JOIN method ON method.id = brew.method_id\n         JOIN bean ON bean.id = brew.bean_id\n         LEFT JOIN roaster ON roaster.id = bean.roaster_id\n         LEFT JOIN bag ON bag.id = brew.bag_id\n         JOIN user_grinder ON user_grinder.id = brew.user_grinder_id\n         JOIN grinder ON grinder.id = user_grinder.grinder_id\n         LEFT JOIN user_brewer ON user_brewer.id = brew.user_brewer_id\n         LEFT JOIN brewer ON brewer.id = user_brewer.brewer_id\n         LEFT JOIN recipe ON recipe.id = brew.recipe_id\nWHERE brew.owner_id = $1\n  AND brew.deleted_at IS NULL\nORDER BY brew.brewed_at DESC, brew.id DESC\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "brewed_at: jiff_sqlx::Timestamp",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "brewed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "method!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "method",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "roaster?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roaster",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "bean!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bean",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "roasted_on: jiff_sqlx::Date",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "bag",
+            "name": "roasted_on"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "grinder!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "grind_main",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "grind_main"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "grind_fine",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "grind_fine"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "brewer?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "recipe?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "recipe",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "dose_g",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "dose_g"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "yield_g",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "yield_g"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "water_g",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "water_g"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "water_temp_c",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "water_temp_c"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "time_s",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "time_s"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "rating",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "rating"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "score",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "score"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "taste_tags",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "taste_tags"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "notes"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      false,
+      true,
+      null,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "58855413519b5b5a3fb0a5aab6ae4fcc995380e491b07c26d71a79aecbd521c8"
+}

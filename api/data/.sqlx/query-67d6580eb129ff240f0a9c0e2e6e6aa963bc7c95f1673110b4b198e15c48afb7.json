@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- The photos that the user uploaded, and those of the beans that their rows refer to and of the\n-- roasters of those beans.\nWITH used_bean AS (SELECT b.image_id, b.roaster_id\n                   FROM bean b\n                   WHERE b.id IN (SELECT id FROM catalog_use WHERE user_id = $1 AND kind = 'bean'))\nSELECT id\nFROM image\nWHERE deleted_at IS NULL\n  AND (created_by = $1\n    OR id IN (SELECT image_id FROM used_bean)\n    OR id IN (SELECT r.logo_image_id FROM roaster r WHERE r.id IN (SELECT roaster_id FROM used_bean)))\nORDER BY id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "image",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "67d6580eb129ff240f0a9c0e2e6e6aa963bc7c95f1673110b4b198e15c48afb7"
+}

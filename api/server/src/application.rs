@@ -5,6 +5,7 @@ pub mod auth;
 pub mod bags;
 pub mod brews;
 pub mod catalog;
+pub mod export;
 pub mod gear;
 pub mod images;
 pub mod imports;

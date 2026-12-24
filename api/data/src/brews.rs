@@ -1,5 +1,5 @@
 use crate::Error;
-use crate::models::{Brew, BrewFields, BrewFilter, Rating};
+use crate::models::{Brew, BrewFields, BrewFilter, NamedBrew, Rating};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
@@ -25,6 +25,16 @@ where
         filter.to as _,
         filter.changed_since as _
     );
+    Ok(query.fetch_all(executor).await?)
+}
+
+/// All brews of the owner with names instead of ids, newest first.
+#[instrument(name = "data.brews.named", skip_all)]
+pub async fn named<'e, E>(executor: E, owner_id: Uuid) -> Result<Vec<NamedBrew>, Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file_as!(NamedBrew, "queries/brews/named.sql", owner_id);
     Ok(query.fetch_all(executor).await?)
 }
 

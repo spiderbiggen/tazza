@@ -16,6 +16,7 @@ argon2 = "0.6"
 async-trait = "0.1"
 axum = { version = "0.8.0", features = ["multipart"] }
 base64 = "0.23"
+csv = "1.4"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 rand = "0.10"
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
@@ -28,6 +29,7 @@ tracing.workspace = true
 tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
 utoipa = { version = "6", features = ["axum_extras", "uuid"] }
 uuid.workspace = true
+zip = { version = "9.10", default-features = false }
 # Compiles libwebp into the binary; the encoder of `image` is lossless only.
 webp = { version = "0.3", default-features = false }
 

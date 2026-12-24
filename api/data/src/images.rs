@@ -46,3 +46,13 @@ where
     let query = sqlx::query_file_scalar!("queries/images/is_public.sql", id);
     Ok(query.fetch_one(executor).await?)
 }
+
+/// The photos that the user uploaded, and those of the beans and roasters that their rows refer to.
+#[instrument(name = "data.images.of_user", skip_all)]
+pub async fn of_user<'e, E>(executor: E, user_id: Uuid) -> Result<Vec<Uuid>, Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file_scalar!("queries/images/of_user.sql", user_id);
+    Ok(query.fetch_all(executor).await?)
+}
