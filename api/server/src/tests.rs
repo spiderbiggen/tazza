@@ -18,6 +18,7 @@ mod bags;
 mod brews;
 mod gear;
 mod recipes;
+mod references;
 
 fn passwords() -> Passwords {
     Passwords::new(2).unwrap()

@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT method_id,\n       grind_main,\n       grind_fine,\n       set_at AS \"set_at: jiff_sqlx::Timestamp\",\n       (SELECT COALESCE(JSONB_AGG(JSONB_BUILD_OBJECT('bean_id', o.bean_id, 'amount', o.amount) ORDER BY o.bean_id), '[]')\n        FROM grind_offset o\n        WHERE o.user_grinder_id = r.user_grinder_id\n          AND o.method_id = r.method_id) AS \"bean_offsets!: Json<Vec<BeanOffset>>\"\nFROM grind_reference r\nWHERE user_grinder_id = $1\nORDER BY method_id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "method_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "grind_reference",
+            "name": "method_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "grind_main",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "grind_reference",
+            "name": "grind_main"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "grind_fine",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "grind_reference",
+            "name": "grind_fine"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "set_at: jiff_sqlx::Timestamp",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "grind_reference",
+            "name": "set_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "bean_offsets!: Json<Vec<BeanOffset>>",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "ff672efa436f5370e2564f21935a1243b65e941bc663ab89f6d5bd7b4563bb70"
+}

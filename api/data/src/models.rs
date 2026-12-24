@@ -422,3 +422,22 @@ pub struct RecipeFields {
     pub notes: Option<String>,
     pub is_public: bool,
 }
+
+/// How far a bean is from a [`GrindReference`], on the dial that a nudge moves.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct BeanOffset {
+    pub bean_id: Uuid,
+    pub amount: f64,
+}
+
+/// The setting an owner normally uses for a method on their grinder.
+#[derive(Debug, Clone)]
+pub struct GrindReference {
+    pub method_id: Uuid,
+    pub grind_main: f64,
+    /// Set exactly when the grinder has a fine dial.
+    pub grind_fine: Option<f64>,
+    /// Does not count when it is from before the grinder was calibrated.
+    pub set_at: Timestamp,
+    pub bean_offsets: Json<Vec<BeanOffset>>,
+}

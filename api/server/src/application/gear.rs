@@ -1,9 +1,12 @@
 //! The grinders and brewers a user owns.
 
+use crate::application::brews::check_grind;
+use crate::application::recipes::require_method;
 use crate::application::{PersonalError, Put};
 use crate::auth::SessionUser;
-use data::models::{UserBrewer, UserBrewerFields, UserGrinder, UserGrinderFields};
+use data::models::{GrindReference, UserBrewer, UserBrewerFields, UserGrinder, UserGrinderFields};
 use data::{Pool, Uuid};
+use std::collections::HashSet;
 use tracing::instrument;
 
 #[instrument(name = "application.gear.list_grinders", skip_all, fields(user_id = %user.id))]
@@ -96,4 +99,52 @@ pub async fn put_brewer(
 #[instrument(name = "application.gear.delete_brewer", skip_all, fields(user_brewer_id = %id, user_id = %user.id))]
 pub async fn delete_brewer(pool: &Pool, user: &SessionUser, id: Uuid) -> Result<(), PersonalError> {
     Ok(data::user_brewers::delete(pool, id, user.id).await?)
+}
+
+/// The settings the user normally uses on one of their grinders.
+#[instrument(name = "application.gear.list_references", skip_all, fields(user_grinder_id = %id, user_id = %user.id))]
+pub async fn list_references(
+    pool: &Pool,
+    user: &SessionUser,
+    id: Uuid,
+) -> Result<Vec<GrindReference>, PersonalError> {
+    data::user_grinders::model(pool, id, user.id).await?;
+    Ok(data::grind_references::list(pool, id).await?)
+}
+
+/// Replaces all references of one of the user's grinders. Each setting must fit the grinder.
+#[instrument(name = "application.gear.replace_references", skip_all, fields(user_grinder_id = %id, user_id = %user.id))]
+pub async fn replace_references(
+    pool: &Pool,
+    user: &SessionUser,
+    id: Uuid,
+    references: Vec<GrindReference>,
+) -> Result<Vec<GrindReference>, PersonalError> {
+    let mut transaction = data::begin(pool).await?;
+    // Locks the grinder, so two requests cannot mix their references.
+    data::user_grinders::get_for_update(&mut *transaction, id, user.id).await?;
+    let model = data::user_grinders::model(&mut *transaction, id, user.id).await?;
+    let mut methods = HashSet::new();
+    for reference in &references {
+        if !methods.insert(reference.method_id) {
+            return Err(PersonalError::Invalid(
+                "a method has more than one reference",
+            ));
+        }
+        let mut beans = HashSet::new();
+        if !reference
+            .bean_offsets
+            .iter()
+            .all(|offset| beans.insert(offset.bean_id))
+        {
+            return Err(PersonalError::Invalid("a bean has more than one offset"));
+        }
+        check_grind(&model, reference.grind_main, reference.grind_fine)
+            .map_err(PersonalError::Invalid)?;
+        require_method(&mut transaction, user, reference.method_id).await?;
+    }
+    data::grind_references::replace(&mut transaction, id, &references).await?;
+    let stored = data::grind_references::list(&mut *transaction, id).await?;
+    data::commit(transaction).await?;
+    Ok(stored)
 }

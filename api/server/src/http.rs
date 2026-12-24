@@ -17,6 +17,7 @@ mod beans;
 mod brewers;
 mod brews;
 mod flavor_tags;
+mod grind_references;
 mod grinders;
 mod methods;
 mod recipes;
@@ -105,6 +106,8 @@ impl Modify for BearerAuth {
         user_grinders::list,
         user_grinders::put,
         user_grinders::delete,
+        grind_references::list,
+        grind_references::put,
         user_brewers::list,
         user_brewers::put,
         user_brewers::delete,
@@ -149,6 +152,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/v1/me/grinders/{id}",
             put(user_grinders::put).delete(user_grinders::delete),
+        )
+        .route(
+            "/v1/me/grinders/{id}/references",
+            get(grind_references::list).put(grind_references::put),
         )
         .route("/v1/me/brewers", get(user_brewers::list))
         .route(

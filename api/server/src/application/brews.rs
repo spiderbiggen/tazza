@@ -101,7 +101,11 @@ fn check_measurements(fields: &BrewFields) -> Result<(), &'static str> {
 
 /// Checks a setting against the range of the grinder's model. The step is not enforced, because
 /// people do stop between two marks.
-fn check_grind(model: &Grinder, main: f64, fine: Option<f64>) -> Result<(), &'static str> {
+pub(super) fn check_grind(
+    model: &Grinder,
+    main: f64,
+    fine: Option<f64>,
+) -> Result<(), &'static str> {
     if !(model.min_main..=model.max_main).contains(&main) {
         return Err("grind.main is outside the range of the grinder");
     }
