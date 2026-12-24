@@ -69,3 +69,16 @@ pub async fn observe(route: MatchedPath, request: Request, next: Next) -> Respon
     DURATION.record(start.elapsed().as_secs_f64(), &attributes);
     response
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_made_up_method_has_no_name_of_its_own() {
+        for method in ["GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"] {
+            assert_eq!(name(&method.parse().unwrap()), method);
+        }
+        assert_eq!(name(&"BREW".parse().unwrap()), "_OTHER");
+    }
+}
