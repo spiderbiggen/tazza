@@ -10,7 +10,7 @@ enum class MethodCategory {
     Other,
 }
 
-/** A built-in brew method. */
+/** A brew method, built in or the user's own. */
 data class Method(val id: MethodId, val name: String, val category: MethodCategory)
 
 /** A grinder setting. [fine] is set exactly for grinders with a fine dial. */

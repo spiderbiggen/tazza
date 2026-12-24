@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.domain.models
 
+import kotlin.math.roundToInt
 import kotlin.time.Instant
 
 /** The settings a grinder dial has, from [min] up to and including [max]. */
@@ -8,6 +9,12 @@ data class DialRange(val min: Double, val max: Double, val step: Double) {
 
     /** The setting one step up from [value], inside this range. */
     fun stepUp(value: Double): Double = (value + step).coerceIn(min, max)
+
+    /** The middle of [from] and [to] on a step of the dial, inside this range. */
+    fun middle(from: Double = min, to: Double = max): Double {
+        val steps = (((from + to) / 2 - min) / step).roundToInt()
+        return (min + steps * step).coerceIn(min, max)
+    }
 
     /** The setting one step down from [value], inside this range. */
     fun stepDown(value: Double): Double = (value - step).coerceIn(min, max)

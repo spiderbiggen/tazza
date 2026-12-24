@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.domain.models.RestStatus
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.beans.BeanFacts
 import com.spiderbiggen.tazza.presentation.beans.RoasterTitle
@@ -147,7 +148,7 @@ private fun BagContent(
             BeanFacts(detail.bean) {
                 val roastedOn = detail.bag.roastedOn
                 if (roastedOn != null && !detail.bag.isFinished) {
-                    RestStatusPill(roastedOn, state.today)
+                    RestStatusPill(RestStatus.of(roastedOn, state.today))
                 }
             }
         }

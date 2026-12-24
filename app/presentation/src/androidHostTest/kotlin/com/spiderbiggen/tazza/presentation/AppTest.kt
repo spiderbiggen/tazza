@@ -66,7 +66,7 @@ class AppTest {
     @Test
     fun `given a scrolled list when a bean is opened and closed then the list is as it was`() =
         runComposeUiTest {
-            setContent { App() }
+            showBeans()
             onNode(hasScrollToIndexAction()).performScrollToIndex(LAST)
 
             onNodeWithText("Bean $LAST").performClick()
@@ -76,12 +76,13 @@ class AppTest {
             onNodeWithContentDescription("Go back").performClick()
             onNodeWithText("Bean $LAST").assertIsDisplayed()
             onNodeWithText("Bean 0").assertDoesNotExist()
-            assertEquals(1, beans.listLoads)
+            // Home loaded them too.
+            assertEquals(2, beans.listLoads)
         }
 
     @Test
     fun `given two beans when opened in turn then each shows its own facts`() = runComposeUiTest {
-        setContent { App() }
+        showBeans()
 
         onNodeWithText("Bean 0").performClick()
         onNodeWithText("Process 0").assertIsDisplayed()
@@ -91,8 +92,13 @@ class AppTest {
         onNodeWithText("Process 1").assertIsDisplayed()
     }
 
-    private fun ComposeUiTest.openLogForm() {
+    private fun ComposeUiTest.showBeans() {
         setContent { App() }
+        onNodeWithText("Beans").performClick()
+    }
+
+    private fun ComposeUiTest.openLogForm() {
+        showBeans()
         onNodeWithText("Bean 0").performClick()
         onNodeWithText("Log brew").performClick()
     }
@@ -178,7 +184,7 @@ class AppTest {
     @Test
     fun `given a user when a bean is added then it is shown and back leads to the list with it`() =
         runComposeUiTest {
-            setContent { App() }
+            showBeans()
             onNodeWithContentDescription("Add bean").performClick()
 
             addBean()
@@ -188,14 +194,14 @@ class AppTest {
             onNodeWithContentDescription("Go back").performClick()
             onNode(hasScrollToIndexAction()).performScrollToIndex(LAST + 1)
             onNode(hasText("Gesha") and hasText("Fornace")).assertIsDisplayed()
-            assertEquals(2, beans.listLoads)
+            assertEquals(3, beans.listLoads)
         }
 
     @Test
     fun `given a logged-out user when a bean is added then the form opens after the login`() =
         runComposeUiTest {
             auth.isLoggedIn = false
-            setContent { App() }
+            showBeans()
             onNodeWithContentDescription("Add bean").performClick()
 
             logIn()
@@ -208,7 +214,7 @@ class AppTest {
     @Test
     fun `given a revoked token when a bean is saved after a login then its values were kept`() =
         runComposeUiTest {
-            setContent { App() }
+            showBeans()
             onNodeWithContentDescription("Add bean").performClick()
             beans.saveResult = DomainError.Unauthorized.left()
             addBean()
@@ -250,7 +256,7 @@ class AppTest {
     @Test
     fun `given a user when a bag is added and brewed then what is left of it is shown`() =
         runComposeUiTest {
-            setContent { App() }
+            showBeans()
             addBag()
             onNodeWithText("250 g").performScrollTo().performClick()
             onNodeWithText("Save").performClick()
@@ -276,7 +282,7 @@ class AppTest {
     fun `given a logged-out user when a bag is added then the form opens after the login`() =
         runComposeUiTest {
             auth.isLoggedIn = false
-            setContent { App() }
+            showBeans()
             addBag()
 
             logIn()
@@ -289,7 +295,7 @@ class AppTest {
     fun `given a logged-out user when they log in from the bags then the bags are shown`() =
         runComposeUiTest {
             auth.isLoggedIn = false
-            setContent { App() }
+            showBeans()
             onNodeWithText("Bags").performClick()
             onNodeWithText("Log in to see your bags").assertIsDisplayed()
 
@@ -300,23 +306,53 @@ class AppTest {
         }
 
     @Test
-    fun `given a scrolled list when the bags are shown and closed then the list is as it was`() =
+    fun `given a chosen method when another main screen is closed then it is still chosen`() =
         runComposeUiTest {
+            bags.bags = listOf(Bag(BagId("open"), BeanId("0"))).right()
             setContent { App() }
-            onNode(hasScrollToIndexAction()).performScrollToIndex(LAST)
+            onNodeWithText("Home").assertIsSelected()
+            onNode(hasText("Espresso") and hasClickAction()).assertIsSelected()
+            onNodeWithText("Pour-over").performClick()
 
             onNodeWithText("Bags").performClick()
             onNodeWithText("My bags").assertIsDisplayed()
-            onNodeWithText("Choose a bean").performClick()
+            onNodeWithText("Home").performClick()
 
-            onNodeWithText("Bean $LAST").assertIsDisplayed()
+            onNode(hasText("Pour-over") and hasClickAction()).assertIsSelected()
         }
+
+    @Test
+    fun `given an open bag when an espresso is logged from home then home shows it`() =
+        runComposeUiTest {
+            bags.bags = listOf(Bag(BagId("open"), BeanId("0"))).right()
+            setContent { App() }
+            onNodeWithText("Log brew").performScrollTo().performClick()
+            onNodeWithContentDescription("Grind").performTextInput("14")
+            onNodeWithText("Dose").performTextInput("18")
+            onNodeWithText("Save").performClick()
+
+            onNodeWithText("Same as the last brew").assertExists()
+            onNodeWithText("Recent brews").assertExists()
+            assertEquals(BagId("open"), brews.saved.single().bagId)
+        }
+
+    @Test
+    fun `given a logged-out user when they log in on home then home is shown`() = runComposeUiTest {
+        auth.isLoggedIn = false
+        setContent { App() }
+        onNodeWithText("Log in").performClick()
+        logIn()
+
+        onNodeWithText("Choose a bean").performClick()
+
+        onNode(hasText("Beans") and isHeading()).assertIsDisplayed()
+    }
 
     @Test
     fun `given a bag when it is finished and bought again then it is with the finished bags`() =
         runComposeUiTest {
             bags.bags = listOf(Bag(BagId("old"), BeanId("0"))).right()
-            setContent { App() }
+            showBeans()
             onNodeWithText("Bags").performClick()
             onNodeWithText("Bean 0").performClick()
             onNodeWithText("Finish").performClick()
@@ -335,7 +371,7 @@ class AppTest {
     @Test
     fun `given a bag when it is deleted then the bags are shown without it`() = runComposeUiTest {
         bags.bags = listOf(Bag(BagId("old"), BeanId("0"))).right()
-        setContent { App() }
+        showBeans()
         onNodeWithText("Bags").performClick()
         onNodeWithText("Bean 0").performClick()
 
@@ -351,7 +387,7 @@ class AppTest {
         runComposeUiTest {
             val own = gear.own.single()
             brews.brews = listOf(minimalBrew.copy(beanId = BeanId("0"), grinderId = own.id)).right()
-            setContent { App() }
+            showBeans()
             onNodeWithText("Gear").performClick()
             onNodeWithText("Gear").assertIsSelected()
             onNodeWithText("Sage the Smart Grinder Pro").performClick()
@@ -374,7 +410,7 @@ class AppTest {
     fun `given a logged-out user when they add a brewer after a login then it can be deleted`() =
         runComposeUiTest {
             auth.isLoggedIn = false
-            setContent { App() }
+            showBeans()
             onNodeWithText("Gear").performClick()
             onNodeWithText("Log in").performClick()
             logIn()

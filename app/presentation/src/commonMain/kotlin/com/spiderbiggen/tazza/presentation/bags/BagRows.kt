@@ -32,6 +32,7 @@ import com.spiderbiggen.tazza.design.components.RatingStars
 import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.domain.models.BagId
+import com.spiderbiggen.tazza.domain.models.RestStatus
 import com.spiderbiggen.tazza.domain.usecases.BagOverview
 import com.spiderbiggen.tazza.domain.usecases.FinishedBean
 import com.spiderbiggen.tazza.presentation.beans.originText
@@ -89,7 +90,7 @@ private fun OpenBagRow(item: BagOverview, today: LocalDate, onClick: () -> Unit)
                 item.gramsLeft?.let {
                     Muted(stringResource(Res.string.bag_grams_left, formatNumber(it)))
                 }
-                item.bag.roastedOn?.let { RestStatusPill(it, today) }
+                item.bag.roastedOn?.let { RestStatusPill(RestStatus.of(it, today)) }
             }
         }
     }

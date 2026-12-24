@@ -11,6 +11,7 @@ import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FinerIs
 import com.spiderbiggen.tazza.domain.models.GrindNudge
+import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
@@ -82,6 +83,8 @@ class GetBeanBrewsTest {
                 },
                 object : MethodRepository {
                     override suspend fun getMethods() = methods
+
+                    override suspend fun getOwnMethods() = emptyList<Method>().right()
                 },
                 object : GrinderRepository {
                     override suspend fun getModels() = models
@@ -91,6 +94,9 @@ class GetBeanBrewsTest {
                     override suspend fun saveGrinder(grinder: UserGrinder) = Unit.right()
 
                     override suspend fun deleteGrinder(id: UserGrinderId) = Unit.right()
+
+                    override suspend fun getReferences(id: UserGrinderId) =
+                        emptyList<GrindReference>().right()
                 },
             )
             .invoke(beanId)

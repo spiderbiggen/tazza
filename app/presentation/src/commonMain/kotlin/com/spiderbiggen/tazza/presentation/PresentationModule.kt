@@ -16,6 +16,8 @@ import com.spiderbiggen.tazza.domain.usecases.GetEspressoStart
 import com.spiderbiggen.tazza.domain.usecases.GetEspressoStartFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetGear
 import com.spiderbiggen.tazza.domain.usecases.GetGearFromRepositories
+import com.spiderbiggen.tazza.domain.usecases.GetHome
+import com.spiderbiggen.tazza.domain.usecases.GetHomeFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.SaveBean
 import com.spiderbiggen.tazza.domain.usecases.SaveBeanToRepositories
 import com.spiderbiggen.tazza.presentation.bags.BagDetailViewModel
@@ -30,6 +32,7 @@ import com.spiderbiggen.tazza.presentation.gear.GearFormViewModel
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.gear.GearViewModel
 import com.spiderbiggen.tazza.presentation.gear.GrinderStore
+import com.spiderbiggen.tazza.presentation.home.HomeViewModel
 import com.spiderbiggen.tazza.presentation.login.LoginViewModel
 import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
@@ -51,7 +54,12 @@ val presentationModule = module {
     factory<GetBags> { GetBagsFromRepositories(get(), get(), get()) }
     factory<GetBagDetail> { GetBagDetailFromRepositories(get(), get(), get()) }
     factory<GetGear> { GetGearFromRepositories(get(), get()) }
+    factory<GetHome> {
+        val brewing = GetHomeFromRepositories.Brewing(get(), get(), get(), get())
+        GetHomeFromRepositories(brewing, get(), get(), get())
+    }
     factory<SaveBean> { SaveBeanToRepositories(get(), get()) }
+    viewModel { HomeViewModel(get(), get(), get()) }
     viewModel { BeanListViewModel(get(), get(), get()) }
     viewModel { AddBeanViewModel(get(), get(), get(), get(), get()) }
     // Takes the bean's id as a plain string, the way the navigation key holds it.
