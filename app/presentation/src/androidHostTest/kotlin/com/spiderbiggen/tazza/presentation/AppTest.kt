@@ -80,6 +80,7 @@ class AppTest {
                     roasters,
                     bags = bags,
                     changes = changes,
+                    imports = FakeShopImportRepository(beans = beans),
                 ),
             )
         }
@@ -682,6 +683,21 @@ class AppTest {
             onNodeWithContentDescription("Go back").performClick()
             onNodeWithText("Log brew").assertIsDisplayed()
         }
+
+    @Test
+    fun `given a shop when its beans are added then the catalog shows them`() = runComposeUiTest {
+        showCatalog()
+        onNodeWithContentDescription("Add to catalog").performClick()
+        onNodeWithText("From a shop").performScrollTo().performClick()
+        onNodeWithText("Address of the shop").performTextInput("kiln.example")
+        onNodeWithText("Read shop").performClick()
+        onNodeWithText("Choose all").performClick()
+        onNodeWithText("Add 2 beans").performClick()
+
+        onNode(hasText("Catalog") and isHeading()).assertIsDisplayed()
+        onNodeWithText("Search beans, roasters, gear").performTextInput("Morning")
+        onNodeWithText("Morning Blend").assertIsDisplayed()
+    }
 
     /** Gives the first beans these [barcodes]. */
     private fun addBarcodes(vararg barcodes: String) = barcodes.forEachIndexed { index, code ->

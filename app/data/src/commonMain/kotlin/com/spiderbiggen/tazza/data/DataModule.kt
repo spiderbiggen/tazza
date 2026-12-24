@@ -7,6 +7,7 @@ import com.spiderbiggen.tazza.data.api.client.BrewsApi
 import com.spiderbiggen.tazza.data.api.client.CatalogApi
 import com.spiderbiggen.tazza.data.api.client.GearApi
 import com.spiderbiggen.tazza.data.api.client.ImagesApi
+import com.spiderbiggen.tazza.data.api.client.ImportsApi
 import com.spiderbiggen.tazza.data.api.client.RecipesApi
 import com.spiderbiggen.tazza.data.network.createHttpClient
 import com.spiderbiggen.tazza.data.network.photoComponents
@@ -22,6 +23,7 @@ import com.spiderbiggen.tazza.data.repositories.ApiMethodRepository
 import com.spiderbiggen.tazza.data.repositories.ApiModelRepository
 import com.spiderbiggen.tazza.data.repositories.ApiRecipeRepository
 import com.spiderbiggen.tazza.data.repositories.ApiRoasterRepository
+import com.spiderbiggen.tazza.data.repositories.ApiShopImportRepository
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
@@ -35,6 +37,7 @@ import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.ModelRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
+import com.spiderbiggen.tazza.domain.repositories.ShopImportRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import org.koin.dsl.module
@@ -54,6 +57,7 @@ fun dataModule(baseUrl: String) = module {
     single { BrewsApi(baseUrl, get<HttpClient>()) }
     single { RecipesApi(baseUrl, get<HttpClient>()) }
     single { ImagesApi(baseUrl, get<HttpClient>()) }
+    single { ImportsApi(baseUrl, get<HttpClient>()) }
     // For the image loader that `:presentation` makes.
     single<ComponentRegistry> { photoComponents(baseUrl, get()) }
     single { CatalogChanges() }
@@ -66,6 +70,7 @@ fun dataModule(baseUrl: String) = module {
     single<GrinderRepository> { ApiGrinderRepository(get(), get()) }
     single<BrewerRepository> { ApiBrewerRepository(get(), get()) }
     single<ImageRepository> { ApiImageRepository(get()) }
+    single<ShopImportRepository> { ApiShopImportRepository(get(), get()) }
     single<BagRepository> { ApiBagRepository(get()) }
     single<BrewRepository> { ApiBrewRepository(get()) }
     single<AuthRepository> { ApiAuthRepository(get(), get()) }

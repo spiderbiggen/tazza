@@ -33,6 +33,7 @@ class NavKeysTest {
                 BagFormKey("bean-1"),
                 BagFormKey("bean-1", "bag-1"),
                 AddToCatalogKey,
+                ShopImportKey,
                 BeanFormKey("bean-1"),
                 CatalogFormKey(CatalogKind.Grinder, "model-1", isNew = true),
                 BeanFormKey(),
