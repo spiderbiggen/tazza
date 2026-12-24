@@ -101,6 +101,10 @@ class GetHomeTest {
                     override suspend fun getMethods() = listOf(espresso).right()
 
                     override suspend fun getOwnMethods() = listOf(moka).right()
+
+                    override suspend fun saveMethod(method: Method) = Unit.right()
+
+                    override suspend fun deleteMethod(id: MethodId) = Unit.right()
                 },
                 NoRecipes,
             )

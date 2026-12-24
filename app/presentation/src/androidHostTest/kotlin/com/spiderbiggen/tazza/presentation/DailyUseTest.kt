@@ -16,6 +16,7 @@ import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
+import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.presentation.preview.fullBrew
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import com.spiderbiggen.tazza.presentation.preview.sampleHome
@@ -132,5 +133,27 @@ class DailyUseTest {
 
             onNodeWithText("You have no recipes of your own yet.").assertIsDisplayed()
             assertEquals(sampleHome.recipes, recipes.recipes)
+        }
+
+    @Test
+    fun `given an own method when it is added then Home offers it until it is deleted`() =
+        runComposeUiTest {
+            setContent { App() }
+            onNodeWithText("All recipes").performScrollTo().performClick()
+            onNodeWithText("Add method").performScrollTo().performClick()
+            onNodeWithText("Name").performTextInput("Moka pot")
+            onNodeWithText("Other").performClick()
+            onNodeWithText("Save").performClick()
+            onNodeWithContentDescription("Go back").performClick()
+
+            onNodeWithText("Moka pot").performClick()
+            onNodeWithText("Add recipe").assertExists()
+            onNodeWithText("All recipes").performScrollTo().performClick()
+            onNodeWithText("Moka pot").performScrollTo().performClick()
+            onNodeWithText("Delete method").performClick()
+            onNodeWithText("Delete").performClick()
+
+            onNodeWithText("Moka pot").assertDoesNotExist()
+            assertEquals(emptyList<Method>().right(), gear.ownMethods)
         }
 }

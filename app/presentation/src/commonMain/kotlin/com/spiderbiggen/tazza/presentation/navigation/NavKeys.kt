@@ -99,6 +99,9 @@ internal data class RecipeFormKey(
     val methodId: String? = null,
 ) : NavKey
 
+/** The form for the user's own brew method with this [id], which [isNew] or exists. */
+@Serializable internal data class MethodFormKey(val id: String, val isNew: Boolean) : NavKey
+
 /**
  * The login screen. After a login it makes place for [continueTo], or for the screen below it when
  * that is null.
@@ -129,6 +132,7 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(GrindSettingsKey::class)
             subclass(RecipeListKey::class)
             subclass(RecipeFormKey::class)
+            subclass(MethodFormKey::class)
             subclass(AccountKey::class)
             subclass(LoginKey::class)
         }

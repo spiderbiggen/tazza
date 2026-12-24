@@ -22,6 +22,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
+import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.usecases.RecipeBook
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
@@ -32,11 +33,15 @@ import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowDivider
 import com.spiderbiggen.tazza.presentation.components.RowTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
+import com.spiderbiggen.tazza.presentation.gear.label
 import com.spiderbiggen.tazza.presentation.preview.sampleBook
 import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.add_method
 import com.spiderbiggen.tazza.presentation.resources.add_recipe
 import com.spiderbiggen.tazza.presentation.resources.bag_recipe_amounts
 import com.spiderbiggen.tazza.presentation.resources.go_back
+import com.spiderbiggen.tazza.presentation.resources.methods_none
+import com.spiderbiggen.tazza.presentation.resources.methods_own
 import com.spiderbiggen.tazza.presentation.resources.recipe_for
 import com.spiderbiggen.tazza.presentation.resources.recipes_builtin
 import com.spiderbiggen.tazza.presentation.resources.recipes_builtin_hint
@@ -51,6 +56,8 @@ import org.koin.compose.viewmodel.koinViewModel
 internal class RecipeListActions(
     val onOpen: (Recipe) -> Unit = {},
     val onAdd: () -> Unit = {},
+    val onOpenMethod: (Method) -> Unit = {},
+    val onAddMethod: () -> Unit = {},
     val onLogin: () -> Unit = {},
     val onBack: () -> Unit = {},
 )
@@ -91,6 +98,7 @@ internal fun RecipeListScreen(
             is RecipeListUiState.Content ->
                 LazyColumn(Modifier.padding(padding).fillMaxSize()) {
                     recipes(state.book, actions)
+                    methods(state.book, actions)
                 }
         }
     }
@@ -116,6 +124,39 @@ private fun LazyListScope.recipes(book: RecipeBook, actions: RecipeListActions) 
     rows(builtIn, book, actions.onOpen)
 }
 
+private fun LazyListScope.methods(book: RecipeBook, actions: RecipeListActions) {
+    val own = book.methods.filter { it.id in book.ownMethods }
+    item(key = "methods title") {
+        SectionTitle(
+            Res.string.methods_own,
+            Res.string.methods_none.takeIf { own.isEmpty() },
+        )
+    }
+    itemsIndexed(own, key = { _, method -> method.id.value }) { index, method ->
+        if (index > 0) RowDivider()
+        ListRow(method.name, { actions.onOpenMethod(method) }) { Muted(method.category.label()) }
+    }
+    item(key = "add method") {
+        TextButton(actions.onAddMethod, Modifier.padding(horizontal = TazzaTheme.spacing.xs)) {
+            Text(stringResource(Res.string.add_method))
+        }
+    }
+}
+
+/** A row that opens what it is about, with [facts] below its [name]. */
+@Composable
+private fun ListRow(name: String, onClick: () -> Unit, facts: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = TazzaTheme.spacing.lg, vertical = TazzaTheme.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs),
+    ) {
+        RowTitle(name)
+        facts()
+    }
+}
+
 @Composable
 private fun SectionTitle(title: StringResource, hint: StringResource?) {
     Column(
@@ -137,13 +178,7 @@ private fun LazyListScope.rows(
 ) {
     itemsIndexed(recipes, key = { _, recipe -> recipe.id.value }) { index, recipe ->
         if (index > 0) RowDivider()
-        Column(
-            Modifier.fillMaxWidth()
-                .clickable { onOpen(recipe) }
-                .padding(horizontal = TazzaTheme.spacing.lg, vertical = TazzaTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs),
-        ) {
-            RowTitle(recipe.name)
+        ListRow(recipe.name, { onOpen(recipe) }) {
             val amounts =
                 stringResource(
                     Res.string.bag_recipe_amounts,

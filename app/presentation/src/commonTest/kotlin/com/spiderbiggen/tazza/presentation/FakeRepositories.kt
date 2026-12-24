@@ -21,6 +21,7 @@ import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.ImageId
 import com.spiderbiggen.tazza.domain.models.Method
+import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.Origin
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.RecipeId
@@ -283,6 +284,7 @@ internal class FakeGear(
 ) : MethodRepository, GrinderRepository {
     var models: Either<DomainError, List<GrinderModel>> = listOf(aliasedModel).right()
     var references = emptyList<GrindReference>()
+    var ownMethods: Either<DomainError, List<Method>> = emptyList<Method>().right()
     var saveResult: Either<DomainError, Unit> = Unit.right()
 
     /** Every attempt to save, also the failed ones. */
@@ -290,7 +292,15 @@ internal class FakeGear(
 
     override suspend fun getMethods() = listOf(espressoMethod, pourOverMethod).right()
 
-    override suspend fun getOwnMethods() = emptyList<Method>().right()
+    override suspend fun getOwnMethods() = ownMethods
+
+    override suspend fun saveMethod(method: Method) = saveResult.onRight {
+        ownMethods = ownMethods.map { all -> all.filter { it.id != method.id } + method }
+    }
+
+    override suspend fun deleteMethod(id: MethodId) = saveResult.onRight {
+        ownMethods = ownMethods.map { all -> all.filter { it.id != id } }
+    }
 
     override suspend fun getReferences(id: UserGrinderId) = references.right()
 
