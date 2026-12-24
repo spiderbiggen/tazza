@@ -7,6 +7,7 @@ import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.usecases.EspressoStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
@@ -14,7 +15,9 @@ import com.spiderbiggen.tazza.presentation.FakeBrewRepository
 import com.spiderbiggen.tazza.presentation.preview.completeBean
 import com.spiderbiggen.tazza.presentation.preview.finerNudge
 import com.spiderbiggen.tazza.presentation.preview.nudgedStart
+import com.spiderbiggen.tazza.presentation.preview.oneDialGrinder
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
+import com.spiderbiggen.tazza.presentation.preview.twoGrindersStart
 import com.spiderbiggen.tazza.presentation.show
 import com.spiderbiggen.tazza.presentation.type
 import kotlin.test.AfterTest
@@ -23,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -334,6 +338,116 @@ class LogBrewViewModelTest {
             advanceUntilIdle()
 
             assertEquals(GrindSetting(13.0), brews.saved.single().grind)
+        }
+
+    /** Leaves the shown form to add a grinder, and comes back when [start] is [after]. */
+    private fun TestScope.addGrinder(
+        viewModel: LogBrewViewModel,
+        before: () -> Unit = {},
+        after: (UserGrinderId) -> Either<DomainError, EspressoStart>,
+    ) {
+        val shown = show(viewModel.state)
+        advanceUntilIdle()
+        before()
+        val id = assertNotNull(viewModel.startAddingGrinder())
+        assertEquals(id, viewModel.startAddingGrinder())
+        shown.cancel()
+        advanceUntilIdle()
+        start = after(id)
+        show(viewModel.state)
+        advanceUntilIdle()
+    }
+
+    private fun EspressoStart.withNew(id: UserGrinderId) =
+        copy(grinders = grinders + oneDialGrinder.copy(id = id, grind = null, doseG = null))
+
+    private val noGrinder = sampleStart.copy(grinders = emptyList(), selectedGrinder = null)
+
+    @Test
+    fun `given no grinder when one is added then it is chosen and what was typed is kept`() =
+        runTest {
+            start = noGrinder.right()
+            val viewModel = viewModel()
+
+            addGrinder(viewModel, { viewModel.texts.dose.type("18") }) {
+                noGrinder.withNew(it).right()
+            }
+
+            val form = viewModel.content.form
+            assertEquals("18", form.dose)
+            assertEquals(viewModel.content.start.grinders.single().id.value, form.grinderId)
+            assertEquals("" to null, form.main to form.newGrinderId)
+        }
+
+    @Test
+    fun `given one or several grinders when another is added then the typed values are kept`() =
+        runTest {
+            listOf(sampleStart, twoGrindersStart).forEach { before ->
+                savedState.remove<String>("form")
+                start = before.right()
+                val viewModel = viewModel()
+                val type = {
+                    viewModel.texts.dose.type("17.5")
+                    viewModel.texts.notes.type("Fast")
+                }
+
+                addGrinder(viewModel, type) { before.withNew(it).right() }
+
+                val form = viewModel.content.form
+                assertEquals(viewModel.content.start.grinders.last().id.value, form.grinderId)
+                assertEquals(listOf("", "17.5", "Fast"), listOf(form.main, form.dose, form.notes))
+                assertFalse(viewModel.content.canSave)
+            }
+        }
+
+    @Test
+    fun `given the user went back without saving when shown again then nothing changed`() =
+        runTest {
+            val viewModel = viewModel()
+            var before: LogBrewUiState? = null
+
+            addGrinder(viewModel, { before = viewModel.content }) { sampleStart.right() }
+
+            assertEquals(before, viewModel.content)
+        }
+
+    @Test
+    fun `given the new grinder cannot be loaded when retried then it is chosen`() = runTest {
+        val viewModel = viewModel()
+        var id: UserGrinderId? = null
+
+        addGrinder(viewModel, { viewModel.edit { it.copy(yield = "36") } }) {
+            id = it
+            DomainError.Unavailable().left()
+        }
+        assertEquals(ErrorMessage.Unavailable, viewModel.content.grinderError)
+        assertEquals("14" to "36", viewModel.content.form.run { main to yield })
+
+        start = sampleStart.withNew(assertNotNull(id)).right()
+        viewModel.load()
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.content.grinderError)
+        assertEquals(id?.value, viewModel.content.form.grinderId)
+        assertEquals("36", viewModel.content.form.yield)
+    }
+
+    @Test
+    fun `given the app was ended while adding a grinder when restored then it is chosen`() =
+        runTest {
+            val ended = loaded()
+            ended.texts.notes.type("Fast")
+            val id = assertNotNull(ended.startAddingGrinder())
+
+            start = sampleStart.withNew(id).right()
+            val restored = loaded()
+
+            val form = restored.content.form
+            assertEquals(
+                listOf(id.value, "", "Fast"),
+                listOf(form.grinderId, form.main, form.notes),
+            )
+            assertEquals(form, loaded().content.form)
         }
 
     private companion object {

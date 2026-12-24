@@ -171,6 +171,7 @@ class BrewRepositoriesTest {
         val body =
             """
             [{"id":"1","brand":"Sage","name":"Pro","setting_type":"single","finer_is":"lower",
+              "aliases":["Breville Pro"],
               "main":{"min":1.0,"max":60.0,"step":1.0}},
              {"id":"2","brand":"Two","name":"Dials","setting_type":"coarse_fine",
               "finer_is":"higher","main":{"min":1.0,"max":10.0,"step":1.0},
@@ -187,6 +188,7 @@ class BrewRepositoriesTest {
                 FinerIs.Lower,
                 DialRange(1.0, 60.0, 1.0),
                 null,
+                listOf("Breville Pro"),
             )
         val double =
             GrinderModel(
@@ -206,7 +208,7 @@ class BrewRepositoriesTest {
         val body =
             """
             [{"id":"g1","grinder_id":"1","nickname":"Kitchen",
-              "calibrated_at":"2026-12-02T08:00:00Z",$times},
+              "calibrated_at":"2026-12-02T08:00:00Z","notes":"Burr at 6",$times},
              {"id":"g2","grinder_id":"1",$times}]
             """
 
@@ -215,7 +217,13 @@ class BrewRepositoriesTest {
         val calibrated = Instant.parse("2026-12-02T08:00:00Z")
         assertEquals(
             listOf(
-                UserGrinder(UserGrinderId("g1"), GrinderModelId("1"), "Kitchen", calibrated),
+                UserGrinder(
+                    UserGrinderId("g1"),
+                    GrinderModelId("1"),
+                    "Kitchen",
+                    calibrated,
+                    "Burr at 6",
+                ),
                 UserGrinder(UserGrinderId("g2"), GrinderModelId("1"), null, null),
             ),
             grinders,

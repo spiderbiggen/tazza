@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.Either
 import com.spiderbiggen.tazza.data.api.client.CatalogApi
+import com.spiderbiggen.tazza.data.mapping.toApiFields
 import com.spiderbiggen.tazza.data.mapping.toDomain
 import com.spiderbiggen.tazza.data.network.apiCall
 import com.spiderbiggen.tazza.domain.models.DomainError
@@ -15,4 +16,7 @@ internal class ApiRoasterRepository(private val api: CatalogApi) : RoasterReposi
 
     override suspend fun getRoaster(id: RoasterId): Either<DomainError, Roaster> =
         apiCall({ api.getRoaster(id.value) }) { it.toDomain() }
+
+    override suspend fun saveRoaster(roaster: Roaster): Either<DomainError, Unit> =
+        apiCall({ api.putRoaster(roaster.id.value, roaster.toApiFields()) }) {}
 }

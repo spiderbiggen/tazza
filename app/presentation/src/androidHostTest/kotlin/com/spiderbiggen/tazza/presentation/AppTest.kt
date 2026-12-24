@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
@@ -39,10 +40,14 @@ class AppTest {
 
     private val auth = FakeAuthRepository()
     private val brews = FakeBrewRepository()
+    private val gear = FakeGear()
+    private val roasters = FakeRoasterRepository()
 
     @BeforeTest
     fun setUp() {
-        startKoin { modules(presentationModule, fakeRepositories(beans, auth, brews)) }
+        startKoin {
+            modules(presentationModule, fakeRepositories(beans, auth, brews, gear, roasters))
+        }
     }
 
     @AfterTest fun tearDown() = stopKoin()
@@ -149,6 +154,81 @@ class AppTest {
             onNodeWithText("Your brew is not saved yet.").assertIsDisplayed()
             onNodeWithText("Log in").assertIsDisplayed()
             onNodeWithContentDescription("Grind").assertTextEquals("14")
+        }
+
+    private fun ComposeUiTest.addBean() {
+        onNodeWithText("Name").performTextInput("Gesha")
+        onNodeWithText("Roaster").performTextInput("Fornace")
+        onNodeWithText("Add \u201CFornace\u201D").performScrollTo().performClick()
+        onNodeWithText("Process").performScrollTo().performTextInput("Honey")
+        onNodeWithText("Save").performClick()
+    }
+
+    @Test
+    fun `given a user when a bean is added then it is shown and back leads to the list with it`() =
+        runComposeUiTest {
+            setContent { App() }
+            onNodeWithContentDescription("Add bean").performClick()
+
+            addBean()
+            onNodeWithText("Honey").assertIsDisplayed()
+            onNodeWithContentDescription("Fornace").assertIsDisplayed()
+
+            onNodeWithContentDescription("Go back").performClick()
+            onNode(hasScrollToIndexAction()).performScrollToIndex(LAST + 1)
+            onNode(hasText("Gesha") and hasText("Fornace")).assertIsDisplayed()
+            assertEquals(2, beans.listLoads)
+        }
+
+    @Test
+    fun `given a logged-out user when a bean is added then the form opens after the login`() =
+        runComposeUiTest {
+            auth.isLoggedIn = false
+            setContent { App() }
+            onNodeWithContentDescription("Add bean").performClick()
+
+            logIn()
+            onNodeWithText("New bean").assertIsDisplayed()
+
+            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithText("Beans").assertIsDisplayed()
+        }
+
+    @Test
+    fun `given a revoked token when a bean is saved after a login then its values were kept`() =
+        runComposeUiTest {
+            setContent { App() }
+            onNodeWithContentDescription("Add bean").performClick()
+            beans.saveResult = DomainError.Unauthorized.left()
+            addBean()
+
+            onNodeWithText("Log in").performClick()
+            logIn()
+            beans.saveResult = Unit.right()
+            onNodeWithText("Save").performClick()
+
+            onNodeWithText("Honey").assertIsDisplayed()
+            assertEquals(1, beans.attempts.toSet().size)
+            assertEquals(1, roasters.attempts.toSet().size)
+        }
+
+    @Test
+    fun `given no grinder when one is added from the log form then a brew can be saved`() =
+        runComposeUiTest {
+            gear.own = emptyList()
+            openLogForm()
+            onNodeWithText("Dose").performScrollTo().performTextInput("18")
+            onNodeWithText("Add grinder").performScrollTo().performClick()
+
+            onNodeWithText("Sage the Smart Grinder Pro").performClick()
+            onNodeWithText("Save").performClick()
+            onNodeWithText("Log espresso").assertIsDisplayed()
+            onNodeWithContentDescription("Grind").performTextInput("14")
+            onNodeWithText("Save").performClick()
+
+            onNodeWithText("Process 0").assertIsDisplayed()
+            val brew = brews.saved.single()
+            assertEquals(gear.own.single().id to 18.0, brew.grinderId to brew.doseG)
         }
 
     private companion object {

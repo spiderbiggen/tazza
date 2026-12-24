@@ -5,11 +5,17 @@ import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 
-/** Read access to grinders. */
+/** The shared grinder models and the user's own grinders. */
 interface GrinderRepository {
     /** The models in the shared catalog. */
     suspend fun getModels(): Either<DomainError, List<GrinderModel>>
 
     /** The grinders of the logged-in user. */
     suspend fun getOwnGrinders(): Either<DomainError, List<UserGrinder>>
+
+    /**
+     * Stores [grinder] as the logged-in user's, replacing every field of the one with the same id.
+     * The model of a stored grinder cannot change.
+     */
+    suspend fun saveGrinder(grinder: UserGrinder): Either<DomainError, Unit>
 }

@@ -1,12 +1,8 @@
 package com.spiderbiggen.tazza.presentation.brews
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,13 +19,15 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.components.BottomActionBar
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.ErrorText
+import com.spiderbiggen.tazza.presentation.components.FormColumn
 import com.spiderbiggen.tazza.presentation.components.LoadingState
-import com.spiderbiggen.tazza.presentation.components.SubmitButton
+import com.spiderbiggen.tazza.presentation.components.SaveBar
+import com.spiderbiggen.tazza.presentation.components.SaveStatus
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.preview.nudgedStart
 import com.spiderbiggen.tazza.presentation.preview.sampleForm
@@ -39,14 +37,13 @@ import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.brew_not_saved
 import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.log_espresso_title
-import com.spiderbiggen.tazza.presentation.resources.log_in
-import com.spiderbiggen.tazza.presentation.resources.save
 import org.jetbrains.compose.resources.stringResource
 
 /** What the log form can ask for. */
 internal class LogBrewActions(
     val onEdit: ((LogBrewForm) -> LogBrewForm) -> Unit = {},
     val onSave: () -> Unit = {},
+    val onAddGrinder: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onLogin: () -> Unit = {},
     val onBack: () -> Unit = {},
@@ -54,13 +51,14 @@ internal class LogBrewActions(
 
 /**
  * The espresso log form, connected to its [viewModel]. [onSaved] runs once the brew is stored, and
- * [onLogin] when the server wants a new login.
+ * [onLogin] when the server wants a new login. [onAddGrinder] gets the id to add a grinder with.
  */
 @Composable
 internal fun LogBrewScreen(
     viewModel: LogBrewViewModel,
     onBack: () -> Unit,
     onLogin: () -> Unit,
+    onAddGrinder: (UserGrinderId) -> Unit,
     onSaved: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -74,6 +72,7 @@ internal fun LogBrewScreen(
             LogBrewActions(
                 onEdit = viewModel::edit,
                 onSave = viewModel::save,
+                onAddGrinder = { viewModel.startAddingGrinder()?.let(onAddGrinder) },
                 onRetry = viewModel::load,
                 onLogin = onLogin,
                 onBack = onBack,
@@ -95,7 +94,16 @@ internal fun LogBrewScreen(
         },
         modifier = modifier,
         navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
-        bottomBar = { if (state is LogBrewUiState.Content) SaveBar(state, actions) },
+        bottomBar = {
+            if (state is LogBrewUiState.Content) {
+                SaveBar(
+                    SaveStatus(state.canSave, state.isSaving, state.saveError),
+                    notSaved = stringResource(Res.string.brew_not_saved),
+                    onSave = actions.onSave,
+                    onLogin = actions.onLogin,
+                )
+            }
+        },
     ) { padding ->
         when (state) {
             LogBrewUiState.Loading -> LoadingState(Modifier.padding(padding))
@@ -106,17 +114,11 @@ internal fun LogBrewScreen(
                     Modifier.padding(padding),
                 )
             is LogBrewUiState.Content ->
-                Column(
-                    // Outside the scroll, so a focused field never ends up behind the save bar.
-                    Modifier.fillMaxSize()
-                        .padding(padding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(TazzaTheme.spacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.lg),
-                ) {
+                FormColumn(padding) {
                     Text(state.start.beanName, style = MaterialTheme.typography.headlineSmall)
                     val editor = FormEditor(state.form, texts, state.canEdit, actions.onEdit)
-                    GrinderFields(state.start, editor)
+                    GrinderFields(state.start, editor, actions.onAddGrinder)
+                    state.grinderError?.let { GrinderError(it, actions) }
                     AmountFields(editor)
                     ResultFields(editor)
                 }
@@ -124,30 +126,14 @@ internal fun LogBrewScreen(
     }
 }
 
+/** Says that the grinder the user added could not be loaded, with what helps. */
 @Composable
-private fun SaveBar(state: LogBrewUiState.Content, actions: LogBrewActions) {
-    BottomActionBar {
-        state.saveError?.let { error ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    ErrorText(error)
-                    Text(
-                        stringResource(Res.string.brew_not_saved),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                if (error == ErrorMessage.LoginExpired) {
-                    TextButton(actions.onLogin) { Text(stringResource(Res.string.log_in)) }
-                }
-            }
-        }
-        SubmitButton(
-            label = stringResource(Res.string.save),
-            onClick = actions.onSave,
-            enabled = state.canSave,
-            inProgress = state.isSaving,
-        )
+private fun GrinderError(message: ErrorMessage, actions: LogBrewActions) {
+    val (label, onAction) =
+        ErrorActions(actions.onRetry, actions.onLogin, actions.onBack).forMessage(message)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        ErrorText(message, Modifier.weight(1f))
+        TextButton(onAction) { Text(label) }
     }
 }
 

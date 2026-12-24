@@ -14,6 +14,7 @@ import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 internal fun bean(id: String, roaster: String? = null, tags: List<String> = emptyList()) =
     Bean(
@@ -33,6 +34,10 @@ internal fun bean(id: String, roaster: String? = null, tags: List<String> = empt
 internal fun roaster(id: String, name: String) = Roaster(RoasterId(id), name, null, null)
 
 internal class FakeBeans(private val result: Either<DomainError, List<Bean>>) : BeanRepository {
+    override val saves = MutableSharedFlow<Unit>()
+    var saveResult: Either<DomainError, Unit> = Unit.right()
+    val saved = mutableListOf<Bean>()
+
     override suspend fun getBeans(filter: BeanFilter) = result
 
     override suspend fun getBean(id: BeanId): Either<DomainError, Bean> =
@@ -41,10 +46,15 @@ internal class FakeBeans(private val result: Either<DomainError, List<Bean>>) : 
             is Either.Right ->
                 result.value.find { it.id == id }?.right() ?: DomainError.NotFound.left()
         }
+
+    override suspend fun saveBean(bean: Bean) = saveResult.also { saved += bean }
 }
 
 internal class FakeRoasters(private val result: suspend () -> Either<DomainError, List<Roaster>>) :
     RoasterRepository {
+    var saveResult: Either<DomainError, Unit> = Unit.right()
+    val saved = mutableListOf<Roaster>()
+
     override suspend fun getRoasters() = result()
 
     override suspend fun getRoaster(id: RoasterId): Either<DomainError, Roaster> =
@@ -53,6 +63,8 @@ internal class FakeRoasters(private val result: suspend () -> Either<DomainError
             is Either.Right ->
                 all.value.find { it.id == id }?.right() ?: DomainError.NotFound.left()
         }
+
+    override suspend fun saveRoaster(roaster: Roaster) = saveResult.also { saved += roaster }
 }
 
 internal class FakeFlavorTags(private val result: Either<DomainError, List<FlavorTag>>) :

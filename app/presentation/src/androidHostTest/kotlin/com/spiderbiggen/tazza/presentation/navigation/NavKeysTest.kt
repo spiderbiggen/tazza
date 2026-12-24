@@ -20,7 +20,10 @@ class NavKeysTest {
                 BeanListKey,
                 BeanDetailKey("bean-1"),
                 LogBrewKey("bean-1"),
-                LoginKey(logBrewOf = "bean-1"),
+                AddBeanKey,
+                AddGrinderKey("grinder-1"),
+                LoginKey(LogBrewKey("bean-1")),
+                LoginKey(AddBeanKey),
                 LoginKey(),
             )
 

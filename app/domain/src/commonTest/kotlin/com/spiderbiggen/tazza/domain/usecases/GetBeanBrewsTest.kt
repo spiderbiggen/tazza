@@ -87,6 +87,8 @@ class GetBeanBrewsTest {
                     override suspend fun getModels() = models
 
                     override suspend fun getOwnGrinders() = grinders
+
+                    override suspend fun saveGrinder(grinder: UserGrinder) = Unit.right()
                 },
             )
             .invoke(beanId)

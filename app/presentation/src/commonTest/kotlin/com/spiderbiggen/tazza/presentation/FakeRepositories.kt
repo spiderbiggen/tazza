@@ -1,18 +1,16 @@
 package com.spiderbiggen.tazza.presentation
 
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanFilter
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
-import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
-import com.spiderbiggen.tazza.domain.models.FinerIs
 import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.GrinderModel
-import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
@@ -27,24 +25,68 @@ import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
+import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import org.koin.dsl.module
 
-/** Holds [beans] and counts how often the whole list is loaded. */
-internal class FakeBeanRepository(private val beans: List<Bean> = listOf(nameOnlyBean)) :
-    BeanRepository {
+/** Holds [beans] and what is saved, and counts how often the whole list is loaded. */
+internal class FakeBeanRepository(beans: List<Bean> = listOf(nameOnlyBean)) : BeanRepository {
+    private val beans = beans.toMutableList()
+    private val mutableSaves = MutableSharedFlow<Unit>()
+    override val saves = mutableSaves.asSharedFlow()
+    var saveResult: Either<DomainError, Unit> = Unit.right()
+
+    /** Every attempt to save, also the failed ones. */
+    val attempts = mutableListOf<Bean>()
     var listLoads = 0
         private set
 
     override suspend fun getBeans(filter: BeanFilter): Either<DomainError, List<Bean>> {
         listLoads++
-        return beans.right()
+        return beans.toList().right()
     }
 
     override suspend fun getBean(id: BeanId): Either<DomainError, Bean> =
         beans.find { it.id == id }?.right() ?: DomainError.NotFound.left()
+
+    override suspend fun saveBean(bean: Bean) = saveResult.also {
+        attempts += bean
+        if (it.isRight()) {
+            beans.removeAll { old -> old.id == bean.id }
+            beans += bean
+            mutableSaves.emit(Unit)
+        }
+    }
+}
+
+/** Holds [roasters], and records every attempt to save one in [attempts]. */
+internal class FakeRoasterRepository(
+    var roasters: Either<DomainError, List<Roaster>> = emptyList<Roaster>().right()
+) : RoasterRepository {
+    var saveResult: Either<DomainError, Unit> = Unit.right()
+    val attempts = mutableListOf<Roaster>()
+
+    override suspend fun getRoasters() = roasters
+
+    override suspend fun getRoaster(id: RoasterId): Either<DomainError, Roaster> =
+        roasters.flatMap { all ->
+            all.find { it.id == id }?.right() ?: DomainError.NotFound.left()
+        }
+
+    override suspend fun saveRoaster(roaster: Roaster) = saveResult.also {
+        attempts += roaster
+        if (it.isRight()) {
+            roasters = roasters.map { all -> all.filter { it.id != roaster.id } + roaster }
+        }
+    }
+}
+
+internal class FakeFlavorTagRepository(
+    var tags: Either<DomainError, List<FlavorTag>> = emptyList<FlavorTag>().right()
+) : FlavorTagRepository {
+    override suspend fun getFlavorTags() = tags
 }
 
 /** Logs in with any credentials unless [loginResult] says otherwise, and records [attempts]. */
@@ -82,49 +124,45 @@ internal class FakeBrewRepository : BrewRepository {
         saveResult.onRight { brews = brews.map { listOf(brew) + it } }.also { saved += brew }
 }
 
-/** One espresso method and one grinder with one dial. */
-internal object FakeGear : MethodRepository, GrinderRepository {
-    private val model =
-        GrinderModel(
-            GrinderModelId("model"),
-            "Sage",
-            "the Smart Grinder Pro",
-            FinerIs.Lower,
-            DialRange(1.0, 60.0, 1.0),
-            fine = null,
-        )
+/** One espresso method, and one grinder with one dial unless [own] says otherwise. */
+internal class FakeGear(
+    var own: List<UserGrinder> =
+        listOf(UserGrinder(UserGrinderId("own"), aliasedModel.id, null, null))
+) : MethodRepository, GrinderRepository {
+    var models: Either<DomainError, List<GrinderModel>> = listOf(aliasedModel).right()
+    var saveResult: Either<DomainError, Unit> = Unit.right()
+
+    /** Every attempt to save, also the failed ones. */
+    val attempts = mutableListOf<UserGrinder>()
 
     override suspend fun getMethods() =
         listOf(Method(MethodId("espresso"), "Espresso", MethodCategory.Espresso)).right()
 
-    override suspend fun getModels() = listOf(model).right()
+    override suspend fun getModels() = models
 
-    override suspend fun getOwnGrinders() =
-        listOf(UserGrinder(UserGrinderId("own"), model.id, null, null)).right()
+    override suspend fun getOwnGrinders() = own.right()
+
+    override suspend fun saveGrinder(grinder: UserGrinder) = saveResult.also {
+        attempts += grinder
+        if (it.isRight()) own = own.filter { it.id != grinder.id } + grinder
+    }
 }
 
-/** Binds these repositories together with ones that hold no roasters or flavour tags. */
+/** Binds these repositories together. */
 internal fun fakeRepositories(
     beans: BeanRepository,
     auth: AuthRepository = FakeAuthRepository(),
     brews: BrewRepository = FakeBrewRepository(),
+    gear: FakeGear = FakeGear(),
+    roasters: RoasterRepository = FakeRoasterRepository(),
+    flavorTags: FlavorTagRepository = FakeFlavorTagRepository(),
 ) = module {
     single { DeviceName("Test device") }
     single<AuthRepository> { auth }
     single<BrewRepository> { brews }
-    single<MethodRepository> { FakeGear }
-    single<GrinderRepository> { FakeGear }
+    single<MethodRepository> { gear }
+    single<GrinderRepository> { gear }
     single<BeanRepository> { beans }
-    single<RoasterRepository> {
-        object : RoasterRepository {
-            override suspend fun getRoasters() = emptyList<Roaster>().right()
-
-            override suspend fun getRoaster(id: RoasterId) = DomainError.NotFound.left()
-        }
-    }
-    single<FlavorTagRepository> {
-        object : FlavorTagRepository {
-            override suspend fun getFlavorTags() = emptyList<FlavorTag>().right()
-        }
-    }
+    single<RoasterRepository> { roasters }
+    single<FlavorTagRepository> { flavorTags }
 }

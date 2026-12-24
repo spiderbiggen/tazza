@@ -12,10 +12,14 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.presentation.beans.AddBeanScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanListScreen
 import com.spiderbiggen.tazza.presentation.brews.LogBrewScreen
+import com.spiderbiggen.tazza.presentation.gear.AddGrinderScreen
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
+import com.spiderbiggen.tazza.presentation.navigation.AddBeanKey
+import com.spiderbiggen.tazza.presentation.navigation.AddGrinderKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanListKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
@@ -55,20 +59,45 @@ private fun Navigation() {
         entryProvider =
             entryProvider {
                 entry<BeanListKey> {
-                    BeanListScreen(onBeanClick = { open(BeanListKey, BeanDetailKey(it.value)) })
+                    BeanListScreen(
+                        onBeanClick = { open(BeanListKey, BeanDetailKey(it.value)) },
+                        onAddBean = { open(BeanListKey, AddBeanKey) },
+                        onLoginToAddBean = { open(BeanListKey, LoginKey(AddBeanKey)) },
+                    )
+                }
+                entry<AddBeanKey> {
+                    AddBeanScreen(
+                        onBack = goBack,
+                        onLogin = { open(AddBeanKey, LoginKey()) },
+                        onSaved = {
+                            // The new bean takes the place of the form, so back leads to the list.
+                            if (backStack.lastOrNull() == AddBeanKey) {
+                                backStack[backStack.lastIndex] = BeanDetailKey(it.value)
+                            }
+                        },
+                    )
                 }
                 entry<BeanDetailKey> { key ->
                     BeanDetailScreen(
                         viewModel = koinViewModel { parametersOf(key.id) },
                         onBack = goBack,
                         onLogBrew = { open(key, LogBrewKey(key.id)) },
-                        onLoginToLogBrew = { open(key, LoginKey(logBrewOf = key.id)) },
+                        onLoginToLogBrew = { open(key, LoginKey(LogBrewKey(key.id))) },
                         onLogin = { open(key, LoginKey()) },
                     )
                 }
                 entry<LogBrewKey> { key ->
                     LogBrewScreen(
                         viewModel = koinViewModel { parametersOf(key.beanId) },
+                        onBack = goBack,
+                        onLogin = { open(key, LoginKey()) },
+                        onAddGrinder = { open(key, AddGrinderKey(it.value)) },
+                        onSaved = { if (backStack.lastOrNull() == key) goBack() },
+                    )
+                }
+                entry<AddGrinderKey> { key ->
+                    AddGrinderScreen(
+                        viewModel = koinViewModel { parametersOf(key.id) },
                         onBack = goBack,
                         onLogin = { open(key, LoginKey()) },
                         onSaved = { if (backStack.lastOrNull() == key) goBack() },
@@ -80,7 +109,7 @@ private fun Navigation() {
                         onLoggedIn = {
                             if (backStack.lastOrNull() == key) {
                                 goBack()
-                                key.logBrewOf?.let { backStack.add(LogBrewKey(it)) }
+                                key.continueTo?.let(backStack::add)
                             }
                         },
                     )

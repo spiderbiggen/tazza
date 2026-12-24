@@ -1,0 +1,228 @@
+package com.spiderbiggen.tazza.presentation.beans
+
+import androidx.lifecycle.SavedStateHandle
+import arrow.core.left
+import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.usecases.SaveBeanToRepositories
+import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.FakeAuthRepository
+import com.spiderbiggen.tazza.presentation.FakeBeanRepository
+import com.spiderbiggen.tazza.presentation.FakeFlavorTagRepository
+import com.spiderbiggen.tazza.presentation.FakeRoasterRepository
+import com.spiderbiggen.tazza.presentation.components.Choices
+import com.spiderbiggen.tazza.presentation.preview.sampleFlavorTags
+import com.spiderbiggen.tazza.presentation.preview.sampleRoasters
+import com.spiderbiggen.tazza.presentation.type
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AddBeanViewModelTest {
+    private val beans = FakeBeanRepository(emptyList())
+    private val roasters = FakeRoasterRepository(sampleRoasters.right())
+    private val tags = FakeFlavorTagRepository(sampleFlavorTags.right())
+    private val auth = FakeAuthRepository()
+    private val savedState = SavedStateHandle()
+    private var idsMade = 0
+    private val newRoaster = RoasterChoice("Fornace", id = null)
+
+    private fun viewModel() =
+        AddBeanViewModel(
+            SaveBeanToRepositories(beans, roasters),
+            roasters,
+            tags,
+            auth,
+            savedState,
+        ) {
+            idsMade++
+            NewBeanIds("bean-$idsMade", "roaster-$idsMade")
+        }
+
+    private fun TestScope.named() =
+        viewModel().also {
+            it.texts.name.type("Gesha")
+            advanceUntilIdle()
+        }
+
+    @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @AfterTest fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `given a new form when created then its choices load and it is empty`() = runTest {
+        val viewModel = viewModel()
+        assertEquals(AddBeanUiState(), viewModel.state.value)
+
+        advanceUntilIdle()
+
+        val expected =
+            AddBeanUiState(
+                roasters = Choices.Loaded(sampleRoasters),
+                flavorTags = Choices.Loaded(sampleFlavorTags),
+            )
+        assertEquals(expected, viewModel.state.value)
+    }
+
+    @Test
+    fun `given a blank name when saved then nothing is sent`() = runTest {
+        val viewModel = viewModel()
+        viewModel.texts.name.type("  ")
+
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.state.value.canSave)
+        assertEquals(emptyList(), beans.attempts)
+    }
+
+    @Test
+    fun `given a name typed right before saving when saved twice then it is sent once`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.texts.name.type("Gesha")
+        viewModel.save()
+        assertTrue(viewModel.state.value.isSaving)
+        viewModel.save()
+        advanceUntilIdle()
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals("Gesha", beans.attempts.single().name)
+        assertEquals(BeanId("bean-1"), viewModel.state.value.savedBean)
+        assertFalse(viewModel.state.value.isSaving)
+        assertEquals(emptyList(), roasters.attempts)
+    }
+
+    @Test
+    fun `given roaster text without a choice when saved then nothing is sent`() = runTest {
+        val viewModel = named()
+        viewModel.texts.roaster.type("Kiln")
+
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), beans.attempts)
+        assertEquals(emptyList(), roasters.attempts)
+    }
+
+    @Test
+    fun `given a new roaster when chosen then it is stored only on saving`() = runTest {
+        val viewModel = named()
+
+        viewModel.edit { it.withRoaster(newRoaster) }
+        advanceUntilIdle()
+        assertEquals("Fornace", viewModel.texts.roaster.text.toString())
+        assertEquals(emptyList(), roasters.attempts)
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals("Fornace", roasters.attempts.single().name)
+        assertEquals(roasters.attempts.single().id, beans.attempts.single().roasterId)
+    }
+
+    @Test
+    fun `given the bean failed after its roaster when tried again then the ids are the same`() =
+        runTest {
+            val viewModel = named()
+            viewModel.edit { it.withRoaster(newRoaster) }
+            beans.saveResult = DomainError.Unavailable().left()
+            viewModel.save()
+            advanceUntilIdle()
+            assertEquals(ErrorMessage.Unavailable, viewModel.state.value.saveError)
+            assertEquals("Gesha", viewModel.state.value.form.name)
+
+            beans.saveResult = Unit.right()
+            viewModel.edit { it.copy(origin = "Panama") }
+            viewModel.save()
+            advanceUntilIdle()
+
+            assertEquals(1, roasters.attempts.toSet().size)
+            val (first, second) = beans.attempts
+            assertEquals(first.copy(originCountry = "Panama"), second)
+            assertEquals(1, idsMade)
+            assertEquals(null, viewModel.state.value.saveError)
+        }
+
+    @Test
+    fun `given choices that fail when retried then they load and the values are kept`() = runTest {
+        roasters.roasters = DomainError.Unavailable().left()
+        tags.tags = DomainError.Unavailable().left()
+        val viewModel = named()
+        val failed = Choices.Failed(ErrorMessage.Unavailable)
+        assertEquals(failed, viewModel.state.value.roasters)
+        assertEquals(failed, viewModel.state.value.flavorTags)
+        assertTrue(viewModel.state.value.canSave)
+
+        roasters.roasters = sampleRoasters.right()
+        tags.tags = sampleFlavorTags.right()
+        viewModel.loadRoasters()
+        viewModel.loadFlavorTags()
+        advanceUntilIdle()
+
+        assertEquals(Choices.Loaded(sampleRoasters), viewModel.state.value.roasters)
+        assertEquals(Choices.Loaded(sampleFlavorTags), viewModel.state.value.flavorTags)
+        assertEquals("Gesha", viewModel.state.value.form.name)
+    }
+
+    @Test
+    fun `given a rejected token when saving then values and error stay until a login`() = runTest {
+        val viewModel = named()
+        beans.saveResult = DomainError.Unauthorized.left()
+        viewModel.save()
+        advanceUntilIdle()
+        assertEquals(ErrorMessage.LoginExpired, viewModel.state.value.saveError)
+
+        auth.login("barista", "pw", "Pixel")
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.state.value.saveError)
+        assertEquals("Gesha", viewModel.state.value.form.name)
+    }
+
+    @Test
+    fun `given the app was ended after a failed save when restored then it is stored once`() =
+        runTest {
+            beans.saveResult = DomainError.Unavailable().left()
+            val ended = named()
+            ended.edit { it.withRoaster(newRoaster).copy(isBlend = true) }
+            ended.save()
+            advanceUntilIdle()
+
+            val restored = viewModel()
+            advanceUntilIdle()
+            assertEquals(ended.state.value.form, restored.state.value.form)
+            assertEquals("Gesha", restored.texts.name.text.toString())
+            restored.save()
+            advanceUntilIdle()
+
+            assertEquals(2, beans.attempts.size)
+            assertEquals(1, beans.attempts.toSet().size)
+            assertEquals(1, roasters.attempts.toSet().size)
+        }
+
+    @Test
+    fun `given a running save when typed then the field shows what was sent`() = runTest {
+        val viewModel = named()
+
+        viewModel.save()
+        viewModel.texts.name.type("Other")
+        advanceUntilIdle()
+
+        assertEquals("Gesha", viewModel.texts.name.text.toString())
+        assertEquals("Gesha", beans.attempts.single().name)
+    }
+}

@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -22,6 +24,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.RoastMeter
+import com.spiderbiggen.tazza.design.components.TazzaAddButton
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
 import com.spiderbiggen.tazza.presentation.ErrorMessage
@@ -32,6 +35,7 @@ import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.mapping.toRoastShade
 import com.spiderbiggen.tazza.presentation.preview.sampleBeans
 import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.add_bean
 import com.spiderbiggen.tazza.presentation.resources.beans_empty
 import com.spiderbiggen.tazza.presentation.resources.beans_title
 import com.spiderbiggen.tazza.presentation.resources.retry
@@ -39,17 +43,31 @@ import com.spiderbiggen.tazza.presentation.resources.roast_description
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** The list of all beans, connected to its view model. */
+/**
+ * The list of all beans, connected to its view model. "Add bean" calls [onAddBean], or
+ * [onLoginToAddBean] when the user has to log in first.
+ */
 @Composable
 internal fun BeanListScreen(
     onBeanClick: (BeanId) -> Unit,
+    onAddBean: () -> Unit,
+    onLoginToAddBean: () -> Unit,
     viewModel: BeanListViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    BeanListScreen(state = state, onBeanClick = onBeanClick, onRetry = viewModel::retry)
+    val scope = rememberCoroutineScope()
+    BeanListScreen(
+        state = state,
+        onBeanClick = onBeanClick,
+        onAddBean = {
+            scope.launch { if (viewModel.isLoggedIn()) onAddBean() else onLoginToAddBean() }
+        },
+        onRetry = viewModel::retry,
+    )
 }
 
 /** The list of all beans in the given [state]. */
@@ -57,6 +75,7 @@ internal fun BeanListScreen(
 internal fun BeanListScreen(
     state: BeanListUiState,
     onBeanClick: (BeanId) -> Unit,
+    onAddBean: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -65,6 +84,7 @@ internal fun BeanListScreen(
             Text(stringResource(Res.string.beans_title), Modifier.semantics { heading() })
         },
         modifier = modifier,
+        actions = { TazzaAddButton(onAddBean, stringResource(Res.string.add_bean)) },
     ) { padding ->
         when (state) {
             BeanListUiState.Loading -> LoadingState(Modifier.padding(padding))
@@ -77,7 +97,12 @@ internal fun BeanListScreen(
                 )
             is BeanListUiState.Content ->
                 if (state.beans.isEmpty()) {
-                    MessageState(stringResource(Res.string.beans_empty), Modifier.padding(padding))
+                    MessageState(
+                        stringResource(Res.string.beans_empty),
+                        Modifier.padding(padding),
+                    ) {
+                        Button(onAddBean) { Text(stringResource(Res.string.add_bean)) }
+                    }
                 } else {
                     BeanRows(state.beans, onBeanClick, padding)
                 }
@@ -140,18 +165,18 @@ private fun BeanRow(item: BeanWithRoaster, onClick: () -> Unit) {
 @Composable
 private fun BeanListPreview() {
     TazzaTheme {
-        BeanListScreen(BeanListUiState.Content(sampleBeans.toImmutableList()), {}, {})
+        BeanListScreen(BeanListUiState.Content(sampleBeans.toImmutableList()), {}, {}, {})
     }
 }
 
 @PreviewLightDark
 @Composable
 private fun BeanListEmptyPreview() {
-    TazzaTheme { BeanListScreen(BeanListUiState.Content(persistentListOf()), {}, {}) }
+    TazzaTheme { BeanListScreen(BeanListUiState.Content(persistentListOf()), {}, {}, {}) }
 }
 
 @PreviewLightDark
 @Composable
 private fun BeanListErrorPreview() {
-    TazzaTheme { BeanListScreen(BeanListUiState.Error(ErrorMessage.Unavailable), {}, {}) }
+    TazzaTheme { BeanListScreen(BeanListUiState.Error(ErrorMessage.Unavailable), {}, {}, {}) }
 }

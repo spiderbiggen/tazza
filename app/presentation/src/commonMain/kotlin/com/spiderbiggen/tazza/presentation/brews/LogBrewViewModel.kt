@@ -5,16 +5,15 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.usecases.EspressoStart
 import com.spiderbiggen.tazza.domain.usecases.GetEspressoStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
+import com.spiderbiggen.tazza.presentation.newId
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlin.time.Clock
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -36,6 +35,8 @@ internal sealed interface LogBrewUiState {
         val form: LogBrewForm,
         val isSaving: Boolean = false,
         val saveError: ErrorMessage? = null,
+        /** Why a grinder that may have been added is not here yet. */
+        val grinderError: ErrorMessage? = null,
         val isSaved: Boolean = false,
     ) : LogBrewUiState {
         /** False from the moment the brew is sent, so what is stored is what the user sees. */
@@ -60,14 +61,15 @@ internal class LogBrewViewModel(
 
     /**
      * Loads what the form starts from when the screen starts collecting, so a load that failed for
-     * lack of a login is repeated after it.
+     * lack of a login is repeated after it. It has no stop timeout: a quick return with a new
+     * grinder must load it, and a loaded form is not loaded again anyway.
      */
     val state: StateFlow<LogBrewUiState> =
         mutableState
             .onStart { load() }
             .stateIn(
                 viewModelScope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                SharingStarted.WhileSubscribed(),
                 LogBrewUiState.Loading,
             )
 
@@ -83,9 +85,16 @@ internal class LogBrewViewModel(
         }
     }
 
-    /** Loads what the form starts from, unless that is there or on its way. */
+    /**
+     * Loads what the form starts from, unless that is there or on its way. It is loaded again after
+     * the user went to add a grinder.
+     */
     fun load() {
-        if (loading?.isActive == true || mutableState.value is LogBrewUiState.Content) return
+        if (loading?.isActive == true) return
+        (mutableState.value as? LogBrewUiState.Content)?.let {
+            if (it.form.newGrinderId != null) loadAddedGrinder()
+            return
+        }
         mutableState.value = LogBrewUiState.Loading
         loading = viewModelScope.launch {
             mutableState.value =
@@ -97,11 +106,34 @@ internal class LogBrewViewModel(
                             )
                         },
                         {
-                            val form = storedForm().startedFrom(it)
+                            val form = storedForm().startedFrom(it).withAddedGrinder(it)
+                            savedState[FORM] = Json.encodeToString(form)
                             texts.show(form)
                             LogBrewUiState.Content(it, form)
                         },
                     )
+        }
+    }
+
+    /** Gives the id to add a grinder with, by which this form recognises it afterwards. */
+    fun startAddingGrinder(): UserGrinderId? {
+        edit { if (it.newGrinderId == null) it.copy(newGrinderId = newId()) else it }
+        val content = mutableState.value as? LogBrewUiState.Content
+        return content?.form?.newGrinderId?.let(::UserGrinderId)
+    }
+
+    /** Loads the grinders again while the form stays, and chooses the new one if it is there. */
+    private fun loadAddedGrinder() {
+        updateContent { it.copy(grinderError = null) }
+        loading = viewModelScope.launch {
+            getStart(beanId)
+                .onLeft { error ->
+                    updateContent { it.copy(grinderError = error.toPersonalErrorMessage()) }
+                }
+                .onRight { start ->
+                    updateContent { it.copy(start = start) }
+                    edit { it.withAddedGrinder(start) }
+                }
         }
     }
 
@@ -165,5 +197,4 @@ internal class LogBrewViewModel(
     }
 }
 
-@OptIn(ExperimentalUuidApi::class)
-private fun createAttempt() = SaveAttempt(Uuid.generateV7().toString(), Clock.System.now())
+private fun createAttempt() = SaveAttempt(newId(), Clock.System.now())

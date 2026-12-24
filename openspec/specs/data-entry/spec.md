@@ -1,0 +1,94 @@
+# data-entry Specification
+
+## Purpose
+
+How the user adds what a brew needs from the app: beans and their roasters in the shared catalog, and the grinders they own.
+
+## Requirements
+
+### Requirement: New bean form
+The app SHALL let a logged-in user add a bean with a name and optionally a roaster, origin country, process, variety, roast level, flavour tags, tasting notes and whether it is a blend. Only the name SHALL be required. After saving, the app SHALL show the new bean's detail screen, from which going back leads to the list.
+
+#### Scenario: Only a name
+- **WHEN** the user enters a name and nothing else, and saves
+- **THEN** the bean is stored and its detail screen is shown
+
+#### Scenario: Blank name
+- **WHEN** the name is empty or only spaces
+- **THEN** the form cannot be saved
+
+#### Scenario: Several tasting notes
+- **WHEN** the user enters "blackcurrant, grapefruit" as tasting notes
+- **THEN** the bean is stored with two notes
+
+#### Scenario: Back after saving
+- **WHEN** the user goes back from the detail screen of the bean they just added
+- **THEN** the bean list is shown, not the form
+
+### Requirement: Roaster of a new bean
+The bean form SHALL suggest existing roasters that match what the user types, ignoring case. It SHALL offer to add the typed name as a new roaster only when no roaster has that name. A new roaster MUST be created only when the user chose to add it, and only when the bean is saved.
+
+#### Scenario: Existing roaster
+- **WHEN** the catalog has "Kiln & Co" and the user types "kiln"
+- **THEN** "Kiln & Co" is suggested and can be chosen
+
+#### Scenario: Same name in another case
+- **WHEN** the catalog has "Kiln & Co" and the user types "kiln & co"
+- **THEN** the existing roaster is suggested and adding a new one is not offered
+
+#### Scenario: New roaster
+- **WHEN** the user chooses to add "Nordlys" as a new roaster and saves the bean
+- **THEN** the roaster is stored and the bean refers to it
+
+#### Scenario: Typed but not chosen
+- **WHEN** the roaster field has text for which nothing was chosen
+- **THEN** the form asks to choose a roaster or clear the field, and cannot be saved
+
+#### Scenario: Form abandoned
+- **WHEN** the user chooses to add a new roaster and leaves the form without saving
+- **THEN** no roaster is stored
+
+### Requirement: Choices that cannot be loaded
+A failure to load the roasters or flavour tags SHALL NOT stop the user from adding a bean without them. The form SHALL show a message and a retry in place of the choice that failed, and SHALL keep what was entered.
+
+#### Scenario: Roasters fail to load
+- **WHEN** the roasters cannot be loaded
+- **THEN** a roaster cannot be chosen or added, a retry is offered, and the bean can be saved without one
+
+#### Scenario: Retry succeeds
+- **WHEN** the user retries and the roasters load
+- **THEN** the roaster can be chosen and the other fields are unchanged
+
+### Requirement: New grinder form
+The app SHALL let a logged-in user add a grinder they own by choosing a grinder model, and optionally a nickname and notes. Models SHALL be shown with their brand, name and other names. When the models cannot be loaded, the form SHALL say so and offer a retry.
+
+#### Scenario: Add a grinder
+- **WHEN** the user chooses a model and saves
+- **THEN** the grinder is stored as theirs, without a calibration time
+
+#### Scenario: No model chosen
+- **WHEN** no model is chosen
+- **THEN** the form cannot be saved
+
+#### Scenario: Known under another brand
+- **WHEN** the form shows the Sage the Smart Grinder Pro
+- **THEN** its Breville name is shown with it
+
+### Requirement: Keeping unsaved entries
+The bean and grinder forms SHALL keep the entered values when saving fails, and on Android also through rotation and the system ending the app in the background. Trying again MUST NOT store a bean, roaster or grinder twice. While saving, a form SHALL show progress and MUST NOT be submitted again.
+
+#### Scenario: Server unreachable
+- **WHEN** saving fails because the server cannot be reached
+- **THEN** the form says so, keeps every value and lets the user try again
+
+#### Scenario: Roaster stored but bean not
+- **WHEN** a new roaster is stored, saving the bean fails, and the user tries again
+- **THEN** one roaster and one bean are stored
+
+#### Scenario: Response lost
+- **WHEN** the server stored a grinder but the app did not receive the response, and the user tries again
+- **THEN** one grinder is stored, with the values of the last attempt
+
+#### Scenario: Token revoked
+- **WHEN** saving fails because the token was revoked and the user logs in again
+- **THEN** the form is shown with the values entered before
