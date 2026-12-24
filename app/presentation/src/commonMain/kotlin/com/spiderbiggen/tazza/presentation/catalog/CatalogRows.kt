@@ -22,6 +22,8 @@ import com.spiderbiggen.tazza.presentation.bags.BeanRoast
 import com.spiderbiggen.tazza.presentation.beans.originText
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowTitle
+import com.spiderbiggen.tazza.presentation.navigation.BeanDetailKey
+import com.spiderbiggen.tazza.presentation.navigation.markShown
 import com.spiderbiggen.tazza.presentation.photos.BeanPicture
 import com.spiderbiggen.tazza.presentation.photos.RoasterLogo
 import com.spiderbiggen.tazza.presentation.resources.Res
@@ -38,7 +40,10 @@ internal fun CatalogBeanRow(row: CatalogBean, actions: CatalogActions) {
     val bean = row.item.bean
     CatalogRow(
         name = bean.name,
-        modifier = Modifier.clickable { actions.onBeanClick(bean.id) },
+        modifier =
+            Modifier.markShown(BeanDetailKey(bean.id.value)).clickable {
+                actions.onBeanClick(bean.id)
+            },
         facts = {
             val source = listOfNotNull(row.item.roasterName, bean.originText())
             if (source.isNotEmpty()) Muted(source.joinToString(" \u00B7 "))
