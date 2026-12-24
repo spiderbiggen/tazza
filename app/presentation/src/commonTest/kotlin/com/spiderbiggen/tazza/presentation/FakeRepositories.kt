@@ -23,6 +23,7 @@ import com.spiderbiggen.tazza.domain.models.ImageId
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.Origin
 import com.spiderbiggen.tazza.domain.models.Recipe
+import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.domain.models.ShopImport
@@ -360,6 +361,20 @@ internal class FakeModelRepository(
     }
 }
 
+internal class FakeRecipeRepository(var recipes: List<Recipe> = emptyList()) : RecipeRepository {
+    var changeResult: Either<DomainError, Unit> = Unit.right()
+
+    override suspend fun getRecipes() = recipes.right()
+
+    override suspend fun saveRecipe(recipe: Recipe) = changeResult.onRight {
+        recipes = recipes.filter { it.id != recipe.id } + recipe
+    }
+
+    override suspend fun deleteRecipe(id: RecipeId) = changeResult.onRight {
+        recipes = recipes.filter { it.id != id }
+    }
+}
+
 /** Binds these repositories together. */
 internal fun fakeRepositories(
     beans: BeanRepository,
@@ -372,7 +387,7 @@ internal fun fakeRepositories(
     brewers: FakeBrewerRepository = FakeBrewerRepository(),
     changes: CatalogChanges = CatalogChanges(),
     imports: ShopImportRepository = FakeShopImportRepository(),
-    recipes: () -> List<Recipe> = { emptyList() },
+    recipes: RecipeRepository = FakeRecipeRepository(),
 ) = module {
     single<ExportRepository> { FakeExportRepository() }
     single { imports }
@@ -389,7 +404,7 @@ internal fun fakeRepositories(
     single<BrewerRepository> { brewers }
     single<MethodRepository> { gear }
     single<GrinderRepository> { gear }
-    single<RecipeRepository> { RecipeRepository { recipes().right() } }
+    single<RecipeRepository> { recipes }
     single<BeanRepository> { beans }
     single<RoasterRepository> { roasters }
     single<FlavorTagRepository> { flavorTags }

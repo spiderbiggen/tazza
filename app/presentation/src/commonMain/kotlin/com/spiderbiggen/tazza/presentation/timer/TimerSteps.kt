@@ -49,8 +49,9 @@ import com.spiderbiggen.tazza.presentation.resources.timer_until
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
+/** What to do in a step. */
 @Composable
-private fun StepType.label(): String =
+internal fun StepType.label(): String =
     stringResource(
         when (this) {
             StepType.Bloom -> Res.string.step_bloom

@@ -23,13 +23,17 @@ import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 
 /** Recipes, own methods and grind references. */
 class RecipeRepositoriesTest {
@@ -37,6 +41,7 @@ class RecipeRepositoriesTest {
     private fun koin(vararg bodies: Pair<String, String>) =
         testKoin(
             MockEngine { request ->
+                requests += request
                 val body = bodies.toMap()[request.url.encodedPath]
                 respond(
                     body ?: """{"error":"no"}""",
@@ -46,6 +51,7 @@ class RecipeRepositoriesTest {
             }
         )
 
+    private val requests = mutableListOf<HttpRequestData>()
     private val changed = Instant.parse("2026-12-02T08:00:00Z")
 
     private fun recipe(id: String, isBuiltIn: Boolean, extra: String = "") =
@@ -56,7 +62,16 @@ class RecipeRepositoriesTest {
         """
 
     private fun minimal(id: String, isBuiltIn: Boolean) =
-        Recipe(RecipeId(id), "Recipe $id", MethodId("m1"), 15.0, 250.0, changed, isBuiltIn)
+        Recipe(
+            RecipeId(id),
+            "Recipe $id",
+            MethodId("m1"),
+            15.0,
+            250.0,
+            changed,
+            isBuiltIn,
+            isPublic = true,
+        )
 
     @Test
     fun `given public and own recipes when loaded then those that others share are left out`() =
@@ -85,23 +100,49 @@ class RecipeRepositoriesTest {
             """
         val koin = koin("/v1/recipes" to "[]", "/v1/me/recipes" to "[${recipe("1", false, extra)}]")
 
+        assertEquals(listOf(full).right(), koin.get<RecipeRepository>().getRecipes())
+    }
+
+    private val full =
+        minimal("1", false)
+            .copy(
+                beanId = BeanId("b1"),
+                brewerId = BrewerModelId("w1"),
+                waterTempC = 94.0,
+                tempNote = "Off the boil",
+                timeS = 165.0,
+                restDays = 7..28,
+                steps =
+                    StepType.entries.mapIndexed { at, type ->
+                        RecipeStep(type, at.toDouble(), 45.0, "slow")
+                    },
+                grindRanges = listOf(GrindRange(GrinderModelId("g1"), 22.0, 28.0)),
+                notes = "Swirl",
+            )
+
+    @Test
+    fun `given a recipe with every field when saved and deleted then all are sent`() = runTest {
+        val recipes = koin("/v1/me/recipes/1" to recipe("1", false)).get<RecipeRepository>()
+
+        assertEquals(Unit.right(), recipes.saveRecipe(full))
+        assertEquals(Unit.right(), recipes.deleteRecipe(full.id))
+
+        assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), requests.map { it.method })
+        val sent = Json.parseToJsonElement(requests.first().body.toByteArray().decodeToString())
+        val steps =
+            listOf("bloom", "pour", "wait", "stir", "press", "pre_infuse", "extract", "stop")
+                .withIndex()
+                .joinToString { (at, type) ->
+                    """{"type":"$type","at_s":$at.0,"to_g":45.0,"note":"slow"}"""
+                }
         val expected =
-            minimal("1", false)
-                .copy(
-                    beanId = BeanId("b1"),
-                    brewerId = BrewerModelId("w1"),
-                    waterTempC = 94.0,
-                    tempNote = "Off the boil",
-                    timeS = 165.0,
-                    restDays = 7..28,
-                    steps =
-                        StepType.entries.mapIndexed { at, type ->
-                            RecipeStep(type, at.toDouble(), 45.0, "slow")
-                        },
-                    grindRanges = listOf(GrindRange(GrinderModelId("g1"), 22.0, 28.0)),
-                    notes = "Swirl",
-                )
-        assertEquals(listOf(expected).right(), koin.get<RecipeRepository>().getRecipes())
+            """
+            {"name":"Recipe 1","method_id":"m1","dose_g":15.0,"target_g":250.0,"is_public":true,
+             "bean_id":"b1","brewer_id":"w1","water_temp_c":94.0,"temp_note":"Off the boil",
+             "time_s":165.0,"rest":{"from_day":7,"to_day":28},"notes":"Swirl","steps":[$steps],
+             "grind_ranges":[{"grinder_id":"g1","min":22.0,"max":28.0}]}
+            """
+        assertEquals(Json.parseToJsonElement(expected), sent)
     }
 
     @Test

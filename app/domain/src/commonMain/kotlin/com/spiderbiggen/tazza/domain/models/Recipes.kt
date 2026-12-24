@@ -28,7 +28,7 @@ data class GrindRange(val grinderId: GrinderModelId, val min: Double, val max: D
 /**
  * How to brew. [targetG] is the drink out for espresso and the water in for other methods. [beanId]
  * and [brewerId] are set when it was made for one bean or brewer model. [restDays] are the days
- * after the roast that the coffee is at its best with it.
+ * after the roast that the coffee is at its best with it. Anyone can read one that [isPublic].
  */
 data class Recipe(
     val id: RecipeId,
@@ -47,6 +47,7 @@ data class Recipe(
     val steps: List<RecipeStep> = emptyList(),
     val grindRanges: List<GrindRange> = emptyList(),
     val notes: String? = null,
+    val isPublic: Boolean = false,
 )
 
 /**
