@@ -29,12 +29,14 @@ import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.minimalBrew
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
+import com.spiderbiggen.tazza.presentation.preview.sampleHome
 import com.spiderbiggen.tazza.presentation.scan.LocalBarcodeScanner
 import com.spiderbiggen.tazza.presentation.scan.ScanResult
 import kotlin.test.AfterTest
@@ -63,6 +65,7 @@ class AppTest {
     private val gear = FakeGear()
     private val roasters = FakeRoasterRepository(changes = changes)
     private val bags = FakeBagRepository()
+    private var recipes = emptyList<Recipe>()
 
     @OptIn(DelicateCoilApi::class)
     @BeforeTest
@@ -81,6 +84,7 @@ class AppTest {
                     bags = bags,
                     changes = changes,
                     imports = FakeShopImportRepository(beans = beans),
+                    recipes = { recipes },
                 ),
             )
         }
@@ -561,6 +565,29 @@ class AppTest {
         onNodeWithText("Home").assertIsSelected()
         assertEquals(28.0, brews.saved.single().timeS)
     }
+
+    @Test
+    fun `given a recipe on the screen of a bag when it is brewed then the bag is shown again`() =
+        runComposeUiTest {
+            bags.bags = listOf(Bag(BagId("open"), BeanId("0"), weightG = 250.0)).right()
+            recipes = sampleHome.recipes
+            setContent { App() }
+            onNodeWithText("Bags").performClick()
+            onNodeWithText("Bean 0").performClick()
+
+            onNodeWithText("18 g to 36 g", substring = true).performClick()
+            onNodeWithText("Start").performClick()
+            mainClock.advanceTimeBy(1_000)
+            onNodeWithText("Pause").performClick()
+            onNodeWithText("Log this brew").performClick()
+            onNodeWithContentDescription("Grind").performTextInput("14")
+            onNodeWithText("Time").performScrollTo().performTextReplacement("28")
+            onNodeWithText("Save").performClick()
+
+            onNodeWithText("232 g left of 250 g").assertExists()
+            val brew = brews.saved.single()
+            assertEquals("open" to "classic", brew.bagId?.value to brew.recipeId?.value)
+        }
 
     @Test
     fun `given a logged-out user when they log in on home then home is shown`() = runComposeUiTest {

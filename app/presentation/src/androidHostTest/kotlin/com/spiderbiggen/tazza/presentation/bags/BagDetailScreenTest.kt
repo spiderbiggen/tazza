@@ -8,9 +8,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.usecases.recipesFor
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.preview.finishedDetail
 import com.spiderbiggen.tazza.presentation.preview.openDetail
+import com.spiderbiggen.tazza.presentation.preview.sampleHome
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +31,7 @@ class BagDetailScreenTest {
                 onRetry = { calls += "retry" },
                 onLogin = { calls += "login" },
                 onBrew = { calls += "brew ${it.id.value}" },
+                onStartRecipe = { calls += "start ${it.recipe?.name}" },
                 onEdit = { calls += "edit ${it.id.value}" },
                 onToggleFinished = { calls += "finish" },
                 onDelete = { calls += "delete" },
@@ -48,6 +51,18 @@ class BagDetailScreenTest {
         listOf("Edit", "Finish", "Brew this bag").forEach { onNodeWithText(it).performClick() }
         assertEquals(listOf("edit open", "finish", "brew open"), calls)
     }
+
+    @Test
+    fun `given recipes when shown then each tells its amounts and can be started`() =
+        runComposeUiTest {
+            val recipes = sampleHome.recipesFor(openDetail.bag.id)
+            show(BagDetailUiState.Content(openDetail.copy(recipes = recipes), sampleToday))
+
+            onNodeWithText("Recipes for this bean").assertIsDisplayed()
+            onNodeWithText("18 g to 36 g \u00B7 Grind 13").performClick()
+
+            assertEquals(listOf("start Classic espresso"), calls)
+        }
 
     @Test
     fun `given a finished bag when shown then it can be reopened but not brewed`() =

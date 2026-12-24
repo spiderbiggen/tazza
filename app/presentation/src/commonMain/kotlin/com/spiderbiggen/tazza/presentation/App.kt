@@ -20,6 +20,7 @@ import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.request.crossfade
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.presentation.account.AccountScreen
 import com.spiderbiggen.tazza.presentation.bags.BagDetailScreen
 import com.spiderbiggen.tazza.presentation.bags.BagFormScreen
@@ -124,16 +125,15 @@ private fun Navigation() {
 private fun Navigator.openPersonal(from: NavKey, to: NavKey, isLoggedIn: Boolean) =
     open(from, if (isLoggedIn) to else LoginKey(to))
 
+private fun Recommendation.toTimerKey() =
+    TimerKey(bag.bag.beanId.value, bag.bag.id.value, toTimerSetup())
+
 private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
     entry<HomeKey> {
         WithMainBar(navigator, MainScreen.Home) {
             HomeScreen(
                 HomeLinks(
-                    onStartBrew = {
-                        val bag = it.bag.bag
-                        val key = TimerKey(bag.beanId.value, bag.id.value, it.toTimerSetup())
-                        navigator.open(HomeKey, key)
-                    },
+                    onStartBrew = { navigator.open(HomeKey, it.toTimerKey()) },
                     onLogBrew = {
                         val bag = it.bag.bag
                         val key = LogBrewKey(bag.beanId.value, bag.id.value, it.toPlan())
@@ -219,6 +219,7 @@ private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
             onBack = { navigator.close(key) },
             onLogin = { navigator.open(key, LoginKey()) },
             onBrew = { navigator.open(key, LogBrewKey(it.beanId.value, it.id.value)) },
+            onStartRecipe = { navigator.open(key, it.toTimerKey()) },
             onEdit = { navigator.open(key, BagFormKey(it.beanId.value, it.id.value)) },
         )
     }
