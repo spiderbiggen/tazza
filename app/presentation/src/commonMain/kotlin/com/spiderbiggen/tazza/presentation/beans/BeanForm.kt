@@ -6,6 +6,8 @@ import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.presentation.components.commaSeparated
+import com.spiderbiggen.tazza.presentation.components.trimmedOrNull
 import com.spiderbiggen.tazza.presentation.photos.PhotoForm
 import kotlinx.serialization.Serializable
 
@@ -86,7 +88,7 @@ internal fun BeanForm.toBean(ids: NewBeanIds): Bean =
         process = process.trimmedOrNull(),
         variety = variety.trimmedOrNull(),
         roastLevel = roastLevel,
-        flavorNotes = flavorNotes.split(',').map(String::trim).filter(String::isNotEmpty),
+        flavorNotes = flavorNotes.commaSeparated(),
         flavorTags = flavorTags.map(::FlavorTagId),
         isBlend = isBlend,
         barcode = barcode.trimmedOrNull(),
@@ -118,7 +120,5 @@ internal fun BeanForm.toNewRoaster(ids: NewBeanIds): Roaster? =
     chosenRoaster
         ?.takeIf { it.id == null }
         ?.let { Roaster(RoasterId(ids.roaster), it.name, country = null, website = null) }
-
-private fun String.trimmedOrNull(): String? = trim().ifEmpty { null }
 
 private const val MAX_SUGGESTIONS = 5

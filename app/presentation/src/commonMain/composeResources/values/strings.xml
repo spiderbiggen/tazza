@@ -81,7 +81,6 @@
     <string name="nudge_coarsest">The last one at %1$s was bitter, but your grinder cannot go coarser.</string>
     <string name="grind_suggested">Suggested: %1$s</string>
     <string name="grind_use">Use</string>
-    <string name="add_bean">Add bean</string>
     <string name="add_bean_title">New bean</string>
     <string name="label_bean_name">Name</string>
     <string name="label_roaster">Roaster</string>
@@ -366,7 +365,7 @@
     <string name="scan_failed_hint">You can type the barcode instead.</string>
     <string name="scan_unknown">This barcode is not in the catalog yet. Add the bean by hand.</string>
     <string name="add_kind_shop">From a shop</string>
-    <string name="add_kind_shop_hint">Several beans at once, read from a roaster\'s web shop</string>
+    <string name="add_kind_shop_hint">Several beans at once, read from a roaster's web shop</string>
     <string name="error_not_a_shop">There is no Shopify shop at this address</string>
     <string name="error_shop_unavailable">This shop could not be read. It may not allow it, or not answer right now.</string>
     <string name="error_shop_read_again">Too much time has passed. Read the shop again.</string>

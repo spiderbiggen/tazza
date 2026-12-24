@@ -10,12 +10,10 @@ import com.spiderbiggen.tazza.domain.models.BeanFilter
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 
 internal class OfflineBeanRepository(
     private val rows: OfflineRows,
     private val api: CatalogApi,
-    private val changes: CatalogChanges,
 ) : BeanRepository {
     override suspend fun getBeans(filter: BeanFilter): Either<DomainError, List<Bean>> =
         rows
@@ -28,12 +26,10 @@ internal class OfflineBeanRepository(
         rows.sharedRow(RowKind.Beans, id.value) { api.getBean(id.value) }.map { it.toDomain() }
 
     override suspend fun saveBean(bean: Bean): Either<DomainError, Unit> =
-        rows
-            .put(RowKind.Beans, bean.id.value, BeanFields.serializer(), bean.toApiFields())
-            .onRight { changes.announce() }
+        rows.put(RowKind.Beans, bean.id.value, BeanFields.serializer(), bean.toApiFields())
 
     override suspend fun deleteBean(id: BeanId): Either<DomainError, Unit> =
-        rows.deleteShared(RowKind.Beans, id.value).onRight { changes.announce() }
+        rows.delete(RowKind.Beans, id.value)
 }
 
 private fun BeanFilter.matches(bean: Bean): Boolean =

@@ -9,15 +9,17 @@ import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.afterLogin
+import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.photos.PhotoUploader
+import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toCatalogErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 /**
  * The form for a shared roaster, grinder model or brewer model, new or existing as the [key] says.
@@ -46,10 +48,9 @@ internal class CatalogFormViewModel(
         )
 
     init {
-        val saved = savedState.get<String>(FORM)?.let { Json.decodeFromString<CatalogForm>(it) }
+        val saved = savedState.load<CatalogForm>(FORM)
         val form = saved ?: if (key.isNew) store.newForm else CatalogForm()
-        mutableState =
-            MutableStateFlow(CatalogFormUiState(key.kind, key.isNew, form, store.isComplete(form)))
+        mutableState = MutableStateFlow(CatalogFormUiState(key.kind, key.isNew, form))
         state = mutableState.asStateFlow()
         texts = CatalogTexts(form)
         load()
@@ -103,9 +104,9 @@ internal class CatalogFormViewModel(
     }
 
     private fun keep(form: CatalogForm) {
-        savedState[FORM] = Json.encodeToString(form)
+        savedState.store(FORM, form)
         texts.show(form)
-        mutableState.update { it.copy(form = form, isComplete = store.isComplete(form)) }
+        mutableState.update { it.copy(form = form) }
     }
 
     /** Brings the form up to date with the fields, or undoes what was typed when it is locked. */
@@ -114,8 +115,7 @@ internal class CatalogFormViewModel(
     }
 
     private fun onLogin() = mutableState.update {
-        val sendError = it.sendError.takeIf { error -> error != ErrorMessage.LoginExpired }
-        it.copy(sendError = sendError, photo = it.photo.afterLogin())
+        it.copy(sendError = it.sendError.afterLogin(), photo = it.photo.afterLogin())
     }
 
     private companion object {

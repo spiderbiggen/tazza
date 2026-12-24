@@ -5,6 +5,7 @@ import androidx.compose.runtime.Stable
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.components.show
+import com.spiderbiggen.tazza.presentation.components.trimmedOrNull
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
@@ -39,8 +40,8 @@ internal fun GearForm.toGear(id: String, calibratedAt: Instant?, now: () -> Inst
         OwnGear(
             id = id,
             modelId = it,
-            nickname = nickname.trim().ifEmpty { null },
-            notes = notes.trim().ifEmpty { null },
+            nickname = nickname.trimmedOrNull(),
+            notes = notes.trimmedOrNull(),
             calibratedAt = if (hasMovedBurrs) now() else calibratedAt,
         )
     }
@@ -76,9 +77,13 @@ internal data class GearFormUiState(
     val sendError: ErrorMessage? = null,
     val isDone: Boolean = false,
 ) {
+    /** False while the values of existing gear are not there, so there is nothing to correct. */
+    val hasForm: Boolean
+        get() = isNew || models is Choices.Loaded
+
     /** False from the moment the gear is sent, so what is stored is what the user sees. */
     val canEdit: Boolean
-        get() = !isSending && !isDone && (isNew || models is Choices.Loaded)
+        get() = hasForm && !isSending && !isDone
 
     val canSave: Boolean
         get() = canEdit && form.modelId != null

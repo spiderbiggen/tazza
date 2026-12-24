@@ -25,7 +25,6 @@ internal data class StoredEdit(
     val id: String,
     val kind: String,
     val rowId: String,
-    val path: String,
     val body: String?,
     val madeAt: String,
     @PrimaryKey(autoGenerate = true) val position: Long = 0,

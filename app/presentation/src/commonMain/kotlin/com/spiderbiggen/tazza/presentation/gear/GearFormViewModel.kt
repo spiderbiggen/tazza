@@ -11,9 +11,12 @@ import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.afterLogin
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.components.toChoices
+import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
+import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -23,7 +26,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 /**
  * The form for a grinder or brewer the user owns, new or existing as the [key] says. Every attempt
@@ -117,7 +119,7 @@ internal class GearFormViewModel(
     }
 
     private fun store(form: GearForm) {
-        savedState[FORM] = Json.encodeToString(form)
+        savedState.store(FORM, form)
         texts.show(form)
         mutableState.update { it.copy(form = form) }
     }
@@ -129,14 +131,12 @@ internal class GearFormViewModel(
 
     private fun onLogin() {
         mutableState.update {
-            if (it.sendError == ErrorMessage.LoginExpired) it.copy(sendError = null) else it
+            it.copy(sendError = it.sendError.afterLogin())
         }
         if (state.value.models == Choices.Failed(ErrorMessage.LoginExpired)) load()
     }
 
-    private fun storedForm(): GearForm =
-        savedState.get<String>(FORM)?.let { Json.decodeFromString(it) }
-            ?: GearForm(modelId = key.modelId)
+    private fun storedForm(): GearForm = savedState.load(FORM) ?: GearForm(modelId = key.modelId)
 
     private companion object {
         const val FORM = "form"

@@ -23,7 +23,7 @@
 //!   missing row.
 use sqlx::Postgres;
 use sqlx::error::{DatabaseError, ErrorKind};
-use sqlx::postgres::{PgConnectOptions, PgDatabaseError, PgPoolOptions};
+use sqlx::postgres::{PgConnectOptions, PgDatabaseError, PgPoolOptions, PgQueryResult};
 
 pub mod bags;
 pub mod beans;
@@ -90,6 +90,14 @@ impl From<sqlx::Error> for Error {
             _ => Self::Sqlx(value),
         }
     }
+}
+
+/// [`Error::NotFound`] when the statement changed nothing.
+fn require_row(done: &PgQueryResult) -> Result<(), Error> {
+    if done.rows_affected() == 0 {
+        return Err(Error::NotFound);
+    }
+    Ok(())
 }
 
 fn opts(name: &str) -> (PgConnectOptions, PgPoolOptions) {

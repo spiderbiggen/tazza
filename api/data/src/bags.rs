@@ -1,5 +1,5 @@
 use crate::models::{Bag, BagFields};
-use crate::{Error, Timestamp};
+use crate::{Error, Timestamp, require_row};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
@@ -89,11 +89,7 @@ where
         fields.finished_on as _,
         fields.notes.as_ref()
     );
-    let done = query.execute(executor).await?;
-    if done.rows_affected() == 0 {
-        return Err(Error::NotFound);
-    }
-    Ok(())
+    require_row(&query.execute(executor).await?)
 }
 
 /// Deletes one of the owner's bags; its brews keep referring to it. [`Error::NotFound`] if it does
@@ -104,9 +100,5 @@ where
     E: Executor<'e, Database = Postgres>,
 {
     let query = sqlx::query_file!("queries/bags/delete.sql", id, owner_id);
-    let done = query.execute(executor).await?;
-    if done.rows_affected() == 0 {
-        return Err(Error::NotFound);
-    }
-    Ok(())
+    require_row(&query.execute(executor).await?)
 }

@@ -10,6 +10,8 @@ import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.GrinderStart
+import com.spiderbiggen.tazza.presentation.components.commaSeparated
+import com.spiderbiggen.tazza.presentation.components.trimmedOrNull
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
@@ -149,8 +151,8 @@ internal fun LogBrewForm.toBrew(
         timeS = parseAmount(time),
         rating = rating,
         score = score,
-        tasteTags = tasteTags.split(',').map(String::trim).filter(String::isNotEmpty),
-        notes = notes.trim().ifEmpty { null },
+        tasteTags = tasteTags.commaSeparated(),
+        notes = notes.trimmedOrNull(),
         bagId = start.bags.find { it.id.value == bagId }?.id,
         waterG = parseAmount(water).takeUnless { method.isEspresso },
         waterTempC = parseAmount(temperature).takeIf { hasTemperature(method) },

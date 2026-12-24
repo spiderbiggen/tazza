@@ -1,26 +1,18 @@
 package com.spiderbiggen.tazza.presentation.recipes
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
-import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
-import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.BrewerModelId
 import com.spiderbiggen.tazza.domain.models.MethodCategory
-import com.spiderbiggen.tazza.presentation.brews.isOptionalAmount
 import com.spiderbiggen.tazza.presentation.brews.isOptionalTemperature
+import com.spiderbiggen.tazza.presentation.components.Halves
 import com.spiderbiggen.tazza.presentation.components.Labelled
 import com.spiderbiggen.tazza.presentation.components.Muted
+import com.spiderbiggen.tazza.presentation.components.NumberField
+import com.spiderbiggen.tazza.presentation.components.Options
+import com.spiderbiggen.tazza.presentation.components.WordsField
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.label_brewer
 import com.spiderbiggen.tazza.presentation.resources.label_dose
@@ -44,7 +36,6 @@ import com.spiderbiggen.tazza.presentation.resources.recipe_temp_note_hint
 import com.spiderbiggen.tazza.presentation.resources.unit_celsius
 import com.spiderbiggen.tazza.presentation.resources.unit_gram
 import com.spiderbiggen.tazza.presentation.resources.unit_second
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The name, method, amounts and temperature. */
@@ -150,69 +141,4 @@ internal fun RestAndNotes(form: RecipeForm, enabled: Boolean) {
         }
     }
     WordsField(form[RecipeField.Notes], Res.string.label_notes, enabled, isSingleLine = false)
-}
-
-/** Chips to choose one of [options] with. */
-@Composable
-internal fun <T> Options(
-    options: List<T>,
-    selected: T?,
-    label: @Composable (T) -> String,
-    enabled: Boolean,
-    onChoose: (T) -> Unit,
-) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
-        options.forEach {
-            TazzaFilterChip(it == selected, { onChoose(it) }, label(it), enabled = enabled)
-        }
-    }
-}
-
-/** Two fields next to each other. */
-@Composable
-internal fun Halves(content: @Composable (Modifier) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md)) {
-        content(Modifier.weight(1f))
-    }
-}
-
-/** A field for a number. Without [isValid] it is for an amount. */
-@Composable
-internal fun NumberField(
-    state: TextFieldState,
-    label: StringResource,
-    unit: String?,
-    enabled: Boolean,
-    modifier: Modifier,
-    isValid: Boolean = isOptionalAmount(state.text.toString()),
-) {
-    TazzaTextField(
-        state,
-        stringResource(label),
-        modifier,
-        suffix = unit,
-        isError = !isValid,
-        enabled = enabled,
-        keyboardOptions =
-            KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-    )
-}
-
-/** A field for words. */
-@Composable
-internal fun WordsField(
-    state: TextFieldState,
-    label: StringResource,
-    enabled: Boolean,
-    hint: String? = null,
-    isSingleLine: Boolean = true,
-) {
-    TazzaTextField(
-        state,
-        stringResource(label),
-        placeholder = hint,
-        singleLine = isSingleLine,
-        enabled = enabled,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-    )
 }

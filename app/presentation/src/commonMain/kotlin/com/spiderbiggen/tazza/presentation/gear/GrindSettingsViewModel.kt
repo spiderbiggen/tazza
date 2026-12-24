@@ -14,6 +14,9 @@ import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.usecases.GetHome
 import com.spiderbiggen.tazza.domain.usecases.grindSettings
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.afterLogin
+import com.spiderbiggen.tazza.presentation.load
+import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -22,7 +25,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 /** What the screen with the grind settings of a grinder shows. */
 internal sealed interface GrindSettingsUiState {
@@ -81,7 +83,7 @@ internal class GrindSettingsViewModel(
         // What is typed survives the system ending the app.
         saving?.cancel()
         saving = viewModelScope.launch {
-            snapshotFlow { form.typed }.collect { savedState[TYPED] = Json.encodeToString(it) }
+            snapshotFlow { form.typed }.collect { savedState.store(TYPED, it) }
         }
     }
 
@@ -106,14 +108,12 @@ internal class GrindSettingsViewModel(
     private fun onLogin() {
         val current = mutableState.value
         if (current == GrindSettingsUiState.Error(ErrorMessage.LoginExpired)) load()
-        val content = current as? GrindSettingsUiState.Content
-        if (content?.sendError == ErrorMessage.LoginExpired) {
-            mutableState.value = content.copy(sendError = null)
+        if (current is GrindSettingsUiState.Content) {
+            mutableState.value = current.copy(sendError = current.sendError.afterLogin())
         }
     }
 
-    private fun storedTexts(): Map<String, DialTexts>? =
-        savedState.get<String>(TYPED)?.let { Json.decodeFromString(it) }
+    private fun storedTexts(): Map<String, DialTexts>? = savedState.load(TYPED)
 
     private companion object {
         const val TYPED = "typed"

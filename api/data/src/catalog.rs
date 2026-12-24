@@ -1,6 +1,6 @@
 //! What all shared catalog rows have in common.
 
-use crate::Error;
+use crate::{Error, require_row};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
@@ -100,8 +100,5 @@ where
         CatalogKind::Brewer => sqlx::query_file!("queries/catalog/delete_brewer.sql", id),
         CatalogKind::Image => sqlx::query_file!("queries/catalog/delete_image.sql", id),
     };
-    if query.execute(executor).await?.rows_affected() == 0 {
-        return Err(Error::NotFound);
-    }
-    Ok(())
+    require_row(&query.execute(executor).await?)
 }

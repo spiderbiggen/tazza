@@ -2,27 +2,23 @@ package com.spiderbiggen.tazza.presentation.recipes
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.presentation.components.DeleteButton
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.FormColumn
 import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.SaveBar
-import com.spiderbiggen.tazza.presentation.components.SaveStatus
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.preview.sampleBook
 import com.spiderbiggen.tazza.presentation.resources.Res
@@ -31,7 +27,6 @@ import com.spiderbiggen.tazza.presentation.resources.delete_recipe
 import com.spiderbiggen.tazza.presentation.resources.delete_recipe_consequence
 import com.spiderbiggen.tazza.presentation.resources.delete_recipe_question
 import com.spiderbiggen.tazza.presentation.resources.edit_recipe
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.recipe_not_saved
 import kotlin.time.Instant
 import org.jetbrains.compose.resources.stringResource
@@ -75,20 +70,16 @@ internal fun RecipeFormScreen(
         title = {
             val title =
                 if (content?.isNew == true) Res.string.add_recipe else Res.string.edit_recipe
-            if (content != null) Text(stringResource(title), Modifier.semantics { heading() })
+            if (content != null) ScreenTitle(title)
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
         bottomBar = {
             if (content != null) {
                 val form = content.form
                 val isComplete = form.input.toRecipe("", form.book, Instant.DISTANT_PAST) != null
                 SaveBar(
-                    SaveStatus(
-                        content.canEdit && isComplete,
-                        content.status == SendStatus.Sending,
-                        (content.status as? SendStatus.Failed)?.message,
-                    ),
+                    content.status.toSaveStatus(content.canEdit && isComplete),
                     notSaved = stringResource(Res.string.recipe_not_saved),
                     onSave = actions.onSave,
                     onLogin = actions.onLogin,

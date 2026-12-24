@@ -1,6 +1,6 @@
 //! Recipes and the methods they are for, built in and the user's own.
 
-use crate::application::{Edit, PersonalError, Put};
+use crate::application::{Edit, PersonalError, Put, referred, require_name};
 use crate::auth::SessionUser;
 use data::models::{
     Grinder, Method, MethodFields, Recipe, RecipeFields, RecipeStep, RowFilter, TempControl,
@@ -27,16 +27,12 @@ pub async fn put_method(
     fields: MethodFields,
 ) -> Result<Put<Method>, PersonalError> {
     let user = &edit.user;
-    require_name(&fields.name)?;
+    require_name(&fields.name).map_err(PersonalError::Invalid)?;
     let mut transaction = edit.begin(pool).await?;
     let created = data::methods::put(&mut *transaction, id, user.id, &fields).await?;
     let method = data::methods::get(&mut *transaction, id, Some(user.id)).await?;
     data::commit(transaction).await?;
-    Ok(if created {
-        Put::Created(method)
-    } else {
-        Put::Replaced(method)
-    })
+    Ok(Put::new(created, method))
 }
 
 /// Deletes a method of the user's own. Its recipes and brews stay as they are.
@@ -83,7 +79,7 @@ pub async fn put(
     fields: RecipeFields,
 ) -> Result<Put<Recipe>, PersonalError> {
     let user = &edit.user;
-    require_name(&fields.name)?;
+    require_name(&fields.name).map_err(PersonalError::Invalid)?;
     check_measurements(&fields).map_err(PersonalError::Invalid)?;
     check_steps(&fields.steps).map_err(PersonalError::Invalid)?;
     let mut transaction = edit.begin(pool).await?;
@@ -94,12 +90,8 @@ pub async fn put(
         ));
     }
     if let Some(brewer_id) = fields.brewer_id {
-        let brewer = match data::brewers::get(&mut *transaction, brewer_id).await {
-            Err(data::Error::NotFound) => {
-                return Err(PersonalError::Invalid("brewer_id does not exist"));
-            }
-            brewer => brewer?,
-        };
+        let brewer = data::brewers::get(&mut *transaction, brewer_id).await;
+        let brewer = referred(brewer, "brewer_id does not exist")?;
         if brewer.temp_control == TempControl::None && fields.water_temp_c.is_some() {
             return Err(PersonalError::Invalid(
                 "water_temp_c is not known for this brewer",
@@ -118,11 +110,7 @@ pub async fn put(
     let created = data::recipes::put(&mut transaction, id, user.id, &fields).await?;
     let recipe = data::recipes::get(&mut *transaction, id, Some(user.id)).await?;
     data::commit(transaction).await?;
-    Ok(if created {
-        Put::Created(recipe)
-    } else {
-        Put::Replaced(recipe)
-    })
+    Ok(Put::new(created, recipe))
 }
 
 /// Deletes a recipe of the user's own. Its brews stay as they are.
@@ -162,13 +150,6 @@ pub(super) async fn require_method(
     Err(PersonalError::Invalid(
         "method_id is not a built-in method or your own",
     ))
-}
-
-fn require_name(name: &str) -> Result<(), PersonalError> {
-    if name.trim().is_empty() {
-        return Err(PersonalError::Invalid("name is required"));
-    }
-    Ok(())
 }
 
 fn check_measurements(fields: &RecipeFields) -> Result<(), &'static str> {

@@ -19,8 +19,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -28,7 +26,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.PillTone
 import com.spiderbiggen.tazza.design.components.StatusPill
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.ShopImport
@@ -38,14 +35,15 @@ import com.spiderbiggen.tazza.presentation.bags.BeanRoast
 import com.spiderbiggen.tazza.presentation.beans.originText
 import com.spiderbiggen.tazza.presentation.catalog.CatalogRow
 import com.spiderbiggen.tazza.presentation.components.ErrorText
+import com.spiderbiggen.tazza.presentation.components.LoginButton
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.SubmitButton
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.preview.sampleShop
 import com.spiderbiggen.tazza.presentation.resources.Res
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.import_add
 import com.spiderbiggen.tazza.presentation.resources.import_address
 import com.spiderbiggen.tazza.presentation.resources.import_all
@@ -63,7 +61,6 @@ import com.spiderbiggen.tazza.presentation.resources.import_other_show
 import com.spiderbiggen.tazza.presentation.resources.import_read
 import com.spiderbiggen.tazza.presentation.resources.import_title
 import com.spiderbiggen.tazza.presentation.resources.label_roaster
-import com.spiderbiggen.tazza.presentation.resources.log_in
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -116,10 +113,10 @@ internal fun ShopImportScreen(
 ) {
     TazzaScreen(
         title = {
-            Text(stringResource(Res.string.import_title), Modifier.semantics { heading() })
+            ScreenTitle(Res.string.import_title)
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
         bottomBar = { if (state.shop != null) AddBar(state, actions) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
@@ -171,9 +168,7 @@ private fun Address(state: ShopImportUiState, address: TextFieldState, actions: 
         )
         state.readError?.let { error ->
             ErrorText(error)
-            if (error == ErrorMessage.LoginExpired) {
-                TextButton(actions.onLogin) { Text(stringResource(Res.string.log_in)) }
-            }
+            LoginButton(error, actions.onLogin)
         }
         SubmitButton(
             stringResource(Res.string.import_read),

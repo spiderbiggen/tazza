@@ -12,13 +12,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.DeleteButton
@@ -29,6 +26,7 @@ import com.spiderbiggen.tazza.presentation.components.FormColumn
 import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.preview.nudgedStart
 import com.spiderbiggen.tazza.presentation.preview.sampleForm
@@ -42,7 +40,6 @@ import com.spiderbiggen.tazza.presentation.resources.delete_brew
 import com.spiderbiggen.tazza.presentation.resources.delete_brew_consequence
 import com.spiderbiggen.tazza.presentation.resources.delete_brew_question
 import com.spiderbiggen.tazza.presentation.resources.edit_brew_title
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.log_brew_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -101,10 +98,10 @@ internal fun LogBrewScreen(
     TazzaScreen(
         title = {
             val title = if (isCorrection) Res.string.edit_brew_title else Res.string.log_brew_title
-            Text(stringResource(title), Modifier.semantics { heading() })
+            ScreenTitle(title)
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
         bottomBar = {
             if (state is LogBrewUiState.Content) {
                 SaveBar(

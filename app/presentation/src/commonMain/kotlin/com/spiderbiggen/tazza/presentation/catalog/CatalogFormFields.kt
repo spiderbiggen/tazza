@@ -2,7 +2,6 @@ package com.spiderbiggen.tazza.presentation.catalog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,7 +11,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.domain.models.FinerIs
 import com.spiderbiggen.tazza.domain.models.GrinderScale
@@ -20,6 +18,8 @@ import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.TempControl
 import com.spiderbiggen.tazza.presentation.components.Labelled
 import com.spiderbiggen.tazza.presentation.components.Muted
+import com.spiderbiggen.tazza.presentation.components.Options
+import com.spiderbiggen.tazza.presentation.components.WordsField
 import com.spiderbiggen.tazza.presentation.gear.label
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.aliases_hint
@@ -71,13 +71,11 @@ internal fun CatalogFields(state: CatalogFormUiState, texts: CatalogTexts, onEdi
         CatalogKind.Brewer -> {
             ModelFields(texts, state.canEdit)
             BrewerFields(state, onEdit)
-            TazzaTextField(
+            WordsField(
                 texts[CatalogField.Notes],
-                stringResource(Res.string.label_notes),
-                enabled = state.canEdit,
-                singleLine = false,
-                keyboardOptions =
-                    KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                Res.string.label_notes,
+                state.canEdit,
+                isSingleLine = false,
             )
         }
     }
@@ -100,12 +98,12 @@ private fun ModelFields(texts: CatalogTexts, enabled: Boolean) {
 private fun GrinderFields(state: CatalogFormUiState, texts: CatalogTexts, onEdit: OnEdit) {
     val form = state.form
     Labelled(stringResource(Res.string.label_scale)) {
-        OneOf(GrinderScale.entries, form.scale, { it.label() }, state.canEdit) { scale ->
+        Options(GrinderScale.entries, form.scale, { it.label() }, state.canEdit) { scale ->
             onEdit { it.copy(scale = scale) }
         }
     }
     Labelled(stringResource(Res.string.label_finer)) {
-        OneOf(FinerIs.entries, form.finerIs, { it.label() }, state.canEdit) { finer ->
+        Options(FinerIs.entries, form.finerIs, { it.label() }, state.canEdit) { finer ->
             onEdit { it.copy(finerIs = finer) }
         }
     }
@@ -148,13 +146,14 @@ private fun DialFields(
 @Composable
 private fun BrewerFields(state: CatalogFormUiState, onEdit: OnEdit) {
     Labelled(stringResource(Res.string.label_type)) {
-        OneOf(MethodCategory.entries, state.form.category, { it.label() }, state.canEdit) { type ->
+        Options(MethodCategory.entries, state.form.category, { it.label() }, state.canEdit) { type
+            ->
             onEdit { it.copy(category = type) }
         }
     }
     Labelled(stringResource(Res.string.label_temp_control)) {
         Column(verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs)) {
-            OneOf(
+            Options(
                 TempControl.entries,
                 state.form.tempControl,
                 { it.controlLabel() },
@@ -163,26 +162,6 @@ private fun BrewerFields(state: CatalogFormUiState, onEdit: OnEdit) {
                 onEdit { it.copy(tempControl = control) }
             }
             Muted(stringResource(Res.string.temp_control_hint))
-        }
-    }
-}
-
-@Composable
-private fun <T> OneOf(
-    options: List<T>,
-    selected: T?,
-    label: @Composable (T) -> String,
-    enabled: Boolean,
-    onChoose: (T) -> Unit,
-) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
-        options.forEach { option ->
-            TazzaFilterChip(
-                selected = option == selected,
-                onClick = { onChoose(option) },
-                label = label(option),
-                enabled = enabled,
-            )
         }
     }
 }

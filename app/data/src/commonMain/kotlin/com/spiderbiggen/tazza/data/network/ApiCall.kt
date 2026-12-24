@@ -9,6 +9,8 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.serialization.ContentConvertException
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 
 private const val HTTP_UNAUTHORIZED = 401
@@ -34,7 +36,9 @@ internal suspend fun <A : Any, B> apiCall(
 ): Either<DomainError, B> =
     catchFailures(redactDecodeErrors) {
         val response = call()
-        if (response.success) transform(response.body()).right() else response.toError().left()
+        if (response.success)
+            withContext(Dispatchers.Default) { transform(response.body()) }.right()
+        else response.toError().left()
     }
 
 /** Turns what a request in [block] throws into a [DomainError], except cancellation. */

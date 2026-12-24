@@ -4,19 +4,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.presentation.components.FormColumn
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowTitle
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_kind_bean
@@ -31,7 +28,6 @@ import com.spiderbiggen.tazza.presentation.resources.add_kind_shop
 import com.spiderbiggen.tazza.presentation.resources.add_kind_shop_hint
 import com.spiderbiggen.tazza.presentation.resources.add_to_catalog
 import com.spiderbiggen.tazza.presentation.resources.add_to_catalog_hint
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,10 +42,10 @@ internal fun AddToCatalogScreen(
 ) {
     TazzaScreen(
         title = {
-            Text(stringResource(Res.string.add_to_catalog), Modifier.semantics { heading() })
+            ScreenTitle(Res.string.add_to_catalog)
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(onBack, stringResource(Res.string.go_back)) },
+        onBack = onBack,
     ) { padding ->
         FormColumn(padding) {
             Muted(stringResource(Res.string.add_to_catalog_hint))

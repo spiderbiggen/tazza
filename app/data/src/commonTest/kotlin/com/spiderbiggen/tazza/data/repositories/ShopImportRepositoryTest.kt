@@ -69,6 +69,7 @@ class ShopImportRepositoryTest {
 
         val timeout = requests.single().getCapabilityOrNull(HttpTimeoutCapability)
         assertEquals(120_000, timeout?.socketTimeoutMillis)
+        assertEquals(5_000, timeout?.connectTimeoutMillis)
     }
 
     @Test

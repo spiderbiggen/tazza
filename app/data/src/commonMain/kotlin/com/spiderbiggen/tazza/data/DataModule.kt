@@ -11,6 +11,7 @@ import com.spiderbiggen.tazza.data.api.client.ImportsApi
 import com.spiderbiggen.tazza.data.api.client.RecipesApi
 import com.spiderbiggen.tazza.data.network.createHttpClient
 import com.spiderbiggen.tazza.data.network.photoComponents
+import com.spiderbiggen.tazza.data.network.withImportTimeout
 import com.spiderbiggen.tazza.data.repositories.ApiAuthRepository
 import com.spiderbiggen.tazza.data.repositories.ApiBagRepository
 import com.spiderbiggen.tazza.data.repositories.ApiBeanRepository
@@ -63,7 +64,7 @@ fun dataModule(baseUrl: String) = module {
     single { BrewsApi(baseUrl, get<HttpClient>()) }
     single { RecipesApi(baseUrl, get<HttpClient>()) }
     single { ImagesApi(baseUrl, get<HttpClient>()) }
-    single { ImportsApi(baseUrl, get<HttpClient>()) }
+    single { ImportsApi(baseUrl, get<HttpClient>().withImportTimeout()) }
     // For the image loader that `:presentation` makes.
     single<ComponentRegistry> { photoComponents(baseUrl, get()) }
     single { CatalogChanges() }

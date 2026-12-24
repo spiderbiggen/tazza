@@ -36,5 +36,5 @@ internal class OfflineRecipeRepository(
         )
 
     override suspend fun deleteRecipe(id: RecipeId): Either<DomainError, Unit> =
-        rows.deletePersonal(RowKind.Recipes, id.value)
+        rows.delete(RowKind.Recipes, id.value)
 }

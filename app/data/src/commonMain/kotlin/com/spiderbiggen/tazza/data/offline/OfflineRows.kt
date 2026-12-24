@@ -7,6 +7,7 @@ import arrow.core.right
 import com.spiderbiggen.tazza.data.api.infrastructure.HttpResponse
 import com.spiderbiggen.tazza.data.network.apiCall
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.SerializationStrategy
 
@@ -15,6 +16,7 @@ internal class OfflineRows(
     private val store: LocalStore,
     private val synchronizer: Synchronizer,
     private val owner: StoreOwner,
+    private val changes: CatalogChanges,
 ) {
     /** The user's own rows. Without the server they are as they were after the last sync. */
     suspend fun <T> personal(kind: RowKind<T>): Either<DomainError, List<T>> =
@@ -27,7 +29,7 @@ internal class OfflineRows(
                 },
                 { it.right() },
             )
-            .flatMap { stored(kind) }
+            .flatMap { stored(kind) { read(kind) } }
 
     /**
      * The shared rows that [load] gives. Without the server they are as they were when they were
@@ -41,11 +43,13 @@ internal class OfflineRows(
             .fold(
                 { error ->
                     if (!error.isTemporary) error.left()
-                    else stored(kind).flatMap { if (it.isEmpty()) error.left() else it.right() }
+                    else
+                        stored(kind) { read(kind) }
+                            .flatMap { if (it.isEmpty()) error.left() else it.right() }
                 },
                 { rows ->
                     store.transaction { replaceAll(kind, rows) }
-                    stored(kind)
+                    stored(kind) { read(kind) }
                 },
             )
     }
@@ -61,9 +65,8 @@ internal class OfflineRows(
         val error = loaded.leftOrNull()
         return if (error != null && !error.isTemporary) error.left()
         else
-            stored(kind).flatMap { rows ->
-                rows.find { kind.id(it) == id }?.right() ?: (error ?: DomainError.NotFound).left()
-            }
+            stored(kind) { find(kind, id) }
+                .flatMap { it?.right() ?: (error ?: DomainError.NotFound).left() }
     }
 
     /** Stores a row that the user edited, by sending these [fields] to the server or later. */
@@ -72,16 +75,21 @@ internal class OfflineRows(
         id: String,
         serializer: SerializationStrategy<T>,
         fields: T,
+    ): Either<DomainError, Unit> = edit(kind, id, rowJson.encodeToString(serializer, fields))
+
+    /** Deletes a row. For a shared one the server has to answer whether that is allowed. */
+    suspend fun delete(kind: RowKind<*>, id: String): Either<DomainError, Unit> =
+        edit(kind, id, body = null, canWait = !kind.isShared)
+
+    private suspend fun edit(
+        kind: RowKind<*>,
+        id: String,
+        body: String?,
+        canWait: Boolean = true,
     ): Either<DomainError, Unit> =
-        synchronizer.edit(kind, id, rowJson.encodeToString(serializer, fields))
-
-    /** Deletes one of the user's own rows. */
-    suspend fun deletePersonal(kind: RowKind<*>, id: String): Either<DomainError, Unit> =
-        synchronizer.edit(kind, id, body = null)
-
-    /** Deletes a shared row. Only the server knows whether that is allowed, so it has to answer. */
-    suspend fun deleteShared(kind: RowKind<*>, id: String): Either<DomainError, Unit> =
-        synchronizer.edit(kind, id, body = null, canWait = false)
+        synchronizer.edit(kind, id, body, canWait).onRight {
+            if (kind.isShared) changes.announce()
+        }
 
     /**
      * Sends the edits that wait first, or [call] misses what the user just added. When that shows
@@ -94,9 +102,12 @@ internal class OfflineRows(
         return if (error?.isTemporary == true) error.left() else apiCall(call) { it }
     }
 
-    private suspend fun <T> stored(kind: RowKind<T>): Either<DomainError, List<T>> =
+    private suspend fun <T> stored(
+        kind: RowKind<*>,
+        read: suspend LocalTransaction.() -> T,
+    ): Either<DomainError, T> =
         try {
-            store.transaction { read(kind) }.right()
+            store.transaction(read).right()
         } catch (e: SerializationException) {
             // Another version of the app stored them. The next sync fetches them again.
             store.transaction {

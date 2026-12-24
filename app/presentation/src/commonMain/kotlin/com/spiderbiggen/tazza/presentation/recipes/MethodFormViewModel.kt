@@ -121,10 +121,7 @@ internal class MethodFormViewModel(
 
     private fun onLogin() {
         if (state.value.loadError == ErrorMessage.LoginExpired) load()
-        mutableState.update {
-            val isExpired = it.status == SendStatus.Failed(ErrorMessage.LoginExpired)
-            if (isExpired) it.copy(status = SendStatus.Idle) else it
-        }
+        mutableState.update { it.copy(status = it.status.afterLogin()) }
     }
 
     private companion object {
