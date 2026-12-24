@@ -96,6 +96,8 @@ class GetHomeTest {
                     override suspend fun getBrews(beanId: BeanId?) = brews.right()
 
                     override suspend fun saveBrew(brew: Brew) = Unit.right()
+
+                    override suspend fun deleteBrew(id: BrewId) = Unit.right()
                 },
                 object : MethodRepository {
                     override suspend fun getMethods() = listOf(espresso).right()

@@ -21,6 +21,7 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.components.DeleteButton
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.ErrorText
@@ -35,7 +36,12 @@ import com.spiderbiggen.tazza.presentation.preview.sampleStart
 import com.spiderbiggen.tazza.presentation.preview.twoDialForm
 import com.spiderbiggen.tazza.presentation.preview.with
 import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.brew_not_changed
 import com.spiderbiggen.tazza.presentation.resources.brew_not_saved
+import com.spiderbiggen.tazza.presentation.resources.delete_brew
+import com.spiderbiggen.tazza.presentation.resources.delete_brew_consequence
+import com.spiderbiggen.tazza.presentation.resources.delete_brew_question
+import com.spiderbiggen.tazza.presentation.resources.edit_brew_title
 import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.log_brew_title
 import org.jetbrains.compose.resources.stringResource
@@ -44,6 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 internal class LogBrewActions(
     val onEdit: ((LogBrewForm) -> LogBrewForm) -> Unit = {},
     val onSave: () -> Unit = {},
+    val onDelete: () -> Unit = {},
     val onAddGrinder: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onLogin: () -> Unit = {},
@@ -51,8 +58,8 @@ internal class LogBrewActions(
 )
 
 /**
- * The log form, connected to its [viewModel]. [onSaved] runs once the brew is stored, and [onLogin]
- * when the server wants a new login. [onAddGrinder] gets the id to add a grinder with.
+ * The log form, connected to its [viewModel]. [onDone] runs once the brew is stored or deleted, and
+ * [onLogin] when the server wants a new login. [onAddGrinder] gets the id to add a grinder with.
  */
 @Composable
 internal fun LogBrewScreen(
@@ -60,12 +67,12 @@ internal fun LogBrewScreen(
     onBack: () -> Unit,
     onLogin: () -> Unit,
     onAddGrinder: (UserGrinderId) -> Unit,
-    onSaved: () -> Unit,
+    onDone: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val isSaved = (state as? LogBrewUiState.Content)?.isSaved == true
-    val currentOnSaved by rememberUpdatedState(onSaved)
-    LaunchedEffect(isSaved) { if (isSaved) currentOnSaved() }
+    val isDone = (state as? LogBrewUiState.Content)?.isDone == true
+    val currentOnDone by rememberUpdatedState(onDone)
+    LaunchedEffect(isDone) { if (isDone) currentOnDone() }
     LogBrewScreen(
         state = state,
         texts = viewModel.texts,
@@ -73,6 +80,7 @@ internal fun LogBrewScreen(
             LogBrewActions(
                 onEdit = viewModel::edit,
                 onSave = viewModel::save,
+                onDelete = viewModel::delete,
                 onAddGrinder = { viewModel.startAddingGrinder()?.let(onAddGrinder) },
                 onRetry = viewModel::load,
                 onLogin = onLogin,
@@ -89,9 +97,11 @@ internal fun LogBrewScreen(
     actions: LogBrewActions,
     modifier: Modifier = Modifier,
 ) {
+    val isCorrection = (state as? LogBrewUiState.Content)?.isCorrection == true
     TazzaScreen(
         title = {
-            Text(stringResource(Res.string.log_brew_title), Modifier.semantics { heading() })
+            val title = if (isCorrection) Res.string.edit_brew_title else Res.string.log_brew_title
+            Text(stringResource(title), Modifier.semantics { heading() })
         },
         modifier = modifier,
         navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
@@ -99,7 +109,11 @@ internal fun LogBrewScreen(
             if (state is LogBrewUiState.Content) {
                 SaveBar(
                     SaveStatus(state.canSave, state.isSaving, state.saveError),
-                    notSaved = stringResource(Res.string.brew_not_saved),
+                    notSaved =
+                        stringResource(
+                            if (isCorrection) Res.string.brew_not_changed
+                            else Res.string.brew_not_saved
+                        ),
                     onSave = actions.onSave,
                     onLogin = actions.onLogin,
                 )
@@ -124,6 +138,15 @@ internal fun LogBrewScreen(
                     state.grinderError?.let { GrinderError(it, actions) }
                     AmountFields(state.form.method(state.start), editor)
                     ResultFields(editor)
+                    if (isCorrection) {
+                        DeleteButton(
+                            label = stringResource(Res.string.delete_brew),
+                            question = stringResource(Res.string.delete_brew_question),
+                            consequence = stringResource(Res.string.delete_brew_consequence),
+                            enabled = state.canEdit,
+                            onDelete = actions.onDelete,
+                        )
+                    }
                 }
         }
     }

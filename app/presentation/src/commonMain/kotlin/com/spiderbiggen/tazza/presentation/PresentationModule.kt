@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.presentation
 
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.usecases.GetBagDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBagDetailFromRepositories
@@ -92,7 +93,13 @@ val presentationModule = module {
     // Takes the bean's id as a plain string, the way the navigation key holds it.
     viewModel { (id: String) -> BeanDetailViewModel(BeanId(id), get(), get(), get(), get()) }
     viewModel { (key: LogBrewKey) ->
-        val source = BrewSource(BeanId(key.beanId), key.bagId?.let(::BagId), key.plan)
+        val source =
+            BrewSource(
+                BeanId(key.beanId),
+                key.bagId?.let(::BagId),
+                key.plan,
+                key.brewId?.let(::BrewId),
+            )
         LogBrewViewModel(source, get(), get(), get(), get())
     }
     viewModel { TimerViewModel(get()) }

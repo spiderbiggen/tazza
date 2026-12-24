@@ -18,8 +18,9 @@ import kotlinx.serialization.Serializable
  * app.
  *
  * [isStarted] tells that the starting values are filled in, so they never overwrite the user's.
- * [attempt] is set by the first attempt to save. [newGrinderId] is the id of the grinder the user
- * went to add, until the form knows whether they did. [recipeId] is the recipe they started from.
+ * [attempt] is set by the first attempt to save, or by the brew that is corrected. [newGrinderId]
+ * is the id of the grinder the user went to add, until the form knows whether they did. [recipeId]
+ * is the recipe they started from.
  */
 @Serializable
 internal data class LogBrewForm(

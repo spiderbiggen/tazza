@@ -18,7 +18,8 @@ pub async fn list(
 
 /// Logs a brew, or replaces its fields when the id exists. The grinder must be the user's own and
 /// the grind setting must fit its model. A bag must be the user's own and hold the same bean,
-/// and a brewer must be the user's own. The method and recipe must be ones the user can see.
+/// and a brewer must be the user's own. The method and recipe must be ones the user can see, but a
+/// stored brew may keep a recipe that was deleted since.
 #[instrument(name = "application.brews.put", skip_all, fields(brew_id = %id, user_id = %edit.user.id))]
 pub async fn put(
     pool: &Pool,
@@ -60,7 +61,12 @@ pub async fn put(
         };
     }
     require_method(&mut transaction, user, fields.method_id).await?;
+    let stored = match data::brews::get(&mut *transaction, id, user.id).await {
+        Err(data::Error::NotFound) => None,
+        brew => Some(brew?),
+    };
     if let Some(recipe_id) = fields.recipe_id
+        && stored.and_then(|brew| brew.recipe_id) != Some(recipe_id)
         && !data::recipes::is_readable(&mut *transaction, recipe_id, user.id).await?
     {
         return Err(PersonalError::Invalid(
@@ -75,6 +81,15 @@ pub async fn put(
     } else {
         Put::Replaced(brew)
     })
+}
+
+/// Deletes a brew.
+#[instrument(name = "application.brews.delete", skip_all, fields(brew_id = %id, user_id = %edit.user.id))]
+pub async fn delete(pool: &Pool, edit: &Edit, id: Uuid) -> Result<(), PersonalError> {
+    let user = &edit.user;
+    let mut transaction = edit.begin(pool).await?;
+    data::brews::delete(&mut *transaction, id, user.id).await?;
+    Ok(data::commit(transaction).await?)
 }
 
 fn check_measurements(fields: &BrewFields) -> Result<(), &'static str> {

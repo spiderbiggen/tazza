@@ -88,3 +88,18 @@ where
     );
     Ok(query.fetch_one(executor).await?)
 }
+
+/// Deletes one of the owner's brews. [`Error::NotFound`] if it does not exist, is already deleted
+/// or belongs to someone else.
+#[instrument(name = "data.brews.delete", skip_all, fields(brew_id = %id))]
+pub async fn delete<'e, E>(executor: E, id: Uuid, owner_id: Uuid) -> Result<(), Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file!("queries/brews/delete.sql", id, owner_id);
+    let done = query.execute(executor).await?;
+    if done.rows_affected() == 0 {
+        return Err(Error::NotFound);
+    }
+    Ok(())
+}

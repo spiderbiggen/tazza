@@ -6,14 +6,18 @@ import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Brew
+import com.spiderbiggen.tazza.domain.models.BrewId
+import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBrewRepository
 import com.spiderbiggen.tazza.presentation.preview.completeBean
+import com.spiderbiggen.tazza.presentation.preview.espressoMethod
 import com.spiderbiggen.tazza.presentation.preview.finerNudge
 import com.spiderbiggen.tazza.presentation.preview.nudgedStart
 import com.spiderbiggen.tazza.presentation.preview.oneDialGrinder
@@ -51,10 +55,11 @@ class LogBrewViewModelTest {
     private val auth = FakeAuthRepository()
     private val savedState = SavedStateHandle()
     private var plan: BrewPlan? = null
+    private var brewId: BrewId? = null
 
     private fun viewModel() =
         LogBrewViewModel(
-            BrewSource(completeBean.id, openBag.id, plan),
+            BrewSource(completeBean.id, openBag.id, plan, brewId),
             { _, bagId ->
                 startedFrom += bagId
                 starts++
@@ -203,7 +208,7 @@ class LogBrewViewModelTest {
         viewModel.save()
         advanceUntilIdle()
 
-        assertTrue(viewModel.content.isSaved)
+        assertTrue(viewModel.content.isDone)
         assertFalse(viewModel.content.isSaving)
         assertEquals(listOf(GrindSetting(14.0)), brews.saved.map(Brew::grind))
     }
@@ -226,7 +231,7 @@ class LogBrewViewModelTest {
             val (first, second) = brews.saved
             assertEquals(first.copy(doseG = 17.0), second)
             assertEquals(1, attempts)
-            assertTrue(viewModel.content.isSaved)
+            assertTrue(viewModel.content.isDone)
         }
 
     @Test
@@ -281,6 +286,86 @@ class LogBrewViewModelTest {
         advanceUntilIdle()
 
         assertEquals('7', brews.saved.single().id.value[VERSION_INDEX])
+    }
+
+    private val logged =
+        Brew(
+            id = BrewId("logged"),
+            brewedAt = Instant.parse("2026-12-20T08:00:00Z"),
+            beanId = completeBean.id,
+            grinderId = UserGrinderId("one-dial"),
+            methodId = espressoMethod.id,
+            grind = GrindSetting(16.0),
+            doseG = 17.5,
+            yieldG = 35.0,
+            timeS = 24.0,
+            rating = BrewRating.Sour,
+            score = 2,
+            tasteTags = listOf("lemon", "tea"),
+            notes = "Too fast",
+            bagId = openBag.id,
+            recipeId = RecipeId("classic"),
+        )
+
+    private fun correcting(brew: Brew = logged) {
+        brewId = logged.id
+        start = sampleStart.copy(bags = listOf(openBag), brews = listOf(brew)).right()
+    }
+
+    @Test
+    fun `given a logged brew when it is corrected then only the change differs`() = runTest {
+        correcting()
+        val viewModel = loaded()
+        assertTrue(viewModel.content.isCorrection)
+
+        viewModel.edit { it.copy(rating = BrewRating.Balanced) }
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.content.isDone)
+        assertEquals(listOf(logged.copy(rating = BrewRating.Balanced)), brews.saved)
+        assertEquals(0, attempts)
+    }
+
+    @Test
+    fun `given a logged brew when it is deleted then it is gone or the form says why`() = runTest {
+        correcting()
+        brews.brews = listOf(logged).right()
+        brews.saveResult = DomainError.NotFound.left()
+        val viewModel = loaded()
+        viewModel.delete()
+        advanceUntilIdle()
+        assertEquals(ErrorMessage.BrewNotFound, viewModel.content.saveError)
+
+        brews.saveResult = Unit.right()
+        viewModel.delete()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.content.isDone)
+        assertEquals(emptyList<Brew>().right(), brews.brews)
+    }
+
+    @Test
+    fun `given a brew that is gone or a grinder that is gone when loaded then it shows`() =
+        runTest {
+            correcting(logged.copy(id = BrewId("other")))
+            assertEquals(
+                LogBrewUiState.Error(ErrorMessage.BrewNotFound),
+                loaded().state.value,
+            )
+
+            correcting(logged.copy(grinderId = UserGrinderId("sold")))
+            assertFalse(loaded().content.canSave)
+        }
+
+    @Test
+    fun `given a new brew when delete is asked then nothing happens`() = runTest {
+        val viewModel = loaded()
+
+        viewModel.delete()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.content.canEdit)
     }
 
     @Test

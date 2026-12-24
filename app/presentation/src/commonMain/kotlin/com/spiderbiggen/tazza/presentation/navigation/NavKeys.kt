@@ -22,13 +22,14 @@ import kotlinx.serialization.modules.subclass
 
 /**
  * The form to log a brew with the bean with this [beanId], from the bag with this [bagId]. It
- * starts with [plan] if there is one.
+ * starts with [plan] if there is one. With a [brewId] it is to correct that brew.
  */
 @Serializable
 internal data class LogBrewKey(
     val beanId: String,
     val bagId: String? = null,
     val plan: BrewPlan? = null,
+    val brewId: String? = null,
 ) : NavKey
 
 /** The timer for [setup], with the bean and bag that the brew is logged for. */

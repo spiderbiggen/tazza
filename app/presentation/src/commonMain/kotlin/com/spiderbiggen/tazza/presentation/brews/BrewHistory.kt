@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.presentation.brews
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -29,6 +31,7 @@ import com.spiderbiggen.tazza.presentation.components.ErrorText
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.brews_empty
 import com.spiderbiggen.tazza.presentation.resources.brews_title
+import com.spiderbiggen.tazza.presentation.resources.edit_brew_title
 import com.spiderbiggen.tazza.presentation.resources.loading
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -58,10 +61,13 @@ internal sealed interface BrewsUiState {
 internal fun BeanBrews.toUiState() =
     BrewsUiState.Content(brews.toImmutableList(), nudge, methodNames)
 
-/** The brew section as items of a list that also shows the bean. */
+/**
+ * The brew section as items of a list that also shows the bean. A brew that is tapped is opened.
+ */
 internal fun LazyListScope.brewHistory(
     state: BrewsUiState,
     errorActions: ErrorActions,
+    onOpen: (Brew) -> Unit,
 ) {
     if (state == BrewsUiState.LoggedOut) return
     (state as? BrewsUiState.Content)?.nudge?.let { nudge ->
@@ -93,7 +99,7 @@ internal fun LazyListScope.brewHistory(
                 }
             } else {
                 items(state.brews, key = { it.id.value }) {
-                    BrewCard(it, state.methodNames[it.methodId])
+                    BrewCard(it, state.methodNames[it.methodId]) { onOpen(it) }
                 }
             }
     }
@@ -109,10 +115,12 @@ private fun BrewsError(message: ErrorMessage, actions: ErrorActions) {
 }
 
 @Composable
-private fun BrewCard(brew: Brew, methodName: String?) {
-    TazzaCard(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+private fun BrewCard(brew: Brew, methodName: String?, onClick: () -> Unit) {
+    val edit = stringResource(Res.string.edit_brew_title)
+    TazzaCard(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.padding(TazzaTheme.spacing.md),
+            Modifier.clickable(onClickLabel = edit, role = Role.Button, onClick = onClick)
+                .padding(TazzaTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs),
         ) {
             FlowRow(

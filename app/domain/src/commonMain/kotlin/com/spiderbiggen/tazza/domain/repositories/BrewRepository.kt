@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.domain.repositories
 import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
+import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.DomainError
 
 /** The brew log of the logged-in user. */
@@ -15,4 +16,7 @@ interface BrewRepository {
      * is therefore safe.
      */
     suspend fun saveBrew(brew: Brew): Either<DomainError, Unit>
+
+    /** Deletes one of the user's brews. */
+    suspend fun deleteBrew(id: BrewId): Either<DomainError, Unit>
 }

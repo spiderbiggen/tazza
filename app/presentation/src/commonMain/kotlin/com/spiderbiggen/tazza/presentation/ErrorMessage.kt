@@ -4,6 +4,7 @@ import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.error_bag_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_bean_not_found
+import com.spiderbiggen.tazza.presentation.resources.error_brew_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_file_not_saved
 import com.spiderbiggen.tazza.presentation.resources.error_gear_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_in_use
@@ -25,6 +26,7 @@ internal enum class ErrorMessage(val resource: StringResource) {
     Unavailable(Res.string.error_unavailable),
     BeanNotFound(Res.string.error_bean_not_found),
     BagNotFound(Res.string.error_bag_not_found),
+    BrewNotFound(Res.string.error_brew_not_found),
     GearNotFound(Res.string.error_gear_not_found),
     /** A shared row that no longer exists. */
     NotInCatalog(Res.string.error_not_in_catalog),
