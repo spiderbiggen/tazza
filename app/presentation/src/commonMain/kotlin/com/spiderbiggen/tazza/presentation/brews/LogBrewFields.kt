@@ -15,17 +15,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.RatingStarsInput
-import com.spiderbiggen.tazza.design.components.StatValue
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.design.components.TazzaStepper
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.GrindSetting
-import com.spiderbiggen.tazza.domain.usecases.EspressoStart
+import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.GrinderStart
 import com.spiderbiggen.tazza.presentation.components.Labelled
 import com.spiderbiggen.tazza.presentation.resources.Res
@@ -36,22 +34,16 @@ import com.spiderbiggen.tazza.presentation.resources.grind_range
 import com.spiderbiggen.tazza.presentation.resources.grind_suggested
 import com.spiderbiggen.tazza.presentation.resources.grind_use
 import com.spiderbiggen.tazza.presentation.resources.label_coarse
-import com.spiderbiggen.tazza.presentation.resources.label_dose
 import com.spiderbiggen.tazza.presentation.resources.label_fine
 import com.spiderbiggen.tazza.presentation.resources.label_grind
 import com.spiderbiggen.tazza.presentation.resources.label_grinder
 import com.spiderbiggen.tazza.presentation.resources.label_notes
-import com.spiderbiggen.tazza.presentation.resources.label_ratio
 import com.spiderbiggen.tazza.presentation.resources.label_score
 import com.spiderbiggen.tazza.presentation.resources.label_taste
 import com.spiderbiggen.tazza.presentation.resources.label_taste_tags
-import com.spiderbiggen.tazza.presentation.resources.label_time
-import com.spiderbiggen.tazza.presentation.resources.label_yield
 import com.spiderbiggen.tazza.presentation.resources.no_grinder
 import com.spiderbiggen.tazza.presentation.resources.score_description
 import com.spiderbiggen.tazza.presentation.resources.taste_tags_hint
-import com.spiderbiggen.tazza.presentation.resources.unit_gram
-import com.spiderbiggen.tazza.presentation.resources.unit_second
 import org.jetbrains.compose.resources.stringResource
 
 /** What the fields show and how they change it, unless [enabled] is false. [texts] are typed in. */
@@ -65,22 +57,23 @@ internal class FormEditor(
 /** The choice of grinder and its grind setting. [onAddGrinder] is for one that is not there. */
 @Composable
 internal fun GrinderFields(
-    start: EspressoStart,
+    start: BrewStart,
     editor: FormEditor,
     onAddGrinder: () -> Unit,
 ) {
+    val grinders = editor.form.method(start).grinders
     val chosen = editor.form.grinder(start)
-    if (start.grinders.isEmpty()) {
+    if (grinders.isEmpty()) {
         Text(stringResource(Res.string.no_grinder), color = MaterialTheme.colorScheme.error)
         AddGrinderButton(editor.enabled, onAddGrinder)
         return
     }
     Labelled(stringResource(Res.string.label_grinder)) {
-        if (start.grinders.size == 1 && chosen != null) {
+        if (grinders.size == 1 && chosen != null) {
             Text(chosen.name)
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
-                start.grinders.forEach { grinder ->
+                grinders.forEach { grinder ->
                     TazzaFilterChip(
                         selected = grinder.id == chosen?.id,
                         onClick = { editor.onEdit { it.withGrinder(grinder, it.grinder(start)) } },
@@ -178,67 +171,6 @@ private fun Dial(
             enabled = enabled,
         )
     }
-}
-
-/** Dose, yield and time, with the ratio once it is known. */
-@Composable
-internal fun AmountFields(editor: FormEditor) {
-    val gram = stringResource(Res.string.unit_gram)
-    Row(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md)) {
-        AmountField(
-            editor.texts.dose,
-            stringResource(Res.string.label_dose),
-            gram,
-            editor.enabled,
-            Modifier.weight(1f),
-        )
-        AmountField(
-            editor.texts.yield,
-            stringResource(Res.string.label_yield),
-            gram,
-            editor.enabled,
-            Modifier.weight(1f),
-        )
-    }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AmountField(
-            editor.texts.time,
-            stringResource(Res.string.label_time),
-            stringResource(Res.string.unit_second),
-            editor.enabled,
-            Modifier.weight(1f),
-        )
-        val dose = parseAmount(editor.form.dose)
-        val yield = parseAmount(editor.form.yield)
-        Column(Modifier.weight(1f)) {
-            if (dose != null && yield != null) {
-                StatValue(formatRatio(dose, yield), stringResource(Res.string.label_ratio))
-            }
-        }
-    }
-}
-
-@Composable
-private fun AmountField(
-    state: TextFieldState,
-    label: String,
-    unit: String,
-    enabled: Boolean,
-    modifier: Modifier,
-) {
-    TazzaTextField(
-        state = state,
-        label = label,
-        modifier = modifier,
-        suffix = unit,
-        isError = !isOptionalAmount(state.text.toString()),
-        enabled = enabled,
-        keyboardOptions =
-            KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-    )
 }
 
 /** How the brew tasted, all optional. */

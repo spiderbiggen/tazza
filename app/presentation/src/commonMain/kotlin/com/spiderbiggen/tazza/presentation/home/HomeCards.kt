@@ -30,6 +30,7 @@ import com.spiderbiggen.tazza.domain.usecases.RecentBrew
 import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.presentation.bags.RestStatusPill
 import com.spiderbiggen.tazza.presentation.bags.roastText
+import com.spiderbiggen.tazza.presentation.brews.formatDuration
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.brews.label
 import com.spiderbiggen.tazza.presentation.brews.toDateText
@@ -138,18 +139,16 @@ internal fun RecipeCard(
             }
             RecipeStats(recommendation, isEspresso)
             GrindCard(recommendation, grinders, actions)
-            if (isEspresso) {
-                Button(
-                    { actions.onLogBrew(recommendation.bag.bag) },
-                    Modifier.fillMaxWidth(),
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiary,
-                            contentColor = MaterialTheme.colorScheme.onTertiary,
-                        ),
-                ) {
-                    Text(stringResource(Res.string.log_brew))
-                }
+            Button(
+                { actions.onLogBrew(recommendation) },
+                Modifier.fillMaxWidth(),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiary,
+                        contentColor = MaterialTheme.colorScheme.onTertiary,
+                    ),
+            ) {
+                Text(stringResource(Res.string.log_brew))
             }
         }
     }

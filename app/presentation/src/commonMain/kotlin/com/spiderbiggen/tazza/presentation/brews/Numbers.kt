@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.presentation.brews
 
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 private val DECIMAL = Regex("""\d+([.,]\d*)?|[.,]\d+""")
@@ -27,3 +28,11 @@ internal fun formatRatio(dose: Double, yield: Double): String {
 
 private const val HUNDRED = 100
 private const val TEN = 10
+
+/** Writes [seconds] as minutes and seconds, for example "2:45". */
+internal fun formatDuration(seconds: Double): String {
+    val whole = seconds.roundToInt()
+    return "${whole / MINUTE}:${(whole % MINUTE).toString().padStart(2, '0')}"
+}
+
+internal const val MINUTE = 60

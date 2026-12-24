@@ -20,11 +20,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
-import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
+import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.domain.usecases.recommend
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
@@ -51,7 +51,7 @@ internal class HomeActions(
     val onChooseMethod: (MethodId) -> Unit = {},
     val onChooseGrinder: (UserGrinderId) -> Unit = {},
     val onRetry: () -> Unit = {},
-    val onLogBrew: (Bag) -> Unit = {},
+    val onLogBrew: (Recommendation) -> Unit = {},
     val onBeanClick: (BeanId) -> Unit = {},
     val onChooseBean: () -> Unit = {},
     val onAddGrinder: () -> Unit = {},
@@ -60,7 +60,7 @@ internal class HomeActions(
 
 /** Where Home leads to. */
 internal class HomeLinks(
-    val onLogBrew: (Bag) -> Unit,
+    val onLogBrew: (Recommendation) -> Unit,
     val onBeanClick: (BeanId) -> Unit,
     val onChooseBean: () -> Unit,
     val onAddGrinder: () -> Unit,

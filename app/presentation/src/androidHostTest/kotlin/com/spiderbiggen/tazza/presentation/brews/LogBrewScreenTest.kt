@@ -22,14 +22,17 @@ import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BrewRating
-import com.spiderbiggen.tazza.domain.usecases.EspressoStart
+import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.preview.kettle
 import com.spiderbiggen.tazza.presentation.preview.nudgedStart
 import com.spiderbiggen.tazza.presentation.preview.openBag
+import com.spiderbiggen.tazza.presentation.preview.ownBambino
 import com.spiderbiggen.tazza.presentation.preview.sampleForm
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
 import com.spiderbiggen.tazza.presentation.preview.twoDialForm
 import com.spiderbiggen.tazza.presentation.preview.twoGrindersStart
+import com.spiderbiggen.tazza.presentation.preview.with
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -79,7 +82,7 @@ class LogBrewScreenTest {
 
     private fun ComposeUiTest.showForm(
         form: LogBrewForm = sampleForm,
-        start: EspressoStart = sampleStart,
+        start: BrewStart = sampleStart,
     ) = show(LogBrewUiState.Content(start, form))
 
     @Test
@@ -203,7 +206,7 @@ class LogBrewScreenTest {
 
     @Test
     fun `given no grinder when shown then it says so and cannot be saved`() = runComposeUiTest {
-        showForm(LogBrewForm(dose = "18"), sampleStart.copy(grinders = emptyList()))
+        showForm(LogBrewForm(dose = "18"), sampleStart.with(grinders = emptyList()))
 
         onNodeWithText("You need a grinder", substring = true).assertIsDisplayed()
         onNodeWithContentDescription("Grind").assertDoesNotExist()
@@ -329,7 +332,7 @@ class LogBrewScreenTest {
 
     @Test
     fun `given no, one or several grinders when add is tapped then the callback runs`() {
-        val none = sampleStart.copy(grinders = emptyList(), selectedGrinder = null)
+        val none = sampleStart.with(grinders = emptyList(), selectedGrinder = null)
         listOf(none, sampleStart, twoGrindersStart).forEach { start ->
             runComposeUiTest {
                 showForm(if (start == none) LogBrewForm() else sampleForm, start)
@@ -353,4 +356,43 @@ class LogBrewScreenTest {
 
         assertEquals(1 to 1, retries to logins)
     }
+
+    @Test
+    fun `given another method when chosen then the fields fit it`() = runComposeUiTest {
+        val start =
+            sampleStart.copy(
+                methods =
+                    listOf(
+                        sampleStart.methods.first().copy(brewers = listOf(ownBambino)),
+                        sampleStart.methods.last().copy(brewers = listOf(kettle)),
+                    )
+            )
+        showForm(start = start)
+        onNodeWithText("Espresso").assertIsSelected()
+        onNodeWithText("Water").assertDoesNotExist()
+        onNodeWithText("Sage the Bambino Plus").performScrollTo().performClick()
+        onNodeWithText("Temperature").assertDoesNotExist()
+
+        onNodeWithText("Pour-over").performScrollTo().performClick()
+        onNodeWithText("Yield").assertDoesNotExist()
+        onNodeWithText("Hario V60 02").performScrollTo().performClick().assertIsSelected()
+        onNodeWithText("Water").performScrollTo().performTextInput("250")
+        onNodeWithText("Temperature").performScrollTo().performTextInput("94")
+        waitForIdle()
+
+        assertEquals("250" to "94", form.water to form.temperature)
+        onNodeWithText("Hario V60 02").performScrollTo().performClick()
+        assertNull(form.brewerId)
+    }
+
+    @Test
+    fun `given a recipe when shown then its name is there until another method is chosen`() =
+        runComposeUiTest {
+            showForm(sampleForm.copy(recipeName = "Classic espresso"))
+            onNodeWithText("Recipe: Classic espresso").assertIsDisplayed()
+
+            onNodeWithText("Pour-over").performClick()
+
+            onNodeWithText("Recipe: Classic espresso").assertDoesNotExist()
+        }
 }

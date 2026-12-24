@@ -12,8 +12,8 @@ import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetailFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetBeans
 import com.spiderbiggen.tazza.domain.usecases.GetBeansFromRepositories
-import com.spiderbiggen.tazza.domain.usecases.GetEspressoStart
-import com.spiderbiggen.tazza.domain.usecases.GetEspressoStartFromRepositories
+import com.spiderbiggen.tazza.domain.usecases.GetBrewStart
+import com.spiderbiggen.tazza.domain.usecases.GetBrewStartFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetGear
 import com.spiderbiggen.tazza.domain.usecases.GetGearFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetHome
@@ -26,6 +26,7 @@ import com.spiderbiggen.tazza.presentation.bags.BagListViewModel
 import com.spiderbiggen.tazza.presentation.beans.AddBeanViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanListViewModel
+import com.spiderbiggen.tazza.presentation.brews.BrewSource
 import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
 import com.spiderbiggen.tazza.presentation.gear.BrewerStore
 import com.spiderbiggen.tazza.presentation.gear.GearFormViewModel
@@ -48,8 +49,8 @@ val presentationModule = module {
     factory<GetBeans> { GetBeansFromRepositories(get(), get()) }
     factory<GetBeanDetail> { GetBeanDetailFromRepositories(get(), get(), get()) }
     factory<GetBeanBrews> { GetBeanBrewsFromRepositories(get(), get(), get()) }
-    factory<GetEspressoStart> {
-        GetEspressoStartFromRepositories(get(), get(), get(), get(), get())
+    factory<GetBrewStart> {
+        GetBrewStartFromRepositories(get(), get(), get(), get(), get())
     }
     factory<GetBags> { GetBagsFromRepositories(get(), get(), get()) }
     factory<GetBagDetail> { GetBagDetailFromRepositories(get(), get(), get()) }
@@ -65,7 +66,8 @@ val presentationModule = module {
     // Takes the bean's id as a plain string, the way the navigation key holds it.
     viewModel { (id: String) -> BeanDetailViewModel(BeanId(id), get(), get(), get()) }
     viewModel { (key: LogBrewKey) ->
-        LogBrewViewModel(BeanId(key.beanId), key.bagId?.let(::BagId), get(), get(), get(), get())
+        val source = BrewSource(BeanId(key.beanId), key.bagId?.let(::BagId), key.plan)
+        LogBrewViewModel(source, get(), get(), get(), get())
     }
     viewModel { BagListViewModel(get(), get()) }
     viewModel { (id: String) -> BagDetailViewModel(BagId(id), get(), get()) }

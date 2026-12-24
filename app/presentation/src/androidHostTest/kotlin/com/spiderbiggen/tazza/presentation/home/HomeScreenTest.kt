@@ -42,7 +42,7 @@ class HomeScreenTest {
                 onChooseMethod = { calls += "method ${it.value}" },
                 onChooseGrinder = { calls += "grinder ${it.value}" },
                 onRetry = { calls += "retry" },
-                onLogBrew = { calls += "log ${it.id.value}" },
+                onLogBrew = { calls += "log ${it.bag.bag.id.value} ${it.recipe?.name}" },
                 onBeanClick = { calls += "bean ${it.value}" },
                 onChooseBean = { calls += "choose bean" },
                 onAddGrinder = { calls += "add grinder" },
@@ -85,7 +85,7 @@ class HomeScreenTest {
             onNodeWithText("Starting point from the recipe").assertExists()
             // This recipe wants a longer rest than usual.
             onNodeWithText("Resting \u00B7 ready in 7 d").assertIsDisplayed()
-            onNodeWithText("Log brew").assertDoesNotExist()
+            onNodeWithText("Log brew").assertExists()
         }
 
     @Test
@@ -136,7 +136,13 @@ class HomeScreenTest {
         onNode(hasText("22 Dec 2026", substring = true)).performScrollTo().performClick()
 
         assertEquals(
-            listOf("bag resting", "method pour", "grinder two", "log open", "bean complete"),
+            listOf(
+                "bag resting",
+                "method pour",
+                "grinder two",
+                "log open Classic espresso",
+                "bean complete",
+            ),
             calls,
         )
     }

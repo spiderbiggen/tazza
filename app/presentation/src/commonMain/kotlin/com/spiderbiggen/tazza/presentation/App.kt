@@ -30,6 +30,7 @@ import com.spiderbiggen.tazza.presentation.beans.AddBeanScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanListScreen
 import com.spiderbiggen.tazza.presentation.brews.LogBrewScreen
+import com.spiderbiggen.tazza.presentation.brews.toPlan
 import com.spiderbiggen.tazza.presentation.gear.GearActions
 import com.spiderbiggen.tazza.presentation.gear.GearFormScreen
 import com.spiderbiggen.tazza.presentation.gear.GearKind
@@ -143,7 +144,9 @@ private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
             HomeScreen(
                 HomeLinks(
                     onLogBrew = {
-                        navigator.open(HomeKey, LogBrewKey(it.beanId.value, it.id.value))
+                        val bag = it.bag.bag
+                        val key = LogBrewKey(bag.beanId.value, bag.id.value, it.toPlan())
+                        navigator.open(HomeKey, key)
                     },
                     onBeanClick = { navigator.open(HomeKey, BeanDetailKey(it.value)) },
                     onChooseBean = { navigator.showMain(BeanListKey) },

@@ -25,7 +25,15 @@
     <string name="password">Password</string>
     <string name="log_in">Log in</string>
     <string name="log_brew">Log brew</string>
-    <string name="log_espresso_title">Log espresso</string>
+    <string name="log_brew_title">How was it?</string>
+    <string name="label_method">Method</string>
+    <string name="label_brewer">Brewer</string>
+    <string name="label_water">Water</string>
+    <string name="label_temperature">Temperature</string>
+    <string name="unit_celsius">°C</string>
+    <string name="brew_recipe">Recipe: %1$s</string>
+    <string name="brew_water">%1$s g water</string>
+    <string name="brew_temperature">%1$s °C</string>
     <string name="label_grinder">Grinder</string>
     <string name="label_grind">Grind</string>
     <string name="label_coarse">Coarse</string>

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How the user logs an espresso from a bean in the app, and sees the brews made with that bean before.
+How the user logs a brew in the app, and sees the brews made with that bean before.
 
 ## Requirements
 

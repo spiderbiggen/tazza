@@ -18,6 +18,8 @@ import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.RecipeId
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 
@@ -104,6 +106,10 @@ internal fun ApiBrew.toDomain() =
         tasteTags = tasteTags.orEmpty(),
         notes = notes,
         bagId = bagId?.let(::BagId),
+        waterG = waterG,
+        waterTempC = waterTempC,
+        brewerId = userBrewerId?.let(::UserBrewerId),
+        recipeId = recipeId?.let(::RecipeId),
     )
 
 internal fun Brew.toApiFields() =
@@ -127,4 +133,8 @@ internal fun Brew.toApiFields() =
         tasteTags = tasteTags,
         timeS = timeS,
         yieldG = yieldG,
+        recipeId = recipeId?.value,
+        userBrewerId = brewerId?.value,
+        waterG = waterG,
+        waterTempC = waterTempC,
     )

@@ -2,7 +2,6 @@ package com.spiderbiggen.tazza.domain.usecases
 
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
-import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.Recipe
@@ -42,7 +41,10 @@ fun Home.recommend(
     grinderId: UserGrinderId? = null,
 ): Recommendation? {
     val bag = probableBag(bagId)
-    val method = bag?.let { probableMethod(it.bean.bean.id, methodId) }
+    val method = bag?.let {
+        methods.find { method -> method.id == methodId }
+            ?: probableMethod(methods, gear.brewers, brews, it.bean.bean.id)
+    }
     return if (method == null) null
     else recommend(bag, method, probableGrinder(bag.bean.bean.id, method, grinderId))
 }
@@ -51,14 +53,6 @@ private fun Home.probableBag(chosen: BagId?): BagOverview? =
     bags.find { it.bag.id == chosen }
         ?: brews.firstNotNullOfOrNull { brew -> bags.find { it.bag.id == brew.bagId } }
         ?: bags.firstOrNull()
-
-private fun Home.probableMethod(beanId: BeanId, chosen: MethodId?): Method? =
-    methods.find { it.id == chosen }
-        ?: brews.newestFor(beanId).firstNotNullOfOrNull { brew ->
-            methods.find { it.id == brew.methodId }
-        }
-        ?: methods.find { method -> gear.brewers.any { it.model.category == method.category } }
-        ?: methods.firstOrNull()
 
 private fun Home.probableGrinder(
     beanId: BeanId,
@@ -90,12 +84,6 @@ private fun Home.recommend(
         grinder = grinder,
         grind = grinder?.let { startingGrind(it, beanId, method.id, recipe) },
     )
-}
-
-/** The brews with the bean and then the others, both newest first. */
-private fun List<Brew>.newestFor(beanId: BeanId): List<Brew> = sortedByDescending {
-    // The sort is stable.
-    it.beanId == beanId
 }
 
 private fun Home.recipeFor(beanId: BeanId, method: Method): Recipe? {
