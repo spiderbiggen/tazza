@@ -92,13 +92,24 @@ class GrindSettingsTest {
 
         assertEquals(
             listOf(usual.copy(grind = other, setAt = now), usualPour),
-            settings.referencesFor(mapOf(espresso.id to other, pour.id to usualPour.grind), now),
+            settings.referencesFor(
+                mapOf(
+                    espresso.id to UsualGrind(other, usual.beanOffsets),
+                    pour.id to UsualGrind(usualPour.grind),
+                ),
+                now,
+            ),
         )
         assertEquals(emptyList(), settings.referencesFor(emptyMap(), now))
+        val offsets = mapOf(BeanId("other") to 2.0)
+        assertEquals(
+            listOf(usual.copy(beanOffsets = offsets)),
+            settings.referencesFor(mapOf(espresso.id to UsualGrind(usual.grind, offsets)), now),
+        )
         val unset = settings.copy(methods = listOf(MethodGrind(espresso, null, null)))
         assertEquals(
             listOf(GrindReference(espresso.id, other, now)),
-            unset.referencesFor(mapOf(espresso.id to other), now),
+            unset.referencesFor(mapOf(espresso.id to UsualGrind(other)), now),
         )
     }
 }

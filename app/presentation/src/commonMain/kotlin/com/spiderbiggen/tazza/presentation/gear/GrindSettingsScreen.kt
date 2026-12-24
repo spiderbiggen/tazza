@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaCard
+import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.usecases.grindSettings
 import com.spiderbiggen.tazza.presentation.brews.Dial
@@ -129,12 +130,19 @@ private fun SettingsList(state: GrindSettingsUiState.Content, padding: PaddingVa
             Text(own.name, style = MaterialTheme.typography.titleLarge)
             Muted(stringResource(Res.string.grind_settings_hint))
         }
-        state.form.fields.forEach { UsualGrindCard(it, own.model, state.canEdit) }
+        state.form.fields.forEach {
+            UsualGrindCard(it, own.model, state.form.settings.beans, state.canEdit)
+        }
     }
 }
 
 @Composable
-private fun UsualGrindCard(field: UsualGrindField, model: GrinderModel, enabled: Boolean) {
+private fun UsualGrindCard(
+    field: UsualGrindField,
+    model: GrinderModel,
+    beans: List<Bean>,
+    enabled: Boolean,
+) {
     val method = field.grind.method.name
     TazzaCard(Modifier.fillMaxWidth()) {
         Column(
@@ -156,7 +164,10 @@ private fun UsualGrindCard(field: UsualGrindField, model: GrinderModel, enabled:
                 }
                 SetButton(field, method, enabled)
             }
-            if (field.isSet) Dials(field, model, enabled)
+            if (field.isSet) {
+                Dials(field, model, enabled)
+                if (beans.isNotEmpty()) BeanOffsets(field, beans, enabled)
+            }
         }
     }
 }

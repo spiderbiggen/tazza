@@ -1,5 +1,7 @@
 package com.spiderbiggen.tazza.domain.usecases
 
+import com.spiderbiggen.tazza.domain.models.Bean
+import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.Method
@@ -17,8 +19,18 @@ data class MethodGrind(
     val usual: GrindReference?,
 )
 
-/** How [own] is set for each method. */
-data class GrindSettings(val own: OwnGrinder, val methods: List<MethodGrind>) {
+/** A usual [setting] the user entered, and how far some beans are from it. */
+data class UsualGrind(
+    val setting: GrindSetting,
+    val beanOffsets: Map<BeanId, Double> = emptyMap(),
+)
+
+/** How [own] is set for each method, and the [beans] of the user's open bags. */
+data class GrindSettings(
+    val own: OwnGrinder,
+    val methods: List<MethodGrind>,
+    val beans: List<Bean> = emptyList(),
+) {
     /** Where the user can start to look for their usual setting for [grind]. */
     fun startFor(grind: MethodGrind): GrindSetting {
         val (main, fine) = own.model.main to own.model.fine
@@ -28,16 +40,13 @@ data class GrindSettings(val own: OwnGrinder, val methods: List<MethodGrind>) {
 
     /**
      * The references to store when these are the [usual] settings. One that is new or changed is
-     * set at [now], and one that changed keeps its offsets per bean.
+     * set at [now].
      */
-    fun referencesFor(usual: Map<MethodId, GrindSetting>, now: Instant): List<GrindReference> =
+    fun referencesFor(usual: Map<MethodId, UsualGrind>, now: Instant): List<GrindReference> =
         methods.mapNotNull { (method, _, stored) ->
-            val setting = usual[method.id]
-            when {
-                setting == null -> null
-                stored == null -> GrindReference(method.id, setting, now)
-                stored.grind == setting -> stored
-                else -> stored.copy(grind = setting, setAt = now)
+            usual[method.id]?.let { (setting, offsets) ->
+                val setAt = stored?.takeIf { it.grind == setting }?.setAt ?: now
+                GrindReference(method.id, setting, setAt, offsets)
             }
         }
 }
@@ -60,5 +69,6 @@ fun Home.grindSettings(id: UserGrinderId): GrindSettings? {
                 usual.find { it.methodId == method.id },
             )
         },
+        bags.map { it.bean.bean }.distinctBy { it.id },
     )
 }
