@@ -83,3 +83,40 @@ async fn the_health_check_and_unknown_routes_are_not_recorded(pool: Pool) {
         assert!(spans(&app, "GET", uri, "").await.is_empty(), "{uri}");
     }
 }
+
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn a_request_continues_the_trace_of_a_proxy(pool: Pool) {
+    let app = router(state(pool));
+    let exporter = InMemorySpanExporter::default();
+    let provider = SdkTracerProvider::builder()
+        .with_simple_exporter(exporter.clone())
+        .build();
+    let subscriber = tracing_subscriber::registry().with(trace_layer(&provider));
+    let request = Request::get("/api/v1/origins")
+        .header(
+            "traceparent",
+            "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        )
+        .body(Body::empty())
+        .unwrap();
+
+    app.oneshot(request)
+        .with_subscriber(subscriber)
+        .await
+        .unwrap();
+
+    let spans = exporter.get_finished_spans().unwrap();
+    let request = spans
+        .iter()
+        .find(|span| span.name == "GET /api/v1/origins")
+        .unwrap();
+    assert_eq!(request.parent_span_id.to_string(), "00f067aa0ba902b7");
+    assert!(spans.len() > 1);
+    for span in &spans {
+        assert_eq!(
+            span.span_context.trace_id().to_string(),
+            "4bf92f3577b34da6a3ce929d0e0e4736"
+        );
+    }
+}
