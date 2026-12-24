@@ -1,6 +1,8 @@
 //! Rows read from and written to the database.
 
 use jiff_sqlx::{Date, Timestamp};
+use serde::{Deserialize, Serialize};
+use sqlx::types::Json;
 use uuid::Uuid;
 
 /// A user as needed to check a password.
@@ -120,6 +122,13 @@ pub enum MethodCategory {
 #[derive(Debug, Clone)]
 pub struct Method {
     pub id: Uuid,
+    pub name: String,
+    pub category: MethodCategory,
+}
+
+/// The editable fields of someone's own [`Method`].
+#[derive(Debug, Clone)]
+pub struct MethodFields {
     pub name: String,
     pub category: MethodCategory,
 }
@@ -286,6 +295,7 @@ pub struct Brew {
     pub score: Option<i16>,
     pub taste_tags: Vec<String>,
     pub notes: Option<String>,
+    pub recipe_id: Option<Uuid>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -314,6 +324,7 @@ pub struct BrewFields {
     pub score: Option<i16>,
     pub taste_tags: Vec<String>,
     pub notes: Option<String>,
+    pub recipe_id: Option<Uuid>,
 }
 
 /// Filters for listing brews; `None` means no filter.
@@ -326,4 +337,88 @@ pub struct BrewFilter {
     pub from: Option<Timestamp>,
     /// Brews made before this moment.
     pub to: Option<Timestamp>,
+}
+
+/// What to do in a step of a recipe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StepType {
+    Bloom,
+    Pour,
+    Wait,
+    Stir,
+    Press,
+    PreInfuse,
+    Extract,
+    Stop,
+}
+
+/// A step of a recipe, as stored in its JSON column.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RecipeStep {
+    #[serde(rename = "type")]
+    pub step_type: StepType,
+    /// Seconds after the start of the brew.
+    pub at_s: f64,
+    /// What the scale shows at the end of the step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_g: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// The settings of the main dial that a recipe suggests on a grinder model.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct GrindRange {
+    pub grinder_id: Uuid,
+    pub min_main: f64,
+    pub max_main: f64,
+}
+
+/// How to brew. Built in or someone's own.
+#[derive(Debug, Clone)]
+pub struct Recipe {
+    pub id: Uuid,
+    pub is_builtin: bool,
+    pub method_id: Uuid,
+    pub bean_id: Option<Uuid>,
+    pub brewer_id: Option<Uuid>,
+    pub name: String,
+    pub dose_g: f64,
+    pub target_g: f64,
+    pub water_temp_c: Option<f64>,
+    pub temp_note: Option<String>,
+    pub time_s: Option<f64>,
+    pub rest_from_day: Option<i16>,
+    pub rest_to_day: Option<i16>,
+    pub steps: Json<Vec<RecipeStep>>,
+    pub grind_ranges: Json<Vec<GrindRange>>,
+    pub notes: Option<String>,
+    pub is_public: bool,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// The editable fields of someone's own [`Recipe`].
+#[derive(Debug, Clone)]
+pub struct RecipeFields {
+    pub method_id: Uuid,
+    /// The bean it was made for, if not for any.
+    pub bean_id: Option<Uuid>,
+    /// The brewer model it was made for, if not for any.
+    pub brewer_id: Option<Uuid>,
+    pub name: String,
+    pub dose_g: f64,
+    /// Drink out for espresso, water in for other methods.
+    pub target_g: f64,
+    pub water_temp_c: Option<f64>,
+    pub temp_note: Option<String>,
+    pub time_s: Option<f64>,
+    /// The first and last day after the roast that the coffee is at its best. Both or neither.
+    pub rest_from_day: Option<i16>,
+    pub rest_to_day: Option<i16>,
+    pub steps: Vec<RecipeStep>,
+    pub grind_ranges: Vec<GrindRange>,
+    pub notes: Option<String>,
+    pub is_public: bool,
 }

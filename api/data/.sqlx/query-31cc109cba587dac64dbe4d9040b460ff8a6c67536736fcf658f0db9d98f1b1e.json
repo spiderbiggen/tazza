@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- A method of $2, or a built-in one when that is NULL.\nSELECT id, name, category AS \"category: MethodCategory\"\nFROM method\nWHERE id = $1\n  AND owner_id IS NOT DISTINCT FROM $2\n  AND deleted_at IS NULL\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "method",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "method",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "category: MethodCategory",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "method",
+            "name": "category"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "31cc109cba587dac64dbe4d9040b460ff8a6c67536736fcf658f0db9d98f1b1e"
+}

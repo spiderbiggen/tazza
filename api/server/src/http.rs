@@ -19,11 +19,13 @@ mod brews;
 mod flavor_tags;
 mod grinders;
 mod methods;
+mod recipes;
 mod roasters;
 pub mod session;
 mod tokens;
 mod user_brewers;
 mod user_grinders;
+mod user_methods;
 
 /// The largest body the unauthenticated token endpoint reads.
 const TOKEN_BODY_LIMIT: usize = 64 * 1024;
@@ -106,6 +108,14 @@ impl Modify for BearerAuth {
         user_brewers::list,
         user_brewers::put,
         user_brewers::delete,
+        user_methods::list,
+        user_methods::put,
+        user_methods::delete,
+        recipes::list,
+        recipes::get,
+        recipes::list_own,
+        recipes::put,
+        recipes::delete,
         bags::list,
         bags::put,
         bags::delete,
@@ -144,6 +154,18 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/v1/me/brewers/{id}",
             put(user_brewers::put).delete(user_brewers::delete),
+        )
+        .route("/v1/me/methods", get(user_methods::list))
+        .route(
+            "/v1/me/methods/{id}",
+            put(user_methods::put).delete(user_methods::delete),
+        )
+        .route("/v1/recipes", get(recipes::list))
+        .route("/v1/recipes/{id}", get(recipes::get))
+        .route("/v1/me/recipes", get(recipes::list_own))
+        .route(
+            "/v1/me/recipes/{id}",
+            put(recipes::put).delete(recipes::delete),
         )
         .route("/v1/bags", get(bags::list))
         .route("/v1/bags/{id}", put(bags::put).delete(bags::delete))

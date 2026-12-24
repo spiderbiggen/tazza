@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,\n       brewed_at AS \"brewed_at: jiff_sqlx::Timestamp\",\n       bean_id,\n       bag_id,\n       user_grinder_id,\n       user_brewer_id,\n       method_id,\n       grind_main,\n       grind_fine,\n       dose_g,\n       yield_g,\n       water_g,\n       water_temp_c,\n       time_s,\n       rating AS \"rating: Rating\",\n       score,\n       taste_tags,\n       notes,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM brew\nWHERE id = $1\n  AND owner_id = $2\n  AND deleted_at IS NULL\n",
+  "query": "SELECT id,\n       brewed_at AS \"brewed_at: jiff_sqlx::Timestamp\",\n       bean_id,\n       bag_id,\n       user_grinder_id,\n       user_brewer_id,\n       method_id,\n       grind_main,\n       grind_fine,\n       dose_g,\n       yield_g,\n       water_g,\n       water_temp_c,\n       time_s,\n       rating AS \"rating: Rating\",\n       score,\n       taste_tags,\n       notes,\n       recipe_id,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM brew\nWHERE id = $1\n  AND owner_id = $2\n  AND deleted_at IS NULL\n",
   "describe": {
     "columns": [
       {
@@ -203,6 +203,17 @@
       },
       {
         "ordinal": 18,
+        "name": "recipe_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "recipe_id"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
         "name": "created_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
@@ -213,7 +224,7 @@
         }
       },
       {
-        "ordinal": 19,
+        "ordinal": 20,
         "name": "updated_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
@@ -249,9 +260,10 @@
       true,
       false,
       true,
+      true,
       false,
       false
     ]
   },
-  "hash": "ff88a533690d2c29a8e8991796a57bbd2d665f37bf53b75b6b152c1e6e940735"
+  "hash": "18bdd807256613f5c3b962aebe2944707e2c36fbc9319d4db216f87628dcbd7a"
 }
