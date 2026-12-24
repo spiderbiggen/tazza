@@ -81,6 +81,19 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun `given too many attempts when submitted then the fields are kept`() = runTest {
+        auth.loginResult = DomainError.TooManyRequests.left()
+        val viewModel = viewModel()
+
+        viewModel.submit()
+        advanceUntilIdle()
+
+        assertEquals(ErrorMessage.TooManyAttempts, viewModel.state.value.error)
+        assertEquals("pw", viewModel.password.text.toString())
+        assertTrue(viewModel.state.value.canSubmit)
+    }
+
+    @Test
     fun `given an empty field when submitted then nothing is sent`() = runTest {
         listOf(viewModel(username = " "), viewModel(password = "")).forEach {
             it.submit()

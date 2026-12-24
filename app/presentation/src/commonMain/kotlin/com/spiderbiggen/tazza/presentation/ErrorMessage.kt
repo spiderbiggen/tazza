@@ -13,6 +13,7 @@ import com.spiderbiggen.tazza.presentation.resources.error_not_in_catalog
 import com.spiderbiggen.tazza.presentation.resources.error_photo_unusable
 import com.spiderbiggen.tazza.presentation.resources.error_shop_read_again
 import com.spiderbiggen.tazza.presentation.resources.error_shop_unavailable
+import com.spiderbiggen.tazza.presentation.resources.error_too_many_attempts
 import com.spiderbiggen.tazza.presentation.resources.error_unavailable
 import com.spiderbiggen.tazza.presentation.resources.error_unknown
 import com.spiderbiggen.tazza.presentation.resources.error_used_by_others
@@ -33,6 +34,8 @@ internal enum class ErrorMessage(val resource: StringResource) {
     InUse(Res.string.error_in_use),
     LoginExpired(Res.string.error_login_expired),
     WrongCredentials(Res.string.error_wrong_credentials),
+    /** More logins than the server allows in a short time. */
+    TooManyAttempts(Res.string.error_too_many_attempts),
     /** A file that the phone or the server cannot use as a photo. */
     PhotoUnusable(Res.string.error_photo_unusable),
     /** An address that does not lead to a Shopify shop. */
@@ -56,6 +59,7 @@ internal fun DomainError.toErrorMessage(
     when (this) {
         is DomainError.Unavailable -> ErrorMessage.Unavailable
         DomainError.NotFound -> notFound
+        DomainError.TooManyRequests -> ErrorMessage.TooManyAttempts
         DomainError.Unauthorized,
         DomainError.Forbidden,
         DomainError.InUse,

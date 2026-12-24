@@ -51,6 +51,16 @@ class AuthRepositoryTest {
     private val issued = """{"id":"t1","device_name":"Pixel","token":"s3cret-token"}"""
 
     @Test
+    fun `given too many attempts when logging in then that is the error`() = runTest {
+        val koin = koin { json("{}", HttpStatusCode.TooManyRequests) }
+
+        val result = koin.get<AuthRepository>().login("user", "pw", "Pixel")
+
+        assertEquals(DomainError.TooManyRequests, result.leftOrNull())
+        assertNull(store.get())
+    }
+
+    @Test
     fun `given valid credentials when logging in then the token is stored and the next request carries it`() =
         runTest {
             val koin = koin { request ->

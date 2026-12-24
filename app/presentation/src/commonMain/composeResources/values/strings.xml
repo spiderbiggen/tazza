@@ -319,6 +319,7 @@
     <string name="photo_choose">Choose from gallery</string>
     <string name="photo_size_hint">Resized to 1024 px on your phone before upload.</string>
     <string name="photo_uploading">Uploading the photo</string>
+    <string name="error_too_many_attempts">Too many attempts. Wait a minute and try again.</string>
     <string name="error_photo_unusable">This file cannot be used as a photo</string>
     <string name="scan_barcode">Scan barcode</string>
     <string name="scan_failed">The scanner did not start</string>
