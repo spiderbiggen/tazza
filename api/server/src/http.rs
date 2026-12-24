@@ -29,6 +29,7 @@ mod me;
 mod methods;
 mod observe;
 mod origins;
+pub mod rate_limit;
 mod recipes;
 mod roasters;
 pub mod session;
@@ -207,12 +208,15 @@ pub struct ApiDoc;
 /// Routes whose handler takes a [`session::Session`] need a valid token; all others are public
 /// and ignore the `Authorization` header.
 pub fn router(state: AppState) -> Router {
+    let token_limit = middleware::from_fn_with_state(state.clone(), rate_limit::limit);
     Router::new()
         .route(
             "/v1/auth/tokens",
             post(tokens::create).layer(DefaultBodyLimit::max(TOKEN_BODY_LIMIT)),
         )
         .route("/v1/auth/tokens/{id}", delete(tokens::revoke))
+        // Only for the routes above.
+        .route_layer(token_limit)
         .route("/v1/me", get(me::get))
         .route("/v1/roasters", get(roasters::list))
         .route(

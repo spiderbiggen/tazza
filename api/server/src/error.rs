@@ -6,6 +6,8 @@ use crate::application::imports::ImportError;
 use crate::auth::password::PasswordError;
 use crate::images::ProcessError;
 use crate::shopify::web::FetchError;
+use std::time::Duration;
+
 use axum::Json;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -30,6 +32,9 @@ pub enum Error {
     TooLarge,
     #[error("{0}")]
     Unsupported(&'static str),
+    /// The client has to wait this long.
+    #[error("Too many requests")]
+    TooManyRequests(Duration),
     /// Another server did not do its part.
     #[error("{0}")]
     Upstream(&'static str),
@@ -154,6 +159,7 @@ impl IntoResponse for Error {
             Error::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Error::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
             Error::Unsupported(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Error::TooManyRequests(_) => StatusCode::TOO_MANY_REQUESTS,
             Error::Upstream(_) => StatusCode::BAD_GATEWAY,
             Error::Image(_) | Error::Data(_) | Error::Password(_) => {
                 StatusCode::INTERNAL_SERVER_ERROR
@@ -172,6 +178,12 @@ impl IntoResponse for Error {
                 header::WWW_AUTHENTICATE,
                 header::HeaderValue::from_static("Bearer"),
             );
+        }
+        if let Error::TooManyRequests(wait) = self {
+            let seconds = wait.as_secs() + 1;
+            response
+                .headers_mut()
+                .insert(header::RETRY_AFTER, seconds.into());
         }
         response
     }

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::Context;
+use axum::http::HeaderName;
 use data::Pool;
 use tokio::net::{TcpListener, TcpStream};
 use tracing::{error, info};
@@ -11,6 +12,7 @@ use utoipa::OpenApi;
 
 use crate::application::imports::Previews;
 use crate::auth::password::Passwords;
+use crate::http::rate_limit::RateLimit;
 use crate::images::Images;
 use crate::images::store::{ImageStore, LocalStore};
 use crate::shopify::web::{PublicWeb, Web};
@@ -40,6 +42,7 @@ pub(crate) struct AppState {
     images: Arc<Images>,
     web: Arc<dyn Web>,
     previews: Arc<Previews>,
+    token_limit: Arc<RateLimit>,
 }
 
 impl AppState {
@@ -50,6 +53,7 @@ impl AppState {
             images: Arc::new(Images::new(MAX_CONCURRENT_IMAGES, store)),
             web,
             previews: Arc::default(),
+            token_limit: Arc::default(),
         })
     }
 }
@@ -59,6 +63,19 @@ fn addr() -> SocketAddr {
         .ok()
         .and_then(|value| value.parse().ok())
         .unwrap_or_else(|| ([0, 0, 0, 0], 8080).into())
+}
+
+/// The header in which a proxy puts the address of the client.
+fn client_ip_header() -> anyhow::Result<Option<HeaderName>> {
+    match env::var("TAZZA_CLIENT_IP_HEADER") {
+        Ok(name) if !name.is_empty() => {
+            let header = name
+                .parse()
+                .context("TAZZA_CLIENT_IP_HEADER is not a header")?;
+            Ok(Some(header))
+        }
+        _ => Ok(None),
+    }
 }
 
 #[tokio::main]
@@ -108,7 +125,8 @@ async fn run() -> anyhow::Result<()> {
     let store = LocalStore::open(folder.clone())
         .await
         .with_context(|| format!("cannot write images to {}", folder.display()))?;
-    let state = AppState::new(pool, Box::new(store), Arc::new(PublicWeb::new()?))?;
+    let mut state = AppState::new(pool, Box::new(store), Arc::new(PublicWeb::new()?))?;
+    state.token_limit = Arc::new(RateLimit::new(client_ip_header()?));
 
     if let (Ok(username), Ok(password)) = (
         env::var("TAZZA_ADMIN_USERNAME"),
@@ -123,7 +141,8 @@ async fn run() -> anyhow::Result<()> {
 
     let listener = TcpListener::bind(addr()).await?;
     info!("listening for requests on {}", addr());
-    axum::serve(listener, http::router(state))
+    let service = http::router(state).into_make_service_with_connect_info::<SocketAddr>();
+    axum::serve(listener, service)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
     info!("server stopped");
