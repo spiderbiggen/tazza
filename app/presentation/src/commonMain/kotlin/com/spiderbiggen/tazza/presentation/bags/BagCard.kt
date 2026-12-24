@@ -16,15 +16,19 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaCard
+import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.usecases.BagDetail
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.brews.toDateText
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.bag_bought
 import com.spiderbiggen.tazza.presentation.resources.bag_edit
 import com.spiderbiggen.tazza.presentation.resources.bag_finish
 import com.spiderbiggen.tazza.presentation.resources.bag_finished
 import com.spiderbiggen.tazza.presentation.resources.bag_grams_left_of
+import com.spiderbiggen.tazza.presentation.resources.bag_opened
+import com.spiderbiggen.tazza.presentation.resources.bag_price
 import com.spiderbiggen.tazza.presentation.resources.bag_reopen
 import com.spiderbiggen.tazza.presentation.resources.bag_this
 import com.spiderbiggen.tazza.presentation.resources.brews_left
@@ -66,6 +70,7 @@ internal fun BagCard(
                 Muted(listOfNotNull(bag.roastText(), days).joinToString(" \u00B7 "))
             }
             bag.finishedOn?.let { Muted(stringResource(Res.string.bag_finished, it.toDateText())) }
+            PurchaseFacts(bag)
             GramsLeft(detail)
             FlowRow {
                 TextButton({ actions.onEdit(bag) }, enabled = enabled) {
@@ -87,6 +92,19 @@ internal fun BagCard(
             }
         }
     }
+}
+
+/** When the [bag] was bought and opened, its price and notes, as far as they are known. */
+@Composable
+private fun PurchaseFacts(bag: Bag) {
+    val facts =
+        listOfNotNull(
+            bag.purchasedOn?.let { stringResource(Res.string.bag_bought, it.toDateText()) },
+            bag.priceCents?.let { stringResource(Res.string.bag_price, formatPrice(it)) },
+            bag.openedOn?.let { stringResource(Res.string.bag_opened, it.toDateText()) },
+        )
+    if (facts.isNotEmpty()) Muted(facts.joinToString(" \u00B7 "))
+    bag.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 }
 
 /** What is left of the bag, unless its weight is not known. */

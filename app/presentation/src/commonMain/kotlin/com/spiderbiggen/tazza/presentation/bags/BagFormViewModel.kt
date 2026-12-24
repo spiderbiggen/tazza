@@ -57,6 +57,27 @@ internal sealed interface BagFormUiState {
     }
 }
 
+/** The fields of the form that are typed in. */
+internal class BagFormTexts {
+    val otherSize = TextFieldState()
+    val price = TextFieldState()
+    val notes = TextFieldState()
+
+    fun show(form: BagForm) {
+        otherSize.show(form.otherSize)
+        price.show(form.price)
+        notes.show(form.notes)
+    }
+
+    /** The [form] with what is typed now. */
+    fun copyTo(form: BagForm): BagForm =
+        form.copy(
+            otherSize = otherSize.text.toString(),
+            price = price.text.toString(),
+            notes = notes.text.toString(),
+        )
+}
+
 /** The form for a new bag of the bean with this [beanId], or to correct the one with [bagId]. */
 internal class BagFormViewModel(
     private val beanId: BeanId,
@@ -77,15 +98,15 @@ internal class BagFormViewModel(
             .onStart { load() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), BagFormUiState.Loading)
 
-    /** The size the user types. Typing in it changes the form in [state]. */
-    val otherSize = TextFieldState()
+    /** What the user types. Typing in it changes the form in [state]. */
+    val texts = BagFormTexts()
 
     private var loading: Job? = null
 
     init {
         viewModelScope.launch { auth.logins.collect { clearLoginError() } }
         viewModelScope.launch {
-            snapshotFlow { otherSize.text.toString() }.collect { copyText() }
+            snapshotFlow { texts.copyTo(BagForm()) }.collect { copyText() }
         }
     }
 
@@ -117,7 +138,7 @@ internal class BagFormViewModel(
         val bean = getBeanDetail(beanId).bind()
         val form = storedForm().startedFrom(stored, ::newId)
         savedState[FORM] = Json.encodeToString(form)
-        otherSize.show(form.otherSize)
+        texts.show(form)
         BagFormUiState.Content(bean, stored, currentDay(), form)
     }
 
@@ -125,9 +146,9 @@ internal class BagFormViewModel(
     fun edit(change: (BagForm) -> BagForm) {
         val content = mutableState.value as? BagFormUiState.Content
         if (content?.canEdit != true) return
-        val form = change(content.form.copy(otherSize = otherSize.text.toString()))
+        val form = change(texts.copyTo(content.form))
         savedState[FORM] = Json.encodeToString(form)
-        otherSize.show(form.otherSize)
+        texts.show(form)
         updateContent { it.copy(form = form) }
     }
 
@@ -151,10 +172,10 @@ internal class BagFormViewModel(
         }
     }
 
-    /** Brings the form up to date with the field, or undoes what was typed during a save. */
+    /** Brings the form up to date with the fields, or undoes what was typed during a save. */
     private fun copyText() {
         val content = mutableState.value as? BagFormUiState.Content ?: return
-        if (content.canEdit) edit { it } else otherSize.show(content.form.otherSize)
+        if (content.canEdit) edit { it } else texts.show(content.form)
     }
 
     private fun clearLoginError() = updateContent {

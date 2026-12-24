@@ -24,7 +24,7 @@ internal val openBag =
 /** A bag of which only the bean is known. */
 internal val bareBag = Bag(BagId("bare"), nameOnlyBean.id)
 
-/** A bag that was finished, with fields the app does not show. */
+/** A bag that was finished, with a price and notes. */
 internal val finishedBag =
     openBag.copy(
         id = BagId("finished"),
