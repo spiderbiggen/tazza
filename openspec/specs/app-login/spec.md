@@ -53,7 +53,7 @@ The login screen SHALL ask for a username and password, hide the password as it 
 - **THEN** the screen shows progress and cannot be submitted again
 
 ### Requirement: Failed login
-When a login fails, the screen SHALL say why in readable terms and keep the username. Wrong credentials SHALL be told apart from a server that cannot be reached.
+When a login fails, the screen SHALL say why in readable terms and keep the username. Wrong credentials SHALL be told apart from a server that cannot be reached, and from too many attempts.
 
 #### Scenario: Wrong password
 - **WHEN** the server rejects the credentials
@@ -62,6 +62,10 @@ When a login fails, the screen SHALL say why in readable terms and keep the user
 #### Scenario: Server unreachable
 - **WHEN** the server cannot be reached
 - **THEN** the screen says so and the user can try again
+
+#### Scenario: Too many attempts
+- **WHEN** the server refuses a login because there were too many
+- **THEN** the screen says to wait a minute, and keeps the username and the password
 
 ### Requirement: Rejected token
 When the server no longer accepts the stored token, the app SHALL offer to log in again and SHALL keep what the user had entered.
