@@ -1,8 +1,8 @@
 use crate::AppState;
 use crate::application::gear;
 use crate::error::{Error, ErrorBody};
-use crate::http::put_response;
 use crate::http::session::Session;
+use crate::http::{DeleteResponses, Deleted, put_response};
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -110,4 +110,21 @@ pub async fn put(
 ) -> Result<(StatusCode, Json<UserGrinder>), Error> {
     let grinder = gear::put_grinder(&pool, &user, id, request.into()).await?;
     Ok(put_response(grinder))
+}
+
+/// Delete one of the caller's grinders. Its brews stay as they are.
+#[utoipa::path(
+    delete,
+    path = "/v1/me/grinders/{id}", operation_id = "delete_user_grinder", tag = "gear",
+    params(("id" = Uuid, Path)),
+    security(("bearer" = [])),
+    responses(DeleteResponses)
+)]
+pub async fn delete(
+    Session(user): Session,
+    State(AppState { pool, .. }): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Deleted, Error> {
+    gear::delete_grinder(&pool, &user, id).await?;
+    Ok(Deleted)
 }

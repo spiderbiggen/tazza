@@ -62,6 +62,9 @@ pub struct Brew {
     bag_id: Option<Uuid>,
     /// One of the caller's grinders.
     user_grinder_id: Uuid,
+    /// The brewer it was made with.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    user_brewer_id: Option<Uuid>,
     method_id: Uuid,
     grind: GrindSetting,
     /// Coffee in, in grams.
@@ -100,6 +103,7 @@ impl From<models::Brew> for Brew {
             bean_id: brew.bean_id,
             bag_id: brew.bag_id,
             user_grinder_id: brew.user_grinder_id,
+            user_brewer_id: brew.user_brewer_id,
             method_id: brew.method_id,
             grind: GrindSetting {
                 main: brew.grind_main,
@@ -130,6 +134,8 @@ pub struct BrewFields {
     bag_id: Option<Uuid>,
     /// One of the caller's grinders.
     user_grinder_id: Uuid,
+    /// The brewer it was made with, one of the caller's own.
+    user_brewer_id: Option<Uuid>,
     method_id: Uuid,
     grind: GrindSetting,
     /// Coffee in, in grams.
@@ -156,6 +162,7 @@ impl From<BrewFields> for models::BrewFields {
             bean_id: fields.bean_id,
             bag_id: fields.bag_id,
             user_grinder_id: fields.user_grinder_id,
+            user_brewer_id: fields.user_brewer_id,
             method_id: fields.method_id,
             grind_main: fields.grind.main,
             grind_fine: fields.grind.fine,

@@ -2,16 +2,19 @@
 
 use crate::AppState;
 use crate::application::Put;
+use crate::error::ErrorBody;
 use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
 use serde::Serialize;
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
-use utoipa::{Modify, OpenApi, ToSchema};
+use utoipa::{IntoResponses, Modify, OpenApi, ToSchema};
 
 mod bags;
 mod beans;
+mod brewers;
 mod brews;
 mod flavor_tags;
 mod grinders;
@@ -19,6 +22,7 @@ mod methods;
 mod roasters;
 pub mod session;
 mod tokens;
+mod user_brewers;
 mod user_grinders;
 
 /// The largest body the unauthenticated token endpoint reads.
@@ -41,6 +45,27 @@ fn put_response<T, B: From<T>>(put: Put<T>) -> (StatusCode, Json<B>) {
         Put::Created(row) => (StatusCode::CREATED, Json(row.into())),
         Put::Replaced(row) => (StatusCode::OK, Json(row.into())),
     }
+}
+
+/// What deleting one of the caller's rows responds with, and its documentation.
+struct Deleted;
+
+impl IntoResponse for Deleted {
+    fn into_response(self) -> Response {
+        StatusCode::NO_CONTENT.into_response()
+    }
+}
+
+/// The documented responses of a handler that returns [`Deleted`].
+#[derive(IntoResponses)]
+#[expect(dead_code, reason = "only read by the derive")]
+enum DeleteResponses {
+    #[response(status = 204, description = "Deleted")]
+    Deleted,
+    #[response(status = 401)]
+    Unauthorized(ErrorBody),
+    #[response(status = 404)]
+    NotFound(ErrorBody),
 }
 
 struct BearerAuth;
@@ -74,15 +99,20 @@ impl Modify for BearerAuth {
         beans::put,
         methods::list,
         grinders::list,
+        brewers::list,
         user_grinders::list,
         user_grinders::put,
+        user_grinders::delete,
+        user_brewers::list,
+        user_brewers::put,
+        user_brewers::delete,
         bags::list,
         bags::put,
         bags::delete,
         brews::list,
         brews::put,
     ),
-    components(schemas(Health, crate::error::ErrorBody)),
+    components(schemas(Health, ErrorBody)),
     modifiers(&BearerAuth)
 )]
 pub struct ApiDoc;
@@ -104,8 +134,17 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/beans/{id}", get(beans::get).put(beans::put))
         .route("/v1/methods", get(methods::list))
         .route("/v1/grinders", get(grinders::list))
+        .route("/v1/brewers", get(brewers::list))
         .route("/v1/me/grinders", get(user_grinders::list))
-        .route("/v1/me/grinders/{id}", put(user_grinders::put))
+        .route(
+            "/v1/me/grinders/{id}",
+            put(user_grinders::put).delete(user_grinders::delete),
+        )
+        .route("/v1/me/brewers", get(user_brewers::list))
+        .route(
+            "/v1/me/brewers/{id}",
+            put(user_brewers::put).delete(user_brewers::delete),
+        )
         .route("/v1/bags", get(bags::list))
         .route("/v1/bags/{id}", put(bags::put).delete(bags::delete))
         .route("/v1/brews", get(brews::list))

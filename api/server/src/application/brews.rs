@@ -16,7 +16,8 @@ pub async fn list(
 }
 
 /// Logs a brew, or replaces its fields when the id exists. The grinder must be the user's own and
-/// the grind setting must fit its model. A bag must be the user's own and hold the same bean.
+/// the grind setting must fit its model. A bag must be the user's own and hold the same bean,
+/// and a brewer must be the user's own.
 #[instrument(name = "application.brews.put", skip_all, fields(brew_id = %id, user_id = %user.id))]
 pub async fn put(
     pool: &Pool,
@@ -46,6 +47,14 @@ pub async fn put(
                 return Err(PersonalError::Invalid("bag_id is a bag of another bean"));
             }
             bag => bag?,
+        };
+    }
+    if let Some(brewer_id) = fields.user_brewer_id {
+        match data::user_brewers::get_for_update(&mut *transaction, brewer_id, user.id).await {
+            Err(data::Error::NotFound) => {
+                return Err(PersonalError::Invalid("user_brewer_id is not your brewer"));
+            }
+            brewer => brewer?,
         };
     }
     let created = data::brews::put(&mut *transaction, id, user.id, &fields).await?;
