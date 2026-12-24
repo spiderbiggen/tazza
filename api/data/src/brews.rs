@@ -1,5 +1,5 @@
-use crate::Error;
 use crate::models::{Brew, BrewFields, BrewFilter, NamedBrew, Rating};
+use crate::{Error, require_row};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
@@ -97,9 +97,5 @@ where
     E: Executor<'e, Database = Postgres>,
 {
     let query = sqlx::query_file!("queries/brews/delete.sql", id, owner_id);
-    let done = query.execute(executor).await?;
-    if done.rows_affected() == 0 {
-        return Err(Error::NotFound);
-    }
-    Ok(())
+    require_row(&query.execute(executor).await?)
 }

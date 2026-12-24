@@ -1,5 +1,5 @@
 use crate::models::{GrindRange, Recipe, RecipeFields, RecipeStep, RowFilter};
-use crate::{Error, Timestamp};
+use crate::{Error, Timestamp, require_row};
 use sqlx::types::Json;
 use sqlx::{Executor, PgConnection, Postgres};
 use tracing::instrument;
@@ -114,9 +114,5 @@ where
     E: Executor<'e, Database = Postgres>,
 {
     let query = sqlx::query_file!("queries/recipes/delete.sql", id, owner_id);
-    let done = query.execute(executor).await?;
-    if done.rows_affected() == 0 {
-        return Err(Error::NotFound);
-    }
-    Ok(())
+    require_row(&query.execute(executor).await?)
 }

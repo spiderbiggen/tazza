@@ -1,7 +1,7 @@
 //! The brew log.
 
 use crate::application::recipes::require_method;
-use crate::application::{Edit, PersonalError, Put};
+use crate::application::{Edit, PersonalError, Put, referred};
 use crate::auth::SessionUser;
 use data::models::{Brew, BrewFields, BrewFilter, Grinder, SettingType};
 use data::{Pool, Uuid};
@@ -36,45 +36,26 @@ pub async fn put(
     };
     let stored = stored.as_ref();
     let keeps_grinder = stored.is_some_and(|brew| brew.user_grinder_id == fields.user_grinder_id);
-    let model = match data::user_grinders::model(
-        &mut *transaction,
-        fields.user_grinder_id,
-        user.id,
-        keeps_grinder,
-    )
-    .await
-    {
-        Err(data::Error::NotFound) => {
-            return Err(PersonalError::Invalid(
-                "user_grinder_id is not your grinder",
-            ));
-        }
-        model => model?,
-    };
+    let grinder_id = fields.user_grinder_id;
+    let model =
+        data::user_grinders::model(&mut *transaction, grinder_id, user.id, keeps_grinder).await;
+    let model = referred(model, "user_grinder_id is not your grinder")?;
     check_grind(&model, fields.grind_main, fields.grind_fine).map_err(PersonalError::Invalid)?;
     // The bean of a bag is fixed, so one that is kept still holds the same.
     if let Some(bag_id) = fields.bag_id
         && !stored.is_some_and(|brew| brew.bag_id == Some(bag_id) && brew.bean_id == fields.bean_id)
     {
-        match data::bags::get_for_update(&mut *transaction, bag_id, user.id).await {
-            Err(data::Error::NotFound) => {
-                return Err(PersonalError::Invalid("bag_id is not your bag"));
-            }
-            Ok(bag) if bag.bean_id != fields.bean_id => {
-                return Err(PersonalError::Invalid("bag_id is a bag of another bean"));
-            }
-            bag => bag?,
-        };
+        let bag = data::bags::get_for_update(&mut *transaction, bag_id, user.id).await;
+        if referred(bag, "bag_id is not your bag")?.bean_id != fields.bean_id {
+            return Err(PersonalError::Invalid("bag_id is a bag of another bean"));
+        }
     }
     if let Some(brewer_id) = fields.user_brewer_id
         && stored.and_then(|brew| brew.user_brewer_id) != Some(brewer_id)
     {
-        match data::user_brewers::get_for_update(&mut *transaction, brewer_id, user.id).await {
-            Err(data::Error::NotFound) => {
-                return Err(PersonalError::Invalid("user_brewer_id is not your brewer"));
-            }
-            brewer => brewer?,
-        };
+        let brewer =
+            data::user_brewers::get_for_update(&mut *transaction, brewer_id, user.id).await;
+        referred(brewer, "user_brewer_id is not your brewer")?;
     }
     if stored.is_none_or(|brew| brew.method_id != fields.method_id) {
         require_method(&mut transaction, user, fields.method_id).await?;
@@ -90,11 +71,7 @@ pub async fn put(
     let created = data::brews::put(&mut *transaction, id, user.id, &fields).await?;
     let brew = data::brews::get(&mut *transaction, id, user.id).await?;
     data::commit(transaction).await?;
-    Ok(if created {
-        Put::Created(brew)
-    } else {
-        Put::Replaced(brew)
-    })
+    Ok(Put::new(created, brew))
 }
 
 /// Deletes a brew.

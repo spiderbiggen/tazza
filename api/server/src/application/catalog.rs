@@ -1,6 +1,6 @@
 //! The shared catalog: roasters, beans, flavour tags, brew methods, and grinder and brewer models.
 
-use crate::application::{Edit, Put};
+use crate::application::{Edit, Put, require_name};
 use crate::auth::SessionUser;
 use data::Uuid;
 pub use data::catalog::CatalogKind;
@@ -35,13 +35,6 @@ impl From<data::Error> for CatalogError {
             error => Self::Data(error),
         }
     }
-}
-
-fn require_name(name: &str) -> Result<(), CatalogError> {
-    if name.trim().is_empty() {
-        return Err(CatalogError::Invalid("name is required"));
-    }
-    Ok(())
 }
 
 /// Locks the row and checks that the user may change it: admins always, and the user who added it
@@ -134,7 +127,7 @@ pub async fn put_roaster(
     fields: RoasterFields,
 ) -> Result<Put<Roaster>, CatalogError> {
     let user = &edit.user;
-    require_name(&fields.name)?;
+    require_name(&fields.name).map_err(CatalogError::Invalid)?;
     let mut transaction = edit.begin(pool).await?;
     // Inserting first leaves no gap in which a simultaneous request can take the id.
     let created = data::roasters::insert(&mut *transaction, id, user.id, &fields).await?;
@@ -144,11 +137,7 @@ pub async fn put_roaster(
     }
     let roaster = data::roasters::get(&mut *transaction, id).await?;
     data::commit(transaction).await?;
-    Ok(if created {
-        Put::Created(roaster)
-    } else {
-        Put::Replaced(roaster)
-    })
+    Ok(Put::new(created, roaster))
 }
 
 #[instrument(name = "application.catalog.list_beans", skip_all)]
@@ -172,7 +161,7 @@ pub async fn put_bean(
     flavor_tags: &[String],
 ) -> Result<Put<Bean>, CatalogError> {
     let user = &edit.user;
-    require_name(&fields.name)?;
+    require_name(&fields.name).map_err(CatalogError::Invalid)?;
     let mut transaction = edit.begin(pool).await?;
     // Inserting first leaves no gap in which a simultaneous request can take the id.
     let created = data::beans::insert(&mut *transaction, id, user.id, &fields).await?;
@@ -183,11 +172,7 @@ pub async fn put_bean(
     data::beans::set_flavor_tags(&mut transaction, id, flavor_tags).await?;
     let bean = data::beans::get(&mut *transaction, id).await?;
     data::commit(transaction).await?;
-    Ok(if created {
-        Put::Created(bean)
-    } else {
-        Put::Replaced(bean)
-    })
+    Ok(Put::new(created, bean))
 }
 
 #[instrument(name = "application.catalog.get_grinder", skip_all, fields(grinder_id = %id))]
@@ -205,8 +190,8 @@ pub async fn put_grinder(
     fields: GrinderFields,
 ) -> Result<Put<Grinder>, CatalogError> {
     let user = &edit.user;
-    require_name(&fields.brand)?;
-    require_name(&fields.name)?;
+    require_name(&fields.brand).map_err(CatalogError::Invalid)?;
+    require_name(&fields.name).map_err(CatalogError::Invalid)?;
     check_dials(&fields).map_err(CatalogError::Invalid)?;
     let mut transaction = edit.begin(pool).await?;
     let created = data::grinders::insert(&mut *transaction, id, user.id, &fields).await?;
@@ -216,11 +201,7 @@ pub async fn put_grinder(
     }
     let grinder = data::grinders::get(&mut *transaction, id).await?;
     data::commit(transaction).await?;
-    Ok(if created {
-        Put::Created(grinder)
-    } else {
-        Put::Replaced(grinder)
-    })
+    Ok(Put::new(created, grinder))
 }
 
 fn check_dials(fields: &GrinderFields) -> Result<(), &'static str> {
@@ -260,8 +241,8 @@ pub async fn put_brewer(
     fields: BrewerFields,
 ) -> Result<Put<Brewer>, CatalogError> {
     let user = &edit.user;
-    require_name(&fields.brand)?;
-    require_name(&fields.name)?;
+    require_name(&fields.brand).map_err(CatalogError::Invalid)?;
+    require_name(&fields.name).map_err(CatalogError::Invalid)?;
     let mut transaction = edit.begin(pool).await?;
     let created = data::brewers::insert(&mut *transaction, id, user.id, &fields).await?;
     if !created {
@@ -270,9 +251,5 @@ pub async fn put_brewer(
     }
     let brewer = data::brewers::get(&mut *transaction, id).await?;
     data::commit(transaction).await?;
-    Ok(if created {
-        Put::Created(brewer)
-    } else {
-        Put::Replaced(brewer)
-    })
+    Ok(Put::new(created, brewer))
 }

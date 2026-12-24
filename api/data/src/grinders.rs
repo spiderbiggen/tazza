@@ -1,5 +1,5 @@
-use crate::Error;
 use crate::models::{FinerIs, Grinder, GrinderFields, RowFilter, SettingType};
+use crate::{Error, require_row};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
@@ -83,9 +83,5 @@ where
         fields.max_fine,
         fields.step_fine,
     );
-    let done = query.execute(executor).await?;
-    if done.rows_affected() == 0 {
-        return Err(Error::NotFound);
-    }
-    Ok(())
+    require_row(&query.execute(executor).await?)
 }
