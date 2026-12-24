@@ -30,7 +30,7 @@ internal class OfflineMethodRepository(
         )
 
     override suspend fun deleteMethod(id: MethodId): Either<DomainError, Unit> =
-        rows.deletePersonal(RowKind.Methods, id.value)
+        rows.delete(RowKind.Methods, id.value)
 
     private fun List<ApiMethod>.toMethods() = sortedByName { it.name }.map { it.toDomain() }
 }

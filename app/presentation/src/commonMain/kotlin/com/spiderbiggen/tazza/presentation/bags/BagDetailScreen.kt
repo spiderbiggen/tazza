@@ -22,7 +22,6 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.RestStatus
@@ -48,7 +47,6 @@ import com.spiderbiggen.tazza.presentation.resources.bag_brew
 import com.spiderbiggen.tazza.presentation.resources.bag_delete_consequence
 import com.spiderbiggen.tazza.presentation.resources.bag_delete_question
 import com.spiderbiggen.tazza.presentation.resources.bag_not_changed
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import org.jetbrains.compose.resources.stringResource
 
 /** What the screen of a bag can ask for. */
@@ -106,7 +104,7 @@ internal fun BagDetailScreen(
     TazzaScreen(
         title = { content?.detail?.bean?.roasterName?.let { RoasterTitle(it) } },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
         bottomBar = {
             val bag = content?.detail?.bag
             if (bag != null && !bag.isFinished) {

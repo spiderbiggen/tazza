@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.GrinderModel
@@ -36,11 +35,11 @@ import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.preview.sampleHome
 import com.spiderbiggen.tazza.presentation.resources.Res
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.grind_settings
 import com.spiderbiggen.tazza.presentation.resources.grind_settings_hint
 import com.spiderbiggen.tazza.presentation.resources.label_coarse
@@ -90,10 +89,10 @@ internal fun GrindSettingsScreen(
 ) {
     TazzaScreen(
         title = {
-            Text(stringResource(Res.string.grind_settings), Modifier.semantics { heading() })
+            ScreenTitle(Res.string.grind_settings)
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
         bottomBar = {
             if (state is GrindSettingsUiState.Content) {
                 SaveBar(

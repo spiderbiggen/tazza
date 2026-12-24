@@ -8,13 +8,11 @@ import com.spiderbiggen.tazza.data.mapping.toDomain
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 
 internal class OfflineRoasterRepository(
     private val rows: OfflineRows,
     private val api: CatalogApi,
-    private val changes: CatalogChanges,
 ) : RoasterRepository {
     override suspend fun getRoasters(): Either<DomainError, List<Roaster>> =
         rows
@@ -27,15 +25,13 @@ internal class OfflineRoasterRepository(
             .map { it.toDomain() }
 
     override suspend fun saveRoaster(roaster: Roaster): Either<DomainError, Unit> =
-        rows
-            .put(
-                RowKind.Roasters,
-                roaster.id.value,
-                RoasterFields.serializer(),
-                roaster.toApiFields(),
-            )
-            .onRight { changes.announce() }
+        rows.put(
+            RowKind.Roasters,
+            roaster.id.value,
+            RoasterFields.serializer(),
+            roaster.toApiFields(),
+        )
 
     override suspend fun deleteRoaster(id: RoasterId): Either<DomainError, Unit> =
-        rows.deleteShared(RowKind.Roasters, id.value).onRight { changes.announce() }
+        rows.delete(RowKind.Roasters, id.value)
 }

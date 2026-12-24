@@ -16,23 +16,31 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.components.TazzaBackButton
+import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.go_back
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * App bar and content of a screen, centred at a limited width on wide windows. It stays above the
- * keyboard.
+ * keyboard. With [onBack] it has a button to go back.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TazzaScreen(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    navigationIcon: @Composable () -> Unit = {},
+    onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
@@ -41,12 +49,24 @@ internal fun TazzaScreen(
         Scaffold(
             modifier = Modifier.widthIn(max = 640.dp).imePadding(),
             topBar = {
-                TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions)
+                TopAppBar(
+                    title = title,
+                    navigationIcon = {
+                        onBack?.let { TazzaBackButton(it, stringResource(Res.string.go_back)) }
+                    },
+                    actions = actions,
+                )
             },
             bottomBar = bottomBar,
             content = content,
         )
     }
+}
+
+/** The [title] of a [TazzaScreen], when that says what the screen is. */
+@Composable
+internal fun ScreenTitle(title: StringResource) {
+    Text(stringResource(title), Modifier.semantics { heading() })
 }
 
 /** The main action of a screen, for the bottom bar of [TazzaScreen], in line with its content. */

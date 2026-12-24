@@ -63,7 +63,7 @@ class CatalogFormScreenTest {
             onNodeWithText("Delete roaster").assertDoesNotExist()
             onNodeWithText("Save").assertIsNotEnabled()
 
-            state = state.copy(isComplete = true)
+            state = state.copy(form = CatalogForm(mapOf(CatalogField.Name to "Nordlys")))
             onNodeWithText("Save").assertIsEnabled().performClick()
 
             assertEquals(listOf("save"), called)

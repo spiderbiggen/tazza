@@ -3,13 +3,10 @@ package com.spiderbiggen.tazza.presentation.catalog
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,6 +17,7 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.LoadingState
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.preview.sampleCatalog
@@ -110,7 +108,7 @@ internal fun CatalogScreen(
 ) {
     TazzaScreen(
         title = {
-            Text(stringResource(Res.string.catalog_title), Modifier.semantics { heading() })
+            ScreenTitle(Res.string.catalog_title)
         },
         modifier = modifier,
         actions = {

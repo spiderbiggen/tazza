@@ -3,21 +3,17 @@ package com.spiderbiggen.tazza.presentation.gear
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.Choices
@@ -28,7 +24,9 @@ import com.spiderbiggen.tazza.presentation.components.FormColumn
 import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
+import com.spiderbiggen.tazza.presentation.components.WordsField
 import com.spiderbiggen.tazza.presentation.preview.sampleGearModels
 import com.spiderbiggen.tazza.presentation.preview.storedGrinder
 import com.spiderbiggen.tazza.presentation.resources.Res
@@ -43,7 +41,6 @@ import com.spiderbiggen.tazza.presentation.resources.delete_grinder_question
 import com.spiderbiggen.tazza.presentation.resources.edit_brewer_title
 import com.spiderbiggen.tazza.presentation.resources.edit_grinder_title
 import com.spiderbiggen.tazza.presentation.resources.gear_delete_consequence
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.grinder_not_changed
 import com.spiderbiggen.tazza.presentation.resources.grinder_not_saved
 import com.spiderbiggen.tazza.presentation.resources.label_nickname
@@ -103,14 +100,12 @@ internal fun GearFormScreen(
     modifier: Modifier = Modifier,
 ) {
     val labels = GearLabels.of(state)
-    // Without its stored values there is nothing to correct.
-    val hasForm = state.isNew || state.models is Choices.Loaded
     TazzaScreen(
-        title = { Text(stringResource(labels.title), Modifier.semantics { heading() }) },
+        title = { ScreenTitle(labels.title) },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
         bottomBar = {
-            if (hasForm) {
+            if (state.hasForm) {
                 SaveBar(
                     SaveStatus(state.canSave, state.isSending, state.sendError),
                     notSaved = stringResource(labels.notSaved),
@@ -121,13 +116,13 @@ internal fun GearFormScreen(
         },
     ) { padding ->
         when (val models = state.models) {
-            is Choices.Failed if !hasForm ->
+            is Choices.Failed if !state.hasForm ->
                 ErrorState(
                     models.message,
                     ErrorActions(actions.onRetry, actions.onLogin, actions.onBack),
                     Modifier.padding(padding),
                 )
-            Choices.Loading if !hasForm -> LoadingState(Modifier.padding(padding))
+            Choices.Loading if !state.hasForm -> LoadingState(Modifier.padding(padding))
             else -> GearFields(state, texts, actions, padding)
         }
     }
@@ -152,13 +147,7 @@ private fun GearFields(
                     imeAction = ImeAction.Next,
                 ),
         )
-        TazzaTextField(
-            state = texts.notes,
-            label = stringResource(Res.string.label_notes),
-            enabled = state.canEdit,
-            singleLine = false,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        )
+        WordsField(texts.notes, Res.string.label_notes, state.canEdit, isSingleLine = false)
         if (!state.isNew) {
             if (state.kind == GearKind.Grinder) BurrsField(state, actions)
             val labels = GearLabels.of(state)

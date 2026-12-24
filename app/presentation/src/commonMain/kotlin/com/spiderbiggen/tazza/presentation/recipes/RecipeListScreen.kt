@@ -21,7 +21,6 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.usecases.RecipeBook
@@ -32,6 +31,7 @@ import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowDivider
 import com.spiderbiggen.tazza.presentation.components.RowTitle
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.gear.label
 import com.spiderbiggen.tazza.presentation.preview.sampleBook
@@ -39,7 +39,6 @@ import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_method
 import com.spiderbiggen.tazza.presentation.resources.add_recipe
 import com.spiderbiggen.tazza.presentation.resources.bag_recipe_amounts
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.methods_none
 import com.spiderbiggen.tazza.presentation.resources.methods_own
 import com.spiderbiggen.tazza.presentation.resources.recipe_for
@@ -82,10 +81,10 @@ internal fun RecipeListScreen(
 ) {
     TazzaScreen(
         title = {
-            Text(stringResource(Res.string.recipes_title), Modifier.semantics { heading() })
+            ScreenTitle(Res.string.recipes_title)
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
     ) { padding ->
         when (state) {
             RecipeListUiState.Loading -> LoadingState(Modifier.padding(padding))

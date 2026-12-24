@@ -81,7 +81,6 @@
     <string name="nudge_coarsest">The last one at %1$s was bitter, but your grinder cannot go coarser.</string>
     <string name="grind_suggested">Suggested: %1$s</string>
     <string name="grind_use">Use</string>
-    <string name="add_bean">Add bean</string>
     <string name="add_bean_title">New bean</string>
     <string name="label_bean_name">Name</string>
     <string name="label_roaster">Roaster</string>

@@ -17,6 +17,9 @@ import kotlin.time.Instant
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
+private val WaitingEdit.path: String
+    get() = RowKind.writable.getValue(kind).pathOf(rowId)
+
 /** Sends edits to the API at [baseUrl], as they were stored. */
 internal class EditSender(private val baseUrl: String, private val client: HttpClient) {
     /** The row as the server has it afterwards, or null when it is deleted. */

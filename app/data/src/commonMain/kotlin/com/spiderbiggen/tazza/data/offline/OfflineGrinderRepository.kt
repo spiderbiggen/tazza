@@ -39,7 +39,7 @@ internal class OfflineGrinderRepository(
         )
 
     override suspend fun deleteGrinder(id: UserGrinderId): Either<DomainError, Unit> =
-        rows.deletePersonal(RowKind.UserGrinders, id.value)
+        rows.delete(RowKind.UserGrinders, id.value)
 
     override suspend fun getReferences(
         id: UserGrinderId

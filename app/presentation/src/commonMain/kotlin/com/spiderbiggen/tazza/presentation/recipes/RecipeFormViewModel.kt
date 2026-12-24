@@ -12,7 +12,10 @@ import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.usecases.GetRecipeBook
 import com.spiderbiggen.tazza.domain.usecases.RecipeBook
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.components.SaveStatus
+import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.navigation.RecipeFormKey
+import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -21,7 +24,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 /** What the recipe form shows. */
 internal sealed interface RecipeFormUiState {
@@ -49,6 +51,13 @@ internal sealed interface SendStatus {
     data object Done : SendStatus
 
     data class Failed(val message: ErrorMessage) : SendStatus
+
+    /** What is left of it after a login, which solves [ErrorMessage.LoginExpired]. */
+    fun afterLogin(): SendStatus = if (this == Failed(ErrorMessage.LoginExpired)) Idle else this
+
+    /** The same for the save button of a form that [canSave] or not. */
+    fun toSaveStatus(canSave: Boolean) =
+        SaveStatus(canSave, this == Sending, (this as? Failed)?.message)
 }
 
 /** The form for the user's own recipe that the [key] tells about. */
@@ -124,20 +133,18 @@ internal class RecipeFormViewModel(
         val form = RecipeForm(book, input)
         keeping?.cancel()
         keeping = viewModelScope.launch {
-            snapshotFlow { form.input }.collect { savedState[INPUT] = Json.encodeToString(it) }
+            snapshotFlow { form.input }.collect { savedState.store(INPUT, it) }
         }
         return form
     }
 
-    private fun storedInput(): RecipeInput? =
-        savedState.get<String>(INPUT)?.let { Json.decodeFromString(it) }
+    private fun storedInput(): RecipeInput? = savedState.load(INPUT)
 
     private fun onLogin() {
         val current = mutableState.value
-        val expired = ErrorMessage.LoginExpired
-        if (current == RecipeFormUiState.Error(expired)) load()
-        if (current is RecipeFormUiState.Content && current.status == SendStatus.Failed(expired)) {
-            mutableState.value = current.copy(status = SendStatus.Idle)
+        if (current == RecipeFormUiState.Error(ErrorMessage.LoginExpired)) load()
+        if (current is RecipeFormUiState.Content) {
+            mutableState.value = current.copy(status = current.status.afterLogin())
         }
     }
 

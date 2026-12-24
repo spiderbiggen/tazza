@@ -3,6 +3,8 @@ package com.spiderbiggen.tazza.presentation.timer
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spiderbiggen.tazza.presentation.load
+import com.spiderbiggen.tazza.presentation.store
 import kotlin.time.Clock
 import kotlin.time.DurationUnit
 import kotlin.time.Instant
@@ -14,7 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** The time on the timer. */
 internal data class TimerState(val elapsedS: Double = 0.0, val isRunning: Boolean = false)
@@ -37,10 +38,7 @@ internal class TimerViewModel(
     private val savedState: SavedStateHandle,
     private val now: () -> Instant = Clock.System::now,
 ) : ViewModel() {
-    private val run =
-        MutableStateFlow(
-            savedState.get<String>(RUN)?.let { Json.decodeFromString<TimerRun>(it) } ?: TimerRun()
-        )
+    private val run = MutableStateFlow(savedState.load<TimerRun>(RUN) ?: TimerRun())
 
     val state: StateFlow<TimerState> =
         run.transformLatest { run ->
@@ -71,7 +69,7 @@ internal class TimerViewModel(
     private fun TimerRun.toState() = TimerState(elapsedAt(now()), since != null)
 
     private fun store(value: TimerRun) {
-        savedState[RUN] = Json.encodeToString(value)
+        savedState.store(RUN, value)
         run.value = value
     }
 

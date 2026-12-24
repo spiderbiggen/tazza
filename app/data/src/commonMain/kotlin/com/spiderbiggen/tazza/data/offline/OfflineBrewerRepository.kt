@@ -34,5 +34,5 @@ internal class OfflineBrewerRepository(
         )
 
     override suspend fun deleteBrewer(id: UserBrewerId): Either<DomainError, Unit> =
-        rows.deletePersonal(RowKind.UserBrewers, id.value)
+        rows.delete(RowKind.UserBrewers, id.value)
 }

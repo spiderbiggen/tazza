@@ -32,6 +32,7 @@ import com.spiderbiggen.tazza.presentation.components.MessageState
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowDivider
 import com.spiderbiggen.tazza.presentation.components.RowTitle
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.preview.sampleGear
 import com.spiderbiggen.tazza.presentation.resources.Res
@@ -73,7 +74,7 @@ internal fun GearScreen(
     modifier: Modifier = Modifier,
 ) {
     TazzaScreen(
-        title = { Text(stringResource(Res.string.gear_title), Modifier.semantics { heading() }) },
+        title = { ScreenTitle(Res.string.gear_title) },
         modifier = modifier,
     ) { padding ->
         when (state) {

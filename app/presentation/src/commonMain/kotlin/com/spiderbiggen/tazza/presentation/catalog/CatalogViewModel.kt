@@ -16,6 +16,8 @@ import com.spiderbiggen.tazza.domain.usecases.Catalog
 import com.spiderbiggen.tazza.domain.usecases.GetCatalog
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.show
+import com.spiderbiggen.tazza.presentation.load
+import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toErrorMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +28,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 /** What the catalog screen shows for this [selection]. */
 internal data class CatalogUiState(
@@ -76,7 +77,7 @@ internal class CatalogViewModel(
     private val selection = MutableStateFlow(storedSelection())
 
     /** Null while the catalog is loading. */
-    private val catalog = MutableStateFlow<Either<ErrorMessage, Catalog>?>(null)
+    private val catalog = MutableStateFlow<Either<ErrorMessage, LoadedCatalog>?>(null)
 
     private val personal = MutableStateFlow(PersonalPart())
 
@@ -126,14 +127,14 @@ internal class CatalogViewModel(
     /** Changes what is searched for and filtered on. */
     fun select(change: (CatalogSelection) -> CatalogSelection) {
         val changed = change(selection.value)
-        savedState[SELECTION] = Json.encodeToString(changed)
+        savedState.store(SELECTION, changed)
         selection.value = changed
         search.show(changed.query)
     }
 
     /** Looks for beans with this [barcode]. When several have it, the catalog shows those. */
     fun find(barcode: String): FoundBarcode {
-        val beans = catalog.value?.getOrNull()?.beans.orEmpty().map { it.bean }
+        val beans = catalog.value?.getOrNull()?.catalog?.beans.orEmpty().map { it.bean }
         val found = beans.filter { bean ->
             bean.barcode?.let { isSameBarcode(it, barcode) } == true
         }
@@ -160,7 +161,7 @@ internal class CatalogViewModel(
         // One that started before the change may not have it.
         loading?.cancel()
         loading = viewModelScope.launch {
-            val loaded = getCatalog().mapLeft { it.toErrorMessage() }
+            val loaded = getCatalog().map(::LoadedCatalog).mapLeft { it.toErrorMessage() }
             if (loaded.isRight()) isOutdated = false
             if (loaded.isRight() || catalog.value?.isRight() != true) catalog.value = loaded
         }
@@ -185,11 +186,16 @@ internal class CatalogViewModel(
     }
 
     private fun storedSelection(): CatalogSelection =
-        savedState.get<String>(SELECTION)?.let { Json.decodeFromString(it) } ?: CatalogSelection()
+        savedState.load(SELECTION) ?: CatalogSelection()
 
     private companion object {
         const val SELECTION = "selection"
     }
+}
+
+/** The filter options follow from the whole [catalog], so not from what is typed. */
+private class LoadedCatalog(val catalog: Catalog) {
+    val options = catalog.beanFilterOptions()
 }
 
 /** What belongs to the user. Everything is null when they are logged out or it is not known. */
@@ -197,19 +203,19 @@ private data class PersonalPart(val openBagBeans: Set<BeanId>? = null, val user:
 
 private fun toUiState(
     selection: CatalogSelection,
-    catalog: Either<ErrorMessage, Catalog>?,
+    loaded: Either<ErrorMessage, LoadedCatalog>?,
     personal: PersonalPart,
 ): CatalogUiState =
     CatalogUiState(
         selection,
-        catalog?.fold(
+        loaded?.fold(
             { CatalogContent.Failed(it) },
             {
                 CatalogContent.Loaded(
-                    matches = selection.applyTo(it, personal.openBagBeans),
-                    options = it.beanFilterOptions(),
+                    matches = selection.applyTo(it.catalog, personal.openBagBeans),
+                    options = it.options,
                     hasBags = personal.openBagBeans != null,
-                    isIncomplete = it.isIncomplete,
+                    isIncomplete = it.catalog.isIncomplete,
                     user = personal.user,
                 )
             },

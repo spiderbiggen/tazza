@@ -16,7 +16,6 @@ abstract class LocalStoreTest {
             id,
             "bag",
             "p1",
-            "/api/v1/bags/p1",
             body,
             Instant.parse("2026-12-24T08:00:00.5Z"),
         )

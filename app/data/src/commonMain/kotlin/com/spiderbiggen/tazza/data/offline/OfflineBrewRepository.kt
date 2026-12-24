@@ -24,5 +24,5 @@ internal class OfflineBrewRepository(private val rows: OfflineRows) : BrewReposi
         rows.put(RowKind.Brews, brew.id.value, BrewFields.serializer(), brew.toApiFields())
 
     override suspend fun deleteBrew(id: BrewId): Either<DomainError, Unit> =
-        rows.deletePersonal(RowKind.Brews, id.value)
+        rows.delete(RowKind.Brews, id.value)
 }

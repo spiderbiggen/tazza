@@ -20,6 +20,7 @@ import com.spiderbiggen.tazza.presentation.brews.parseAmount
 import com.spiderbiggen.tazza.presentation.brews.parseNumber
 import com.spiderbiggen.tazza.presentation.brews.parseSetting
 import com.spiderbiggen.tazza.presentation.brews.toText
+import com.spiderbiggen.tazza.presentation.components.trimmedOrNull
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
@@ -147,7 +148,7 @@ private fun Raise<Nothing?>.parseDay(text: String): Int =
 internal fun StepInput.toStep(): RecipeStep? {
     val start = parseNumber(at)
     return if (start == null || !isOptionalAmount(to)) null
-    else RecipeStep(type, start, parseAmount(to), note.trim().ifEmpty { null })
+    else RecipeStep(type, start, parseAmount(to), note.trimmedOrNull())
 }
 
 private fun Raise<Nothing?>.grindRange(

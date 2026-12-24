@@ -9,6 +9,7 @@ import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.TempControl
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.brews.parseNumber
+import com.spiderbiggen.tazza.presentation.components.commaSeparated
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.photos.PhotoForm
 import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
@@ -62,7 +63,7 @@ internal data class CatalogForm(
 
     /** The other names, which are separated by commas. */
     val aliases: List<String>
-        get() = get(CatalogField.Aliases).split(',').map(String::trim).filter(String::isNotEmpty)
+        get() = get(CatalogField.Aliases).commaSeparated()
 }
 
 /** The dial with these fields, or null when they are not a range with a step. */
@@ -104,7 +105,6 @@ internal data class CatalogFormUiState(
     val kind: CatalogKind,
     val isNew: Boolean = true,
     val form: CatalogForm = CatalogForm(),
-    val isComplete: Boolean = false,
     val loadError: ErrorMessage? = null,
     val isSending: Boolean = false,
     val sendError: ErrorMessage? = null,
@@ -120,5 +120,5 @@ internal data class CatalogFormUiState(
         get() = hasForm && !isSending && !isDone
 
     val canSave: Boolean
-        get() = canEdit && isComplete && photo != PhotoStatus.Uploading
+        get() = canEdit && form.isComplete(kind) && photo != PhotoStatus.Uploading
 }

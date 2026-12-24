@@ -29,15 +29,16 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.domain.repositories.ExportKind
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.ErrorText
 import com.spiderbiggen.tazza.presentation.components.FormColumn
+import com.spiderbiggen.tazza.presentation.components.LoginButton
 import com.spiderbiggen.tazza.presentation.components.MessageState
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowTitle
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.account_export
@@ -55,8 +56,6 @@ import com.spiderbiggen.tazza.presentation.resources.account_saved
 import com.spiderbiggen.tazza.presentation.resources.account_title
 import com.spiderbiggen.tazza.presentation.resources.account_unsent
 import com.spiderbiggen.tazza.presentation.resources.cancel
-import com.spiderbiggen.tazza.presentation.resources.go_back
-import com.spiderbiggen.tazza.presentation.resources.log_in
 import com.spiderbiggen.tazza.presentation.resources.log_out
 import com.spiderbiggen.tazza.presentation.resources.log_out_hint
 import com.spiderbiggen.tazza.presentation.resources.log_out_question
@@ -109,10 +108,10 @@ internal fun AccountScreen(
 ) {
     TazzaScreen(
         title = {
-            Text(stringResource(Res.string.account_title), Modifier.semantics { heading() })
+            ScreenTitle(Res.string.account_title)
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
     ) { padding ->
         if (state.logout == Logout.OnlyHere) {
             MessageState(stringResource(Res.string.account_only_here), Modifier.padding(padding)) {
@@ -166,9 +165,7 @@ private fun Exports(state: AccountUiState, actions: AccountActions) {
     }
     state.exportError?.let { error ->
         ErrorText(error)
-        if (error == ErrorMessage.LoginExpired) {
-            TextButton(actions.onLogin) { Text(stringResource(Res.string.log_in)) }
-        }
+        LoginButton(error, actions.onLogin)
     }
 }
 

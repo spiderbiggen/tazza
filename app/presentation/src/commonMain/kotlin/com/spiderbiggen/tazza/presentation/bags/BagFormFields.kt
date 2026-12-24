@@ -1,8 +1,6 @@
 package com.spiderbiggen.tazza.presentation.bags
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.DatePicker
@@ -19,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
-import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.NudgeCard
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.design.components.TazzaTextField
@@ -27,6 +24,7 @@ import com.spiderbiggen.tazza.domain.models.RestStatus
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.brews.parseAmount
 import com.spiderbiggen.tazza.presentation.brews.toDateText
+import com.spiderbiggen.tazza.presentation.components.ChipRow
 import com.spiderbiggen.tazza.presentation.components.Labelled
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.bag_roasted
@@ -212,9 +210,4 @@ internal fun SizeField(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
     }
-}
-
-@Composable
-internal fun ChipRow(content: @Composable () -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) { content() }
 }

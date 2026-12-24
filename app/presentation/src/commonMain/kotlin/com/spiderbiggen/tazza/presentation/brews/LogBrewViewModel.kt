@@ -15,7 +15,10 @@ import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.GetBrewStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.afterLogin
+import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.newId
+import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlin.time.Clock
 import kotlinx.coroutines.Job
@@ -26,7 +29,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 /** What the log form shows. */
 internal sealed interface LogBrewUiState {
@@ -100,7 +102,7 @@ internal class LogBrewViewModel(
         viewModelScope.launch {
             auth.logins.collect {
                 updateContent {
-                    if (it.saveError == ErrorMessage.LoginExpired) it.copy(saveError = null) else it
+                    it.copy(saveError = it.saveError.afterLogin())
                 }
             }
         }
@@ -135,7 +137,7 @@ internal class LogBrewViewModel(
                             else {
                                 val form =
                                     storedForm().startedFrom(start, source).withAddedGrinder(start)
-                                savedState[FORM] = Json.encodeToString(form)
+                                savedState.store(FORM, form)
                                 texts.show(form)
                                 LogBrewUiState.Content(
                                     start,
@@ -217,7 +219,7 @@ internal class LogBrewViewModel(
     }
 
     private fun store(form: LogBrewForm) {
-        savedState[FORM] = Json.encodeToString(form)
+        savedState.store(FORM, form)
         texts.show(form)
         updateContent { it.copy(form = form) }
     }
@@ -228,8 +230,7 @@ internal class LogBrewViewModel(
         if (content.canEdit) edit { it } else texts.show(content.form)
     }
 
-    private fun storedForm(): LogBrewForm =
-        savedState.get<String>(FORM)?.let { Json.decodeFromString(it) } ?: LogBrewForm()
+    private fun storedForm(): LogBrewForm = savedState.load(FORM) ?: LogBrewForm()
 
     private fun updateContent(change: (LogBrewUiState.Content) -> LogBrewUiState.Content) =
         mutableState.update {

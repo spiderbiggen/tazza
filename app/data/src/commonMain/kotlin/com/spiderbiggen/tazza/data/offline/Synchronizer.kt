@@ -108,13 +108,11 @@ internal class Synchronizer(
         either {
             val token = owner.login() ?: raise(DomainError.Unauthorized)
             owner.check(token).bind()
-            val path = "${kind.path}/$id${kind.pathEnd}"
             val edit =
                 WaitingEdit(
                     id = Uuid.random().toString(),
                     kind = kind.name,
                     rowId = id,
-                    path = path,
                     body = body,
                     madeAt = time.clock.now(),
                 )
@@ -178,8 +176,7 @@ internal class Synchronizer(
             .forEach { edit ->
                 val sent = client.photos.upload(edit).flatMap { client.edits.send(it) }
                 val error = sent.leftOrNull()
-                if (error != null && (error.isTemporary || error is DomainError.Unauthorized))
-                    raise(error)
+                if (error?.keepsEdit == true) raise(error)
                 store.transaction { finish(edit, sent) }
             }
     }
@@ -188,7 +185,7 @@ internal class Synchronizer(
         val since = store.transaction { get(StoredValue.CURSOR) }?.let(Instant::parse)
         val changes = apiCall({ client.changes.getChanges(since) }) { it }.bind()
         store.transaction {
-            if (since == null) replacePersonal(changes) else storePersonal(changes)
+            storePersonal(changes, isFirst = since == null)
             store(RowKind.SharedRecipes, changes.sharedRecipes)
             store(RowKind.SharedMethods, changes.sharedMethods)
             store(RowKind.Beans, changes.beans)
@@ -223,23 +220,16 @@ internal object StoredValue {
     const val REFUSED = "refused"
 }
 
-private suspend fun LocalTransaction.replacePersonal(changes: SyncChanges) {
-    replaceAll(RowKind.Bags, changes.bags)
-    replaceAll(RowKind.Brews, changes.brews)
-    replaceAll(RowKind.Recipes, changes.recipes)
-    replaceAll(RowKind.Methods, changes.methods)
-    replaceAll(RowKind.UserGrinders, changes.userGrinders)
-    replaceAll(RowKind.UserBrewers, changes.userBrewers)
-    replaceAll(RowKind.References, changes.grindReferences)
-}
-
-private suspend fun LocalTransaction.storePersonal(changes: SyncChanges) {
-    store(RowKind.Bags, changes.bags)
-    store(RowKind.Brews, changes.brews)
-    store(RowKind.Recipes, changes.recipes)
-    store(RowKind.Methods, changes.methods)
-    store(RowKind.UserGrinders, changes.userGrinders)
-    store(RowKind.UserBrewers, changes.userBrewers)
-    store(RowKind.References, changes.grindReferences)
-    changes.deleted.forEach { removeRow(it.kind, it.id) }
+/** Stores the user's own rows. The first time [changes] has all of them, and later what changed. */
+private suspend fun LocalTransaction.storePersonal(changes: SyncChanges, isFirst: Boolean) {
+    suspend fun <T> save(kind: RowKind<T>, rows: List<T>) =
+        if (isFirst) replaceAll(kind, rows) else store(kind, rows)
+    save(RowKind.Bags, changes.bags)
+    save(RowKind.Brews, changes.brews)
+    save(RowKind.Recipes, changes.recipes)
+    save(RowKind.Methods, changes.methods)
+    save(RowKind.UserGrinders, changes.userGrinders)
+    save(RowKind.UserBrewers, changes.userBrewers)
+    save(RowKind.References, changes.grindReferences)
+    if (!isFirst) changes.deleted.forEach { removeRow(it.kind, it.id) }
 }

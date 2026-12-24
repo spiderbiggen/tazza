@@ -1,19 +1,15 @@
 package com.spiderbiggen.tazza.presentation.catalog
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.domain.models.GrinderScale
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.TempControl
@@ -25,6 +21,7 @@ import com.spiderbiggen.tazza.presentation.components.FormColumn
 import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.photos.PhotoActions
 import com.spiderbiggen.tazza.presentation.photos.PhotoField
@@ -45,7 +42,6 @@ import com.spiderbiggen.tazza.presentation.resources.delete_roaster
 import com.spiderbiggen.tazza.presentation.resources.edit_brewer_title
 import com.spiderbiggen.tazza.presentation.resources.edit_grinder_title
 import com.spiderbiggen.tazza.presentation.resources.edit_roaster_title
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -99,9 +95,9 @@ internal fun CatalogFormScreen(
 ) {
     val notSaved = if (state.isNew) Res.string.catalog_not_saved else Res.string.catalog_not_changed
     TazzaScreen(
-        title = { Text(stringResource(state.title()), Modifier.semantics { heading() }) },
+        title = { ScreenTitle(state.title()) },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
         bottomBar = {
             if (state.hasForm) {
                 SaveBar(
@@ -182,7 +178,7 @@ private fun CatalogFormPreview(state: CatalogFormUiState) {
 @Composable
 private fun NewRoasterPreview() {
     val form = CatalogForm(mapOf(CatalogField.Name to "Nordlys"))
-    CatalogFormPreview(CatalogFormUiState(CatalogKind.Roaster, form = form, isComplete = true))
+    CatalogFormPreview(CatalogFormUiState(CatalogKind.Roaster, form = form))
 }
 
 @PreviewLightDark
@@ -212,7 +208,6 @@ private fun EditBrewerModelPreview() {
             CatalogKind.Brewer,
             isNew = false,
             form = form,
-            isComplete = true,
             sendError = ErrorMessage.UsedByOthers,
         )
     )

@@ -2,10 +2,8 @@ package com.spiderbiggen.tazza.presentation.beans
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -15,9 +13,11 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.domain.models.RoastLevel
+import com.spiderbiggen.tazza.presentation.components.ChipRow
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.components.ChoicesError
 import com.spiderbiggen.tazza.presentation.components.Labelled
+import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.label_flavour
 import com.spiderbiggen.tazza.presentation.resources.label_origin
@@ -49,9 +49,9 @@ internal fun RoasterField(state: BeanFormUiState, text: TextFieldState, actions:
     val form = state.form
     Column(verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs)) {
         FactField(text, stringResource(Res.string.label_roaster), state.canEdit)
-        if (form.needsRoasterChoice) Hint(stringResource(Res.string.roaster_choose))
+        if (form.needsRoasterChoice) Muted(stringResource(Res.string.roaster_choose))
         if (form.chosenRoaster?.id == null && form.chosenRoaster != null) {
-            Hint(stringResource(Res.string.roaster_new))
+            Muted(stringResource(Res.string.roaster_new))
         }
         when (val roasters = state.roasters) {
             Choices.Loading -> Unit
@@ -104,7 +104,7 @@ private fun <T> Suggestions(
     onChoose: (T) -> Unit,
 ) {
     if (items.isEmpty()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
+    ChipRow {
         items.forEach { item ->
             TazzaFilterChip(
                 selected = false,
@@ -116,20 +116,11 @@ private fun <T> Suggestions(
     }
 }
 
-@Composable
-private fun Hint(text: String) {
-    Text(
-        text,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium,
-    )
-}
-
 /** The roast levels, of which one can be chosen. */
 @Composable
 internal fun RoastLevelField(state: BeanFormUiState, actions: BeanFormActions) {
     Labelled(stringResource(Res.string.label_roast)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
+        ChipRow {
             RoastLevel.entries.forEach { level ->
                 TazzaFilterChip(
                     selected = state.form.roastLevel == level,
@@ -155,7 +146,7 @@ internal fun FlavorTagsField(state: BeanFormUiState, actions: BeanFormActions) {
             Choices.Loading -> Unit
             is Choices.Failed -> ChoicesError(tags.message, actions.onRetryFlavorTags)
             is Choices.Loaded ->
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
+                ChipRow {
                     tags.items.forEach { tag ->
                         TazzaFilterChip(
                             selected = tag.id.value in state.form.flavorTags,

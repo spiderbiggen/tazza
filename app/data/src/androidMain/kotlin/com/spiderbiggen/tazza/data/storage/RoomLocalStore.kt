@@ -43,11 +43,11 @@ private class RoomTransaction(database: LocalDatabase) : LocalTransaction {
 
     override suspend fun edits(): List<WaitingEdit> =
         edits.all().map {
-            WaitingEdit(it.id, it.kind, it.rowId, it.path, it.body, Instant.parse(it.madeAt))
+            WaitingEdit(it.id, it.kind, it.rowId, it.body, Instant.parse(it.madeAt))
         }
 
     override suspend fun addEdit(edit: WaitingEdit) =
-        edits.add(with(edit) { StoredEdit(id, kind, rowId, path, body, madeAt.toString()) })
+        edits.add(with(edit) { StoredEdit(id, kind, rowId, body, madeAt.toString()) })
 
     override suspend fun removeEdit(id: String) = edits.delete(id)
 

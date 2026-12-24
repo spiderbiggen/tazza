@@ -17,7 +17,6 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaEditButton
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
@@ -37,7 +36,6 @@ import com.spiderbiggen.tazza.presentation.preview.twoDialNudge
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_bag
 import com.spiderbiggen.tazza.presentation.resources.edit_bean
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.log_brew
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
@@ -105,7 +103,7 @@ internal fun BeanDetailScreen(
             (state as? BeanDetailUiState.Content)?.detail?.roasterName?.let { RoasterTitle(it) }
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
         actions = {
             if (actions.onEdit != null) {
                 TazzaEditButton(actions.onEdit, stringResource(Res.string.edit_bean))
