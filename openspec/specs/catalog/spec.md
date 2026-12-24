@@ -8,8 +8,6 @@ The shared catalog of roasters, beans, and grinder and brewer models that every 
 ### Requirement: Public catalog reads
 The system SHALL let anyone read roasters, beans, grinder models, brewer models, origins, built-in methods and the public images attached to them without a token. All catalog writes MUST require a token.
 
-Status: partial. Origins are not built.
-
 #### Scenario: Anonymous bean lookup
 - **WHEN** a client without a token requests `GET /v1/beans/{id}`
 - **THEN** the system returns the bean
@@ -92,13 +90,15 @@ The system SHALL import beans from a Shopify-style `products.json` feed in two s
 - **THEN** the system responds 502 and says which of the two it was
 
 ### Requirement: Origin reference
-The system SHALL expose a read-only origin lookup (`GET /v1/origins?q=`) backed by a one-time import of the CQI dataset into a reference table.
-
-Status: planned.
+The system SHALL expose a read-only origin lookup (`GET /v1/origins?q=`) backed by a one-time import of the CQI dataset into a reference table of countries and their regions. Each word of `q` MUST be in the country or the region, ignoring case and accents. Without `q` every origin SHALL be returned.
 
 #### Scenario: Origin search
 - **WHEN** a client requests `GET /v1/origins?q=yirga`
 - **THEN** matching origins are returned without any external call
+
+#### Scenario: Name without its accent
+- **WHEN** a client requests `GET /v1/origins?q=narino`
+- **THEN** the region "Nariño" of Colombia is returned
 
 ### Requirement: Flavour tags
 The system SHALL keep a fixed, seeded list of flavour tags (Fruity, Floral, Sweet, Nutty/Cocoa, Spicy, Roasted) readable at `GET /v1/flavor-tags`. A bean MAY carry any of them, and an unknown tag MUST be rejected with 422.
