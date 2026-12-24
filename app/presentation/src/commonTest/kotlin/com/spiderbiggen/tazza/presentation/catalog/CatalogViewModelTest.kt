@@ -7,6 +7,7 @@ import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.usecases.Catalog
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
@@ -46,7 +47,8 @@ class CatalogViewModelTest {
     /** Holds a load back until it is completed, when set. */
     private var gate: CompletableDeferred<Unit>? = null
 
-    private val beans = FakeBeanRepository()
+    private val changes = CatalogChanges()
+    private val beans = FakeBeanRepository(changes = changes)
     private val bags = FakeBagRepository()
     private val auth = FakeAuthRepository()
     private val savedState = SavedStateHandle()
@@ -58,7 +60,7 @@ class CatalogViewModelTest {
                 gate?.await()
                 result
             },
-            beans,
+            changes,
             bags,
             auth,
             savedState,
@@ -258,6 +260,14 @@ class CatalogViewModelTest {
 
         assertEquals(1, viewModel.loaded.matches.beans.count { it.isInBags })
         assertEquals(1, loads)
+    }
+
+    @Test
+    fun `given a login when shown then it is known who the user is`() = runTest {
+        assertEquals(auth.user, shown().loaded.user)
+
+        auth.isLoggedIn = false
+        assertEquals(null, shown().loaded.user)
     }
 
     @Test

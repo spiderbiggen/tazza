@@ -30,6 +30,9 @@ import com.spiderbiggen.tazza.presentation.beans.AddBeanScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailScreen
 import com.spiderbiggen.tazza.presentation.brews.LogBrewScreen
 import com.spiderbiggen.tazza.presentation.brews.toPlan
+import com.spiderbiggen.tazza.presentation.catalog.AddToCatalogScreen
+import com.spiderbiggen.tazza.presentation.catalog.CatalogFormScreen
+import com.spiderbiggen.tazza.presentation.catalog.CatalogKind
 import com.spiderbiggen.tazza.presentation.catalog.CatalogLinks
 import com.spiderbiggen.tazza.presentation.catalog.CatalogScreen
 import com.spiderbiggen.tazza.presentation.gear.GearActions
@@ -40,10 +43,12 @@ import com.spiderbiggen.tazza.presentation.home.HomeLinks
 import com.spiderbiggen.tazza.presentation.home.HomeScreen
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
 import com.spiderbiggen.tazza.presentation.navigation.AddBeanKey
+import com.spiderbiggen.tazza.presentation.navigation.AddToCatalogKey
 import com.spiderbiggen.tazza.presentation.navigation.BagDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
 import com.spiderbiggen.tazza.presentation.navigation.BagListKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanDetailKey
+import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GearKey
@@ -104,6 +109,7 @@ private fun Navigation() {
             entryProvider {
                 homeEntry(navigator)
                 beanEntries(navigator)
+                catalogFormEntries(navigator)
                 bagEntries(navigator)
                 brewEntries(navigator)
                 gearEntries(navigator)
@@ -172,19 +178,46 @@ private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
     }
 }
 
+/** Adding to and changing the shared catalog. Beans have a form of their own. */
+private fun EntryProviderScope<NavKey>.catalogFormEntries(navigator: Navigator) {
+    entry<AddToCatalogKey> {
+        AddToCatalogScreen(
+            onBack = navigator::goBack,
+            onAddBean = { navigator.open(AddToCatalogKey, AddBeanKey) },
+            onAdd = {
+                navigator.open(AddToCatalogKey, CatalogFormKey(it, newId(), isNew = true))
+            },
+        )
+    }
+    entry<CatalogFormKey> { key ->
+        CatalogFormScreen(
+            viewModel = koinViewModel { parametersOf(key) },
+            onBack = navigator::goBack,
+            onLogin = { navigator.open(key, LoginKey()) },
+            onDone = {
+                navigator.close(key)
+                navigator.close(AddToCatalogKey)
+            },
+        )
+    }
+}
+
 private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
     entry<CatalogKey> {
         WithMainBar(navigator, MainScreen.Catalog) {
             CatalogScreen(
                 CatalogLinks(
                     onBeanClick = { navigator.open(CatalogKey, BeanDetailKey(it.value)) },
-                    onAddBean = { navigator.openPersonal(CatalogKey, AddBeanKey, it) },
+                    onAdd = { navigator.openPersonal(CatalogKey, AddToCatalogKey, it) },
                     onAddBag = { id, isLoggedIn ->
                         navigator.openPersonal(CatalogKey, BagFormKey(id.value), isLoggedIn)
                     },
                     onAddGear = { kind, model, isLoggedIn ->
                         val key = GearFormKey(kind, newId(), isNew = true, model)
                         navigator.openPersonal(CatalogKey, key, isLoggedIn)
+                    },
+                    onEdit = { kind, id ->
+                        navigator.open(CatalogKey, CatalogFormKey(kind, id, isNew = false))
                     },
                 )
             )
@@ -194,7 +227,11 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
         AddBeanScreen(
             onBack = navigator::goBack,
             onLogin = { navigator.open(AddBeanKey, LoginKey()) },
-            onSaved = { navigator.replace(AddBeanKey, BeanDetailKey(it.value)) },
+            onSaved = {
+                navigator.close(AddBeanKey)
+                navigator.close(AddToCatalogKey)
+                navigator.current?.let { from -> navigator.open(from, BeanDetailKey(it.value)) }
+            },
         )
     }
     entry<BeanDetailKey> { key ->
@@ -289,6 +326,14 @@ private fun EntryProviderScope<NavKey>.gearEntries(navigator: Navigator) {
             onBack = navigator::goBack,
             onLogin = { navigator.open(key, LoginKey()) },
             onDone = { navigator.close(key) },
+            onAddModel = {
+                val kind =
+                    when (key.kind) {
+                        GearKind.Grinder -> CatalogKind.Grinder
+                        GearKind.Brewer -> CatalogKind.Brewer
+                    }
+                navigator.open(key, CatalogFormKey(kind, newId(), isNew = true))
+            },
         )
     }
 }

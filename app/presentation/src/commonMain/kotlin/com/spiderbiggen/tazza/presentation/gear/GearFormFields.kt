@@ -10,6 +10,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.burrs_calibrated
 import com.spiderbiggen.tazza.presentation.resources.burrs_hint
 import com.spiderbiggen.tazza.presentation.resources.burrs_moved
+import com.spiderbiggen.tazza.presentation.resources.gear_not_listed
 import com.spiderbiggen.tazza.presentation.resources.label_burrs
 import com.spiderbiggen.tazza.presentation.resources.label_model
 import org.jetbrains.compose.resources.stringResource
@@ -46,6 +48,9 @@ internal fun ModelField(state: GearFormUiState, actions: GearFormActions) {
                                 enabled = state.canEdit,
                                 onClick = { actions.onEdit { it.copy(modelId = model.id) } },
                             )
+                        }
+                        TextButton(actions.onAddModel, enabled = state.canEdit) {
+                            Text(stringResource(Res.string.gear_not_listed))
                         }
                     }
                 } else {

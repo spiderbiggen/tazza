@@ -5,13 +5,9 @@ import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanFilter
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
-import kotlinx.coroutines.flow.SharedFlow
 
 /** The beans in the shared catalog. */
 interface BeanRepository {
-    /** Emits after each successful [saveBean]. */
-    val saves: SharedFlow<Unit>
-
     suspend fun getBeans(filter: BeanFilter = BeanFilter()): Either<DomainError, List<Bean>>
 
     suspend fun getBean(id: BeanId): Either<DomainError, Bean>

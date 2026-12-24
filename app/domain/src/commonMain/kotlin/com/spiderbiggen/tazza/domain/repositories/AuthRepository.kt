@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.domain.repositories
 
 import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.User
 import kotlinx.coroutines.flow.SharedFlow
 
 /** Logs this device in and out of the API. */
@@ -11,6 +12,9 @@ interface AuthRepository {
 
     /** True when a token is stored. The server may still reject it, for example once revoked. */
     suspend fun isLoggedIn(): Boolean
+
+    /** The user this device is logged in as. */
+    suspend fun getUser(): Either<DomainError, User>
 
     /**
      * Exchanges the credentials for a token labelled with [deviceName] and stores it. A wrong

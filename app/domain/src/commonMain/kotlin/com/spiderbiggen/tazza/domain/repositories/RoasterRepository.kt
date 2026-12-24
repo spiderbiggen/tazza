@@ -13,4 +13,7 @@ interface RoasterRepository {
 
     /** Stores [roaster], replacing every field of the one with the same id. */
     suspend fun saveRoaster(roaster: Roaster): Either<DomainError, Unit>
+
+    /** Deletes a roaster, or gives [DomainError.InUse] while a bean refers to it. */
+    suspend fun deleteRoaster(id: RoasterId): Either<DomainError, Unit>
 }

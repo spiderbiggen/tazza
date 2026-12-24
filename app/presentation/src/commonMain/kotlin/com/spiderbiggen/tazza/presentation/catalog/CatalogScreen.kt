@@ -23,7 +23,7 @@ import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.preview.sampleCatalog
 import com.spiderbiggen.tazza.presentation.resources.Res
-import com.spiderbiggen.tazza.presentation.resources.add_bean
+import com.spiderbiggen.tazza.presentation.resources.add_to_catalog
 import com.spiderbiggen.tazza.presentation.resources.catalog_title
 import com.spiderbiggen.tazza.presentation.resources.retry
 import kotlinx.coroutines.launch
@@ -33,18 +33,21 @@ import org.koin.compose.viewmodel.koinViewModel
 /** Where the catalog leads. What needs a login gets whether this device has one. */
 internal class CatalogLinks(
     val onBeanClick: (BeanId) -> Unit = {},
-    val onAddBean: (isLoggedIn: Boolean) -> Unit = {},
+    val onAdd: (isLoggedIn: Boolean) -> Unit = {},
     val onAddBag: (BeanId, isLoggedIn: Boolean) -> Unit = { _, _ -> },
     /** Gets the id of the model. */
     val onAddGear: (GearKind, String, isLoggedIn: Boolean) -> Unit = { _, _, _ -> },
+    /** Gets the id of a row that the user may change. */
+    val onEdit: (CatalogKind, String) -> Unit = { _, _ -> },
 )
 
 /** What the user can do on the catalog screen. */
 internal class CatalogActions(
     val onBeanClick: (BeanId) -> Unit = {},
-    val onAddBean: () -> Unit = {},
+    val onAdd: () -> Unit = {},
     val onAddBag: (BeanId) -> Unit = {},
     val onAddGear: (GearKind, String) -> Unit = { _, _ -> },
+    val onEdit: (CatalogKind, String) -> Unit = { _, _ -> },
     val onSelect: ((CatalogSelection) -> CatalogSelection) -> Unit = {},
     val onRetry: () -> Unit = {},
 )
@@ -63,9 +66,10 @@ internal fun CatalogScreen(links: CatalogLinks, viewModel: CatalogViewModel = ko
         actions =
             CatalogActions(
                 onBeanClick = links.onBeanClick,
-                onAddBean = { withLogin(links.onAddBean) },
+                onAdd = { withLogin(links.onAdd) },
                 onAddBag = { id -> withLogin { links.onAddBag(id, it) } },
                 onAddGear = { kind, id -> withLogin { links.onAddGear(kind, id, it) } },
+                onEdit = links.onEdit,
                 onSelect = viewModel::select,
                 onRetry = viewModel::retry,
             ),
@@ -85,7 +89,7 @@ internal fun CatalogScreen(
             Text(stringResource(Res.string.catalog_title), Modifier.semantics { heading() })
         },
         modifier = modifier,
-        actions = { TazzaAddButton(actions.onAddBean, stringResource(Res.string.add_bean)) },
+        actions = { TazzaAddButton(actions.onAdd, stringResource(Res.string.add_to_catalog)) },
     ) { padding ->
         when (val content = state.content) {
             CatalogContent.Loading -> LoadingState(Modifier.padding(padding))

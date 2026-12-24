@@ -11,6 +11,8 @@ import com.spiderbiggen.tazza.data.network.apiCall
 import com.spiderbiggen.tazza.domain.models.AuthToken
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.TokenId
+import com.spiderbiggen.tazza.domain.models.User
+import com.spiderbiggen.tazza.domain.models.UserId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.TokenStore
 import kotlin.coroutines.cancellation.CancellationException
@@ -26,6 +28,9 @@ internal class ApiAuthRepository(private val api: AuthApi, private val tokenStor
     override val logins: SharedFlow<Unit> = mutableLogins.asSharedFlow()
 
     override suspend fun isLoggedIn(): Boolean = tokenStore.get() != null
+
+    override suspend fun getUser(): Either<DomainError, User> =
+        apiCall(api::getMe) { User(UserId(it.id), it.username, it.isAdmin) }
 
     override suspend fun login(
         username: String,

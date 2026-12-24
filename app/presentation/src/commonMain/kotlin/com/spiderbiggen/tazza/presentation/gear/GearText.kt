@@ -49,7 +49,7 @@ internal fun BrewerModel.facts(): String =
     listOf(category.label(), tempControl.label()).joinToString(SEPARATOR)
 
 @Composable
-private fun MethodCategory.label(): String =
+internal fun MethodCategory.label(): String =
     stringResource(
         when (this) {
             MethodCategory.Espresso -> Res.string.category_espresso

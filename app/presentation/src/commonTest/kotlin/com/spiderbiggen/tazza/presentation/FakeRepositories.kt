@@ -11,26 +11,32 @@ import com.spiderbiggen.tazza.domain.models.BeanFilter
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewerModel
+import com.spiderbiggen.tazza.domain.models.BrewerModelId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrinderModel
+import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.models.UserBrewer
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
+import com.spiderbiggen.tazza.domain.models.UserId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
+import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
+import com.spiderbiggen.tazza.domain.repositories.ModelRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
@@ -43,10 +49,11 @@ import kotlinx.coroutines.flow.asSharedFlow
 import org.koin.dsl.module
 
 /** Holds [beans] and what is saved, and counts how often the whole list is loaded. */
-internal class FakeBeanRepository(beans: List<Bean> = listOf(nameOnlyBean)) : BeanRepository {
+internal class FakeBeanRepository(
+    beans: List<Bean> = listOf(nameOnlyBean),
+    private val changes: CatalogChanges = CatalogChanges(),
+) : BeanRepository {
     private val beans = beans.toMutableList()
-    private val mutableSaves = MutableSharedFlow<Unit>()
-    override val saves = mutableSaves.asSharedFlow()
     var saveResult: Either<DomainError, Unit> = Unit.right()
 
     /** Every attempt to save, also the failed ones. */
@@ -67,14 +74,15 @@ internal class FakeBeanRepository(beans: List<Bean> = listOf(nameOnlyBean)) : Be
         if (it.isRight()) {
             beans.removeAll { old -> old.id == bean.id }
             beans += bean
-            mutableSaves.emit(Unit)
+            changes.announce()
         }
     }
 }
 
 /** Holds [roasters], and records every attempt to save one in [attempts]. */
 internal class FakeRoasterRepository(
-    var roasters: Either<DomainError, List<Roaster>> = emptyList<Roaster>().right()
+    var roasters: Either<DomainError, List<Roaster>> = emptyList<Roaster>().right(),
+    private val changes: CatalogChanges = CatalogChanges(),
 ) : RoasterRepository {
     var saveResult: Either<DomainError, Unit> = Unit.right()
     val attempts = mutableListOf<Roaster>()
@@ -90,7 +98,13 @@ internal class FakeRoasterRepository(
         attempts += roaster
         if (it.isRight()) {
             roasters = roasters.map { all -> all.filter { it.id != roaster.id } + roaster }
+            changes.announce()
         }
+    }
+
+    override suspend fun deleteRoaster(id: RoasterId) = saveResult.onRight {
+        roasters = roasters.map { all -> all.filter { it.id != id } }
+        changes.announce()
     }
 }
 
@@ -107,7 +121,12 @@ internal class FakeAuthRepository(var isLoggedIn: Boolean = true) : AuthReposito
     var loginResult: Either<DomainError, Unit> = Unit.right()
     val attempts = mutableListOf<Triple<String, String, String>>()
 
+    var user = User(UserId("me"), "barista")
+
     override suspend fun isLoggedIn() = isLoggedIn
+
+    override suspend fun getUser(): Either<DomainError, User> =
+        if (isLoggedIn) user.right() else DomainError.Unauthorized.left()
 
     override suspend fun login(username: String, password: String, deviceName: String) =
         loginResult.also {
@@ -193,8 +212,9 @@ internal class FakeGear(
 internal class FakeBrewerRepository(var own: List<UserBrewer> = emptyList()) : BrewerRepository {
     var changeResult: Either<DomainError, Unit> = Unit.right()
 
-    override suspend fun getModels(): Either<DomainError, List<BrewerModel>> =
-        listOf(bambinoPlus).right()
+    var models: Either<DomainError, List<BrewerModel>> = listOf(bambinoPlus).right()
+
+    override suspend fun getModels() = models
 
     override suspend fun getOwnBrewers() = own.right()
 
@@ -207,6 +227,35 @@ internal class FakeBrewerRepository(var own: List<UserBrewer> = emptyList()) : B
     }
 }
 
+/** Changes the models of [gear] and [brewers], unless [result] says otherwise. */
+internal class FakeModelRepository(
+    private val gear: FakeGear = FakeGear(),
+    private val brewers: FakeBrewerRepository = FakeBrewerRepository(),
+    private val changes: CatalogChanges = CatalogChanges(),
+) : ModelRepository {
+    var result: Either<DomainError, Unit> = Unit.right()
+
+    override suspend fun saveGrinder(model: GrinderModel) = result.onRight {
+        gear.models = gear.models.map { all -> all.filter { it.id != model.id } + model }
+        changes.announce()
+    }
+
+    override suspend fun deleteGrinder(id: GrinderModelId) = result.onRight {
+        gear.models = gear.models.map { all -> all.filter { it.id != id } }
+        changes.announce()
+    }
+
+    override suspend fun saveBrewer(model: BrewerModel) = result.onRight {
+        brewers.models = brewers.models.map { all -> all.filter { it.id != model.id } + model }
+        changes.announce()
+    }
+
+    override suspend fun deleteBrewer(id: BrewerModelId) = result.onRight {
+        brewers.models = brewers.models.map { all -> all.filter { it.id != id } }
+        changes.announce()
+    }
+}
+
 /** Binds these repositories together. */
 internal fun fakeRepositories(
     beans: BeanRepository,
@@ -216,8 +265,11 @@ internal fun fakeRepositories(
     roasters: RoasterRepository = FakeRoasterRepository(),
     flavorTags: FlavorTagRepository = FakeFlavorTagRepository(),
     bags: BagRepository = FakeBagRepository(),
-    brewers: BrewerRepository = FakeBrewerRepository(),
+    brewers: FakeBrewerRepository = FakeBrewerRepository(),
+    changes: CatalogChanges = CatalogChanges(),
 ) = module {
+    single { changes }
+    single<ModelRepository> { FakeModelRepository(gear, brewers, changes) }
     single { DeviceName("Test device") }
     single<AuthRepository> { auth }
     single<BrewRepository> { brews }
