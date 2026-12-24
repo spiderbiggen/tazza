@@ -11,11 +11,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
-class SqliteLocalStoreTest : LocalStoreTest() {
+class RoomLocalStoreTest : LocalStoreTest() {
     override val store = open()
 
     private fun open() =
-        SqliteLocalStore(RuntimeEnvironment.getApplication() as Application, "test.db")
+        RoomLocalStore(RuntimeEnvironment.getApplication() as Application, "test.db")
 
     @AfterTest fun tearDown() = store.close()
 

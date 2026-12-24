@@ -57,11 +57,11 @@ internal class RowKind<T>(
 }
 
 /** The rows of this [kind]. Throws a `SerializationException` when the app cannot read one. */
-internal fun <T> LocalTransaction.read(kind: RowKind<T>): List<T> =
+internal suspend fun <T> LocalTransaction.read(kind: RowKind<T>): List<T> =
     rows(kind.name).map { rowJson.decodeFromString(kind.serializer, it) }
 
 /** Stores [rows], except those with an edit that waits: the device has the later version. */
-internal fun <T> LocalTransaction.store(kind: RowKind<T>, rows: List<T>) {
+internal suspend fun <T> LocalTransaction.store(kind: RowKind<T>, rows: List<T>) {
     val edited = edited(kind.name)
     rows
         .filter { kind.id(it) !in edited }
@@ -69,14 +69,14 @@ internal fun <T> LocalTransaction.store(kind: RowKind<T>, rows: List<T>) {
 }
 
 /** Like [store], and removes the rows that are not in [rows]. */
-internal fun <T> LocalTransaction.replaceAll(kind: RowKind<T>, rows: List<T>) {
+internal suspend fun <T> LocalTransaction.replaceAll(kind: RowKind<T>, rows: List<T>) {
     val edited = edited(kind.name).mapNotNull { id -> row(kind.name, id)?.let { id to it } }
     removeRows(kind.name)
     store(kind, rows)
     edited.forEach { (id, json) -> putRow(kind.name, id, json) }
 }
 
-private fun LocalTransaction.edited(kind: String): Set<String> =
+private suspend fun LocalTransaction.edited(kind: String): Set<String> =
     edits().filter { it.kind == kind }.map { it.rowId }.toSet()
 
 /** Like the API sorts the catalog. */

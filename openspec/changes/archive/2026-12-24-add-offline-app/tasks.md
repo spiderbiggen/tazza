@@ -2,7 +2,7 @@
 
 ## 1. Store
 
-- [x] 1.1 Add the store and its SQLite implementation; verify the same tests pass for SQLite and for the one in memory, and that rows survive reopening
+- [x] 1.1 Add the store and its Room implementation; verify the same tests pass for Room and for the one in memory, and that rows survive reopening
 
 ## 2. Synchronizer
 
