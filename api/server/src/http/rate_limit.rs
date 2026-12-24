@@ -9,6 +9,7 @@ use axum::extract::{ConnectInfo, Request, State};
 use axum::http::HeaderName;
 use axum::middleware::Next;
 use axum::response::Response;
+use ipnet::{AddrParseError, IpNet};
 
 use crate::AppState;
 use crate::error::Error;
@@ -27,26 +28,56 @@ const CLEANUP_ABOVE: usize = 1_000;
 pub struct RateLimit {
     /// Where the proxy puts the address of the client. Only set when there is such a proxy.
     header: Option<HeaderName>,
+    /// The only ones whose header counts, or empty when there is no way around the proxy.
+    trusted: Vec<IpNet>,
     /// When each client has all of its burst again.
     recovered_at: Mutex<HashMap<IpAddr, Instant>>,
 }
 
 impl RateLimit {
-    pub fn new(header: Option<HeaderName>) -> Self {
+    pub fn new(header: Option<HeaderName>, trusted: Vec<IpNet>) -> Self {
         Self {
             header,
+            trusted,
             recovered_at: Mutex::default(),
         }
     }
 
     fn client(&self, request: &Request) -> IpAddr {
+        let sender = self.sender(request);
         let from_header = self.header.as_ref().and_then(|name| {
             let value = request.headers().get(name)?.to_str().ok()?;
             value.trim().parse().ok()
         });
-        let connection = || request.extensions().get::<ConnectInfo<SocketAddr>>();
-        let address = from_header.or_else(|| connection().map(|info| info.0.ip()));
+        let address = from_header.filter(|_| self.trusts(sender)).or(sender);
         network(address.unwrap_or(Ipv4Addr::UNSPECIFIED.into()))
+    }
+
+    /// Where the request came from. With trusted proxies, the API is behind another one, which adds
+    /// the address of its own connection to the end of `X-Forwarded-For`.
+    fn sender(&self, request: &Request) -> Option<IpAddr> {
+        let forwarded = || {
+            let headers = request.headers().get_all("x-forwarded-for");
+            let last = headers.iter().next_back()?.to_str().ok()?;
+            last.rsplit(',').next()?.trim().parse().ok()
+        };
+        let connection = || request.extensions().get::<ConnectInfo<SocketAddr>>();
+        let forwarded = if self.trusted.is_empty() {
+            None
+        } else {
+            forwarded()
+        };
+        forwarded.or_else(|| connection().map(|info| info.0.ip()))
+    }
+
+    fn trusts(&self, sender: Option<IpAddr>) -> bool {
+        self.trusted.is_empty()
+            || sender.is_some_and(|address| {
+                let address = address.to_canonical();
+                self.trusted
+                    .iter()
+                    .any(|network| network.contains(&address))
+            })
     }
 
     /// Counts a request at `now`. The error is how long the client has to wait.
@@ -68,6 +99,18 @@ impl RateLimit {
             Err(wait)
         }
     }
+}
+
+/// Reads addresses and networks such as `172.20.0.0/16`, separated by commas.
+pub fn parse_networks(text: &str) -> Result<Vec<IpNet>, AddrParseError> {
+    text.split(',')
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            part.parse()
+                .or_else(|error| part.parse::<IpAddr>().map(IpNet::from).map_err(|_| error))
+        })
+        .collect()
 }
 
 /// The address, or for IPv6 the network that one client usually has.
@@ -148,9 +191,40 @@ mod tests {
         let limit = RateLimit::default();
         assert_eq!(limit.client(&request("198.51.100.7")), CLIENT);
 
-        let limit = RateLimit::new(Some(HeaderName::from_static("cf-connecting-ip")));
+        let limit = RateLimit::new(Some(HeaderName::from_static("cf-connecting-ip")), vec![]);
         let expected: IpAddr = Ipv4Addr::new(198, 51, 100, 7).into();
         assert_eq!(limit.client(&request("198.51.100.7")), expected);
         assert_eq!(limit.client(&request("nonsense")), CLIENT);
+    }
+
+    #[test]
+    fn the_header_counts_only_from_a_trusted_proxy() {
+        let header = HeaderName::from_static("cf-connecting-ip");
+        let trusted = parse_networks("172.20.0.5, 10.1.0.0/16").unwrap();
+        let limit = RateLimit::new(Some(header), trusted);
+        let client = |forwarded: &[&str]| {
+            let mut request = Request::builder()
+                .header("CF-Connecting-IP", "198.51.100.7")
+                .extension(ConnectInfo(SocketAddr::new(CLIENT, 1234)));
+            for value in forwarded {
+                request = request.header("X-Forwarded-For", *value);
+            }
+            let request = request.body(axum::body::Body::empty()).unwrap();
+            limit.client(&request).to_string()
+        };
+        assert_eq!(client(&["172.20.0.5"]), "198.51.100.7");
+        assert_eq!(client(&["203.0.113.9, 10.1.2.3"]), "198.51.100.7");
+        assert_eq!(client(&["192.168.1.20"]), "192.168.1.20");
+        // Only the last address is from the proxy; the client can make up the others.
+        assert_eq!(client(&["172.20.0.5, 192.168.1.20"]), "192.168.1.20");
+        assert_eq!(client(&["172.20.0.5", "192.168.1.20"]), "192.168.1.20");
+        assert_eq!(client(&[]), CLIENT.to_string());
+    }
+
+    #[test]
+    fn networks_are_read_or_refused() {
+        assert_eq!(parse_networks(" ").unwrap(), []);
+        assert_eq!(parse_networks("fd00::/8,").unwrap().len(), 1);
+        assert!(parse_networks("tunnel").is_err());
     }
 }

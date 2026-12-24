@@ -154,7 +154,8 @@ async fn a_deleted_bag_is_gone_but_its_brews_stay(pool: Pool) {
     let revived = json!({"id": bag, "bean_id": bean});
     let (status, _) = put(&app, "bags", Some(&a), revived).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    let (status, _) = put(&app, "brews", Some(&a), from_bag).await;
+    let another = with(from_bag, json!({"id": Uuid::now_v7()}));
+    let (status, _) = put(&app, "brews", Some(&a), another).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 

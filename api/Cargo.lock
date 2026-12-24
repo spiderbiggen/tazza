@@ -2428,6 +2428,7 @@ dependencies = [
  "futures-util",
  "http-body-util",
  "image",
+ "ipnet",
  "jiff",
  "opentelemetry",
  "opentelemetry-appender-tracing",

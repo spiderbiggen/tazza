@@ -2,6 +2,7 @@ use crate::Error;
 use crate::models::{BeanOffset, GrindReference};
 use sqlx::types::Json;
 use sqlx::{Executor, PgConnection, Postgres};
+use std::collections::HashMap;
 use tracing::instrument;
 use uuid::Uuid;
 
@@ -11,12 +12,36 @@ pub async fn list<'e, E>(executor: E, user_grinder_id: Uuid) -> Result<Vec<Grind
 where
     E: Executor<'e, Database = Postgres>,
 {
-    let query = sqlx::query_file_as!(
-        GrindReference,
-        "queries/grind_references/list.sql",
-        user_grinder_id
-    );
-    Ok(query.fetch_all(executor).await?)
+    let mut references = by_grinder(executor, &[user_grinder_id]).await?;
+    Ok(references.remove(&user_grinder_id).unwrap_or_default())
+}
+
+/// The references of these grinders, by grinder. One without references is left out. It does not
+/// check who owns the grinders.
+#[instrument(name = "data.grind_references.by_grinder", skip_all)]
+pub async fn by_grinder<'e, E>(
+    executor: E,
+    user_grinder_ids: &[Uuid],
+) -> Result<HashMap<Uuid, Vec<GrindReference>>, Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file!("queries/grind_references/list.sql", user_grinder_ids);
+    let mut references: HashMap<Uuid, Vec<GrindReference>> = HashMap::new();
+    for row in query.fetch_all(executor).await? {
+        let reference = GrindReference {
+            method_id: row.method_id,
+            grind_main: row.grind_main,
+            grind_fine: row.grind_fine,
+            set_at: row.set_at,
+            bean_offsets: row.bean_offsets,
+        };
+        references
+            .entry(row.user_grinder_id)
+            .or_default()
+            .push(reference);
+    }
+    Ok(references)
 }
 
 /// Replaces all references of a grinder with their offsets, and marks the grinder as updated.

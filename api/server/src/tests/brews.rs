@@ -412,3 +412,70 @@ async fn a_corrected_brew_keeps_a_recipe_that_is_gone(pool: Pool) {
     let (status, _) = put(&app, "brews", Some(&a), another).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn a_corrected_brew_keeps_gear_that_is_gone(pool: Pool) {
+    let (app, [a, ..]) = setup(&pool).await;
+    let (bean, grinder) = (add_bean(&app, &a).await, add_grinder(&app, &a).await);
+    let [bag, brewer, method] = [(); 3].map(|()| Uuid::now_v7());
+    let (_, models) = call(&app, "GET", "/v1/brewers", None, None).await;
+    for (resource, row) in [
+        ("bags", json!({"id": bag, "bean_id": bean})),
+        (
+            "me/brewers",
+            json!({"id": brewer, "brewer_id": models[0]["id"]}),
+        ),
+        (
+            "me/methods",
+            json!({"id": method, "name": "Moka", "category": "other"}),
+        ),
+    ] {
+        let (status, _) = put(&app, resource, Some(&a), row).await;
+        assert_eq!(status, StatusCode::CREATED, "{resource}");
+    }
+    let references = json!({"bag_id": bag, "user_brewer_id": brewer, "method_id": method});
+    let logged = with(brew(bean, grinder), references);
+    let (status, _) = put(&app, "brews", Some(&a), logged.clone()).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let gear = [
+        ("me/grinders", "user_grinder_id", grinder),
+        ("bags", "bag_id", bag),
+        ("me/brewers", "user_brewer_id", brewer),
+        ("me/methods", "method_id", method),
+    ];
+    for (resource, _, id) in gear {
+        let uri = format!("/v1/{resource}/{id}");
+        let (status, _) = call(&app, "DELETE", &uri, Some(&a), None).await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "{resource}");
+    }
+
+    let corrected = with(logged.clone(), json!({"score": 4}));
+    let (status, body) = put(&app, "brews", Some(&a), corrected).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["score"], 4);
+    for (_, field, id) in gear {
+        assert_eq!(body[field], id.to_string());
+    }
+
+    // The setting still has to fit, and the bag still holds the same bean.
+    let other_bean = add_bean(&app, &a).await;
+    for change in [
+        json!({"grind": {"main": 61.0}}),
+        json!({"bean_id": other_bean}),
+    ] {
+        let (status, _) = put(&app, "brews", Some(&a), with(logged.clone(), change)).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    // Another brew cannot use them, neither a new one nor a stored one that did not have them.
+    let plain = brew(bean, add_grinder(&app, &a).await);
+    let (status, _) = put(&app, "brews", Some(&a), plain.clone()).await;
+    assert_eq!(status, StatusCode::CREATED);
+    for (_, field, id) in gear {
+        for target in [plain["id"].clone(), json!(Uuid::now_v7())] {
+            let changed = with(plain.clone(), json!({"id": target, field: id}));
+            let (status, _) = put(&app, "brews", Some(&a), changed).await;
+            assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{field}");
+        }
+    }
+}

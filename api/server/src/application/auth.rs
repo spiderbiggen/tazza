@@ -53,6 +53,8 @@ impl From<data::Error> for RevokeError {
 
 #[derive(thiserror::Error, Debug)]
 pub enum CreateUserError {
+    #[error("The username and password must not be blank")]
+    BlankCredentials,
     #[error("That username is taken")]
     UsernameTaken,
     #[error(transparent)]
@@ -122,7 +124,8 @@ pub async fn authenticate(pool: &Pool, bearer: &str) -> Result<Option<SessionUse
     Ok(caller.map(SessionUser::from))
 }
 
-/// Adds a user. There is no signup yet; this is for the first admin and for tests.
+/// Adds a user, whose name and password must not be blank. There is no signup yet; this is for the
+/// first admin and for tests.
 #[instrument(name = "application.auth.create_user", skip_all)]
 pub async fn create_user(
     pool: &Pool,
@@ -131,6 +134,9 @@ pub async fn create_user(
     password: &str,
     is_admin: bool,
 ) -> Result<Uuid, CreateUserError> {
+    if username.trim().is_empty() || password.trim().is_empty() {
+        return Err(CreateUserError::BlankCredentials);
+    }
     let user = NewUser {
         id: Uuid::now_v7(),
         username: username.to_owned(),

@@ -150,7 +150,8 @@ async fn deleted_gear_is_gone_but_its_brews_stay(pool: Pool) {
         let revived = with(json!({"id": id}), model);
         let (status, _) = put(&app, path, Some(&a), revived).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
-        let (status, _) = put(&app, "brews", Some(&a), made.clone()).await;
+        let another = with(made.clone(), json!({"id": Uuid::now_v7()}));
+        let (status, _) = put(&app, "brews", Some(&a), another).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     }
     assert_eq!(list(&app, "/v1/brews", &a).await, [brewed]);

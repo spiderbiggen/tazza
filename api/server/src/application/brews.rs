@@ -18,8 +18,8 @@ pub async fn list(
 
 /// Logs a brew, or replaces its fields when the id exists. The grinder must be the user's own and
 /// the grind setting must fit its model. A bag must be the user's own and hold the same bean,
-/// and a brewer must be the user's own. The method and recipe must be ones the user can see, but a
-/// stored brew may keep a recipe that was deleted since.
+/// and a brewer must be the user's own. The method and recipe must be ones the user can see. A
+/// stored brew may keep what it refers to when that was deleted since.
 #[instrument(name = "application.brews.put", skip_all, fields(brew_id = %id, user_id = %edit.user.id))]
 pub async fn put(
     pool: &Pool,
@@ -30,8 +30,19 @@ pub async fn put(
     let user = &edit.user;
     check_measurements(&fields).map_err(PersonalError::Invalid)?;
     let mut transaction = edit.begin(pool).await?;
-    let model = match data::user_grinders::model(&mut *transaction, fields.user_grinder_id, user.id)
-        .await
+    let stored = match data::brews::get(&mut *transaction, id, user.id).await {
+        Err(data::Error::NotFound) => None,
+        brew => Some(brew?),
+    };
+    let stored = stored.as_ref();
+    let keeps_grinder = stored.is_some_and(|brew| brew.user_grinder_id == fields.user_grinder_id);
+    let model = match data::user_grinders::model(
+        &mut *transaction,
+        fields.user_grinder_id,
+        user.id,
+        keeps_grinder,
+    )
+    .await
     {
         Err(data::Error::NotFound) => {
             return Err(PersonalError::Invalid(
@@ -41,7 +52,10 @@ pub async fn put(
         model => model?,
     };
     check_grind(&model, fields.grind_main, fields.grind_fine).map_err(PersonalError::Invalid)?;
-    if let Some(bag_id) = fields.bag_id {
+    // The bean of a bag is fixed, so one that is kept still holds the same.
+    if let Some(bag_id) = fields.bag_id
+        && !stored.is_some_and(|brew| brew.bag_id == Some(bag_id) && brew.bean_id == fields.bean_id)
+    {
         match data::bags::get_for_update(&mut *transaction, bag_id, user.id).await {
             Err(data::Error::NotFound) => {
                 return Err(PersonalError::Invalid("bag_id is not your bag"));
@@ -52,7 +66,9 @@ pub async fn put(
             bag => bag?,
         };
     }
-    if let Some(brewer_id) = fields.user_brewer_id {
+    if let Some(brewer_id) = fields.user_brewer_id
+        && stored.and_then(|brew| brew.user_brewer_id) != Some(brewer_id)
+    {
         match data::user_brewers::get_for_update(&mut *transaction, brewer_id, user.id).await {
             Err(data::Error::NotFound) => {
                 return Err(PersonalError::Invalid("user_brewer_id is not your brewer"));
@@ -60,11 +76,9 @@ pub async fn put(
             brewer => brewer?,
         };
     }
-    require_method(&mut transaction, user, fields.method_id).await?;
-    let stored = match data::brews::get(&mut *transaction, id, user.id).await {
-        Err(data::Error::NotFound) => None,
-        brew => Some(brew?),
-    };
+    if stored.is_none_or(|brew| brew.method_id != fields.method_id) {
+        require_method(&mut transaction, user, fields.method_id).await?;
+    }
     if let Some(recipe_id) = fields.recipe_id
         && stored.and_then(|brew| brew.recipe_id) != Some(recipe_id)
         && !data::recipes::is_readable(&mut *transaction, recipe_id, user.id).await?

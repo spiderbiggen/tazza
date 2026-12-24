@@ -6,13 +6,14 @@ use std::sync::Arc;
 use anyhow::Context;
 use axum::http::HeaderName;
 use data::Pool;
+use ipnet::IpNet;
 use tokio::net::{TcpListener, TcpStream};
 use tracing::{error, info};
 use utoipa::OpenApi;
 
 use crate::application::imports::Previews;
 use crate::auth::password::Passwords;
-use crate::http::rate_limit::RateLimit;
+use crate::http::rate_limit::{self, RateLimit};
 use crate::images::Images;
 use crate::images::store::{ImageStore, LocalStore};
 use crate::shopify::web::{PublicWeb, Web};
@@ -67,15 +68,22 @@ fn addr() -> SocketAddr {
 
 /// The header in which a proxy puts the address of the client.
 fn client_ip_header() -> anyhow::Result<Option<HeaderName>> {
-    match env::var("TAZZA_CLIENT_IP_HEADER") {
-        Ok(name) if !name.is_empty() => {
-            let header = name
-                .parse()
-                .context("TAZZA_CLIENT_IP_HEADER is not a header")?;
-            Ok(Some(header))
-        }
-        _ => Ok(None),
-    }
+    setting("TAZZA_CLIENT_IP_HEADER")
+        .map(|name| name.parse())
+        .transpose()
+        .context("TAZZA_CLIENT_IP_HEADER is not a header")
+}
+
+/// The proxies that may name the address of the client, or none when all may.
+fn trusted_proxies() -> anyhow::Result<Vec<IpNet>> {
+    rate_limit::parse_networks(&setting("TAZZA_TRUSTED_PROXIES").unwrap_or_default())
+        .context("TAZZA_TRUSTED_PROXIES must have addresses or networks, separated by commas")
+}
+
+/// An environment variable. Compose sets those without a value to an empty text, so a blank one
+/// counts as not set.
+fn setting(name: &str) -> Option<String> {
+    env::var(name).ok().filter(|value| !value.trim().is_empty())
 }
 
 #[tokio::main]
@@ -126,11 +134,11 @@ async fn run() -> anyhow::Result<()> {
         .await
         .with_context(|| format!("cannot write images to {}", folder.display()))?;
     let mut state = AppState::new(pool, Box::new(store), Arc::new(PublicWeb::new()?))?;
-    state.token_limit = Arc::new(RateLimit::new(client_ip_header()?));
+    state.token_limit = Arc::new(RateLimit::new(client_ip_header()?, trusted_proxies()?));
 
-    if let (Ok(username), Ok(password)) = (
-        env::var("TAZZA_ADMIN_USERNAME"),
-        env::var("TAZZA_ADMIN_PASSWORD"),
+    if let (Some(username), Some(password)) = (
+        setting("TAZZA_ADMIN_USERNAME"),
+        setting("TAZZA_ADMIN_PASSWORD"),
     ) {
         application::auth::bootstrap_admin(&state.pool, &state.passwords, &username, &password)
             .await

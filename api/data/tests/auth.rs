@@ -64,3 +64,32 @@ async fn usernames_are_unique_ignoring_case(pool: Pool) {
     let found = data::users::find_login(&pool, "STEFAN").await.unwrap();
     assert!(found.is_some());
 }
+
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL)"]
+async fn the_use_of_a_token_is_stored_once_a_minute(pool: Pool) {
+    let token = NewToken {
+        id: Uuid::now_v7(),
+        owner_id: user(&pool, "owner").await,
+        name: "phone".to_owned(),
+        token_hash: vec![1, 2, 3],
+    };
+    data::tokens::insert(&pool, &token).await.unwrap();
+    // How long ago it was used before the request, and whether the request is stored.
+    for (before, is_stored) in [(None, true), (Some(50), false), (Some(70), true)] {
+        sqlx::query("UPDATE api_token SET last_used_at = NOW() - $1 * INTERVAL '1 second'")
+            .bind(before)
+            .execute(&pool)
+            .await
+            .unwrap();
+        let caller = data::tokens::authenticate(&pool, &[1, 2, 3]).await.unwrap();
+        assert!(caller.is_some());
+        let is_recent: bool = sqlx::query_scalar(
+            "SELECT last_used_at > NOW() - INTERVAL '30 seconds' FROM api_token",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(is_recent, is_stored, "{before:?}");
+    }
+}

@@ -1,4 +1,4 @@
--- The model of one of the owner's grinders.
+-- The model of one of the owner's grinders, or of a deleted one too when $3.
 SELECT g.id,
        g.brand,
        g.name,
@@ -17,4 +17,4 @@ FROM user_grinder u
          JOIN grinder g ON g.id = u.grinder_id
 WHERE u.id = $1
   AND u.owner_id = $2
-  AND u.deleted_at IS NULL
+  AND (u.deleted_at IS NULL OR $3)

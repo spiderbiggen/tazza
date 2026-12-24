@@ -71,6 +71,7 @@ The API reads its configuration from environment variables; a `.env` file works 
 | TAZZA_ADMIN_PASSWORD   |                                | Password of the first admin                                              |
 | TAZZA_IMAGES_DIR       | `images`, in a container `/images` | Folder for the photos, made when it is not there                    |
 | TAZZA_CLIENT_IP_HEADER |                                | Header in which your proxy puts the address of the client, `CF-Connecting-IP` for Cloudflare. Logins are limited per address. Leave it out when clients connect directly, or they can make one up |
+| TAZZA_TRUSTED_PROXIES  |                                | Addresses or networks, separated by commas, of the only proxies whose header counts, as the last address in `X-Forwarded-For` or that of the connection. Set it when clients can also reach your proxy in another way |
 | RUST_LOG               | `error`                        | Tracing filter for the log on the console                                |
 | OTEL_EXPORTER_OTLP_ENDPOINT |                           | Where to send traces, metrics and logs, for example `http://collector:4318`. Nothing is sent without it |
 
