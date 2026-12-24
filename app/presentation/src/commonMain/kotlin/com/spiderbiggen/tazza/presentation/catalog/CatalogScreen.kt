@@ -1,0 +1,150 @@
+package com.spiderbiggen.tazza.presentation.catalog
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewFontScale
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.components.TazzaAddButton
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.components.ErrorState
+import com.spiderbiggen.tazza.presentation.components.LoadingState
+import com.spiderbiggen.tazza.presentation.components.TazzaScreen
+import com.spiderbiggen.tazza.presentation.gear.GearKind
+import com.spiderbiggen.tazza.presentation.preview.sampleCatalog
+import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.add_bean
+import com.spiderbiggen.tazza.presentation.resources.catalog_title
+import com.spiderbiggen.tazza.presentation.resources.retry
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+/** Where the catalog leads. What needs a login gets whether this device has one. */
+internal class CatalogLinks(
+    val onBeanClick: (BeanId) -> Unit = {},
+    val onAddBean: (isLoggedIn: Boolean) -> Unit = {},
+    val onAddBag: (BeanId, isLoggedIn: Boolean) -> Unit = { _, _ -> },
+    /** Gets the id of the model. */
+    val onAddGear: (GearKind, String, isLoggedIn: Boolean) -> Unit = { _, _, _ -> },
+)
+
+/** What the user can do on the catalog screen. */
+internal class CatalogActions(
+    val onBeanClick: (BeanId) -> Unit = {},
+    val onAddBean: () -> Unit = {},
+    val onAddBag: (BeanId) -> Unit = {},
+    val onAddGear: (GearKind, String) -> Unit = { _, _ -> },
+    val onSelect: ((CatalogSelection) -> CatalogSelection) -> Unit = {},
+    val onRetry: () -> Unit = {},
+)
+
+/** The shared catalog, connected to its [viewModel]. */
+@Composable
+internal fun CatalogScreen(links: CatalogLinks, viewModel: CatalogViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    fun withLogin(open: (Boolean) -> Unit) {
+        scope.launch { open(viewModel.isLoggedIn()) }
+    }
+    CatalogScreen(
+        state = state,
+        search = viewModel.search,
+        actions =
+            CatalogActions(
+                onBeanClick = links.onBeanClick,
+                onAddBean = { withLogin(links.onAddBean) },
+                onAddBag = { id -> withLogin { links.onAddBag(id, it) } },
+                onAddGear = { kind, id -> withLogin { links.onAddGear(kind, id, it) } },
+                onSelect = viewModel::select,
+                onRetry = viewModel::retry,
+            ),
+    )
+}
+
+/** The shared catalog in the given [state]. */
+@Composable
+internal fun CatalogScreen(
+    state: CatalogUiState,
+    search: TextFieldState,
+    actions: CatalogActions,
+    modifier: Modifier = Modifier,
+) {
+    TazzaScreen(
+        title = {
+            Text(stringResource(Res.string.catalog_title), Modifier.semantics { heading() })
+        },
+        modifier = modifier,
+        actions = { TazzaAddButton(actions.onAddBean, stringResource(Res.string.add_bean)) },
+    ) { padding ->
+        when (val content = state.content) {
+            CatalogContent.Loading -> LoadingState(Modifier.padding(padding))
+            is CatalogContent.Failed ->
+                ErrorState(
+                    message = content.message,
+                    actionLabel = stringResource(Res.string.retry),
+                    onAction = actions.onRetry,
+                    modifier = Modifier.padding(padding),
+                )
+            is CatalogContent.Loaded ->
+                CatalogList(
+                    content,
+                    state.selection,
+                    search,
+                    actions,
+                    Modifier.fillMaxWidth().padding(padding),
+                )
+        }
+    }
+}
+
+@PreviewLightDark
+@PreviewFontScale
+@Composable
+private fun CatalogPreview() {
+    TazzaTheme {
+        CatalogScreen(CatalogUiState(content = sampleCatalog), TextFieldState(), CatalogActions())
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CatalogBeansPreview() {
+    val selection = CatalogSelection(type = CatalogType.Beans, roast = RoastGroup.Light)
+    TazzaTheme {
+        CatalogScreen(CatalogUiState(selection, sampleCatalog), TextFieldState(), CatalogActions())
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CatalogNothingFoundPreview() {
+    val selection = CatalogSelection("tea")
+    val content = CatalogContent.Loaded(CatalogMatches())
+    TazzaTheme {
+        CatalogScreen(
+            CatalogUiState(selection, content),
+            TextFieldState(selection.query),
+            CatalogActions(),
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CatalogErrorPreview() {
+    val content = CatalogContent.Failed(ErrorMessage.Unavailable)
+    TazzaTheme {
+        CatalogScreen(CatalogUiState(content = content), TextFieldState(), CatalogActions())
+    }
+}

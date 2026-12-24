@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class NavigatorTest {
-    private val backStack = mutableListOf<NavKey>(BeanListKey)
+    private val backStack = mutableListOf<NavKey>(CatalogKey)
     private val navigator = Navigator(backStack)
     private val bean = BeanDetailKey("bean")
 
@@ -13,42 +13,42 @@ class NavigatorTest {
     fun `given the first screen when going back then it stays`() {
         navigator.goBack()
 
-        assertEquals(listOf<NavKey>(BeanListKey), backStack)
+        assertEquals(listOf<NavKey>(CatalogKey), backStack)
     }
 
     @Test
     fun `given a screen that is no longer shown when it acts then nothing happens`() {
-        navigator.open(BeanListKey, bean)
+        navigator.open(CatalogKey, bean)
 
-        navigator.open(BeanListKey, bean)
+        navigator.open(CatalogKey, bean)
         navigator.close(AddBeanKey)
         navigator.replace(AddBeanKey, BagListKey)
 
-        assertEquals(listOf(BeanListKey, bean), backStack)
+        assertEquals(listOf(CatalogKey, bean), backStack)
     }
 
     @Test
     fun `given a form when it is replaced then going back skips it`() {
-        navigator.open(BeanListKey, AddBeanKey)
+        navigator.open(CatalogKey, AddBeanKey)
         navigator.replace(AddBeanKey, bean)
 
-        assertEquals(listOf(BeanListKey, bean), backStack)
+        assertEquals(listOf(CatalogKey, bean), backStack)
         navigator.close(bean)
-        assertEquals(listOf<NavKey>(BeanListKey), backStack)
+        assertEquals(listOf<NavKey>(CatalogKey), backStack)
     }
 
     @Test
     fun `given any screen when a main one is shown then only the first is below it`() {
-        navigator.open(BeanListKey, bean)
+        navigator.open(CatalogKey, bean)
 
         navigator.showMain(BagListKey)
-        assertEquals(listOf(BeanListKey, BagListKey), backStack)
+        assertEquals(listOf(CatalogKey, BagListKey), backStack)
 
         navigator.open(BagListKey, BagFormKey("bean"))
         navigator.showMain(BagListKey)
-        assertEquals(listOf(BeanListKey, BagListKey), backStack)
+        assertEquals(listOf(CatalogKey, BagListKey), backStack)
 
-        navigator.showMain(BeanListKey)
-        assertEquals(listOf<NavKey>(BeanListKey), backStack)
+        navigator.showMain(CatalogKey)
+        assertEquals(listOf<NavKey>(CatalogKey), backStack)
     }
 }
