@@ -5184,6 +5184,8 @@
           "user_grinders",
           "grind_references",
           "user_brewers",
+          "shared_recipes",
+          "shared_methods",
           "beans",
           "roasters",
           "grinders",
@@ -5244,15 +5246,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Method"
-            },
-            "description": "The caller's own and the built-in ones."
+            }
           },
           "recipes": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Recipe"
-            },
-            "description": "The caller's own, and the public ones that are built in or that they brewed with."
+            }
           },
           "roasters": {
             "type": "array",
@@ -5260,6 +5260,20 @@
               "$ref": "#/components/schemas/Roaster"
             },
             "description": "The roasters of the beans that the caller's rows refer to."
+          },
+          "shared_methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Method"
+            },
+            "description": "The built-in ones."
+          },
+          "shared_recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recipe"
+            },
+            "description": "The public recipes of others that are built in or that the caller brewed with."
           },
           "user_brewers": {
             "type": "array",
