@@ -22,6 +22,7 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.Choices
+import com.spiderbiggen.tazza.presentation.photos.PhotoForm
 import com.spiderbiggen.tazza.presentation.preview.kilnRoaster
 import com.spiderbiggen.tazza.presentation.preview.sampleBeanForm
 import com.spiderbiggen.tazza.presentation.preview.sampleFlavorTags
@@ -265,4 +266,14 @@ class BeanFormScreenTest {
 
             assertEquals(listOf("retry"), calls)
         }
+
+    @Test
+    fun `given a photo when it is removed then the form offers to add one`() = runComposeUiTest {
+        show(loaded.copy(form = BeanForm(name = "Gesha", photo = PhotoForm("old"))))
+
+        onNodeWithContentDescription("Remove photo").performClick()
+
+        onNodeWithText("Add a photo of the bag").assertExists()
+        assertEquals(setOf("old"), state.form.photo.replaced)
+    }
 }

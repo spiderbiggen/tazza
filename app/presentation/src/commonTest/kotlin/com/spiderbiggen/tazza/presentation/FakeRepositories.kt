@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.right
+import coil3.ComponentRegistry
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Bean
@@ -17,6 +18,7 @@ import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
+import com.spiderbiggen.tazza.domain.models.ImageId
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.Roaster
@@ -35,6 +37,7 @@ import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
 import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
+import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.ModelRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
@@ -112,6 +115,24 @@ internal class FakeRoasterRepository(
     override suspend fun deleteRoaster(id: RoasterId) = saveResult.onRight {
         roasters = roasters.map { all -> all.filter { it.id != id } }
         changes.announce()
+    }
+}
+
+/** Stores photos under the ids "photo-1", "photo-2" and so on. */
+internal class FakeImageRepository : ImageRepository {
+    var uploadError: DomainError? = null
+    var deleteResult: Either<DomainError, Unit> = Unit.right()
+    val uploads = mutableListOf<ByteArray>()
+    val deleted = mutableListOf<String>()
+
+    override suspend fun upload(file: ByteArray): Either<DomainError, ImageId> {
+        uploads += file
+        return uploadError?.left() ?: ImageId("photo-${uploads.size}").right()
+    }
+
+    override suspend fun delete(id: ImageId): Either<DomainError, Unit> {
+        deleted += id.value
+        return deleteResult
     }
 }
 
@@ -276,6 +297,9 @@ internal fun fakeRepositories(
     changes: CatalogChanges = CatalogChanges(),
 ) = module {
     single { changes }
+    single<ImageRepository> { FakeImageRepository() }
+    // Without these, no photo can be loaded.
+    single { ComponentRegistry() }
     single<ModelRepository> { FakeModelRepository(gear, brewers, changes) }
     single { DeviceName("Test device") }
     single<AuthRepository> { auth }

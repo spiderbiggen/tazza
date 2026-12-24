@@ -16,6 +16,8 @@ internal enum class ErrorMessage {
     InUse,
     LoginExpired,
     WrongCredentials,
+    /** A file that the phone or the server cannot use as a photo. */
+    PhotoUnusable,
     Unknown,
 }
 

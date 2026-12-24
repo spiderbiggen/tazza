@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.BeanThumb
 import com.spiderbiggen.tazza.design.components.RatingStars
 import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.design.components.TazzaTextField
@@ -42,7 +41,7 @@ import com.spiderbiggen.tazza.presentation.components.MessageState
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowDivider
 import com.spiderbiggen.tazza.presentation.components.RowTitle
-import com.spiderbiggen.tazza.presentation.mapping.toRoastShade
+import com.spiderbiggen.tazza.presentation.photos.BeanPicture
 import com.spiderbiggen.tazza.presentation.preview.sampleBags
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.bag_buy_again
@@ -77,7 +76,7 @@ private fun OpenBagRow(item: BagOverview, today: LocalDate, onClick: () -> Unit)
             .padding(horizontal = TazzaTheme.spacing.lg, vertical = TazzaTheme.spacing.md),
         horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md),
     ) {
-        BeanThumb(bean.roastLevel?.toRoastShade())
+        BeanPicture(bean)
         Column(verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs)) {
             RowTitle(bean.name)
             bean.originText()?.let { Muted(it) }

@@ -1,12 +1,15 @@
 package com.spiderbiggen.tazza.data
 
+import coil3.ComponentRegistry
 import com.spiderbiggen.tazza.data.api.client.AuthApi
 import com.spiderbiggen.tazza.data.api.client.BagsApi
 import com.spiderbiggen.tazza.data.api.client.BrewsApi
 import com.spiderbiggen.tazza.data.api.client.CatalogApi
 import com.spiderbiggen.tazza.data.api.client.GearApi
+import com.spiderbiggen.tazza.data.api.client.ImagesApi
 import com.spiderbiggen.tazza.data.api.client.RecipesApi
 import com.spiderbiggen.tazza.data.network.createHttpClient
+import com.spiderbiggen.tazza.data.network.photoComponents
 import com.spiderbiggen.tazza.data.repositories.ApiAuthRepository
 import com.spiderbiggen.tazza.data.repositories.ApiBagRepository
 import com.spiderbiggen.tazza.data.repositories.ApiBeanRepository
@@ -14,6 +17,7 @@ import com.spiderbiggen.tazza.data.repositories.ApiBrewRepository
 import com.spiderbiggen.tazza.data.repositories.ApiBrewerRepository
 import com.spiderbiggen.tazza.data.repositories.ApiFlavorTagRepository
 import com.spiderbiggen.tazza.data.repositories.ApiGrinderRepository
+import com.spiderbiggen.tazza.data.repositories.ApiImageRepository
 import com.spiderbiggen.tazza.data.repositories.ApiMethodRepository
 import com.spiderbiggen.tazza.data.repositories.ApiModelRepository
 import com.spiderbiggen.tazza.data.repositories.ApiRecipeRepository
@@ -26,6 +30,7 @@ import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
 import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
+import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.ModelRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
@@ -48,6 +53,9 @@ fun dataModule(baseUrl: String) = module {
     single { BagsApi(baseUrl, get<HttpClient>()) }
     single { BrewsApi(baseUrl, get<HttpClient>()) }
     single { RecipesApi(baseUrl, get<HttpClient>()) }
+    single { ImagesApi(baseUrl, get<HttpClient>()) }
+    // For the image loader that `:presentation` makes.
+    single<ComponentRegistry> { photoComponents(baseUrl, get()) }
     single { CatalogChanges() }
     single<RoasterRepository> { ApiRoasterRepository(get(), get()) }
     single<BeanRepository> { ApiBeanRepository(get(), get()) }
@@ -57,6 +65,7 @@ fun dataModule(baseUrl: String) = module {
     single<RecipeRepository> { ApiRecipeRepository(get()) }
     single<GrinderRepository> { ApiGrinderRepository(get(), get()) }
     single<BrewerRepository> { ApiBrewerRepository(get(), get()) }
+    single<ImageRepository> { ApiImageRepository(get()) }
     single<BagRepository> { ApiBagRepository(get()) }
     single<BrewRepository> { ApiBrewRepository(get()) }
     single<AuthRepository> { ApiAuthRepository(get(), get()) }

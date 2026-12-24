@@ -24,6 +24,7 @@ import com.spiderbiggen.tazza.presentation.resources.error_gear_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_in_use
 import com.spiderbiggen.tazza.presentation.resources.error_login_expired
 import com.spiderbiggen.tazza.presentation.resources.error_not_in_catalog
+import com.spiderbiggen.tazza.presentation.resources.error_photo_unusable
 import com.spiderbiggen.tazza.presentation.resources.error_unavailable
 import com.spiderbiggen.tazza.presentation.resources.error_unknown
 import com.spiderbiggen.tazza.presentation.resources.error_used_by_others
@@ -80,6 +81,7 @@ internal fun ErrorMessage.text(): String =
             ErrorMessage.InUse -> Res.string.error_in_use
             ErrorMessage.LoginExpired -> Res.string.error_login_expired
             ErrorMessage.WrongCredentials -> Res.string.error_wrong_credentials
+            ErrorMessage.PhotoUnusable -> Res.string.error_photo_unusable
             ErrorMessage.Unknown -> Res.string.error_unknown
         }
     )
@@ -103,6 +105,7 @@ internal class ErrorActions(
             ErrorMessage.InUse -> stringResource(Res.string.go_back) to onBack
             ErrorMessage.Unavailable,
             ErrorMessage.WrongCredentials,
+            ErrorMessage.PhotoUnusable,
             ErrorMessage.Unknown -> stringResource(Res.string.retry) to onRetry
         }
 }

@@ -109,3 +109,14 @@ The catalog screen SHALL offer to add something, also when the catalog is empty.
 #### Scenario: Update fails
 - **WHEN** a bean was added but the list cannot be loaded again
 - **THEN** the beans from before stay shown, and the list is loaded again the next time it is shown
+
+### Requirement: Photos of beans and roasters
+The app SHALL show the photo of a bean instead of the bean glyph wherever it shows a thumbnail of it, and the logo of a roaster in the catalog. The glyph SHALL show while there is no photo or it cannot be loaded. On Android, photos that were shown before SHALL also show without a connection.
+
+#### Scenario: Bean with a photo
+- **WHEN** a bean with a photo is shown in the catalog, the bags, Home or its own screen
+- **THEN** its photo is shown
+
+#### Scenario: Photo cannot be loaded
+- **WHEN** the photo of a bean cannot be loaded
+- **THEN** the bean glyph is shown in its place

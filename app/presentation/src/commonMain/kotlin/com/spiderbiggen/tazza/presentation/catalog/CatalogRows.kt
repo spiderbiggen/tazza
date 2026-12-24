@@ -22,6 +22,8 @@ import com.spiderbiggen.tazza.presentation.bags.BeanRoast
 import com.spiderbiggen.tazza.presentation.beans.originText
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowTitle
+import com.spiderbiggen.tazza.presentation.photos.BeanPicture
+import com.spiderbiggen.tazza.presentation.photos.RoasterLogo
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_bag
 import com.spiderbiggen.tazza.presentation.resources.catalog_add
@@ -43,6 +45,7 @@ internal fun CatalogBeanRow(row: CatalogBean, actions: CatalogActions) {
             if (bean.flavorNotes.isNotEmpty()) Muted(bean.flavorNotes.joinToString(", "))
             BeanRoast(bean)
         },
+        picture = { BeanPicture(bean) },
     ) {
         if (row.isInBags) StatusPill(stringResource(Res.string.catalog_in_bags), PillTone.Ok)
         else AddButton(stringResource(Res.string.add_bag), bean.name) { actions.onAddBag(bean.id) }
@@ -56,6 +59,7 @@ internal fun CatalogRoasterRow(roaster: Roaster, onClick: () -> Unit, onEdit: ((
         name = roaster.name,
         modifier = Modifier.clickable(onClick = onClick),
         facts = { roaster.country?.let { Muted(it) } },
+        picture = { roaster.logo?.let { RoasterLogo(it) } },
     ) {
         if (onEdit != null) EditButton(roaster.name, onEdit)
     }
@@ -83,6 +87,7 @@ private fun CatalogRow(
     name: String,
     facts: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    picture: @Composable () -> Unit = {},
     action: @Composable () -> Unit = {},
 ) {
     Row(
@@ -92,6 +97,7 @@ private fun CatalogRow(
         horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        picture()
         Column(
             Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs),

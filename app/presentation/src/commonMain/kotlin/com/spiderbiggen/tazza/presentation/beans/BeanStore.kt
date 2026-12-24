@@ -7,14 +7,17 @@ import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
+import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
 import com.spiderbiggen.tazza.domain.usecases.SaveBean
+import com.spiderbiggen.tazza.presentation.photos.deleteReplaced
 
-/** Where the bean form reads and writes the bean itself. */
+/** Where the bean form reads and writes the bean itself, and its photo in [images]. */
 internal class BeanStore(
     private val getBeanDetail: GetBeanDetail,
     private val saveBean: SaveBean,
     private val beans: BeanRepository,
+    val images: ImageRepository,
 ) {
     /**
      * The form with the values of an existing bean. It fails when the name of the roaster is not
@@ -28,7 +31,11 @@ internal class BeanStore(
 
     /** Stores the bean, after its roaster when that is new. */
     suspend fun save(form: BeanForm, ids: NewBeanIds): Either<DomainError, Unit> =
-        saveBean(form.toBean(ids), form.toNewRoaster(ids))
+        saveBean(form.toBean(ids), form.toNewRoaster(ids)).onRight {
+            images.deleteReplaced(form.photo)
+        }
 
-    suspend fun delete(id: BeanId): Either<DomainError, Unit> = beans.deleteBean(id)
+    /** Deletes the bean, and the photos it had. */
+    suspend fun delete(id: BeanId, form: BeanForm): Either<DomainError, Unit> =
+        beans.deleteBean(id).onRight { images.deleteReplaced(form.photo.with(null)) }
 }

@@ -14,8 +14,11 @@ import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
+import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.domain.repositories.ModelRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
+import com.spiderbiggen.tazza.presentation.photos.PhotoForm
+import com.spiderbiggen.tazza.presentation.photos.deleteReplaced
 
 /** Where the catalog form reads and writes, so it is the same for every kind. */
 internal interface CatalogStore {
@@ -31,10 +34,14 @@ internal interface CatalogStore {
     /** Stores a complete [form] under this [id]. */
     suspend fun save(id: String, form: CatalogForm): Either<DomainError, Unit>
 
-    suspend fun delete(id: String): Either<DomainError, Unit>
+    /** Deletes the row with this [id], whose values are in the [form]. */
+    suspend fun delete(id: String, form: CatalogForm): Either<DomainError, Unit>
 }
 
-internal class RoasterStore(private val roasters: RoasterRepository) : CatalogStore {
+internal class RoasterStore(
+    private val roasters: RoasterRepository,
+    private val images: ImageRepository,
+) : CatalogStore {
     override val newForm = CatalogForm()
 
     override suspend fun load(id: String) = roasters.getRoaster(RoasterId(id)).map { it.toForm() }
@@ -42,9 +49,16 @@ internal class RoasterStore(private val roasters: RoasterRepository) : CatalogSt
     override fun isComplete(form: CatalogForm) = form.toRoaster("") != null
 
     override suspend fun save(id: String, form: CatalogForm) =
-        form.toRoaster(id).orIncomplete().flatMap { roasters.saveRoaster(it) }
+        form
+            .toRoaster(id)
+            .orIncomplete()
+            .flatMap { roasters.saveRoaster(it) }
+            .onRight { images.deleteReplaced(form.photo) }
 
-    override suspend fun delete(id: String) = roasters.deleteRoaster(RoasterId(id))
+    override suspend fun delete(id: String, form: CatalogForm) =
+        roasters.deleteRoaster(RoasterId(id)).onRight {
+            images.deleteReplaced(form.photo.with(null))
+        }
 }
 
 internal class GrinderModelStore(
@@ -72,7 +86,8 @@ internal class GrinderModelStore(
     override suspend fun save(id: String, form: CatalogForm) =
         form.toGrinder(id).orIncomplete().flatMap { models.saveGrinder(it) }
 
-    override suspend fun delete(id: String) = models.deleteGrinder(GrinderModelId(id))
+    override suspend fun delete(id: String, form: CatalogForm) =
+        models.deleteGrinder(GrinderModelId(id))
 }
 
 internal class BrewerModelStore(
@@ -91,7 +106,8 @@ internal class BrewerModelStore(
     override suspend fun save(id: String, form: CatalogForm) =
         form.toBrewer(id).orIncomplete().flatMap { models.saveBrewer(it) }
 
-    override suspend fun delete(id: String) = models.deleteBrewer(BrewerModelId(id))
+    override suspend fun delete(id: String, form: CatalogForm) =
+        models.deleteBrewer(BrewerModelId(id))
 }
 
 private fun <T : Any> T?.orIncomplete(): Either<DomainError, T> =
@@ -99,7 +115,13 @@ private fun <T : Any> T?.orIncomplete(): Either<DomainError, T> =
 
 private fun CatalogForm.toRoaster(id: String): Roaster? =
     optional(CatalogField.Name)?.let {
-        Roaster(RoasterId(id), it, optional(CatalogField.Country), optional(CatalogField.Website))
+        Roaster(
+            RoasterId(id),
+            it,
+            optional(CatalogField.Country),
+            optional(CatalogField.Website),
+            logo = photo.image,
+        )
     }
 
 private fun CatalogForm.toGrinder(id: String): GrinderModel? {
@@ -145,10 +167,11 @@ private fun CatalogForm.toBrewer(id: String): BrewerModel? {
 
 private fun Roaster.toForm() =
     startedForm(
-        CatalogField.Name to name,
-        CatalogField.Country to country,
-        CatalogField.Website to website,
-    )
+            CatalogField.Name to name,
+            CatalogField.Country to country,
+            CatalogField.Website to website,
+        )
+        .copy(photo = PhotoForm(logo?.value))
 
 private fun GrinderModel.toForm() =
     startedForm(

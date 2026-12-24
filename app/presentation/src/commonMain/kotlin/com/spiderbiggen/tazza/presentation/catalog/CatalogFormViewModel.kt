@@ -7,8 +7,10 @@ import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
+import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
+import com.spiderbiggen.tazza.presentation.photos.PhotoUploader
 import com.spiderbiggen.tazza.presentation.toCatalogErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,12 +28,22 @@ internal class CatalogFormViewModel(
     private val store: CatalogStore,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
+    images: ImageRepository,
 ) : ViewModel() {
     private val mutableState: MutableStateFlow<CatalogFormUiState>
     val state: StateFlow<CatalogFormUiState>
 
     /** What is in the text fields. Typing in them changes the form in [state]. */
     val texts: CatalogTexts
+
+    /** Uploads the logo of a roaster and puts it in the form. */
+    val photos =
+        PhotoUploader(
+            images,
+            viewModelScope,
+            onStatus = { status -> mutableState.update { it.copy(photo = status) } },
+            onUploaded = { id -> edit { it.copy(photo = it.photo.with(id)) } },
+        )
 
     init {
         val saved = savedState.get<String>(FORM)?.let { Json.decodeFromString<CatalogForm>(it) }
@@ -72,7 +84,8 @@ internal class CatalogFormViewModel(
 
     /** Deletes the existing row. */
     fun delete() {
-        if (!key.isNew && state.value.canEdit) send { store.delete(key.id) }
+        val current = state.value
+        if (!key.isNew && current.canEdit) send { store.delete(key.id, current.form) }
     }
 
     private fun send(request: suspend () -> Either<DomainError, Unit>) {
@@ -101,7 +114,8 @@ internal class CatalogFormViewModel(
     }
 
     private fun onLogin() = mutableState.update {
-        if (it.sendError == ErrorMessage.LoginExpired) it.copy(sendError = null) else it
+        val sendError = it.sendError.takeIf { error -> error != ErrorMessage.LoginExpired }
+        it.copy(sendError = sendError, photo = it.photo.afterLogin())
     }
 
     private companion object {

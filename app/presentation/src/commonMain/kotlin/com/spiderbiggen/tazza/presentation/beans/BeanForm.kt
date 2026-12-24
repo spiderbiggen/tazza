@@ -6,6 +6,7 @@ import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.presentation.photos.PhotoForm
 import kotlinx.serialization.Serializable
 
 /**
@@ -33,6 +34,7 @@ internal data class BeanForm(
     val otherRoastLevel: String? = null,
     val ids: NewBeanIds? = null,
     val isStarted: Boolean = false,
+    val photo: PhotoForm = PhotoForm(),
 )
 
 /** A roaster the user chose by [name]. Its [id] is null when it has to be added. */
@@ -89,6 +91,7 @@ internal fun BeanForm.toBean(ids: NewBeanIds): Bean =
         isBlend = isBlend,
         barcode = barcode.trimmedOrNull(),
         otherRoastLevel = otherRoastLevel,
+        photo = photo.image,
     )
 
 /** The form with the values of this bean, whose roaster has the name [roasterName]. */
@@ -107,6 +110,7 @@ internal fun Bean.toForm(roasterName: String?): BeanForm =
         barcode = barcode.orEmpty(),
         otherRoastLevel = otherRoastLevel,
         isStarted = true,
+        photo = PhotoForm(photo?.value),
     )
 
 /** The roaster to store before the bean, or null when none has to be added. */
