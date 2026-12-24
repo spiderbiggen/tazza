@@ -41,6 +41,8 @@ import com.spiderbiggen.tazza.presentation.components.MessageState
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowDivider
 import com.spiderbiggen.tazza.presentation.components.RowTitle
+import com.spiderbiggen.tazza.presentation.navigation.BagDetailKey
+import com.spiderbiggen.tazza.presentation.navigation.markShown
 import com.spiderbiggen.tazza.presentation.photos.BeanPicture
 import com.spiderbiggen.tazza.presentation.preview.sampleBags
 import com.spiderbiggen.tazza.presentation.resources.Res
@@ -72,6 +74,7 @@ private fun OpenBagRow(item: BagOverview, today: LocalDate, onClick: () -> Unit)
     val bean = item.bean.bean
     Row(
         Modifier.fillMaxWidth()
+            .markShown(BagDetailKey(item.bag.id.value))
             .clickable(onClick = onClick)
             .padding(horizontal = TazzaTheme.spacing.lg, vertical = TazzaTheme.spacing.md),
         horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md),

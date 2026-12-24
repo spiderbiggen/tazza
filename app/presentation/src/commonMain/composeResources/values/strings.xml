@@ -169,6 +169,8 @@
     <string name="delete_brewer">Delete brewer</string>
     <string name="delete_brewer_question">Delete this brewer?</string>
     <string name="gear_delete_consequence">Brews you made with it stay in the history.</string>
+    <string name="pane_choose_bean">Choose a bean to see it here</string>
+    <string name="pane_choose_bag">Choose a bag to see it here</string>
     <string name="main_home">Home</string>
     <string name="home_title">What are we brewing?</string>
     <string name="home_logged_out">Log in to see what to brew next. You can look at the beans without a login.</string>

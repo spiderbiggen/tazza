@@ -1,13 +1,7 @@
 package com.spiderbiggen.tazza.presentation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,15 +13,13 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import coil3.ComponentRegistry
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.request.crossfade
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.NavigationIcon
-import com.spiderbiggen.tazza.design.components.TazzaNavigationBar
-import com.spiderbiggen.tazza.design.components.TazzaNavigationItem
 import com.spiderbiggen.tazza.presentation.account.AccountScreen
 import com.spiderbiggen.tazza.presentation.bags.BagDetailScreen
 import com.spiderbiggen.tazza.presentation.bags.BagFormScreen
@@ -39,6 +31,8 @@ import com.spiderbiggen.tazza.presentation.brews.toPlan
 import com.spiderbiggen.tazza.presentation.catalog.CatalogKind
 import com.spiderbiggen.tazza.presentation.catalog.CatalogLinks
 import com.spiderbiggen.tazza.presentation.catalog.CatalogScreen
+import com.spiderbiggen.tazza.presentation.components.WindowWidth
+import com.spiderbiggen.tazza.presentation.components.currentWindowWidth
 import com.spiderbiggen.tazza.presentation.gear.GearActions
 import com.spiderbiggen.tazza.presentation.gear.GearFormScreen
 import com.spiderbiggen.tazza.presentation.gear.GearKind
@@ -62,19 +56,17 @@ import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.navigation.LoginKey
 import com.spiderbiggen.tazza.presentation.navigation.Navigator
 import com.spiderbiggen.tazza.presentation.navigation.TimerKey
+import com.spiderbiggen.tazza.presentation.navigation.TwoPaneSceneStrategy
+import com.spiderbiggen.tazza.presentation.navigation.detailPane
+import com.spiderbiggen.tazza.presentation.navigation.listPane
 import com.spiderbiggen.tazza.presentation.navigation.navConfiguration
-import com.spiderbiggen.tazza.presentation.offline.OfflineNotice
 import com.spiderbiggen.tazza.presentation.resources.Res
-import com.spiderbiggen.tazza.presentation.resources.catalog_title
-import com.spiderbiggen.tazza.presentation.resources.main_bags
-import com.spiderbiggen.tazza.presentation.resources.main_gear
-import com.spiderbiggen.tazza.presentation.resources.main_home
+import com.spiderbiggen.tazza.presentation.resources.pane_choose_bag
+import com.spiderbiggen.tazza.presentation.resources.pane_choose_bean
 import com.spiderbiggen.tazza.presentation.scan.LocalBarcodeScanner
 import com.spiderbiggen.tazza.presentation.scan.rememberBarcodeScanner
 import com.spiderbiggen.tazza.presentation.timer.TimerScreen
 import com.spiderbiggen.tazza.presentation.timer.toTimerSetup
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -97,22 +89,12 @@ internal fun AppRoot(content: @Composable () -> Unit) {
     }
 }
 
-/** The screens in the bar at the bottom. The app starts on the first. */
-private enum class MainScreen(
-    val key: NavKey,
-    val icon: NavigationIcon,
-    val label: StringResource,
-) {
-    Home(HomeKey, NavigationIcon.Home, Res.string.main_home),
-    Bags(BagListKey, NavigationIcon.Bag, Res.string.main_bags),
-    Catalog(CatalogKey, NavigationIcon.Catalog, Res.string.catalog_title),
-    Gear(GearKey, NavigationIcon.Gear, Res.string.main_gear),
-}
-
 @Composable
 private fun Navigation() {
     val backStack = rememberNavBackStack(navConfiguration, HomeKey)
     val navigator = remember(backStack) { Navigator(backStack) }
+    val hasTwoPanes = currentWindowWidth() == WindowWidth.Expanded
+    navigator.hasTwoPanes = hasTwoPanes
     NavDisplay(
         backStack = backStack,
         onBack = navigator::goBack,
@@ -122,6 +104,9 @@ private fun Navigation() {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
+        sceneStrategies =
+            if (hasTwoPanes) listOf(TwoPaneSceneStrategy, SinglePaneSceneStrategy())
+            else listOf(SinglePaneSceneStrategy()),
         entryProvider =
             entryProvider {
                 homeEntry(navigator)
@@ -133,35 +118,6 @@ private fun Navigation() {
                 loginEntries(navigator)
             },
     )
-}
-
-/**
- * A main [screen] above the bar. The bar is part of the screen, so a list keeps its size, and with
- * it its place, while another screen moves over it.
- */
-@Composable
-private fun WithMainBar(navigator: Navigator, screen: MainScreen, content: @Composable () -> Unit) {
-    Scaffold(
-        bottomBar = {
-            Column {
-                OfflineNotice()
-                TazzaNavigationBar {
-                    MainScreen.entries.forEach {
-                        TazzaNavigationItem(
-                            selected = it == screen,
-                            onClick = { navigator.showMain(it.key) },
-                            icon = it.icon,
-                            label = stringResource(it.label),
-                        )
-                    }
-                }
-            }
-        },
-        // The screen takes care of the other insets.
-        contentWindowInsets = WindowInsets(0),
-    ) { padding ->
-        Box(Modifier.padding(padding).consumeWindowInsets(padding)) { content() }
-    }
 }
 
 /** Opens [to] on top of [from], after a login when the user [isLoggedIn] is false. */
@@ -200,7 +156,7 @@ private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
 }
 
 private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
-    entry<CatalogKey> {
+    entry<CatalogKey>(metadata = listPane(Res.string.pane_choose_bean)) {
         WithMainBar(navigator, MainScreen.Catalog) {
             CatalogScreen(
                 CatalogLinks(
@@ -232,7 +188,7 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
         // The user has a bag of it in their hand.
         if (key.barcode != null) navigator.open(detail, BagFormKey(id.value))
     }
-    entry<BeanDetailKey> { key ->
+    entry<BeanDetailKey>(metadata = ::detailPane) { key ->
         BeanDetailScreen(
             viewModel = koinViewModel { parametersOf(key.id) },
             onBack = navigator::goBack,
@@ -245,7 +201,7 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
 }
 
 private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
-    entry<BagListKey> {
+    entry<BagListKey>(metadata = listPane(Res.string.pane_choose_bag)) {
         WithMainBar(navigator, MainScreen.Bags) {
             BagListScreen(
                 BagListActions(
@@ -257,7 +213,7 @@ private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
             )
         }
     }
-    entry<BagDetailKey> { key ->
+    entry<BagDetailKey>(metadata = ::detailPane) { key ->
         BagDetailScreen(
             viewModel = koinViewModel { parametersOf(key.id) },
             onBack = { navigator.close(key) },

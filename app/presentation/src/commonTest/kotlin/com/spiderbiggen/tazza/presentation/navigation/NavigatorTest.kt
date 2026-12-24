@@ -51,4 +51,38 @@ class NavigatorTest {
         navigator.showMain(CatalogKey)
         assertEquals(listOf<NavKey>(CatalogKey), backStack)
     }
+
+    @Test
+    fun `given two panes when another bean is chosen then it takes the place of the first`() {
+        navigator.hasTwoPanes = true
+        navigator.open(CatalogKey, bean)
+
+        navigator.open(CatalogKey, BeanDetailKey("other"))
+
+        assertEquals(listOf(CatalogKey, BeanDetailKey("other")), backStack)
+    }
+
+    @Test
+    fun `given two panes when a form is opened from the list then it covers both`() {
+        navigator.hasTwoPanes = true
+        navigator.open(CatalogKey, bean)
+
+        navigator.open(CatalogKey, AddToCatalogKey)
+        // The list is covered now.
+        navigator.open(CatalogKey, bean)
+
+        assertEquals(listOf(CatalogKey, bean, AddToCatalogKey), backStack)
+    }
+
+    @Test
+    fun `given two panes when the screen below is not the list then it cannot act`() {
+        navigator.hasTwoPanes = true
+        val form = LogBrewKey("bean")
+        navigator.open(CatalogKey, bean)
+        navigator.open(bean, form)
+
+        navigator.open(bean, form)
+
+        assertEquals(listOf(CatalogKey, bean, form), backStack)
+    }
 }
