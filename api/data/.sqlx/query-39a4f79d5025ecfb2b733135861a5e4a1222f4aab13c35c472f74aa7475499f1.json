@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- $1 matches the origins that have each of the words somewhere, whether or not either has accents.\n-- A country comes before its regions.\nSELECT country, region\nFROM origin\nWHERE $1::text[] IS NULL\n   OR NOT EXISTS (SELECT 1\n                  FROM UNNEST($1::text[]) AS word\n                  WHERE STRPOS(TRANSLATE(LOWER(CONCAT_WS(' ', region, country)), 'áãéíñóôú', 'aaeinoou'),\n                               TRANSLATE(LOWER(word), 'áãéíñóôú', 'aaeinoou')) = 0)\nORDER BY country, region NULLS FIRST\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "country",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "origin",
+            "name": "country"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "region",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "origin",
+            "name": "region"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "39a4f79d5025ecfb2b733135861a5e4a1222f4aab13c35c472f74aa7475499f1"
+}

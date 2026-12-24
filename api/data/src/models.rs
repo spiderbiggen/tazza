@@ -58,6 +58,13 @@ pub struct RoasterFields {
     pub logo_image_id: Option<Uuid>,
 }
 
+/// A country that coffee comes from, or a region of it.
+#[derive(Debug, Clone)]
+pub struct Origin {
+    pub country: String,
+    pub region: Option<String>,
+}
+
 /// A slug and name from the fixed flavour vocabulary.
 #[derive(Debug, Clone)]
 pub struct FlavorTag {

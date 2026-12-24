@@ -7,7 +7,7 @@ use data::Uuid;
 pub use data::catalog::CatalogKind;
 use data::models::{
     Bean, BeanFields, BeanFilter, Brewer, BrewerFields, FlavorTag, Grinder, GrinderFields, Method,
-    Roaster, RoasterFields, SettingType,
+    Origin, Roaster, RoasterFields, SettingType,
 };
 use tracing::instrument;
 
@@ -84,6 +84,15 @@ pub async fn delete(
 #[instrument(name = "application.catalog.list_flavor_tags", skip_all)]
 pub async fn list_flavor_tags(pool: &Pool) -> Result<Vec<FlavorTag>, CatalogError> {
     Ok(data::flavor_tags::list(pool).await?)
+}
+
+/// The known origins that have each of the `words`, or all without words.
+#[instrument(name = "application.catalog.list_origins", skip_all)]
+pub async fn list_origins(
+    pool: &Pool,
+    words: Option<&[String]>,
+) -> Result<Vec<Origin>, CatalogError> {
+    Ok(data::origins::list(pool, words).await?)
 }
 
 #[instrument(name = "application.catalog.list_methods", skip_all)]

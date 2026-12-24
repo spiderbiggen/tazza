@@ -21,6 +21,7 @@ import com.spiderbiggen.tazza.data.repositories.ApiGrinderRepository
 import com.spiderbiggen.tazza.data.repositories.ApiImageRepository
 import com.spiderbiggen.tazza.data.repositories.ApiMethodRepository
 import com.spiderbiggen.tazza.data.repositories.ApiModelRepository
+import com.spiderbiggen.tazza.data.repositories.ApiOriginRepository
 import com.spiderbiggen.tazza.data.repositories.ApiRecipeRepository
 import com.spiderbiggen.tazza.data.repositories.ApiRoasterRepository
 import com.spiderbiggen.tazza.data.repositories.ApiShopImportRepository
@@ -35,6 +36,7 @@ import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.ModelRepository
+import com.spiderbiggen.tazza.domain.repositories.OriginRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.domain.repositories.ShopImportRepository
@@ -65,6 +67,7 @@ fun dataModule(baseUrl: String) = module {
     single<BeanRepository> { ApiBeanRepository(get(), get()) }
     single<ModelRepository> { ApiModelRepository(get(), get()) }
     single<FlavorTagRepository> { ApiFlavorTagRepository(get()) }
+    single<OriginRepository> { ApiOriginRepository(get()) }
     single<MethodRepository> { ApiMethodRepository(get(), get()) }
     single<RecipeRepository> { ApiRecipeRepository(get()) }
     single<GrinderRepository> { ApiGrinderRepository(get(), get()) }

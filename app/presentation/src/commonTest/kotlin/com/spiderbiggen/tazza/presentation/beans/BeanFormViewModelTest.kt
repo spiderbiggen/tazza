@@ -13,6 +13,7 @@ import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBeanRepository
 import com.spiderbiggen.tazza.presentation.FakeFlavorTagRepository
 import com.spiderbiggen.tazza.presentation.FakeImageRepository
+import com.spiderbiggen.tazza.presentation.FakeOriginRepository
 import com.spiderbiggen.tazza.presentation.FakeRoasterRepository
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
@@ -20,6 +21,7 @@ import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
 import com.spiderbiggen.tazza.presentation.preview.kilnRoaster
 import com.spiderbiggen.tazza.presentation.preview.sampleFlavorTags
+import com.spiderbiggen.tazza.presentation.preview.sampleOrigins
 import com.spiderbiggen.tazza.presentation.preview.sampleRoasters
 import com.spiderbiggen.tazza.presentation.type
 import kotlin.test.AfterTest
@@ -42,6 +44,7 @@ class BeanFormViewModelTest {
     private val beans = FakeBeanRepository(emptyList())
     private val roasters = FakeRoasterRepository(sampleRoasters.right())
     private val tags = FakeFlavorTagRepository(sampleFlavorTags.right())
+    private val origins = FakeOriginRepository()
     private val auth = FakeAuthRepository()
     private val images = FakeImageRepository()
     private val savedState = SavedStateHandle()
@@ -64,8 +67,7 @@ class BeanFormViewModelTest {
                 beans,
                 images,
             ),
-            roasters,
-            tags,
+            BeanChoices(roasters, tags, origins),
             auth,
             savedState,
         ) {
@@ -94,8 +96,23 @@ class BeanFormViewModelTest {
             BeanFormUiState(
                 roasters = Choices.Loaded(sampleRoasters),
                 flavorTags = Choices.Loaded(sampleFlavorTags),
+                origins = sampleOrigins,
             )
         assertEquals(expected, viewModel.state.value)
+    }
+
+    @Test
+    fun `given origins that cannot be loaded when an origin is typed then it is saved`() = runTest {
+        origins.origins = DomainError.Unavailable().left()
+        val viewModel = named()
+        viewModel.texts.origin.type("Yemen")
+        advanceUntilIdle()
+
+        assertEquals(0, viewModel.state.value.origins.size)
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals("Yemen", beans.attempts.single().originCountry)
     }
 
     @Test

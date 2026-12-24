@@ -8,9 +8,11 @@ import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FlavorTag
+import com.spiderbiggen.tazza.domain.models.Origin
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
+import com.spiderbiggen.tazza.domain.repositories.OriginRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.Choices
@@ -20,6 +22,9 @@ import com.spiderbiggen.tazza.presentation.newId
 import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
 import com.spiderbiggen.tazza.presentation.photos.PhotoUploader
 import com.spiderbiggen.tazza.presentation.toCatalogErrorMessage
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,12 +35,13 @@ import kotlinx.serialization.json.Json
 /**
  * What the bean form shows. [loadError] is why the values of an existing bean are not there.
  * [savedBean] is set once the bean is stored. [isUnknownBarcode] is true for a new bean whose bag
- * was scanned.
+ * was scanned. [origins] are only suggestions, so they are empty when they could not be loaded.
  */
 internal data class BeanFormUiState(
     val form: BeanForm = BeanForm(),
     val roasters: Choices<Roaster> = Choices.Loading,
     val flavorTags: Choices<FlavorTag> = Choices.Loading,
+    val origins: ImmutableList<Origin> = persistentListOf(),
     val isNew: Boolean = true,
     val loadError: ErrorMessage? = null,
     val isSending: Boolean = false,
@@ -57,6 +63,13 @@ internal data class BeanFormUiState(
         get() = canEdit && form.canSave && photo != PhotoStatus.Uploading
 }
 
+/** Where the bean form gets what there is to choose from. */
+internal class BeanChoices(
+    val roasters: RoasterRepository,
+    val flavorTags: FlavorTagRepository,
+    val origins: OriginRepository,
+)
+
 /**
  * The form for a bean in the shared catalog, new or existing as the [key] says, with a new roaster
  * if needed.
@@ -64,8 +77,7 @@ internal data class BeanFormUiState(
 internal class BeanFormViewModel(
     private val key: BeanFormKey,
     private val store: BeanStore,
-    private val roasters: RoasterRepository,
-    private val flavorTags: FlavorTagRepository,
+    private val choices: BeanChoices,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
     private val newIds: () -> NewBeanIds = { NewBeanIds(key.id ?: newId(), newId()) },
@@ -97,6 +109,11 @@ internal class BeanFormViewModel(
         load()
         loadRoasters()
         loadFlavorTags()
+        viewModelScope.launch {
+            choices.origins.getOrigins().onRight { origins ->
+                mutableState.update { it.copy(origins = origins.toImmutableList()) }
+            }
+        }
         viewModelScope.launch { auth.logins.collect { clearLoginError() } }
         viewModelScope.launch {
             snapshotFlow { texts.copyInto(BeanForm()) }.collect { copyTexts() }
@@ -119,7 +136,7 @@ internal class BeanFormViewModel(
     fun loadRoasters() {
         mutableState.update { it.copy(roasters = Choices.Loading) }
         viewModelScope.launch {
-            val loaded = roasters.getRoasters().toChoices()
+            val loaded = choices.roasters.getRoasters().toChoices()
             mutableState.update { it.copy(roasters = loaded) }
         }
     }
@@ -128,7 +145,7 @@ internal class BeanFormViewModel(
     fun loadFlavorTags() {
         mutableState.update { it.copy(flavorTags = Choices.Loading) }
         viewModelScope.launch {
-            val loaded = flavorTags.getFlavorTags().toChoices()
+            val loaded = choices.flavorTags.getFlavorTags().toChoices()
             mutableState.update { it.copy(flavorTags = loaded) }
         }
     }
