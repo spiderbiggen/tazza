@@ -7,7 +7,7 @@ use anyhow::Context;
 use opentelemetry::global;
 use opentelemetry::trace::TracerProvider;
 use opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge;
-use opentelemetry_otlp::{LogExporter, MetricExporter, SpanExporter};
+use opentelemetry_otlp::{LogExporter, MetricExporter, SpanExporter, WithExportConfig};
 use opentelemetry_sdk::Resource;
 use opentelemetry_sdk::logs::SdkLoggerProvider;
 use opentelemetry_sdk::metrics::SdkMeterProvider;
@@ -31,7 +31,8 @@ struct Providers {
 }
 
 impl Providers {
-    fn connect() -> anyhow::Result<Self> {
+    /// Exports to the standard paths below `endpoint`, or without it to where the environment says.
+    fn connect(endpoint: Option<&str>) -> anyhow::Result<Self> {
         let mut resource = Resource::builder().with_attribute(opentelemetry::KeyValue::new(
             "service.version",
             env!("CARGO_PKG_VERSION"),
@@ -40,17 +41,25 @@ impl Providers {
             resource = resource.with_service_name(env!("CARGO_PKG_NAME"));
         }
         let resource = resource.build();
+        let mut traces = SpanExporter::builder().with_http();
+        let mut metrics = MetricExporter::builder().with_http();
+        let mut logs = LogExporter::builder().with_http();
+        if let Some(endpoint) = endpoint {
+            traces = traces.with_endpoint(format!("{endpoint}/v1/traces"));
+            metrics = metrics.with_endpoint(format!("{endpoint}/v1/metrics"));
+            logs = logs.with_endpoint(format!("{endpoint}/v1/logs"));
+        }
         Ok(Self {
             traces: SdkTracerProvider::builder()
-                .with_batch_exporter(SpanExporter::builder().with_http().build()?)
+                .with_batch_exporter(traces.build()?)
                 .with_resource(resource.clone())
                 .build(),
             metrics: SdkMeterProvider::builder()
-                .with_periodic_exporter(MetricExporter::builder().with_http().build()?)
+                .with_periodic_exporter(metrics.build()?)
                 .with_resource(resource.clone())
                 .build(),
             logs: SdkLoggerProvider::builder()
-                .with_batch_exporter(LogExporter::builder().with_http().build()?)
+                .with_batch_exporter(logs.build()?)
                 .with_resource(resource)
                 .build(),
         })
@@ -81,23 +90,26 @@ where
         .with_filter(exported())
 }
 
-/// Starts the log on the console, and the export when an endpoint is configured.
-pub fn start() -> anyhow::Result<Telemetry> {
+/// Writes to the console, and to the `providers` when there are any.
+fn subscriber(providers: Option<&Providers>) -> impl Subscriber + Send + Sync + use<> {
     let console = tracing_subscriber::fmt::layer().with_filter(EnvFilter::from_default_env());
-    let is_on = env::var_os(ENDPOINT).is_some_and(|endpoint| !endpoint.is_empty());
-    let providers = is_on
-        .then(Providers::connect)
-        .transpose()
-        .with_context(|| format!("could not set up the export to {ENDPOINT}"))?;
-    let traces = providers.as_ref().map(|on| trace_layer(&on.traces));
-    let logs = providers
-        .as_ref()
-        .map(|on| OpenTelemetryTracingBridge::new(&on.logs).with_filter(exported()));
+    let traces = providers.map(|on| trace_layer(&on.traces));
+    let logs =
+        providers.map(|on| OpenTelemetryTracingBridge::new(&on.logs).with_filter(exported()));
     tracing_subscriber::registry()
         .with(console)
         .with(traces)
         .with(logs)
-        .init();
+}
+
+/// Starts the log on the console, and the export when an endpoint is configured.
+pub fn start() -> anyhow::Result<Telemetry> {
+    let is_on = env::var_os(ENDPOINT).is_some_and(|endpoint| !endpoint.is_empty());
+    let providers = is_on
+        .then(|| Providers::connect(None))
+        .transpose()
+        .with_context(|| format!("could not set up the export to {ENDPOINT}"))?;
+    subscriber(providers.as_ref()).init();
     if let Some(on) = &providers {
         global::set_meter_provider(on.metrics.clone());
     }
@@ -126,7 +138,58 @@ impl Telemetry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tracing::Level;
+    use axum::Router;
+    use axum::body::Bytes;
+    use axum::http::Uri;
+    use opentelemetry::metrics::MeterProvider;
+    use std::collections::BTreeMap;
+    use std::sync::{Arc, Mutex};
+    use tracing::subscriber::with_default;
+    use tracing::{Level, info, info_span};
+
+    fn contains(body: &[u8], text: &str) -> bool {
+        body.windows(text.len()).any(|part| part == text.as_bytes())
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_collector_gets_everything_before_the_end() {
+        let received = Arc::new(Mutex::new(BTreeMap::new()));
+        let collector = {
+            let received = received.clone();
+            Router::new().fallback(async move |uri: Uri, body: Bytes| {
+                received.lock().unwrap().insert(uri.to_string(), body);
+            })
+        };
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, collector).await });
+
+        let providers = Providers::connect(Some(&endpoint)).unwrap();
+        with_default(subscriber(Some(&providers)), || {
+            info_span!("a workflow").in_scope(|| info!("something happened"));
+        });
+        let counter = providers.metrics.meter("test").u64_counter("cups").build();
+        counter.add(1, &[]);
+        tokio::task::spawn_blocking(|| Telemetry(Some(providers)).stop())
+            .await
+            .unwrap();
+
+        let received = received.lock().unwrap();
+        assert!(contains(&received["/v1/traces"], "a workflow"));
+        assert!(contains(&received["/v1/logs"], "something happened"));
+        assert!(contains(&received["/v1/metrics"], "cups"));
+        assert!(
+            received
+                .values()
+                .all(|body| contains(body, env!("CARGO_PKG_NAME")))
+        );
+    }
+
+    #[test]
+    fn without_a_collector_stopping_does_nothing() {
+        with_default(subscriber(None), || info!("only for the console"));
+        Telemetry(None).stop();
+    }
 
     #[test]
     fn the_export_does_not_record_itself() {
