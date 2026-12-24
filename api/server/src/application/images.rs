@@ -37,6 +37,14 @@ pub enum Upload {
     Existing(Image),
 }
 
+impl Upload {
+    pub fn id(&self) -> Uuid {
+        match self {
+            Self::Created(image) | Self::Existing(image) => image.id,
+        }
+    }
+}
+
 /// Stores a photo, unless the same file was uploaded before.
 #[instrument(name = "application.images.upload", skip_all, fields(user_id = %user.id, bytes = file.len()))]
 pub async fn upload(

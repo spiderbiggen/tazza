@@ -9,9 +9,11 @@ use tokio::net::{TcpListener, TcpStream};
 use tracing::{error, info};
 use utoipa::OpenApi;
 
+use crate::application::imports::Previews;
 use crate::auth::password::Passwords;
 use crate::images::Images;
 use crate::images::store::{ImageStore, LocalStore};
+use crate::shopify::web::{PublicWeb, Web};
 
 mod application;
 mod auth;
@@ -20,6 +22,7 @@ mod http;
 mod images;
 #[cfg(test)]
 mod layering;
+mod shopify;
 #[cfg(test)]
 mod tests;
 
@@ -34,14 +37,18 @@ pub(crate) struct AppState {
     pool: Pool,
     passwords: Arc<Passwords>,
     images: Arc<Images>,
+    web: Arc<dyn Web>,
+    previews: Arc<Previews>,
 }
 
 impl AppState {
-    fn new(pool: Pool, store: Box<dyn ImageStore>) -> anyhow::Result<Self> {
+    fn new(pool: Pool, store: Box<dyn ImageStore>, web: Arc<dyn Web>) -> anyhow::Result<Self> {
         Ok(Self {
             pool,
             passwords: Arc::new(Passwords::new(MAX_CONCURRENT_HASHES)?),
             images: Arc::new(Images::new(MAX_CONCURRENT_IMAGES, store)),
+            web,
+            previews: Arc::default(),
         })
     }
 }
@@ -92,7 +99,7 @@ async fn serve() -> anyhow::Result<()> {
     let store = LocalStore::open(folder.clone())
         .await
         .with_context(|| format!("cannot write images to {}", folder.display()))?;
-    let state = AppState::new(pool, Box::new(store))?;
+    let state = AppState::new(pool, Box::new(store), Arc::new(PublicWeb::new()?))?;
 
     if let (Ok(username), Ok(password)) = (
         env::var("TAZZA_ADMIN_USERNAME"),
