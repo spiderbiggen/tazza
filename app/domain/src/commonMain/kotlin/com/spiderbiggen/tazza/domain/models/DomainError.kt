@@ -11,6 +11,9 @@ sealed interface DomainError {
     /** The requested item does not exist (HTTP 404). */
     data object NotFound : DomainError
 
+    /** Something else still depends on what the request would remove (HTTP 409). */
+    data object InUse : DomainError
+
     /** The server rejected the request as invalid (other HTTP 4xx); [message] is for developers. */
     data class Invalid(val message: String) : DomainError
 

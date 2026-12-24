@@ -5,6 +5,8 @@ import com.spiderbiggen.tazza.data.testKoin
 import com.spiderbiggen.tazza.domain.models.AuthToken
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.TokenId
+import com.spiderbiggen.tazza.domain.models.User
+import com.spiderbiggen.tazza.domain.models.UserId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import io.ktor.client.engine.mock.MockEngine
@@ -187,5 +189,16 @@ class AuthRepositoryTest {
             auth.login("user", "pw", "Pixel")
 
             assertEquals(1, logins)
+        }
+
+    @Test
+    fun `given a login when the user is read then who it is and their role are returned`() =
+        runTest {
+            val koin = koin { json("""{"id":"u1","username":"barista","is_admin":true}""") }
+
+            val user = koin.get<AuthRepository>().getUser()
+
+            assertEquals(User(UserId("u1"), "barista", isAdmin = true), user.getOrNull())
+            assertEquals("/v1/me", requests.single().url.encodedPath)
         }
 }

@@ -17,7 +17,6 @@ import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
-import kotlinx.coroutines.flow.MutableSharedFlow
 
 internal fun bean(id: String, roaster: String? = null, tags: List<String> = emptyList()) =
     Bean(
@@ -37,7 +36,6 @@ internal fun bean(id: String, roaster: String? = null, tags: List<String> = empt
 internal fun roaster(id: String, name: String) = Roaster(RoasterId(id), name, null, null)
 
 internal class FakeBeans(private val result: Either<DomainError, List<Bean>>) : BeanRepository {
-    override val saves = MutableSharedFlow<Unit>()
     var saveResult: Either<DomainError, Unit> = Unit.right()
     val saved = mutableListOf<Bean>()
 
@@ -68,6 +66,8 @@ internal class FakeRoasters(private val result: suspend () -> Either<DomainError
         }
 
     override suspend fun saveRoaster(roaster: Roaster) = saveResult.also { saved += roaster }
+
+    override suspend fun deleteRoaster(id: RoasterId) = Unit.right()
 }
 
 internal class FakeFlavorTags(private val result: Either<DomainError, List<FlavorTag>>) :

@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
 import com.spiderbiggen.tazza.presentation.brews.BrewPlan
+import com.spiderbiggen.tazza.presentation.catalog.CatalogKind
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.preview.sampleSetup
 import kotlin.test.Test
@@ -31,6 +32,8 @@ class NavKeysTest {
                 BagDetailKey("bag-1"),
                 BagFormKey("bean-1"),
                 BagFormKey("bean-1", "bag-1"),
+                AddToCatalogKey,
+                CatalogFormKey(CatalogKind.Grinder, "model-1", isNew = true),
                 AddBeanKey,
                 GearKey,
                 GearFormKey(GearKind.Grinder, "grinder-1", isNew = true),

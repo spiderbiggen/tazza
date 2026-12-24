@@ -30,6 +30,8 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
+import com.spiderbiggen.tazza.domain.models.User
+import com.spiderbiggen.tazza.domain.models.UserId
 import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.gear.GearKind
@@ -37,6 +39,7 @@ import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.bambinoPlus
 import com.spiderbiggen.tazza.presentation.preview.blendBean
 import com.spiderbiggen.tazza.presentation.preview.completeBean
+import com.spiderbiggen.tazza.presentation.preview.kiln
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import com.spiderbiggen.tazza.presentation.preview.sampleCatalog
 import kotlin.test.Test
@@ -59,9 +62,10 @@ class CatalogScreenTest {
                 TextFieldState(selection.query),
                 CatalogActions(
                     onBeanClick = { called += it },
-                    onAddBean = { called += "bean" },
+                    onAdd = { called += "new" },
                     onAddBag = { called += "bag" to it },
                     onAddGear = { kind, id -> called += kind to id },
+                    onEdit = { kind, id -> called += kind to id },
                     onSelect = { selection = it(selection) },
                     onRetry = { called += "retry" },
                 ),
@@ -173,6 +177,40 @@ class CatalogScreenTest {
         assertEquals(CatalogSelection("Kiln & Co", CatalogType.Beans), selection)
     }
 
+    @Test
+    fun `given rows of the user and of others when shown then only the own ones can be edited`() =
+        runComposeUiTest {
+            val me = User(UserId("me"), "barista")
+            val matches =
+                CatalogMatches(
+                    roasters = listOf(kiln.copy(createdBy = me.id)),
+                    grinders = listOf(aliasedModel.copy(createdBy = me.id)),
+                    brewers = listOf(bambinoPlus),
+                )
+            show(CatalogContent.Loaded(matches, user = me))
+
+            onNodeWithContentDescription("Edit Kiln & Co").performClick()
+            onNodeWithContentDescription("Edit Sage the Smart Grinder Pro").performClick()
+            onNodeWithContentDescription("Edit Sage the Bambino Plus").assertDoesNotExist()
+
+            val expected =
+                listOf<Any>(
+                    CatalogKind.Roaster to kiln.id.value,
+                    CatalogKind.Grinder to aliasedModel.id.value,
+                )
+            assertEquals(expected, called)
+        }
+
+    @Test
+    fun `given an admin when shown then a built-in model can be edited`() = runComposeUiTest {
+        val admin = User(UserId("me"), "barista", isAdmin = true)
+        show(CatalogContent.Loaded(CatalogMatches(brewers = listOf(bambinoPlus)), user = admin))
+
+        onNodeWithContentDescription("Edit Sage the Bambino Plus").performClick()
+
+        assertEquals(listOf<Any>(CatalogKind.Brewer to bambinoPlus.id.value), called)
+    }
+
     private val options =
         BeanFilterOptions(
             listOf(BeanOrigin("Ethiopia"), BeanOrigin(null)),
@@ -271,14 +309,14 @@ class CatalogScreenTest {
         }
 
     @Test
-    fun `given nothing found when shown then it says why and offers to add a bean`() =
+    fun `given nothing found when shown then it says why and offers to add something`() =
         runComposeUiTest {
             val nothing = CatalogContent.Loaded(CatalogMatches())
             selection = CatalogSelection("tea")
             show(nothing)
             onNodeWithText("No match for \u201Ctea\u201D").assertIsDisplayed()
-            onNodeWithText("Add bean").performClick()
-            assertEquals(listOf<Any>("bean"), called)
+            onNodeWithText("Add to catalog").performClick()
+            assertEquals(listOf<Any>("new"), called)
 
             selection = CatalogSelection(type = CatalogType.Beans)
             onNodeWithText("No beans yet").assertIsDisplayed()
@@ -286,7 +324,6 @@ class CatalogScreenTest {
             onNodeWithText("No beans match these filters").assertIsDisplayed()
             selection = CatalogSelection(type = CatalogType.Grinders)
             onNodeWithText("Nothing here yet").assertIsDisplayed()
-            onNodeWithText("Add bean").assertDoesNotExist()
         }
 
     @Test
@@ -314,8 +351,8 @@ class CatalogScreenTest {
 
             onNodeWithText("Can't reach the server").assertIsDisplayed()
             onNodeWithText("Retry").performClick()
-            onNodeWithContentDescription("Add bean").performClick()
+            onNodeWithContentDescription("Add to catalog").performClick()
 
-            assertEquals(listOf<Any>("retry", "bean"), called)
+            assertEquals(listOf<Any>("retry", "new"), called)
         }
 }

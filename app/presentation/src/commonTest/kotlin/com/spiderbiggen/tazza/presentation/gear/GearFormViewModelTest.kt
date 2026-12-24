@@ -4,10 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.UserBrewer
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
+import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBrewerRepository
@@ -24,6 +26,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
@@ -52,8 +55,10 @@ class GearFormViewModelTest {
             "Burr at 6",
         )
 
+    private val changes = CatalogChanges()
+
     private fun viewModel(key: GearFormKey = GearFormKey(GearKind.Grinder, id.value, true)) =
-        GearFormViewModel(key, GrinderStore(gear), auth, savedState) { now }
+        GearFormViewModel(key, GrinderStore(gear), auth, changes, savedState) { now }
 
     private fun TestScope.chosen() =
         viewModel().also {
@@ -171,6 +176,22 @@ class GearFormViewModelTest {
         assertEquals(aliasedModel.id.value, viewModel(key).state.value.form.modelId)
     }
 
+    @Test
+    fun `given a model that is added meanwhile when shown again then it can be chosen`() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.texts.nickname.type("Kitchen")
+        val added = aliasedModel.copy(id = GrinderModelId("added"), name = "Added")
+        gear.models = listOf(aliasedModel, added).right()
+
+        changes.announce()
+        advanceUntilIdle()
+
+        val models = assertIs<Choices.Loaded<GearModel>>(viewModel.state.value.models)
+        assertEquals(listOf("smart", "added"), models.items.map { it.id })
+        assertEquals("Kitchen", viewModel.state.value.form.nickname)
+    }
+
     private fun existing() = viewModel(GearFormKey(GearKind.Grinder, stored.id.value, false))
 
     @Test
@@ -276,6 +297,7 @@ class GearFormViewModelTest {
                 GearFormKey(GearKind.Brewer, "b", isNew),
                 BrewerStore(brewers),
                 auth,
+                changes,
                 SavedStateHandle(),
             )
         val adding = form(isNew = true)

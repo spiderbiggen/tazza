@@ -7,9 +7,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
-import com.spiderbiggen.tazza.domain.repositories.BeanRepository
+import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.usecases.Catalog
 import com.spiderbiggen.tazza.domain.usecases.GetCatalog
 import com.spiderbiggen.tazza.presentation.ErrorMessage
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
@@ -38,23 +40,25 @@ internal sealed interface CatalogContent {
 
     /**
      * The [matches] of the selection. [hasBags] is true when it is known which beans the user has
-     * an open bag of, and [isIncomplete] when a part of the catalog could not be loaded.
+     * an open bag of, and [isIncomplete] when a part of the catalog could not be loaded. [user] is
+     * null when nobody is logged in or it is not known who.
      */
     data class Loaded(
         val matches: CatalogMatches,
         val options: BeanFilterOptions = BeanFilterOptions(),
         val hasBags: Boolean = false,
         val isIncomplete: Boolean = false,
+        val user: User? = null,
     ) : CatalogContent
 }
 
 /**
- * Loads the catalog when created and after a bean is saved, so returning to it does not load it
+ * Loads the catalog when created and after a change in it, so returning to it does not load it
  * again. Searching and filtering happen here, on what was loaded.
  */
 internal class CatalogViewModel(
     private val getCatalog: GetCatalog,
-    private val beans: BeanRepository,
+    private val changes: CatalogChanges,
     private val bags: BagRepository,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
@@ -64,21 +68,20 @@ internal class CatalogViewModel(
     /** Null while the catalog is loading. */
     private val catalog = MutableStateFlow<Either<ErrorMessage, Catalog>?>(null)
 
-    /** Null when the user is logged out or the bags could not be loaded. */
-    private val openBagBeans = MutableStateFlow<Set<BeanId>?>(null)
+    private val personal = MutableStateFlow(PersonalPart())
 
     /** What is in the search field. Typing in it changes the selection in [state]. */
     val search = TextFieldState(selection.value.query)
 
     /**
-     * The catalog and the selection. Each time the screen is shown the bags are loaded, and the
-     * catalog too when it could not be updated before.
+     * The catalog and the selection. Each time the screen is shown the user and their bags are
+     * loaded, and the catalog too when it could not be updated before.
      */
     val state: StateFlow<CatalogUiState> =
-        combine(selection, catalog, openBagBeans, ::toUiState)
+        combine(selection, catalog, personal, ::toUiState)
             .onStart {
                 if (isOutdated && loading?.isActive != true) load()
-                loadBags()
+                loadPersonal()
             }
             .stateIn(
                 viewModelScope,
@@ -88,13 +91,13 @@ internal class CatalogViewModel(
 
     private var loading: Job? = null
 
-    /** True from the moment a bean is saved until the catalog has been loaded since. */
+    /** True from a change in the catalog until the catalog has been loaded since. */
     private var isOutdated = false
 
     init {
         load()
         viewModelScope.launch {
-            beans.saves.collect {
+            changes.changes.collect {
                 isOutdated = true
                 load()
             }
@@ -127,7 +130,7 @@ internal class CatalogViewModel(
 
     /** Loads the catalog. What is already shown stays until the new one is there. */
     private fun load() {
-        // One that started before a bean was saved may not have it.
+        // One that started before the change may not have it.
         loading?.cancel()
         loading = viewModelScope.launch {
             val loaded = getCatalog().mapLeft { it.toErrorMessage() }
@@ -136,14 +139,21 @@ internal class CatalogViewModel(
         }
     }
 
-    private fun loadBags() {
+    private fun loadPersonal() {
         viewModelScope.launch {
-            openBagBeans.value =
-                if (!auth.isLoggedIn()) null
-                else
-                    bags.getBags().getOrNull()?.let { all ->
-                        all.filter { !it.isFinished }.mapTo(mutableSetOf()) { it.beanId }
-                    }
+            if (!auth.isLoggedIn()) {
+                personal.value = PersonalPart()
+                return@launch
+            }
+            launch {
+                val open = bags.getBags().getOrNull()?.filter { !it.isFinished }
+                val beans = open?.map { it.beanId }?.toSet()
+                personal.update { it.copy(openBagBeans = beans) }
+            }
+            launch {
+                val user = auth.getUser().getOrNull()
+                personal.update { it.copy(user = user) }
+            }
         }
     }
 
@@ -155,10 +165,13 @@ internal class CatalogViewModel(
     }
 }
 
+/** What belongs to the user. Everything is null when they are logged out or it is not known. */
+private data class PersonalPart(val openBagBeans: Set<BeanId>? = null, val user: User? = null)
+
 private fun toUiState(
     selection: CatalogSelection,
     catalog: Either<ErrorMessage, Catalog>?,
-    openBagBeans: Set<BeanId>?,
+    personal: PersonalPart,
 ): CatalogUiState =
     CatalogUiState(
         selection,
@@ -166,10 +179,11 @@ private fun toUiState(
             { CatalogContent.Failed(it) },
             {
                 CatalogContent.Loaded(
-                    matches = selection.applyTo(it, openBagBeans),
+                    matches = selection.applyTo(it, personal.openBagBeans),
                     options = it.beanFilterOptions(),
-                    hasBags = openBagBeans != null,
+                    hasBags = personal.openBagBeans != null,
                     isIncomplete = it.isIncomplete,
+                    user = personal.user,
                 )
             },
         ) ?: CatalogContent.Loading,

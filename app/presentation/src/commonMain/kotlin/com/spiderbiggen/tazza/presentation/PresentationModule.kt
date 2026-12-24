@@ -29,7 +29,12 @@ import com.spiderbiggen.tazza.presentation.beans.AddBeanViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
 import com.spiderbiggen.tazza.presentation.brews.BrewSource
 import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
+import com.spiderbiggen.tazza.presentation.catalog.BrewerModelStore
+import com.spiderbiggen.tazza.presentation.catalog.CatalogFormViewModel
+import com.spiderbiggen.tazza.presentation.catalog.CatalogKind
 import com.spiderbiggen.tazza.presentation.catalog.CatalogViewModel
+import com.spiderbiggen.tazza.presentation.catalog.GrinderModelStore
+import com.spiderbiggen.tazza.presentation.catalog.RoasterStore
 import com.spiderbiggen.tazza.presentation.gear.BrewerStore
 import com.spiderbiggen.tazza.presentation.gear.GearFormViewModel
 import com.spiderbiggen.tazza.presentation.gear.GearKind
@@ -38,6 +43,7 @@ import com.spiderbiggen.tazza.presentation.gear.GrinderStore
 import com.spiderbiggen.tazza.presentation.home.HomeViewModel
 import com.spiderbiggen.tazza.presentation.login.LoginViewModel
 import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
+import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.timer.TimerViewModel
@@ -88,7 +94,16 @@ val presentationModule = module {
                 GearKind.Grinder -> GrinderStore(get())
                 GearKind.Brewer -> BrewerStore(get())
             }
-        GearFormViewModel(key, store, get(), get())
+        GearFormViewModel(key, store, get(), get(), get())
+    }
+    viewModel { (key: CatalogFormKey) ->
+        val store =
+            when (key.kind) {
+                CatalogKind.Roaster -> RoasterStore(get())
+                CatalogKind.Grinder -> GrinderModelStore(get(), get())
+                CatalogKind.Brewer -> BrewerModelStore(get(), get())
+            }
+        CatalogFormViewModel(key, store, get(), get())
     }
     viewModel { LoginViewModel(get(), get(), get()) }
 }

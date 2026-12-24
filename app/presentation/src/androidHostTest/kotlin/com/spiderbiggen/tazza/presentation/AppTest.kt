@@ -26,6 +26,9 @@ import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.Roaster
+import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.minimalBrew
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
@@ -41,17 +44,19 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AppTest {
+    private val changes = CatalogChanges()
     private val beans =
         FakeBeanRepository(
             List(LAST + 1) {
                 nameOnlyBean.copy(id = BeanId("$it"), name = "Bean $it", process = "Process $it")
-            }
+            },
+            changes,
         )
 
     private val auth = FakeAuthRepository()
     private val brews = FakeBrewRepository()
     private val gear = FakeGear()
-    private val roasters = FakeRoasterRepository()
+    private val roasters = FakeRoasterRepository(changes = changes)
     private val bags = FakeBagRepository()
 
     @BeforeTest
@@ -59,7 +64,15 @@ class AppTest {
         startKoin {
             modules(
                 presentationModule,
-                fakeRepositories(beans, auth, brews, gear, roasters, bags = bags),
+                fakeRepositories(
+                    beans,
+                    auth,
+                    brews,
+                    gear,
+                    roasters,
+                    bags = bags,
+                    changes = changes,
+                ),
             )
         }
     }
@@ -188,7 +201,8 @@ class AppTest {
     fun `given a user when a bean is added then it is shown and back leads to the list with it`() =
         runComposeUiTest {
             showCatalog()
-            onNodeWithContentDescription("Add bean").performClick()
+            onNodeWithContentDescription("Add to catalog").performClick()
+            onNodeWithText("Bean").performClick()
 
             addBean()
             onNodeWithText("Honey").assertIsDisplayed()
@@ -197,7 +211,8 @@ class AppTest {
             onNodeWithContentDescription("Go back").performClick()
             onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Gesha"))
             onNode(hasText("Gesha") and hasText("Fornace")).assertIsDisplayed()
-            assertEquals(3, beans.listLoads)
+            // Home, the catalog, and again after the roaster and after the bean were stored.
+            assertEquals(4, beans.listLoads)
         }
 
     @Test
@@ -205,11 +220,14 @@ class AppTest {
         runComposeUiTest {
             auth.isLoggedIn = false
             showCatalog()
-            onNodeWithContentDescription("Add bean").performClick()
+            onNodeWithContentDescription("Add to catalog").performClick()
 
             logIn()
+            onNodeWithText("Bean").performClick()
             onNodeWithText("New bean").assertIsDisplayed()
 
+            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithText("Add to catalog").assertIsDisplayed()
             onNodeWithContentDescription("Go back").performClick()
             onNode(hasText("Catalog") and isHeading()).assertIsDisplayed()
         }
@@ -218,7 +236,8 @@ class AppTest {
     fun `given a revoked token when a bean is saved after a login then its values were kept`() =
         runComposeUiTest {
             showCatalog()
-            onNodeWithContentDescription("Add bean").performClick()
+            onNodeWithContentDescription("Add to catalog").performClick()
+            onNodeWithText("Bean").performClick()
             beans.saveResult = DomainError.Unauthorized.left()
             addBean()
 
@@ -302,6 +321,67 @@ class AppTest {
 
             onNodeWithText("Sage the Smart Grinder Pro").assertIsDisplayed()
             assertEquals(aliasedModel.id, gear.own.single().modelId)
+        }
+
+    @Test
+    fun `given a user when they add and correct a roaster then the catalog follows`() =
+        runComposeUiTest {
+            showCatalog()
+            onNodeWithContentDescription("Add to catalog").performClick()
+            onNodeWithText("Roaster").performClick()
+            onNodeWithText("Name").performTextInput("Nordlys")
+            onNodeWithText("Save").performClick()
+
+            onNode(hasText("Roasters") and hasClickAction()).performClick()
+            onNodeWithText("Nordlys").assertIsDisplayed()
+            roasters.roasters =
+                roasters.roasters.map { all -> all.map { it.copy(createdBy = auth.user.id) } }
+            onNodeWithText("Home").performClick()
+            onNodeWithText("Catalog").performClick()
+            onNode(hasText("Roasters") and hasClickAction()).performClick()
+            onNodeWithContentDescription("Edit Nordlys").performClick()
+            onNodeWithText("Name").performTextReplacement("Fjord")
+            onNodeWithText("Save").performClick()
+            onNodeWithText("Fjord").assertIsDisplayed()
+
+            onNodeWithText("Nordlys").assertDoesNotExist()
+            assertEquals(1, roasters.attempts.map { it.id }.toSet().size)
+        }
+
+    @Test
+    fun `given an own roaster when it is deleted then it leaves the catalog`() = runComposeUiTest {
+        roasters.roasters =
+            listOf(Roaster(RoasterId("r"), "Nordlys", null, null, auth.user.id)).right()
+        showCatalog()
+        onNode(hasText("Roasters") and hasClickAction()).performClick()
+        onNodeWithContentDescription("Edit Nordlys").performClick()
+        onNodeWithText("Delete roaster").performScrollTo().performClick()
+        onNode(hasText("Delete") and hasClickAction()).performClick()
+
+        onNode(hasText("Catalog") and isHeading()).assertIsDisplayed()
+        onNodeWithText("Nordlys").assertDoesNotExist()
+        assertEquals(emptyList(), roasters.roasters.getOrNull())
+    }
+
+    @Test
+    fun `given a grinder that is not listed when its model is added then it can be chosen`() =
+        runComposeUiTest {
+            showCatalog()
+            onNodeWithText("Gear").performClick()
+            onNodeWithText("Add grinder").performClick()
+            onNodeWithText("Nickname").performTextInput("Kitchen")
+            onNodeWithText("Not listed? Add the model").performClick()
+            onNodeWithText("Brand").performTextInput("Two")
+            onNodeWithText("Model").performTextInput("Clicks")
+            onNodeWithText("Highest").performScrollTo().performTextInput("40")
+            onNodeWithText("Save").performClick()
+
+            onNodeWithText("Two Clicks").performScrollTo().performClick()
+            onNodeWithText("Kitchen").assertExists()
+            onNodeWithText("Save").performClick()
+
+            onNodeWithText("Kitchen").assertIsDisplayed()
+            assertEquals(gear.models.getOrNull()?.last()?.id, gear.own.last().modelId)
         }
 
     @Test
