@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.spiderbiggen.tazza.presentation.brews.BrewPlan
 import com.spiderbiggen.tazza.presentation.gear.GearKind
+import com.spiderbiggen.tazza.presentation.timer.TimerSetup
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -28,6 +29,10 @@ internal data class LogBrewKey(
     val bagId: String? = null,
     val plan: BrewPlan? = null,
 ) : NavKey
+
+/** The timer for [setup], with the bean and bag that the brew is logged for. */
+@Serializable
+internal data class TimerKey(val beanId: String, val bagId: String, val setup: TimerSetup) : NavKey
 
 /** The user's own bags. */
 @Serializable internal data object BagListKey : NavKey
@@ -65,6 +70,7 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(BeanListKey::class)
             subclass(BeanDetailKey::class)
             subclass(LogBrewKey::class)
+            subclass(TimerKey::class)
             subclass(BagListKey::class)
             subclass(BagDetailKey::class)
             subclass(BagFormKey::class)

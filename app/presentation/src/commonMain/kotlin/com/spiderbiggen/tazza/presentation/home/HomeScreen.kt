@@ -51,6 +51,7 @@ internal class HomeActions(
     val onChooseMethod: (MethodId) -> Unit = {},
     val onChooseGrinder: (UserGrinderId) -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onStartBrew: (Recommendation) -> Unit = {},
     val onLogBrew: (Recommendation) -> Unit = {},
     val onBeanClick: (BeanId) -> Unit = {},
     val onChooseBean: () -> Unit = {},
@@ -60,6 +61,7 @@ internal class HomeActions(
 
 /** Where Home leads to. */
 internal class HomeLinks(
+    val onStartBrew: (Recommendation) -> Unit,
     val onLogBrew: (Recommendation) -> Unit,
     val onBeanClick: (BeanId) -> Unit,
     val onChooseBean: () -> Unit,
@@ -78,6 +80,7 @@ internal fun HomeScreen(links: HomeLinks, viewModel: HomeViewModel = koinViewMod
             onChooseMethod = viewModel::chooseMethod,
             onChooseGrinder = viewModel::chooseGrinder,
             onRetry = viewModel::load,
+            onStartBrew = links.onStartBrew,
             onLogBrew = links.onLogBrew,
             onBeanClick = links.onBeanClick,
             onChooseBean = links.onChooseBean,

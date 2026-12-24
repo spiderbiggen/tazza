@@ -5,6 +5,7 @@ import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
 import com.spiderbiggen.tazza.presentation.brews.BrewPlan
 import com.spiderbiggen.tazza.presentation.gear.GearKind
+import com.spiderbiggen.tazza.presentation.preview.sampleSetup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.serialization.PolymorphicSerializer
@@ -25,6 +26,7 @@ class NavKeysTest {
                 LogBrewKey("bean-1"),
                 LogBrewKey("bean-1", "bag-1"),
                 LogBrewKey("bean-1", "bag-1", BrewPlan("method-1", main = 14.0)),
+                TimerKey("bean-1", "bag-1", sampleSetup),
                 BagListKey,
                 BagDetailKey("bag-1"),
                 BagFormKey("bean-1"),
