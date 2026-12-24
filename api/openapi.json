@@ -1503,7 +1503,7 @@
           "imports"
         ],
         "summary": "Reads the products of a shop and saves nothing. The preview replaces the caller's previous one.",
-        "operationId": "preview",
+        "operationId": "preview_import",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1567,7 +1567,7 @@
           "imports"
         ],
         "summary": "Saves the chosen beans of a preview with their photos, and the roaster when it is new. A bean that\nwas saved from this preview before stays as it is.",
-        "operationId": "commit",
+        "operationId": "commit_import",
         "parameters": [
           {
             "name": "id",

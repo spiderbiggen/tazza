@@ -91,6 +91,7 @@ impl From<&imports::PreviewBean> for ImportBean {
 /// Reads the products of a shop and saves nothing. The preview replaces the caller's previous one.
 #[utoipa::path(
     post,
+    operation_id = "preview_import",
     path = "/v1/imports/shopify",
     request_body = ShopifyImport,
     responses(
@@ -129,6 +130,7 @@ pub struct ImportCommit {
 /// was saved from this preview before stays as it is.
 #[utoipa::path(
     post,
+    operation_id = "commit_import",
     path = "/v1/imports/shopify/{id}/commit",
     params(("id" = Uuid, Path,)),
     request_body = ImportCommit,
