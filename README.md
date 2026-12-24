@@ -211,7 +211,7 @@ The app talks to the API through a generated client. The base URL is set per ent
 
 - **Android debug** uses `http://10.0.2.2:8080` (the emulator's alias for the host). On Android 17 and up, an app needs a permission to reach local addresses. Debug builds declare it but do not ask for it, so allow it once after installing: `adb shell pm grant com.spiderbiggen.tazza android.permission.ACCESS_LOCAL_NETWORK`.
 - **Android release** needs your own URL, which is not committed: `./gradlew :androidApp:assembleRelease -Ptazza.apiBaseUrl=https://api.example.com`, or set `tazza.apiBaseUrl` in `app/local.properties` or `TAZZA_API_BASE_URL` in the environment. Release tasks (`assembleRelease`, `bundleRelease`, `build`, ...) fail at configuration time without one or if it is not https; debug builds, lint and tests do not need it. The app checks again at start-up.
-- **Wasm admin view** uses the origin it is served from. On localhost it uses `http://localhost:8080`, and `?api=http://host:port` points it elsewhere (ignored on any other host, so a crafted link cannot capture a password). The API has no CORS configuration yet, so in a browser on another origin, such as the development server, the admin view shows its error state instead of the beans until that is added.
+- **Wasm admin view** is a tool for admins to manage the shared catalog. It uses the origin it is served from. On localhost it uses `http://localhost:8080`, and `?api=http://host:port` points it elsewhere (ignored on any other host, so a crafted link cannot capture a password). The API has no CORS configuration yet, so in a browser on another origin, such as the development server, the admin view cannot log in. So serve both on one host, see "Container". Its image is made with `./gradlew :adminWeb:wasmJsBrowserDistribution` and `docker build adminWeb`, from `app/`.
 
 After login the token is kept in an encrypted store on Android (Tink, key in the Android Keystore) and in memory only on Wasm.
 
@@ -229,6 +229,7 @@ Distroless image that runs as a non-root user. It applies the migrations at star
 What the server that runs it has to do:
 
 - Put a proxy with TLS in front of it, and set `TAZZA_CLIENT_IP_HEADER` to the header in which that names the client.
+- Send paths below `/v1/` to the API, and the rest of the host to the admin view. That is an image of its own, `ghcr.io/spiderbiggen/tazza-admin`, which listens on port 8080 too. With a read-only filesystem it needs a writable `/tmp`.
 - Back up the database and the folder with the photos, the database first. A photo is stored before the row that names it, so a copy in that order is complete.
 
 The container also works with a read-only filesystem.
@@ -237,7 +238,7 @@ Importing from a Shopify shop makes the server request that shop and its photos,
 
 ## Releases
 
-The API and the app are released together, under one version. Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`, which publishes the API image, creates a GitHub release with a changelog and the signed APK, and asks Portainer to redeploy.
+The API and the app are released together, under one version. Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`, which publishes the images of the API and the admin view, creates a GitHub release with a changelog and the signed APK, and asks Portainer to redeploy.
 
 1. In a pull request, set the new version in `api/server/Cargo.toml` and as `tazza.version` in `app/gradle.properties`. Then update the lock file and the OpenAPI document, from `api/`: `cargo run -q -- openapi > openapi.json`. Minor and patch go up to 99, because the Android version code is made from them.
 2. Merge it, and wait until CI is green on `main`. The release workflow does not run the tests.

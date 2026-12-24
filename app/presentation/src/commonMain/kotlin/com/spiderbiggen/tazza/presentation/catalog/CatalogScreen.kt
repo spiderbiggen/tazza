@@ -14,6 +14,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.components.TazzaAccountButton
 import com.spiderbiggen.tazza.design.components.TazzaAddButton
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
@@ -23,6 +24,7 @@ import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.preview.sampleCatalog
 import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.account_title
 import com.spiderbiggen.tazza.presentation.resources.add_to_catalog
 import com.spiderbiggen.tazza.presentation.resources.catalog_title
 import com.spiderbiggen.tazza.presentation.resources.retry
@@ -30,29 +32,34 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Where the catalog leads. What needs a login gets whether this device has one. */
+/**
+ * Where the catalog leads. What needs a login gets whether this device has one. What is null is not
+ * offered.
+ */
 internal class CatalogLinks(
     val onBeanClick: (BeanId) -> Unit = {},
     val onAdd: (isLoggedIn: Boolean) -> Unit = {},
-    val onAddBag: (BeanId, isLoggedIn: Boolean) -> Unit = { _, _ -> },
+    val onAddBag: ((BeanId, isLoggedIn: Boolean) -> Unit)? = null,
     /** Gets a scanned barcode that no bean has. */
     val onUnknownBarcode: (String, isLoggedIn: Boolean) -> Unit = { _, _ -> },
     /** Gets the id of the model. */
-    val onAddGear: (GearKind, String, isLoggedIn: Boolean) -> Unit = { _, _, _ -> },
+    val onAddGear: ((GearKind, String, isLoggedIn: Boolean) -> Unit)? = null,
     /** Gets the id of a row that the user may change. */
     val onEdit: (CatalogKind, String) -> Unit = { _, _ -> },
+    val onAccount: (() -> Unit)? = null,
 )
 
-/** What the user can do on the catalog screen. */
+/** What the user can do on the catalog screen. What is null is not offered. */
 internal class CatalogActions(
     val onBeanClick: (BeanId) -> Unit = {},
     val onAdd: () -> Unit = {},
-    val onAddBag: (BeanId) -> Unit = {},
-    val onAddGear: (GearKind, String) -> Unit = { _, _ -> },
+    val onAddBag: ((BeanId) -> Unit)? = {},
+    val onAddGear: ((GearKind, String) -> Unit)? = { _, _ -> },
     val onEdit: (CatalogKind, String) -> Unit = { _, _ -> },
     val onSelect: ((CatalogSelection) -> CatalogSelection) -> Unit = {},
     val onRetry: () -> Unit = {},
     val onScanned: (String) -> Unit = {},
+    val onAccount: (() -> Unit)? = null,
 )
 
 /** The shared catalog, connected to its [viewModel]. */
@@ -65,7 +72,9 @@ internal fun CatalogScreen(links: CatalogLinks, viewModel: CatalogViewModel = ko
     }
     fun addBagOf(barcode: String) {
         when (val found = viewModel.find(barcode)) {
-            is FoundBarcode.OneBean -> withLogin { links.onAddBag(found.id, it) }
+            is FoundBarcode.OneBean ->
+                links.onAddBag?.let { addBag -> withLogin { addBag(found.id, it) } }
+                    ?: links.onBeanClick(found.id)
             FoundBarcode.Unknown -> withLogin { links.onUnknownBarcode(barcode, it) }
             FoundBarcode.SeveralBeans -> Unit
         }
@@ -77,12 +86,16 @@ internal fun CatalogScreen(links: CatalogLinks, viewModel: CatalogViewModel = ko
             CatalogActions(
                 onBeanClick = links.onBeanClick,
                 onAdd = { withLogin(links.onAdd) },
-                onAddBag = { id -> withLogin { links.onAddBag(id, it) } },
-                onAddGear = { kind, id -> withLogin { links.onAddGear(kind, id, it) } },
+                onAddBag = links.onAddBag?.let { addBag -> { id -> withLogin { addBag(id, it) } } },
+                onAddGear =
+                    links.onAddGear?.let { addGear ->
+                        { kind, id -> withLogin { addGear(kind, id, it) } }
+                    },
                 onEdit = links.onEdit,
                 onSelect = viewModel::select,
                 onRetry = viewModel::retry,
                 onScanned = ::addBagOf,
+                onAccount = links.onAccount,
             ),
     )
 }
@@ -100,7 +113,12 @@ internal fun CatalogScreen(
             Text(stringResource(Res.string.catalog_title), Modifier.semantics { heading() })
         },
         modifier = modifier,
-        actions = { TazzaAddButton(actions.onAdd, stringResource(Res.string.add_to_catalog)) },
+        actions = {
+            TazzaAddButton(actions.onAdd, stringResource(Res.string.add_to_catalog))
+            actions.onAccount?.let {
+                TazzaAccountButton(it, stringResource(Res.string.account_title))
+            }
+        },
     ) { padding ->
         when (val content = state.content) {
             CatalogContent.Loading -> LoadingState(Modifier.padding(padding))

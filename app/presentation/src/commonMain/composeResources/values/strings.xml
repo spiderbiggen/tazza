@@ -362,6 +362,8 @@
         <item quantity="other">The server did not accept %1$d earlier changes</item>
     </plurals>
     <string name="offline_ok">OK</string>
+    <!-- Admin view -->
+    <string name="admin_only">This is only for admins, and %1$s is not one. Use the app for your own coffee.</string>
     <!-- Account -->
     <string name="account_title">Account</string>
     <string name="account_logged_in_as">Logged in as %1$s</string>

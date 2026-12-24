@@ -48,7 +48,11 @@ internal fun CatalogBeanRow(row: CatalogBean, actions: CatalogActions) {
         picture = { BeanPicture(bean) },
     ) {
         if (row.isInBags) StatusPill(stringResource(Res.string.catalog_in_bags), PillTone.Ok)
-        else AddButton(stringResource(Res.string.add_bag), bean.name) { actions.onAddBag(bean.id) }
+        else {
+            actions.onAddBag?.let { onAddBag ->
+                AddButton(stringResource(Res.string.add_bag), bean.name) { onAddBag(bean.id) }
+            }
+        }
     }
 }
 
@@ -73,12 +77,12 @@ internal fun CatalogRoasterRow(roaster: Roaster, onClick: () -> Unit, onEdit: ((
 internal fun CatalogGearRow(
     name: String,
     facts: String,
-    onAdd: () -> Unit,
+    onAdd: (() -> Unit)?,
     onEdit: (() -> Unit)?,
 ) {
     CatalogRow(name = name, facts = { Muted(facts) }) {
         if (onEdit != null) EditButton(name, onEdit)
-        AddButton(stringResource(Res.string.catalog_add), name, onAdd)
+        if (onAdd != null) AddButton(stringResource(Res.string.catalog_add), name, onAdd)
     }
 }
 
