@@ -1,15 +1,18 @@
 use crate::AppState;
-use crate::application::catalog;
-use crate::error::Error;
+use crate::application::catalog::{self, CatalogKind};
+use crate::error::{Error, ErrorBody};
+use crate::http::session::Session;
+use crate::http::{CatalogDeleteResponses, Deleted, put_response};
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
 use data::models;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
 /// How a grinder is set: one numbered dial, clicks, or a coarse and a fine dial.
-#[derive(Clone, Copy, Serialize, ToSchema)]
+#[derive(Clone, Copy, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum SettingType {
     Single,
@@ -27,8 +30,18 @@ impl From<models::SettingType> for SettingType {
     }
 }
 
+impl From<SettingType> for models::SettingType {
+    fn from(value: SettingType) -> Self {
+        match value {
+            SettingType::Single => Self::Single,
+            SettingType::Clicks => Self::Clicks,
+            SettingType::CoarseFine => Self::CoarseFine,
+        }
+    }
+}
+
 /// Whether a lower or a higher setting is finer, on every dial of the grinder.
-#[derive(Clone, Copy, Serialize, ToSchema)]
+#[derive(Clone, Copy, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum FinerIs {
     Lower,
@@ -44,8 +57,17 @@ impl From<models::FinerIs> for FinerIs {
     }
 }
 
+impl From<FinerIs> for models::FinerIs {
+    fn from(value: FinerIs) -> Self {
+        match value {
+            FinerIs::Lower => Self::Lower,
+            FinerIs::Higher => Self::Higher,
+        }
+    }
+}
+
 /// The settings a dial has.
-#[derive(Serialize, ToSchema)]
+#[derive(Deserialize, Serialize, ToSchema)]
 pub struct DialRange {
     min: f64,
     max: f64,
@@ -70,6 +92,9 @@ pub struct Grinder {
     /// The range of `grind.fine`, only for `coarse_fine`.
     #[serde(skip_serializing_if = "Option::is_none")]
     fine: Option<DialRange>,
+    /// The user who added it. Left out for a built-in model.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    created_by: Option<Uuid>,
 }
 
 impl From<models::Grinder> for Grinder {
@@ -92,6 +117,42 @@ impl From<models::Grinder> for Grinder {
                 step: grinder.step_main,
             },
             fine,
+            created_by: grinder.created_by,
+        }
+    }
+}
+
+/// The editable fields of a grinder model.
+#[derive(Deserialize, ToSchema)]
+pub struct GrinderFields {
+    brand: String,
+    name: String,
+    /// Other names the same machine is sold under.
+    #[serde(default)]
+    aliases: Vec<String>,
+    burr_tag: Option<String>,
+    setting_type: SettingType,
+    finer_is: FinerIs,
+    main: DialRange,
+    /// Required for `coarse_fine`, and not allowed for others.
+    fine: Option<DialRange>,
+}
+
+impl From<GrinderFields> for models::GrinderFields {
+    fn from(fields: GrinderFields) -> Self {
+        Self {
+            brand: fields.brand,
+            name: fields.name,
+            aliases: fields.aliases,
+            burr_tag: fields.burr_tag,
+            setting_type: fields.setting_type.into(),
+            finer_is: fields.finer_is.into(),
+            min_main: fields.main.min,
+            max_main: fields.main.max,
+            step_main: fields.main.step,
+            min_fine: fields.fine.as_ref().map(|fine| fine.min),
+            max_fine: fields.fine.as_ref().map(|fine| fine.max),
+            step_fine: fields.fine.as_ref().map(|fine| fine.step),
         }
     }
 }
@@ -103,4 +164,67 @@ pub async fn list(
 ) -> Result<Json<Vec<Grinder>>, Error> {
     let grinders = catalog::list_grinders(&pool).await?;
     Ok(Json(grinders.into_iter().map(Into::into).collect()))
+}
+
+/// Get one grinder model.
+#[utoipa::path(
+    get,
+    path = "/v1/grinders/{id}", operation_id = "get_grinder", tag = "catalog",
+    params(("id" = Uuid, Path)),
+    responses((status = 200, body = Grinder), (status = 404, body = ErrorBody))
+)]
+pub async fn get(
+    State(AppState { pool, .. }): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Grinder>, Error> {
+    Ok(Json(catalog::get_grinder(&pool, id).await?.into()))
+}
+
+/// Add a grinder model to the shared catalog, or replace the one with this id.
+///
+/// The body is the whole model: an optional field that is left out is cleared. Replacing is
+/// allowed for admins, and for its creator until someone else uses it. The id of a deleted model
+/// responds 404.
+#[utoipa::path(
+    put,
+    path = "/v1/grinders/{id}", operation_id = "put_grinder", tag = "catalog",
+    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`.")),
+    request_body = GrinderFields,
+    security(("bearer" = [])),
+    responses(
+        (status = 200, description = "Replaced", body = Grinder),
+        (status = 201, description = "Created", body = Grinder),
+        (status = 401, body = ErrorBody),
+        (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody),
+        (status = 422, body = ErrorBody),
+    )
+)]
+pub async fn put(
+    Session(user): Session,
+    State(AppState { pool, .. }): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(request): Json<GrinderFields>,
+) -> Result<(StatusCode, Json<Grinder>), Error> {
+    let grinder = catalog::put_grinder(&pool, &user, id, request.into()).await?;
+    Ok(put_response(grinder))
+}
+
+/// Delete a grinder model from the shared catalog.
+///
+/// The rules for replacing it apply, and no one's gear or recipe may refer to it anymore.
+#[utoipa::path(
+    delete,
+    path = "/v1/grinders/{id}", operation_id = "delete_grinder", tag = "catalog",
+    params(("id" = Uuid, Path)),
+    security(("bearer" = [])),
+    responses(CatalogDeleteResponses)
+)]
+pub async fn delete(
+    Session(user): Session,
+    State(AppState { pool, .. }): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Deleted, Error> {
+    catalog::delete(&pool, &user, CatalogKind::Grinder, id).await?;
+    Ok(Deleted)
 }

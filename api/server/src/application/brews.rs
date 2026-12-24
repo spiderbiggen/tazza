@@ -148,6 +148,7 @@ mod tests {
             min_fine: has_fine.then_some(0.0),
             max_fine: has_fine.then_some(9.0),
             step_fine: has_fine.then_some(1.0),
+            created_by: None,
         }
     }
 

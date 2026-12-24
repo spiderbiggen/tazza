@@ -16,7 +16,9 @@ where
         filter.roast_level.as_ref(),
         filter.origin_country.as_ref(),
         filter.process.as_ref(),
-        filter.flavor_tags.as_deref()
+        filter.flavor_tags.as_deref(),
+        filter.roaster_id,
+        filter.words.as_deref()
     );
     Ok(query.fetch_all(executor).await?)
 }
@@ -28,28 +30,6 @@ where
     E: Executor<'e, Database = Postgres>,
 {
     let query = sqlx::query_file_as!(Bean, "queries/beans/get.sql", id);
-    Ok(query.fetch_one(executor).await?)
-}
-
-/// The user who added the bean, locking the row until the transaction ends. Call it inside a
-/// transaction before an edit that depends on who made the bean.
-#[instrument(name = "data.beans.creator_for_update", skip_all, fields(bean_id = %id))]
-pub async fn creator_for_update<'e, E>(executor: E, id: Uuid) -> Result<Uuid, Error>
-where
-    E: Executor<'e, Database = Postgres>,
-{
-    let query = sqlx::query_file!("queries/beans/creator.sql", id);
-    Ok(query.fetch_one(executor).await?.created_by)
-}
-
-/// Whether a bag or brew of anyone but `user_id` refers to the bean. Lock the bean first, see
-/// [`creator_for_update`], so none can be added before the edit that depends on it.
-#[instrument(name = "data.beans.used_by_others", skip_all, fields(bean_id = %id))]
-pub async fn used_by_others<'e, E>(executor: E, id: Uuid, user_id: Uuid) -> Result<bool, Error>
-where
-    E: Executor<'e, Database = Postgres>,
-{
-    let query = sqlx::query_file_scalar!("queries/beans/used_by_others.sql", id, user_id);
     Ok(query.fetch_one(executor).await?)
 }
 

@@ -1,8 +1,8 @@
 use crate::AppState;
-use crate::application::catalog;
+use crate::application::catalog::{self, CatalogKind};
 use crate::error::{Error, ErrorBody};
-use crate::http::put_response;
 use crate::http::session::Session;
+use crate::http::{CatalogDeleteResponses, Deleted, put_response};
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -103,6 +103,11 @@ impl BeanFields {
 
 #[derive(Deserialize, IntoParams)]
 pub struct BeanQuery {
+    /// Only beans that have each of these words in their name, roaster, origin, process, variety or
+    /// flavour notes, ignoring case.
+    q: Option<String>,
+    /// Only beans of this roaster.
+    roaster_id: Option<Uuid>,
     /// Only beans with this barcode (may match several or none).
     barcode: Option<String>,
     /// Only beans with this roast level.
@@ -126,6 +131,12 @@ fn parse_tags(list: Option<&str>) -> Option<Vec<String>> {
     (!tags.is_empty()).then_some(tags)
 }
 
+/// The words in a search, or `None` when there are none, which means no filter.
+fn parse_words(text: Option<&str>) -> Option<Vec<String>> {
+    let words: Vec<String> = text?.split_whitespace().map(str::to_owned).collect();
+    (!words.is_empty()).then_some(words)
+}
+
 impl From<BeanQuery> for models::BeanFilter {
     fn from(query: BeanQuery) -> Self {
         Self {
@@ -134,12 +145,13 @@ impl From<BeanQuery> for models::BeanFilter {
             origin_country: query.origin_country,
             process: query.process,
             flavor_tags: parse_tags(query.flavor_tags.as_deref()),
+            roaster_id: query.roaster_id,
+            words: parse_words(query.q.as_deref()),
         }
     }
 }
 
-/// List beans, optionally filtered by barcode, roast level, origin country, process or flavour
-/// tags.
+/// List beans, optionally only those that match a search and filters.
 #[utoipa::path(get, path = "/v1/beans", operation_id = "list_beans", tag = "catalog", params(BeanQuery), responses((status = 200, body = Vec<Bean>)))]
 pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
@@ -166,9 +178,7 @@ pub async fn get(
 /// Add a bean to the shared catalog, or replace the one with this id.
 ///
 /// The body is the whole bean: an optional field that is left out is cleared. Replacing is allowed
-/// for its creator and for admins. The id of a deleted bean responds 404.
-///
-/// The rule that blocks edits once another user's bag references the bean arrives with bags.
+/// for admins, and for its creator until someone else uses it. The id of a deleted bean responds 404.
 #[utoipa::path(
     put,
     path = "/v1/beans/{id}", operation_id = "put_bean", tag = "catalog",
@@ -195,6 +205,25 @@ pub async fn put(
     Ok(put_response(bean))
 }
 
+/// Delete a bean from the shared catalog.
+///
+/// The rules for replacing it apply, and no bag, brew, recipe or grind offset may refer to it anymore.
+#[utoipa::path(
+    delete,
+    path = "/v1/beans/{id}", operation_id = "delete_bean", tag = "catalog",
+    params(("id" = Uuid, Path)),
+    security(("bearer" = [])),
+    responses(CatalogDeleteResponses)
+)]
+pub async fn delete(
+    Session(user): Session,
+    State(AppState { pool, .. }): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Deleted, Error> {
+    catalog::delete(&pool, &user, CatalogKind::Bean, id).await?;
+    Ok(Deleted)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -205,6 +234,16 @@ mod tests {
             parse_tags(Some("fruity, roasted")),
             Some(vec!["fruity".to_owned(), "roasted".to_owned()])
         );
+    }
+
+    #[test]
+    fn a_search_is_split_into_words() {
+        assert_eq!(
+            parse_words(Some(" kiln  washed ")),
+            Some(vec!["kiln".to_owned(), "washed".to_owned()])
+        );
+        assert_eq!(parse_words(Some("  ")), None);
+        assert_eq!(parse_words(None), None);
     }
 
     #[test]

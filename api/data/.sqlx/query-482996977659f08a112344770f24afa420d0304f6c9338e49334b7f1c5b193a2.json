@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- Locks the row so a concurrent edit cannot slip past the permission check.\nSELECT created_by\nFROM roaster\nWHERE id = $1\n  AND deleted_at IS NULL\nFOR UPDATE\n",
+  "query": "-- Locks the row so a concurrent edit cannot slip past the permission check.\nSELECT created_by AS \"created_by?\"\nFROM roaster\nWHERE id = $1\n  AND deleted_at IS NULL\nFOR UPDATE\n",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "created_by",
+        "name": "created_by?",
         "type_info": "Uuid",
         "origin": {
           "Table": {
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "d0534eb0d1f93c204a1f870adcb5aca226ab3e4f38d5403b342d882fd261423f"
+  "hash": "482996977659f08a112344770f24afa420d0304f6c9338e49334b7f1c5b193a2"
 }

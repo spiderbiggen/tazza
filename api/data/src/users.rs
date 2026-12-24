@@ -1,7 +1,8 @@
 use crate::Error;
-use crate::models::{Login, NewUser};
+use crate::models::{Login, NewUser, Profile};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
+use uuid::Uuid;
 
 /// Finds an active user by username, ignoring case.
 #[instrument(name = "data.users.find_login", skip_all)]
@@ -38,4 +39,14 @@ where
 {
     let query = sqlx::query_file!("queries/users/count.sql");
     Ok(query.fetch_one(executor).await?.count)
+}
+
+/// [`Error::NotFound`] if the user does not exist or is deleted.
+#[instrument(name = "data.users.profile", skip_all, fields(user_id = %id))]
+pub async fn profile<'e, E>(executor: E, id: Uuid) -> Result<Profile, Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file_as!(Profile, "queries/users/profile.sql", id);
+    Ok(query.fetch_one(executor).await?)
 }

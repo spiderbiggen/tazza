@@ -3,7 +3,7 @@ use crate::auth::password::{PasswordError, Passwords};
 use crate::auth::token;
 use data::Pool;
 use data::Uuid;
-use data::models::{NewToken, NewUser};
+use data::models::{NewToken, NewUser, Profile};
 use tracing::{info, instrument};
 
 #[derive(Debug)]
@@ -153,4 +153,10 @@ pub async fn bootstrap_admin(
         info!(username, "created the bootstrap admin");
     }
     Ok(())
+}
+
+/// Who `user` is.
+#[instrument(name = "application.auth.profile", skip_all, fields(user_id = %user.id))]
+pub async fn profile(pool: &Pool, user: &SessionUser) -> Result<Profile, data::Error> {
+    data::users::profile(pool, user.id).await
 }
