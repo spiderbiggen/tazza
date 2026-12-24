@@ -1,0 +1,147 @@
+package com.spiderbiggen.tazza.data.repositories
+
+import arrow.core.left
+import arrow.core.right
+import com.spiderbiggen.tazza.data.testKoin
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BrewerModelId
+import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.GrindRange
+import com.spiderbiggen.tazza.domain.models.GrindReference
+import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.GrinderModelId
+import com.spiderbiggen.tazza.domain.models.Method
+import com.spiderbiggen.tazza.domain.models.MethodCategory
+import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.Recipe
+import com.spiderbiggen.tazza.domain.models.RecipeId
+import com.spiderbiggen.tazza.domain.models.RecipeStep
+import com.spiderbiggen.tazza.domain.models.StepType
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
+import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
+import com.spiderbiggen.tazza.domain.repositories.MethodRepository
+import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
+
+/** Recipes, own methods and grind references. */
+class RecipeRepositoriesTest {
+    /** Answers each path with its body, and any other with a 404. */
+    private fun koin(vararg bodies: Pair<String, String>) =
+        testKoin(
+            MockEngine { request ->
+                val body = bodies.toMap()[request.url.encodedPath]
+                respond(
+                    body ?: """{"error":"no"}""",
+                    if (body == null) HttpStatusCode.NotFound else HttpStatusCode.OK,
+                    headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }
+        )
+
+    private val changed = Instant.parse("2026-12-02T08:00:00Z")
+
+    private fun recipe(id: String, isBuiltIn: Boolean, extra: String = "") =
+        """
+        {"id":"$id","is_builtin":$isBuiltIn,"is_public":true,"name":"Recipe $id","method_id":"m1",
+         "dose_g":15.0,"target_g":250.0,$extra
+         "created_at":"2026-12-01T08:00:00Z","updated_at":"2026-12-02T08:00:00Z"}
+        """
+
+    private fun minimal(id: String, isBuiltIn: Boolean) =
+        Recipe(RecipeId(id), "Recipe $id", MethodId("m1"), 15.0, 250.0, changed, isBuiltIn)
+
+    @Test
+    fun `given public and own recipes when loaded then those that others share are left out`() =
+        runTest {
+            val public = "[${recipe("1", true)},${recipe("2", false)},${recipe("3", false)}]"
+            val koin = koin("/v1/recipes" to public, "/v1/me/recipes" to "[${recipe("3", false)}]")
+
+            val loaded = koin.get<RecipeRepository>().getRecipes()
+
+            assertEquals(listOf(minimal("1", true), minimal("3", false)).right(), loaded)
+        }
+
+    @Test
+    fun `given a recipe with every field when loaded then all are mapped`() = runTest {
+        val types =
+            listOf("bloom", "pour", "wait", "stir", "press", "pre_infuse", "extract", "stop")
+        val steps =
+            types.withIndex().joinToString { (at, type) ->
+                """{"type":"$type","at_s":$at.0,"to_g":45.0,"note":"slow"}"""
+            }
+        val extra =
+            """
+            "bean_id":"b1","brewer_id":"w1","water_temp_c":94.0,"temp_note":"Off the boil",
+            "time_s":165.0,"rest":{"from_day":7,"to_day":28},"notes":"Swirl","steps":[$steps],
+            "grind_ranges":[{"grinder_id":"g1","min":22.0,"max":28.0}],
+            """
+        val koin = koin("/v1/recipes" to "[]", "/v1/me/recipes" to "[${recipe("1", false, extra)}]")
+
+        val expected =
+            minimal("1", false)
+                .copy(
+                    beanId = BeanId("b1"),
+                    brewerId = BrewerModelId("w1"),
+                    waterTempC = 94.0,
+                    tempNote = "Off the boil",
+                    timeS = 165.0,
+                    restDays = 7..28,
+                    steps =
+                        StepType.entries.mapIndexed { at, type ->
+                            RecipeStep(type, at.toDouble(), 45.0, "slow")
+                        },
+                    grindRanges = listOf(GrindRange(GrinderModelId("g1"), 22.0, 28.0)),
+                    notes = "Swirl",
+                )
+        assertEquals(listOf(expected).right(), koin.get<RecipeRepository>().getRecipes())
+    }
+
+    @Test
+    fun `given one list that fails when recipes are loaded then that is returned`() = runTest {
+        val koin = koin("/v1/recipes" to "[]")
+
+        assertEquals(DomainError.NotFound.left(), koin.get<RecipeRepository>().getRecipes())
+    }
+
+    @Test
+    fun `given own methods when loaded then they are mapped`() = runTest {
+        val koin =
+            koin("/v1/me/methods" to """[{"id":"m9","name":"Moka pot","category":"other"}]""")
+
+        val expected = Method(MethodId("m9"), "Moka pot", MethodCategory.Other)
+        assertEquals(listOf(expected).right(), koin.get<MethodRepository>().getOwnMethods())
+    }
+
+    @Test
+    fun `given references when loaded then offsets may be missing`() = runTest {
+        val body =
+            """
+            [{"method_id":"m1","grind":{"main":4.0,"fine":7.5},"set_at":"2026-12-02T08:00:00Z",
+              "bean_offsets":[{"bean_id":"b1","amount":-1.5}]},
+             {"method_id":"m2","grind":{"main":14.0},"set_at":"2026-12-02T08:00:00Z"}]
+            """
+        val koin = koin("/v1/me/grinders/g1/references" to body)
+
+        assertEquals(
+            listOf(
+                    GrindReference(
+                        MethodId("m1"),
+                        GrindSetting(4.0, 7.5),
+                        changed,
+                        mapOf(BeanId("b1") to -1.5),
+                    ),
+                    GrindReference(MethodId("m2"), GrindSetting(14.0), changed),
+                )
+                .right(),
+            koin.get<GrinderRepository>().getReferences(UserGrinderId("g1")),
+        )
+    }
+}

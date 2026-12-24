@@ -31,3 +31,6 @@ import kotlin.jvm.JvmInline
 
 /** Identifier of a [UserBrewer]. */
 @JvmInline value class UserBrewerId(val value: String)
+
+/** Identifier of a [Recipe]. */
+@JvmInline value class RecipeId(val value: String)

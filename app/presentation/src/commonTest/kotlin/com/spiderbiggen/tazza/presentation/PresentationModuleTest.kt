@@ -12,6 +12,8 @@ import com.spiderbiggen.tazza.presentation.brews.LogBrewUiState
 import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
 import com.spiderbiggen.tazza.presentation.gear.GearFormViewModel
 import com.spiderbiggen.tazza.presentation.gear.GearKind
+import com.spiderbiggen.tazza.presentation.home.HomeUiState
+import com.spiderbiggen.tazza.presentation.home.HomeViewModel
 import com.spiderbiggen.tazza.presentation.login.LoginViewModel
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
@@ -54,6 +56,17 @@ class PresentationModuleTest {
 
             val expected = persistentListOf(BeanWithRoaster(nameOnlyBean, null))
             assertEquals(BeanListUiState.Content(expected), viewModel.state.value)
+        }
+
+    @Test
+    fun `given fake repositories when the home view model is resolved then it loads them`() =
+        runTest {
+            val viewModel = koin.get<HomeViewModel> { parametersOf(SavedStateHandle()) }
+            show(viewModel.state)
+            advanceUntilIdle()
+
+            val content = assertIs<HomeUiState.Content>(viewModel.state.value)
+            assertEquals(1, content.home.gear.grinders.size)
         }
 
     @Test

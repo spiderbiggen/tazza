@@ -34,6 +34,8 @@ import com.spiderbiggen.tazza.presentation.gear.GearActions
 import com.spiderbiggen.tazza.presentation.gear.GearFormScreen
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.gear.GearScreen
+import com.spiderbiggen.tazza.presentation.home.HomeLinks
+import com.spiderbiggen.tazza.presentation.home.HomeScreen
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
 import com.spiderbiggen.tazza.presentation.navigation.AddBeanKey
 import com.spiderbiggen.tazza.presentation.navigation.BagDetailKey
@@ -43,6 +45,7 @@ import com.spiderbiggen.tazza.presentation.navigation.BeanDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanListKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GearKey
+import com.spiderbiggen.tazza.presentation.navigation.HomeKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.navigation.LoginKey
 import com.spiderbiggen.tazza.presentation.navigation.Navigator
@@ -51,6 +54,7 @@ import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.main_bags
 import com.spiderbiggen.tazza.presentation.resources.main_beans
 import com.spiderbiggen.tazza.presentation.resources.main_gear
+import com.spiderbiggen.tazza.presentation.resources.main_home
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -66,12 +70,13 @@ fun App() {
     }
 }
 
-/** The screens in the bar at the bottom. The app starts on the beans. */
+/** The screens in the bar at the bottom. The app starts on the first. */
 private enum class MainScreen(
     val key: NavKey,
     val icon: NavigationIcon,
     val label: StringResource,
 ) {
+    Home(HomeKey, NavigationIcon.Home, Res.string.main_home),
     Bags(BagListKey, NavigationIcon.Bag, Res.string.main_bags),
     Beans(BeanListKey, NavigationIcon.Catalog, Res.string.main_beans),
     Gear(GearKey, NavigationIcon.Gear, Res.string.main_gear),
@@ -79,7 +84,7 @@ private enum class MainScreen(
 
 @Composable
 private fun Navigation() {
-    val backStack = rememberNavBackStack(navConfiguration, BeanListKey)
+    val backStack = rememberNavBackStack(navConfiguration, HomeKey)
     val navigator = remember(backStack) { Navigator(backStack) }
     NavDisplay(
         backStack = backStack,
@@ -92,6 +97,7 @@ private fun Navigation() {
             ),
         entryProvider =
             entryProvider {
+                homeEntry(navigator)
                 beanEntries(navigator)
                 bagEntries(navigator)
                 brewEntries(navigator)
@@ -130,6 +136,29 @@ private fun WithMainBar(navigator: Navigator, screen: MainScreen, content: @Comp
 /** Opens [to] on top of [from], after a login when the user [isLoggedIn] is false. */
 private fun Navigator.openPersonal(from: NavKey, to: NavKey, isLoggedIn: Boolean) =
     open(from, if (isLoggedIn) to else LoginKey(to))
+
+private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
+    entry<HomeKey> {
+        WithMainBar(navigator, MainScreen.Home) {
+            HomeScreen(
+                HomeLinks(
+                    onLogBrew = {
+                        navigator.open(HomeKey, LogBrewKey(it.beanId.value, it.id.value))
+                    },
+                    onBeanClick = { navigator.open(HomeKey, BeanDetailKey(it.value)) },
+                    onChooseBean = { navigator.showMain(BeanListKey) },
+                    onAddGrinder = {
+                        navigator.open(
+                            HomeKey,
+                            GearFormKey(GearKind.Grinder, newId(), isNew = true),
+                        )
+                    },
+                    onLogin = { navigator.open(HomeKey, LoginKey()) },
+                )
+            )
+        }
+    }
+}
 
 private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
     entry<BeanListKey> {

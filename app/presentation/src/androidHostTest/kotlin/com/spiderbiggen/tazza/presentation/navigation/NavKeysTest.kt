@@ -18,6 +18,7 @@ class NavKeysTest {
         val serializer = ListSerializer(PolymorphicSerializer(NavKey::class))
         val backStack =
             listOf(
+                HomeKey,
                 BeanListKey,
                 BeanDetailKey("bean-1"),
                 LogBrewKey("bean-1"),

@@ -14,7 +14,6 @@ import com.spiderbiggen.tazza.presentation.resources.bag_peak
 import com.spiderbiggen.tazza.presentation.resources.bag_resting
 import com.spiderbiggen.tazza.presentation.resources.bag_roasted
 import com.spiderbiggen.tazza.presentation.resources.bag_size
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 /** When the bag was roasted, for example "Roasted 12 Dec 2026". */
@@ -32,10 +31,10 @@ internal fun Bag.label(): String =
         )
         .joinToString(" \u00B7 ")
 
-/** The rest status on [today] of a coffee that was [roastedOn] a day. */
+/** The rest [status] of a coffee. */
 @Composable
-internal fun RestStatusPill(roastedOn: LocalDate, today: LocalDate) {
-    when (val status = RestStatus.of(roastedOn, today)) {
+internal fun RestStatusPill(status: RestStatus) {
+    when (status) {
         is RestStatus.Resting ->
             StatusPill(stringResource(Res.string.bag_resting, status.daysLeft), PillTone.Rest)
         RestStatus.Peak -> StatusPill(stringResource(Res.string.bag_peak), PillTone.Ok)

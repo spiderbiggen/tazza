@@ -3,6 +3,8 @@ package com.spiderbiggen.tazza.domain.usecases
 import arrow.core.Either
 import arrow.core.raise.either
 import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
@@ -55,22 +57,28 @@ class GetBagsFromRepositories(
             val brewed = brews.await().bind()
             val beansById = beans.await().bind().associateBy { it.bean.id }
             val (finished, open) =
-                ownBags
-                    // The catalog keeps a bean as long as there is a bag of it.
-                    .mapNotNull { bag -> beansById[bag.beanId]?.let { bag to it } }
-                    .map { (bag, bean) ->
-                        val fromBag = brewed.filter { it.bagId == bag.id }
-                        BagOverview(
-                            bag = bag,
-                            bean = bean,
-                            gramsLeft = bag.gramsLeft(fromBag),
-                            brewCount = fromBag.size,
-                            scores = fromBag.mapNotNull { it.score },
-                        )
-                    }
-                    .partition { it.bag.isFinished }
+                overviews(ownBags, brewed, beansById).partition { it.bag.isFinished }
             Bags(open, finished.groupBy { it.bean }.map { (bean, own) -> FinishedBean(bean, own) })
         }
+    }
+}
+
+/** The [bags] with their beans and what follows from the [brews], in the same order. */
+internal fun overviews(
+    bags: List<Bag>,
+    brews: List<Brew>,
+    beans: Map<BeanId, BeanWithRoaster>,
+): List<BagOverview> = bags.mapNotNull { bag ->
+    // The catalog keeps a bean as long as there is a bag of it.
+    beans[bag.beanId]?.let { bean ->
+        val fromBag = brews.filter { it.bagId == bag.id }
+        BagOverview(
+            bag = bag,
+            bean = bean,
+            gramsLeft = bag.gramsLeft(fromBag),
+            brewCount = fromBag.size,
+            scores = fromBag.mapNotNull { it.score },
+        )
     }
 }
 
