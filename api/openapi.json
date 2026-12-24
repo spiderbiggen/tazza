@@ -2522,6 +2522,41 @@
         }
       }
     },
+    "/v1/origins": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List the known origins of coffee, by country, optionally only those that match a search.",
+        "description": "They help to enter a bean, which may also have an origin that is not listed.",
+        "operationId": "list_origins",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Only origins that have each of these words in their country or region, ignoring case and\naccents.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Origin"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/recipes": {
       "get": {
         "tags": [
@@ -4063,6 +4098,25 @@
           "token": {
             "type": "string",
             "description": "The bearer token. Shown once; only its hash is stored."
+          }
+        }
+      },
+      "Origin": {
+        "type": "object",
+        "description": "A country that coffee comes from, or a region of it.",
+        "required": [
+          "country"
+        ],
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "region": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Left out for the country itself."
           }
         }
       },

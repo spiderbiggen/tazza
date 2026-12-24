@@ -20,6 +20,7 @@ import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.ImageId
 import com.spiderbiggen.tazza.domain.models.Method
+import com.spiderbiggen.tazza.domain.models.Origin
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
@@ -42,6 +43,7 @@ import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.ModelRepository
+import com.spiderbiggen.tazza.domain.repositories.OriginRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.domain.repositories.ShopImportRepository
@@ -50,6 +52,7 @@ import com.spiderbiggen.tazza.presentation.preview.bambinoPlus
 import com.spiderbiggen.tazza.presentation.preview.espressoMethod
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import com.spiderbiggen.tazza.presentation.preview.pourOverMethod
+import com.spiderbiggen.tazza.presentation.preview.sampleOrigins
 import com.spiderbiggen.tazza.presentation.preview.sampleShop
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -162,6 +165,12 @@ internal class FakeShopImportRepository(
         }
         return addResult
     }
+}
+
+internal class FakeOriginRepository(
+    var origins: Either<DomainError, List<Origin>> = sampleOrigins.right()
+) : OriginRepository {
+    override suspend fun getOrigins() = origins
 }
 
 internal class FakeFlavorTagRepository(
@@ -342,4 +351,5 @@ internal fun fakeRepositories(
     single<BeanRepository> { beans }
     single<RoasterRepository> { roasters }
     single<FlavorTagRepository> { flavorTags }
+    single<OriginRepository> { FakeOriginRepository() }
 }

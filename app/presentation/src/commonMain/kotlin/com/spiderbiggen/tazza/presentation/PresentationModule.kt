@@ -25,6 +25,7 @@ import com.spiderbiggen.tazza.domain.usecases.SaveBeanToRepositories
 import com.spiderbiggen.tazza.presentation.bags.BagDetailViewModel
 import com.spiderbiggen.tazza.presentation.bags.BagFormViewModel
 import com.spiderbiggen.tazza.presentation.bags.BagListViewModel
+import com.spiderbiggen.tazza.presentation.beans.BeanChoices
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanFormViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanStore
@@ -80,7 +81,7 @@ val presentationModule = module {
     viewModel { CatalogViewModel(get(), get(), get(), get(), get()) }
     factory { BeanStore(get(), get(), get(), get()) }
     viewModel { (key: BeanFormKey) ->
-        BeanFormViewModel(key, get(), get(), get(), get(), get())
+        BeanFormViewModel(key, get(), BeanChoices(get(), get(), get()), get(), get())
     }
     // Takes the bean's id as a plain string, the way the navigation key holds it.
     viewModel { (id: String) -> BeanDetailViewModel(BeanId(id), get(), get(), get(), get()) }

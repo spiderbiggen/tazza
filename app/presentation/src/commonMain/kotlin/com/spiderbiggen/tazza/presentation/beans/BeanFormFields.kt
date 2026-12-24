@@ -20,6 +20,7 @@ import com.spiderbiggen.tazza.presentation.components.ChoicesError
 import com.spiderbiggen.tazza.presentation.components.Labelled
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.label_flavour
+import com.spiderbiggen.tazza.presentation.resources.label_origin
 import com.spiderbiggen.tazza.presentation.resources.label_roast
 import com.spiderbiggen.tazza.presentation.resources.label_roaster
 import com.spiderbiggen.tazza.presentation.resources.roaster_add
@@ -71,22 +72,46 @@ private fun RoasterOptions(
     enabled: Boolean,
     onChoose: (RoasterChoice) -> Unit,
 ) {
-    if (suggestions.existing.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
-            suggestions.existing.forEach { roaster ->
-                TazzaFilterChip(
-                    selected = false,
-                    onClick = { onChoose(RoasterChoice(roaster.name, roaster.id.value)) },
-                    label = roaster.name,
-                    enabled = enabled,
-                )
-            }
-        }
+    Suggestions(suggestions.existing, { it.name }, enabled) {
+        onChoose(RoasterChoice(it.name, it.id.value))
     }
     if (suggestions.canAdd) {
         val name = form.roaster.trim()
         TextButton({ onChoose(RoasterChoice(name, id = null)) }, enabled = enabled) {
             Text(stringResource(Res.string.roaster_add, name))
+        }
+    }
+}
+
+/** The origin, with the countries and regions that match it. */
+@Composable
+internal fun OriginField(state: BeanFormUiState, text: TextFieldState, actions: BeanFormActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs)) {
+        FactField(text, stringResource(Res.string.label_origin), state.canEdit)
+        val origins = state.form.originSuggestions(state.origins)
+        Suggestions(origins, { it.fullName }, state.canEdit) { origin ->
+            actions.onEdit { it.copy(origin = origin.country) }
+        }
+    }
+}
+
+/** What the typed text may mean, to choose from. */
+@Composable
+private fun <T> Suggestions(
+    items: List<T>,
+    label: (T) -> String,
+    enabled: Boolean,
+    onChoose: (T) -> Unit,
+) {
+    if (items.isEmpty()) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
+        items.forEach { item ->
+            TazzaFilterChip(
+                selected = false,
+                onClick = { onChoose(item) },
+                label = label(item),
+                enabled = enabled,
+            )
         }
     }
 }

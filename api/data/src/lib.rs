@@ -36,6 +36,7 @@ pub mod grinders;
 pub mod images;
 pub mod methods;
 pub mod models;
+pub mod origins;
 pub mod recipes;
 pub mod roasters;
 pub mod tokens;

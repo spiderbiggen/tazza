@@ -39,6 +39,7 @@ import com.spiderbiggen.tazza.presentation.photos.PhotoSubject
 import com.spiderbiggen.tazza.presentation.photos.rememberPhotoPicker
 import com.spiderbiggen.tazza.presentation.preview.sampleBeanForm
 import com.spiderbiggen.tazza.presentation.preview.sampleFlavorTags
+import com.spiderbiggen.tazza.presentation.preview.sampleOrigins
 import com.spiderbiggen.tazza.presentation.preview.sampleRoasters
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_bean_title
@@ -51,7 +52,6 @@ import com.spiderbiggen.tazza.presentation.resources.edit_bean_title
 import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.label_barcode
 import com.spiderbiggen.tazza.presentation.resources.label_bean_name
-import com.spiderbiggen.tazza.presentation.resources.label_origin
 import com.spiderbiggen.tazza.presentation.resources.label_process
 import com.spiderbiggen.tazza.presentation.resources.label_tasting_notes
 import com.spiderbiggen.tazza.presentation.resources.label_variety
@@ -182,7 +182,7 @@ private fun BeanFields(state: BeanFormUiState, texts: BeanFormTexts, actions: Be
     )
     FactField(texts.name, stringResource(Res.string.label_bean_name), state.canEdit)
     RoasterField(state, texts.roaster, actions)
-    FactField(texts.origin, stringResource(Res.string.label_origin), state.canEdit)
+    OriginField(state, texts.origin, actions)
     TazzaFilterChip(
         selected = state.form.isBlend,
         onClick = { actions.onEdit { it.copy(isBlend = !it.isBlend) } },
@@ -231,6 +231,13 @@ private fun BeanFormFilledInPreview() = BeanFormPreview(sampleBeanForm)
 @Composable
 private fun BeanFormChooseRoasterPreview() =
     BeanFormPreview(BeanForm(name = "Pink Bourbon", roaster = "Ki"))
+
+@PreviewLightDark
+@Composable
+private fun BeanFormOriginPreview() {
+    val state = BeanFormUiState(BeanForm(origin = "yirga"), origins = sampleOrigins)
+    TazzaTheme { BeanFormScreen(state, BeanFormTexts(state.form), BeanFormActions()) }
+}
 
 @PreviewLightDark
 @Composable
