@@ -85,10 +85,13 @@ class DailyUseTest {
         onNodeWithText("Grind settings").performClick()
         onNodeWithContentDescription("Set the usual setting for Espresso").performClick()
         onNodeWithContentDescription("Decrease espresso, grind").performClick()
+        onNodeWithContentDescription("Lower Espresso setting for Bean 0").performClick()
+        onNodeWithText("\u22121").assertExists()
         onNodeWithText("Save").performClick()
 
         onNodeWithText("My gear").assertIsDisplayed()
         assertEquals(listOf(30.0), gear.references.map { it.grind.main })
+        assertEquals(mapOf(bean.id to -1.0), gear.references.single().beanOffsets)
         onNodeWithText("Grind settings").performClick()
         onNodeWithContentDescription("Remove the usual setting for Espresso").performClick()
         onNodeWithText("Save").performClick()
