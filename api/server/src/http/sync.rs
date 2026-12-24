@@ -36,12 +36,9 @@ pub struct DeletedRow {
     id: Uuid,
 }
 
-/// The rows to add to, or replace in, what a device has of the caller.
+/// Rows of the caller, with the shared rows that they refer to.
 #[derive(Serialize, ToSchema)]
-pub struct SyncChanges {
-    /// The `since` of the next request.
-    #[schema(value_type = String, format = DateTime)]
-    cursor: Timestamp,
+pub struct UserRows {
     bags: Vec<Bag>,
     brews: Vec<Brew>,
     recipes: Vec<Recipe>,
@@ -60,6 +57,16 @@ pub struct SyncChanges {
     roasters: Vec<Roaster>,
     grinders: Vec<Grinder>,
     brewers: Vec<Brewer>,
+}
+
+/// The rows to add to, or replace in, what a device has of the caller.
+#[derive(Serialize, ToSchema)]
+pub struct SyncChanges {
+    /// The `since` of the next request.
+    #[schema(value_type = String, format = DateTime)]
+    cursor: Timestamp,
+    #[serde(flatten)]
+    rows: UserRows,
     deleted: Vec<DeletedRow>,
 }
 
@@ -77,6 +84,16 @@ impl From<RowRef> for DeletedRow {
 }
 
 impl From<Changes> for SyncChanges {
+    fn from(mut changes: Changes) -> Self {
+        Self {
+            cursor: changes.cursor.to_jiff(),
+            deleted: all(std::mem::take(&mut changes.deleted)),
+            rows: changes.into(),
+        }
+    }
+}
+
+impl From<Changes> for UserRows {
     fn from(changes: Changes) -> Self {
         let (user_grinders, grind_references) = changes
             .user_grinders
@@ -90,7 +107,6 @@ impl From<Changes> for SyncChanges {
             })
             .unzip();
         Self {
-            cursor: changes.cursor.to_jiff(),
             bags: all(changes.bags),
             brews: all(changes.brews),
             recipes: all(changes.recipes),
@@ -104,7 +120,6 @@ impl From<Changes> for SyncChanges {
             roasters: all(changes.roasters),
             grinders: all(changes.grinders),
             brewers: all(changes.brewers),
-            deleted: all(changes.deleted),
         }
     }
 }

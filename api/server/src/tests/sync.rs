@@ -23,7 +23,7 @@ async fn sync(app: &Router, token: &str, since: Option<&str>) -> Value {
 }
 
 /// Adds one row of everything a user can have, and returns the path and body of each.
-async fn add_all(app: &Router, token: &str) -> Vec<(String, Value)> {
+pub async fn add_all(app: &Router, token: &str) -> Vec<(String, Value)> {
     let bean = add_bean(app, token).await;
     let grinder = add_grinder(app, token).await;
     let mut log = brew(bean, grinder);

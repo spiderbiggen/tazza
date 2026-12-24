@@ -18,6 +18,7 @@ mod bags;
 mod beans;
 mod brewers;
 mod brews;
+mod export;
 mod flavor_tags;
 mod grind_references;
 mod grinders;
@@ -192,6 +193,9 @@ impl Modify for BearerAuth {
         brews::list,
         brews::put,
         sync::get,
+        export::get,
+        export::brews,
+        export::images,
     ),
     components(schemas(Health, ErrorBody)),
     modifiers(&BearerAuth)
@@ -274,5 +278,8 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/brews", get(brews::list))
         .route("/v1/brews/{id}", put(brews::put))
         .route("/v1/sync", get(sync::get))
+        .route("/v1/export", get(export::get))
+        .route("/v1/export/brews.csv", get(export::brews))
+        .route("/v1/export/images.zip", get(export::images))
         .with_state(state)
 }

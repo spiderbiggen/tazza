@@ -385,6 +385,31 @@ pub struct Brew {
     pub updated_at: Timestamp,
 }
 
+/// A brew with the names of what it refers to, for people to read.
+#[derive(Debug, Clone)]
+pub struct NamedBrew {
+    pub brewed_at: Timestamp,
+    pub method: String,
+    pub roaster: Option<String>,
+    pub bean: String,
+    /// The roast date of the bag.
+    pub roasted_on: Option<Date>,
+    pub grinder: String,
+    pub grind_main: f64,
+    pub grind_fine: Option<f64>,
+    pub brewer: Option<String>,
+    pub recipe: Option<String>,
+    pub dose_g: f64,
+    pub yield_g: Option<f64>,
+    pub water_g: Option<f64>,
+    pub water_temp_c: Option<f64>,
+    pub time_s: Option<f64>,
+    pub rating: Option<String>,
+    pub score: Option<i16>,
+    pub taste_tags: Vec<String>,
+    pub notes: Option<String>,
+}
+
 /// The editable fields of a brew.
 #[derive(Debug, Clone)]
 pub struct BrewFields {

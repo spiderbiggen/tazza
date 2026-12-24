@@ -5,6 +5,7 @@ use data::Uuid;
 use std::io;
 use tokio::sync::Semaphore;
 
+pub mod archive;
 pub mod store;
 pub mod variants;
 
