@@ -55,7 +55,11 @@ Home SHALL show the three latest brews with the bean, the day, the method and th
 - **THEN** the screen of its bean is shown
 
 ### Requirement: Logging from Home
-Home SHALL offer to log a brew with the chosen bag and method.
+Home SHALL offer to start a timer for the recommended recipe, and to log a brew with the chosen bag and method without one.
+
+#### Scenario: Start a brew
+- **WHEN** the user has chosen pour-over and starts the brew
+- **THEN** the timer for the recommended recipe is shown
 
 #### Scenario: Log an espresso
 - **WHEN** the user has chosen a bag and espresso, and logs a brew
