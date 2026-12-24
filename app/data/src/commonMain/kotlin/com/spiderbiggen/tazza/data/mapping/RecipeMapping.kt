@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.data.mapping
 
+import com.spiderbiggen.tazza.data.api.model.BeanOffset
 import com.spiderbiggen.tazza.data.api.model.StepType as ApiStepType
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.BrewerModelId
@@ -61,4 +62,12 @@ internal fun ApiGrindReference.toDomain() =
         grind = GrindSetting(main = grind.main, fine = grind.fine),
         setAt = setAt,
         beanOffsets = beanOffsets.orEmpty().associate { BeanId(it.beanId) to it.amount },
+    )
+
+internal fun GrindReference.toApi() =
+    ApiGrindReference(
+        methodId = methodId.value,
+        grind = ApiGrindSetting(main = grind.main, fine = grind.fine),
+        setAt = setAt,
+        beanOffsets = beanOffsets.map { (bean, amount) -> BeanOffset(amount, bean.value) },
     )

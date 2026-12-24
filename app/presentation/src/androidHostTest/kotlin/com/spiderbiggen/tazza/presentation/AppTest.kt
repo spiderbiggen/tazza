@@ -567,6 +567,23 @@ class AppTest {
     }
 
     @Test
+    fun `given a grinder when its usual setting is changed then it is stored`() = runComposeUiTest {
+        setContent { App() }
+        onNodeWithText("Gear").performClick()
+        onNodeWithText("Grind settings").performClick()
+        onNodeWithContentDescription("Set the usual setting for Espresso").performClick()
+        onNodeWithContentDescription("Decrease espresso, grind").performClick()
+        onNodeWithText("Save").performClick()
+
+        onNodeWithText("My gear").assertIsDisplayed()
+        assertEquals(listOf(30.0), gear.references.map { it.grind.main })
+        onNodeWithText("Grind settings").performClick()
+        onNodeWithContentDescription("Remove the usual setting for Espresso").performClick()
+        onNodeWithText("Save").performClick()
+        assertEquals(emptyList(), gear.references)
+    }
+
+    @Test
     fun `given a recipe on the screen of a bag when it is brewed then the bag is shown again`() =
         runComposeUiTest {
             bags.bags = listOf(Bag(BagId("open"), BeanId("0"), weightG = 250.0)).right()

@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.presentation.gear
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
@@ -25,6 +26,7 @@ class GearScreenTest {
             GearActions(
                 onAdd = { calls += "add $it" },
                 onOpen = { kind, id -> calls += "$kind $id" },
+                onSettings = { calls += "settings ${it.value}" },
                 onLogin = { calls += "login" },
             )
         TazzaTheme { GearScreen(state, actions, onRetry = { calls += "retry" }) }
@@ -41,8 +43,9 @@ class GearScreenTest {
 
             onNodeWithText("Kitchen").performClick()
             onNodeWithText("Sage the Bambino Plus").performClick()
+            onNodeWithContentDescription("Grind settings, Kitchen").performClick()
 
-            assertEquals(listOf("Grinder kitchen", "Brewer mine"), calls)
+            assertEquals(listOf("Grinder kitchen", "Brewer mine", "settings kitchen"), calls)
         }
 
     @Test

@@ -80,6 +80,9 @@ internal data class GearFormKey(
     val modelId: String? = null,
 ) : NavKey
 
+/** The usual settings of the user's grinder with this [id]. */
+@Serializable internal data class GrindSettingsKey(val id: String) : NavKey
+
 /**
  * The login screen. After a login it makes place for [continueTo], or for the screen below it when
  * that is null.
@@ -107,6 +110,7 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(BeanFormKey::class)
             subclass(GearKey::class)
             subclass(GearFormKey::class)
+            subclass(GrindSettingsKey::class)
             subclass(AccountKey::class)
             subclass(LoginKey::class)
         }

@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.data.offline
 import arrow.core.Either
 import com.spiderbiggen.tazza.data.api.client.CatalogApi
 import com.spiderbiggen.tazza.data.api.model.UserGrinderFields
+import com.spiderbiggen.tazza.data.mapping.toApi
 import com.spiderbiggen.tazza.data.mapping.toApiFields
 import com.spiderbiggen.tazza.data.mapping.toDomain
 import com.spiderbiggen.tazza.domain.models.DomainError
@@ -11,6 +12,9 @@ import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
+import kotlinx.serialization.builtins.ListSerializer
+
+private typealias ApiGrindReference = com.spiderbiggen.tazza.data.api.model.GrindReference
 
 internal class OfflineGrinderRepository(
     private val rows: OfflineRows,
@@ -43,4 +47,15 @@ internal class OfflineGrinderRepository(
         rows.personal(RowKind.References).map { list ->
             list.find { it.userGrinderId == id.value }?.references.orEmpty().map { it.toDomain() }
         }
+
+    override suspend fun saveReferences(
+        id: UserGrinderId,
+        references: List<GrindReference>,
+    ): Either<DomainError, Unit> =
+        rows.put(
+            RowKind.References,
+            id.value,
+            ListSerializer(ApiGrindReference.serializer()),
+            references.map { it.toApi() },
+        )
 }

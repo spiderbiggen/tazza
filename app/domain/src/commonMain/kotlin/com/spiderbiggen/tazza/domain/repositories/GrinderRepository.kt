@@ -26,4 +26,10 @@ interface GrinderRepository {
 
     /** The settings the user normally uses on one of their grinders. */
     suspend fun getReferences(id: UserGrinderId): Either<DomainError, List<GrindReference>>
+
+    /** Replaces the settings the user normally uses on one of their grinders by [references]. */
+    suspend fun saveReferences(
+        id: UserGrinderId,
+        references: List<GrindReference>,
+    ): Either<DomainError, Unit>
 }

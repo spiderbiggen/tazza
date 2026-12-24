@@ -304,6 +304,15 @@
     <string name="temp_control_fixed">Fixed</string>
     <string name="temp_control_adjustable">You choose it</string>
     <string name="temp_control_hint">Fixed: the machine holds one temperature. You choose it: on the machine or with a kettle.</string>
+    <string name="grind_settings">Grind settings</string>
+    <string name="grind_settings_hint">Your usual setting is where a new bean starts.</string>
+    <string name="usual_range">Recipes use %1$s to %2$s</string>
+    <string name="usual_none">No usual setting</string>
+    <string name="usual_set">Set</string>
+    <string name="usual_set_for">Set the usual setting for %1$s</string>
+    <string name="usual_remove">Remove</string>
+    <string name="usual_remove_for">Remove the usual setting for %1$s</string>
+    <string name="settings_not_saved">Your settings are not saved yet.</string>
     <string name="gear_not_listed">Not listed? Add the model</string>
     <string name="edit_bean">Edit bean</string>
     <string name="edit_bean_title">Edit bean</string>

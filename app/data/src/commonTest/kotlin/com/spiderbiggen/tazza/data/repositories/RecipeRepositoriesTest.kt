@@ -144,4 +144,17 @@ class RecipeRepositoriesTest {
             koin.get<GrinderRepository>().getReferences(UserGrinderId("g1")),
         )
     }
+
+    @Test
+    fun `given references when saved then they replace those of the grinder`() = runTest {
+        val path = "/v1/me/grinders/g1/references"
+        val koin = koin(path to "[]")
+        val reference =
+            GrindReference(MethodId("m1"), GrindSetting(14.0), changed, mapOf(BeanId("b1") to 1.0))
+
+        val saved =
+            koin.get<GrinderRepository>().saveReferences(UserGrinderId("g1"), listOf(reference))
+
+        assertEquals(Unit.right(), saved)
+    }
 }

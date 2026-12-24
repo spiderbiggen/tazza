@@ -42,6 +42,7 @@ class NavKeysTest {
                 GearFormKey(GearKind.Grinder, "grinder-1", isNew = true),
                 GearFormKey(GearKind.Brewer, "brewer-1", isNew = false),
                 GearFormKey(GearKind.Brewer, "brewer-2", isNew = true, modelId = "model-1"),
+                GrindSettingsKey("grinder-1"),
                 LoginKey(LogBrewKey("bean-1")),
                 LoginKey(BeanFormKey()),
                 LoginKey(),

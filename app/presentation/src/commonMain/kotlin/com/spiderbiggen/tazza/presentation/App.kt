@@ -29,15 +29,11 @@ import com.spiderbiggen.tazza.presentation.bags.BagListScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailScreen
 import com.spiderbiggen.tazza.presentation.brews.LogBrewScreen
 import com.spiderbiggen.tazza.presentation.brews.toPlan
-import com.spiderbiggen.tazza.presentation.catalog.CatalogKind
 import com.spiderbiggen.tazza.presentation.catalog.CatalogLinks
 import com.spiderbiggen.tazza.presentation.catalog.CatalogScreen
 import com.spiderbiggen.tazza.presentation.components.WindowWidth
 import com.spiderbiggen.tazza.presentation.components.currentWindowWidth
-import com.spiderbiggen.tazza.presentation.gear.GearActions
-import com.spiderbiggen.tazza.presentation.gear.GearFormScreen
 import com.spiderbiggen.tazza.presentation.gear.GearKind
-import com.spiderbiggen.tazza.presentation.gear.GearScreen
 import com.spiderbiggen.tazza.presentation.home.HomeLinks
 import com.spiderbiggen.tazza.presentation.home.HomeScreen
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
@@ -51,7 +47,6 @@ import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
-import com.spiderbiggen.tazza.presentation.navigation.GearKey
 import com.spiderbiggen.tazza.presentation.navigation.HomeKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.navigation.LoginKey
@@ -258,38 +253,6 @@ private fun EntryProviderScope<NavKey>.brewEntries(navigator: Navigator) {
             setup = key.setup,
             onBack = navigator::goBack,
             onLog = { navigator.open(key, LogBrewKey(key.beanId, key.bagId, it)) },
-        )
-    }
-}
-
-private fun EntryProviderScope<NavKey>.gearEntries(navigator: Navigator) {
-    entry<GearKey> {
-        WithMainBar(navigator, MainScreen.Gear) {
-            GearScreen(
-                GearActions(
-                    onAdd = { navigator.open(GearKey, GearFormKey(it, newId(), isNew = true)) },
-                    onOpen = { kind, id ->
-                        navigator.open(GearKey, GearFormKey(kind, id, isNew = false))
-                    },
-                    onLogin = { navigator.open(GearKey, LoginKey()) },
-                )
-            )
-        }
-    }
-    entry<GearFormKey> { key ->
-        GearFormScreen(
-            viewModel = koinViewModel { parametersOf(key) },
-            onBack = navigator::goBack,
-            onLogin = { navigator.open(key, LoginKey()) },
-            onDone = { navigator.close(key) },
-            onAddModel = {
-                val kind =
-                    when (key.kind) {
-                        GearKind.Grinder -> CatalogKind.Grinder
-                        GearKind.Brewer -> CatalogKind.Brewer
-                    }
-                navigator.open(key, CatalogFormKey(kind, newId(), isNew = true))
-            },
         )
     }
 }

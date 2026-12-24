@@ -57,6 +57,9 @@ class GetGearTest {
         override suspend fun deleteGrinder(id: UserGrinderId) = Unit.right()
 
         override suspend fun getReferences(id: UserGrinderId) = emptyList<GrindReference>().right()
+
+        override suspend fun saveReferences(id: UserGrinderId, references: List<GrindReference>) =
+            Unit.right()
     }
 
     private inner class Brewers(private val own: List<UserBrewer>) : BrewerRepository {
