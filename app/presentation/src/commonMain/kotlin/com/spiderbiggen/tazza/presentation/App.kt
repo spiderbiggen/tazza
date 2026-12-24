@@ -46,6 +46,7 @@ import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.gear.GearScreen
 import com.spiderbiggen.tazza.presentation.home.HomeLinks
 import com.spiderbiggen.tazza.presentation.home.HomeScreen
+import com.spiderbiggen.tazza.presentation.imports.ShopImportScreen
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
 import com.spiderbiggen.tazza.presentation.navigation.AddToCatalogKey
 import com.spiderbiggen.tazza.presentation.navigation.BagDetailKey
@@ -61,6 +62,7 @@ import com.spiderbiggen.tazza.presentation.navigation.HomeKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.navigation.LoginKey
 import com.spiderbiggen.tazza.presentation.navigation.Navigator
+import com.spiderbiggen.tazza.presentation.navigation.ShopImportKey
 import com.spiderbiggen.tazza.presentation.navigation.TimerKey
 import com.spiderbiggen.tazza.presentation.navigation.navConfiguration
 import com.spiderbiggen.tazza.presentation.resources.Res
@@ -199,6 +201,18 @@ private fun EntryProviderScope<NavKey>.catalogFormEntries(navigator: Navigator) 
             onAddBean = { navigator.open(AddToCatalogKey, BeanFormKey()) },
             onAdd = {
                 navigator.open(AddToCatalogKey, CatalogFormKey(it, newId(), isNew = true))
+            },
+            onImport = { navigator.open(AddToCatalogKey, ShopImportKey) },
+        )
+    }
+    entry<ShopImportKey> {
+        ShopImportScreen(
+            viewModel = koinViewModel(),
+            onBack = navigator::goBack,
+            onLogin = { navigator.open(ShopImportKey, LoginKey()) },
+            onDone = {
+                navigator.close(ShopImportKey)
+                navigator.close(AddToCatalogKey)
             },
         )
     }

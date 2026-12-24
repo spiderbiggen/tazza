@@ -64,6 +64,7 @@ internal fun SaveBar(
     notSaved: String,
     onSave: () -> Unit,
     onLogin: () -> Unit,
+    label: String = stringResource(Res.string.save),
 ) {
     BottomActionBar {
         status.error?.let { error ->
@@ -82,7 +83,7 @@ internal fun SaveBar(
             }
         }
         SubmitButton(
-            label = stringResource(Res.string.save),
+            label = label,
             onClick = onSave,
             enabled = status.canSave,
             inProgress = status.isSaving,

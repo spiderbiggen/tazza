@@ -52,6 +52,9 @@ internal data class TimerKey(val beanId: String, val bagId: String, val setup: T
 internal data class CatalogFormKey(val kind: CatalogKind, val id: String, val isNew: Boolean) :
     NavKey
 
+/** Adding the beans of a shop to the shared catalog. */
+@Serializable internal data object ShopImportKey : NavKey
+
 /**
  * The form for the bean with this [id], or for a new one when that is null. A new one starts with
  * the [barcode] of a scanned bag if there is one.
@@ -97,6 +100,7 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(BagFormKey::class)
             subclass(AddToCatalogKey::class)
             subclass(CatalogFormKey::class)
+            subclass(ShopImportKey::class)
             subclass(BeanFormKey::class)
             subclass(GearKey::class)
             subclass(GearFormKey::class)

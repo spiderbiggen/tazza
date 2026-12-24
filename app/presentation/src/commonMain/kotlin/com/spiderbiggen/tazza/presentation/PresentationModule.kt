@@ -42,6 +42,7 @@ import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.gear.GearViewModel
 import com.spiderbiggen.tazza.presentation.gear.GrinderStore
 import com.spiderbiggen.tazza.presentation.home.HomeViewModel
+import com.spiderbiggen.tazza.presentation.imports.ShopImportViewModel
 import com.spiderbiggen.tazza.presentation.login.LoginViewModel
 import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
@@ -111,5 +112,6 @@ val presentationModule = module {
             }
         CatalogFormViewModel(key, store, get(), get(), get())
     }
+    viewModel { ShopImportViewModel(get(), get(), get()) }
     viewModel { LoginViewModel(get(), get(), get()) }
 }

@@ -1,24 +1,46 @@
 package com.spiderbiggen.tazza.presentation
 
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.error_bag_not_found
+import com.spiderbiggen.tazza.presentation.resources.error_bean_not_found
+import com.spiderbiggen.tazza.presentation.resources.error_gear_not_found
+import com.spiderbiggen.tazza.presentation.resources.error_in_use
+import com.spiderbiggen.tazza.presentation.resources.error_login_expired
+import com.spiderbiggen.tazza.presentation.resources.error_not_a_shop
+import com.spiderbiggen.tazza.presentation.resources.error_not_in_catalog
+import com.spiderbiggen.tazza.presentation.resources.error_photo_unusable
+import com.spiderbiggen.tazza.presentation.resources.error_shop_read_again
+import com.spiderbiggen.tazza.presentation.resources.error_shop_unavailable
+import com.spiderbiggen.tazza.presentation.resources.error_unavailable
+import com.spiderbiggen.tazza.presentation.resources.error_unknown
+import com.spiderbiggen.tazza.presentation.resources.error_used_by_others
+import com.spiderbiggen.tazza.presentation.resources.error_wrong_credentials
+import org.jetbrains.compose.resources.StringResource
 
 /** What a screen tells the user about a failure. It never carries the technical cause. */
-internal enum class ErrorMessage {
-    Unavailable,
-    BeanNotFound,
-    BagNotFound,
-    GearNotFound,
+internal enum class ErrorMessage(val resource: StringResource) {
+    Unavailable(Res.string.error_unavailable),
+    BeanNotFound(Res.string.error_bean_not_found),
+    BagNotFound(Res.string.error_bag_not_found),
+    GearNotFound(Res.string.error_gear_not_found),
     /** A shared row that no longer exists. */
-    NotInCatalog,
+    NotInCatalog(Res.string.error_not_in_catalog),
     /** A shared row that the user may not change any more. */
-    UsedByOthers,
+    UsedByOthers(Res.string.error_used_by_others),
     /** Something that cannot be deleted because it is used. */
-    InUse,
-    LoginExpired,
-    WrongCredentials,
+    InUse(Res.string.error_in_use),
+    LoginExpired(Res.string.error_login_expired),
+    WrongCredentials(Res.string.error_wrong_credentials),
     /** A file that the phone or the server cannot use as a photo. */
-    PhotoUnusable,
-    Unknown,
+    PhotoUnusable(Res.string.error_photo_unusable),
+    /** An address that does not lead to a Shopify shop. */
+    NotAShop(Res.string.error_not_a_shop),
+    /** A shop that refuses or does not answer. */
+    ShopUnavailable(Res.string.error_shop_unavailable),
+    /** The server no longer has what it read from a shop. */
+    ShopReadAgain(Res.string.error_shop_read_again),
+    Unknown(Res.string.error_unknown),
 }
 
 /**

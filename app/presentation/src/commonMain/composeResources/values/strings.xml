@@ -324,4 +324,31 @@
     <string name="scan_failed">The scanner did not start</string>
     <string name="scan_failed_hint">You can type the barcode instead.</string>
     <string name="scan_unknown">This barcode is not in the catalog yet. Add the bean by hand.</string>
+    <string name="add_kind_shop">From a shop</string>
+    <string name="add_kind_shop_hint">Several beans at once, read from a roaster\'s web shop</string>
+    <string name="error_not_a_shop">There is no Shopify shop at this address</string>
+    <string name="error_shop_unavailable">This shop could not be read. It may not allow it, or not answer right now.</string>
+    <string name="error_shop_read_again">Too much time has passed. Read the shop again.</string>
+    <string name="import_title">Add from a shop</string>
+    <string name="import_hint">Works with shops that run on Shopify. Enter the address of the shop, or of the page with its coffees.</string>
+    <string name="import_address">Address of the shop</string>
+    <string name="import_read">Read shop</string>
+    <string name="import_existing_roaster">This roaster is in the catalog. The beans are added to it.</string>
+    <string name="import_incomplete">The shop has more products than are shown. Enter the address of the page with its coffees to see fewer.</string>
+    <string name="import_no_coffee">Nothing here looks like coffee.</string>
+    <string name="import_limit">You can add %1$d beans at once.</string>
+    <string name="import_all">Choose all</string>
+    <string name="import_none">Choose none</string>
+    <string name="import_in_catalog">In catalog</string>
+    <string name="import_not_added">Nothing was added.</string>
+    <string name="import_choose">Choose beans to add</string>
+    <plurals name="import_add">
+        <item quantity="one">Add %1$d bean</item>
+        <item quantity="other">Add %1$d beans</item>
+    </plurals>
+    <plurals name="import_other_show">
+        <item quantity="one">Show %1$d other product</item>
+        <item quantity="other">Show %1$d other products</item>
+    </plurals>
+    <string name="import_other_hide">Hide other products</string>
 </resources>
