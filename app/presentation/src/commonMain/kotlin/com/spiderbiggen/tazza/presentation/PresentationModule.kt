@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.presentation
 
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.usecases.GetBagDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBagDetailFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetBags
@@ -43,6 +44,7 @@ import com.spiderbiggen.tazza.presentation.gear.BrewerStore
 import com.spiderbiggen.tazza.presentation.gear.GearFormViewModel
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.gear.GearViewModel
+import com.spiderbiggen.tazza.presentation.gear.GrindSettingsViewModel
 import com.spiderbiggen.tazza.presentation.gear.GrinderStore
 import com.spiderbiggen.tazza.presentation.home.HomeViewModel
 import com.spiderbiggen.tazza.presentation.imports.ShopImportViewModel
@@ -51,6 +53,7 @@ import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
+import com.spiderbiggen.tazza.presentation.navigation.GrindSettingsKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.offline.OfflineNoticeViewModel
 import com.spiderbiggen.tazza.presentation.timer.TimerViewModel
@@ -106,6 +109,9 @@ val presentationModule = module {
                 GearKind.Brewer -> BrewerStore(get())
             }
         GearFormViewModel(key, store, get(), get(), get())
+    }
+    viewModel { (key: GrindSettingsKey) ->
+        GrindSettingsViewModel(UserGrinderId(key.id), get(), get(), get(), get())
     }
     viewModel { (key: CatalogFormKey) ->
         val store =

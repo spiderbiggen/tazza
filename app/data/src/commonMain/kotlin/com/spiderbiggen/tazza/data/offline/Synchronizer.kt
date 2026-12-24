@@ -108,7 +108,7 @@ internal class Synchronizer(
         either {
             val token = owner.login() ?: raise(DomainError.Unauthorized)
             owner.check(token).bind()
-            val path = "${kind.path}/$id"
+            val path = "${kind.path}/$id${kind.pathEnd}"
             val edit =
                 WaitingEdit(
                     id = Uuid.random().toString(),

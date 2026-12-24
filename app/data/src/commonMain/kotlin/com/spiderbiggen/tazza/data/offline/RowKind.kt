@@ -24,12 +24,13 @@ internal val rowJson = Json {
 
 /**
  * Rows of one type. The [name] of the user's own rows is what a sync calls them when they are
- * deleted. Rows that the app can write have a [path], which ends with their id.
+ * deleted. Rows that the app can write have a [path], which is followed by their id and [pathEnd].
  */
 internal class RowKind<T>(
     val name: String,
     val serializer: KSerializer<T>,
     val path: String? = null,
+    val pathEnd: String = "",
     val id: (T) -> String,
 ) {
     companion object {
@@ -42,7 +43,14 @@ internal class RowKind<T>(
         val UserBrewers =
             RowKind("user_brewer", UserBrewer.serializer(), "/v1/me/brewers") { it.id }
         val References =
-            RowKind("grind_references", GrinderReferences.serializer()) { it.userGrinderId }
+            RowKind(
+                "grind_references",
+                GrinderReferences.serializer(),
+                "/v1/me/grinders",
+                "/references",
+            ) {
+                it.userGrinderId
+            }
 
         val SharedRecipes = RowKind("shared_recipe", Recipe.serializer()) { it.id }
         val SharedMethods = RowKind("shared_method", Method.serializer()) { it.id }

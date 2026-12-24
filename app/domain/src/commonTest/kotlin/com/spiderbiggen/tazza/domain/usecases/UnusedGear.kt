@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.domain.usecases
 
+import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.UserBrewer
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinder
@@ -18,6 +19,9 @@ internal object UnusedGrinders : GrinderRepository {
     override suspend fun deleteGrinder(id: UserGrinderId) = error("Not used")
 
     override suspend fun getReferences(id: UserGrinderId) = error("Not used")
+
+    override suspend fun saveReferences(id: UserGrinderId, references: List<GrindReference>) =
+        error("Not used")
 }
 
 /** For tests that use only a part of the repository, to delegate the rest to. */
