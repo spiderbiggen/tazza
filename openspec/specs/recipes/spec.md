@@ -23,8 +23,6 @@ A recipe SHALL store a name, method, dose, one target weight (water in for filte
 ### Requirement: Optional temperature
 `water_temp_c` MUST be nullable on recipes and brews.
 
-Status: partial. Built, except in the recommendation, which does not use recipes yet.
-
 #### Scenario: Missing temperature omitted
 - **WHEN** a recipe has no water temperature
 - **THEN** a recommendation with that recipe shows no temperature
@@ -62,11 +60,13 @@ Recipes SHALL be personal by default, with an `is_public` flag (default off) tha
 ### Requirement: Bean-specific recipes
 A recipe SHALL optionally link to one Bean.
 
-Status: partial. The link is built; the recommendation does not use recipes yet.
-
 #### Scenario: Preference
 - **WHEN** both a bean-specific and a generic recipe exist for the method
 - **THEN** the recommendation picks the bean-specific one
+
+#### Scenario: Recipe for another bean
+- **WHEN** the only recipe for the method is for another bean
+- **THEN** the recommendation has no recipe
 
 ### Requirement: Grind ranges
 A recipe SHALL optionally hold a grind range per grinder model: the lowest and highest setting of its main dial. A range MUST be inside the range of the grinder and MUST NOT end before it starts, and a grinder MUST have at most one range per recipe. Anything else MUST be rejected with 422.
