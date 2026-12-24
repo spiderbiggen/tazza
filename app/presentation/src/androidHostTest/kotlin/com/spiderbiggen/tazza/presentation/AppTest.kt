@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.presentation
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -34,6 +35,8 @@ import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.minimalBrew
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
+import com.spiderbiggen.tazza.presentation.scan.LocalBarcodeScanner
+import com.spiderbiggen.tazza.presentation.scan.ScanResult
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -113,8 +116,14 @@ class AppTest {
         onNodeWithText("Process 1").assertIsDisplayed()
     }
 
+    private var barcode = "871"
+
     private fun ComposeUiTest.showCatalog() {
-        setContent { App() }
+        setContent {
+            CompositionLocalProvider(LocalBarcodeScanner provides { ScanResult.Scanned(barcode) }) {
+                App()
+            }
+        }
         onNodeWithText("Catalog").performClick()
     }
 
@@ -627,6 +636,57 @@ class AppTest {
 
             onNodeWithText("You have no brewers yet").assertIsDisplayed()
         }
+
+    @Test
+    fun `given a known bag when it is scanned then the form for it opens after a login`() =
+        runComposeUiTest {
+            auth.isLoggedIn = false
+            addBarcodes("0871")
+            showCatalog()
+
+            onNodeWithContentDescription("Scan barcode").performClick()
+            logIn()
+
+            onNodeWithText("Bean 0").assertIsDisplayed()
+            onNodeWithText("Save").performClick()
+            waitForIdle()
+            assertEquals(listOf(BeanId("0")), bags.saved.map { it.beanId })
+        }
+
+    @Test
+    fun `given two beans with one barcode when scanned then the catalog shows those`() =
+        runComposeUiTest {
+            addBarcodes("871", "0871")
+            barcode = "0871"
+            showCatalog()
+
+            onNodeWithContentDescription("Scan barcode").performClick()
+
+            onNodeWithText("Bean 0").assertIsDisplayed()
+            onNodeWithText("Bean 1").assertIsDisplayed()
+            onNodeWithText("Bean 2").assertDoesNotExist()
+        }
+
+    @Test
+    fun `given an unknown bag when its bean is added then the form for the bag follows`() =
+        runComposeUiTest {
+            showCatalog()
+
+            onNodeWithContentDescription("Scan barcode").performClick()
+            onNodeWithText("Name").performTextInput("Gesha")
+            onNodeWithText("Save").performClick()
+            waitForIdle()
+            assertEquals("871", beans.attempts.single().barcode)
+            onNodeWithText("Bag size").assertExists()
+
+            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithText("Log brew").assertIsDisplayed()
+        }
+
+    /** Gives the first beans these [barcodes]. */
+    private fun addBarcodes(vararg barcodes: String) = barcodes.forEachIndexed { index, code ->
+        beans.beans[index] = beans.beans[index].copy(barcode = code)
+    }
 
     private companion object {
         const val LAST = 40

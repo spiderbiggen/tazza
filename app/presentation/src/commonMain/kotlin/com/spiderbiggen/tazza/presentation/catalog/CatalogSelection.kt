@@ -122,7 +122,14 @@ private fun List<String?>.distinctTexts(): List<String> =
 
 private fun BeanWithRoaster.searchedFields(): List<String?> =
     bean.flavorNotes +
-        listOf(bean.name, roasterName, bean.originCountry, bean.process, bean.variety)
+        listOf(
+            bean.name,
+            roasterName,
+            bean.originCountry,
+            bean.process,
+            bean.variety,
+            bean.barcode,
+        )
 
 private fun CatalogSelection.accepts(bean: Bean): Boolean =
     (roast == null || bean.roastLevel in roast.levels) &&

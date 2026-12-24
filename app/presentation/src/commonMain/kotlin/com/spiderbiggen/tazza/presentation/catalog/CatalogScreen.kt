@@ -35,6 +35,8 @@ internal class CatalogLinks(
     val onBeanClick: (BeanId) -> Unit = {},
     val onAdd: (isLoggedIn: Boolean) -> Unit = {},
     val onAddBag: (BeanId, isLoggedIn: Boolean) -> Unit = { _, _ -> },
+    /** Gets a scanned barcode that no bean has. */
+    val onUnknownBarcode: (String, isLoggedIn: Boolean) -> Unit = { _, _ -> },
     /** Gets the id of the model. */
     val onAddGear: (GearKind, String, isLoggedIn: Boolean) -> Unit = { _, _, _ -> },
     /** Gets the id of a row that the user may change. */
@@ -50,6 +52,7 @@ internal class CatalogActions(
     val onEdit: (CatalogKind, String) -> Unit = { _, _ -> },
     val onSelect: ((CatalogSelection) -> CatalogSelection) -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onScanned: (String) -> Unit = {},
 )
 
 /** The shared catalog, connected to its [viewModel]. */
@@ -59,6 +62,13 @@ internal fun CatalogScreen(links: CatalogLinks, viewModel: CatalogViewModel = ko
     val scope = rememberCoroutineScope()
     fun withLogin(open: (Boolean) -> Unit) {
         scope.launch { open(viewModel.isLoggedIn()) }
+    }
+    fun addBagOf(barcode: String) {
+        when (val found = viewModel.find(barcode)) {
+            is FoundBarcode.OneBean -> withLogin { links.onAddBag(found.id, it) }
+            FoundBarcode.Unknown -> withLogin { links.onUnknownBarcode(barcode, it) }
+            FoundBarcode.SeveralBeans -> Unit
+        }
     }
     CatalogScreen(
         state = state,
@@ -72,6 +82,7 @@ internal fun CatalogScreen(links: CatalogLinks, viewModel: CatalogViewModel = ko
                 onEdit = links.onEdit,
                 onSelect = viewModel::select,
                 onRetry = viewModel::retry,
+                onScanned = ::addBagOf,
             ),
     )
 }

@@ -15,6 +15,7 @@ import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.components.toChoices
+import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.newId
 import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
 import com.spiderbiggen.tazza.presentation.photos.PhotoUploader
@@ -28,7 +29,8 @@ import kotlinx.serialization.json.Json
 
 /**
  * What the bean form shows. [loadError] is why the values of an existing bean are not there.
- * [savedBean] is set once the bean is stored.
+ * [savedBean] is set once the bean is stored. [isUnknownBarcode] is true for a new bean whose bag
+ * was scanned.
  */
 internal data class BeanFormUiState(
     val form: BeanForm = BeanForm(),
@@ -41,6 +43,7 @@ internal data class BeanFormUiState(
     val savedBean: BeanId? = null,
     val isDeleted: Boolean = false,
     val photo: PhotoStatus = PhotoStatus.Idle,
+    val isUnknownBarcode: Boolean = false,
 ) {
     /** False while the values of an existing bean are not there. */
     val hasForm: Boolean
@@ -55,19 +58,27 @@ internal data class BeanFormUiState(
 }
 
 /**
- * The form for the bean in the shared catalog with this [id], or a new one when that is null, with
- * a new roaster if needed.
+ * The form for a bean in the shared catalog, new or existing as the [key] says, with a new roaster
+ * if needed.
  */
 internal class BeanFormViewModel(
-    private val id: BeanId?,
+    private val key: BeanFormKey,
     private val store: BeanStore,
     private val roasters: RoasterRepository,
     private val flavorTags: FlavorTagRepository,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
-    private val newIds: () -> NewBeanIds = { NewBeanIds(id?.value ?: newId(), newId()) },
+    private val newIds: () -> NewBeanIds = { NewBeanIds(key.id ?: newId(), newId()) },
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(BeanFormUiState(storedForm(), isNew = id == null))
+    private val id = key.id?.let(::BeanId)
+    private val mutableState =
+        MutableStateFlow(
+            BeanFormUiState(
+                storedForm(),
+                isNew = id == null,
+                isUnknownBarcode = key.barcode != null,
+            )
+        )
     val state: StateFlow<BeanFormUiState> = mutableState.asStateFlow()
 
     /** What is in the text fields. Typing in them changes the form in [state]. */
@@ -183,7 +194,8 @@ internal class BeanFormViewModel(
     }
 
     private fun storedForm(): BeanForm =
-        savedState.get<String>(FORM)?.let { Json.decodeFromString(it) } ?: BeanForm()
+        savedState.get<String>(FORM)?.let { Json.decodeFromString(it) }
+            ?: BeanForm(barcode = key.barcode.orEmpty())
 
     private companion object {
         const val FORM = "form"

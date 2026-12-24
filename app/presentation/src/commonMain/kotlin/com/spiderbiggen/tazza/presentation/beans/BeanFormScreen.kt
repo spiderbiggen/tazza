@@ -28,6 +28,7 @@ import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.FormColumn
 import com.spiderbiggen.tazza.presentation.components.LoadingState
+import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
@@ -55,7 +56,9 @@ import com.spiderbiggen.tazza.presentation.resources.label_process
 import com.spiderbiggen.tazza.presentation.resources.label_tasting_notes
 import com.spiderbiggen.tazza.presentation.resources.label_variety
 import com.spiderbiggen.tazza.presentation.resources.origin_blend
+import com.spiderbiggen.tazza.presentation.resources.scan_unknown
 import com.spiderbiggen.tazza.presentation.resources.taste_tags_hint
+import com.spiderbiggen.tazza.presentation.scan.ScanButton
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
@@ -165,6 +168,7 @@ internal fun BeanFormScreen(
 
 @Composable
 private fun BeanFields(state: BeanFormUiState, texts: BeanFormTexts, actions: BeanFormActions) {
+    if (state.isUnknownBarcode) Muted(stringResource(Res.string.scan_unknown))
     PhotoField(
         PhotoSubject.Bag,
         state.form.photo.image,
@@ -199,6 +203,10 @@ private fun BeanFields(state: BeanFormUiState, texts: BeanFormTexts, actions: Be
         state = texts.barcode,
         label = stringResource(Res.string.label_barcode),
         enabled = state.canEdit,
+        trailingIcon = {
+            val onScanned = { code: String -> actions.onEdit { it.copy(barcode = code) } }
+            ScanButton(onScanned, enabled = state.canEdit)
+        },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
 }

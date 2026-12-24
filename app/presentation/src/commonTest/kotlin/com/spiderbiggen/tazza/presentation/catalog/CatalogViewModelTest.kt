@@ -279,4 +279,24 @@ class CatalogViewModelTest {
         auth.isLoggedIn = false
         assertEquals(false, shown().loaded.hasBags)
     }
+
+    @Test
+    fun `given barcodes when looked up then one, several or no beans are found`() = runTest {
+        val codes = listOf("871", "0123", "123")
+        val coded =
+            sampleBeans.take(3).zip(codes) { item, code ->
+                item.copy(bean = item.bean.copy(barcode = code))
+            }
+        result = small.copy(beans = coded).right()
+        val viewModel = shown()
+
+        assertEquals(FoundBarcode.OneBean(coded.first().bean.id), viewModel.find("0871"))
+        assertEquals(FoundBarcode.Unknown, viewModel.find("87"))
+        assertEquals(coded.map { it.bean.name }, viewModel.names)
+        assertEquals(FoundBarcode.SeveralBeans, viewModel.find("0123"))
+        advanceUntilIdle()
+
+        assertEquals(coded.drop(1).map { it.bean.name }, viewModel.names)
+        assertEquals("123", viewModel.search.text.toString())
+    }
 }
