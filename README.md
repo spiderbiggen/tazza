@@ -70,7 +70,10 @@ The API reads its configuration from environment variables; a `.env` file works 
 | TAZZA_ADMIN_USERNAME   |                                | Username of the first admin, created while there are no users            |
 | TAZZA_ADMIN_PASSWORD   |                                | Password of the first admin                                              |
 | TAZZA_IMAGES_DIR       | `images`, in a container `/images` | Folder for the photos, made when it is not there                    |
-| RUST_LOG               | `error`                        | Tracing filter                                                           |
+| RUST_LOG               | `error`                        | Tracing filter for the log on the console                                |
+| OTEL_EXPORTER_OTLP_ENDPOINT |                           | Where to send traces, metrics and logs, for example `http://collector:4318`. Nothing is sent without it |
+
+The other [standard variables](https://opentelemetry.io/docs/languages/sdk-configuration/) of OpenTelemetry work too, such as `OTEL_EXPORTER_OTLP_HEADERS` for the login of a hosted backend, `OTEL_SERVICE_NAME` and `OTEL_TRACES_SAMPLER`. The API speaks OTLP over HTTP with protobuf, not gRPC.
 
 ### Adding and correcting data by hand
 

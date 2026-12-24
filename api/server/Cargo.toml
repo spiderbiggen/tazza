@@ -18,6 +18,8 @@ axum = { version = "0.8.0", features = ["multipart"] }
 base64 = "0.23"
 csv = "1.4"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
+opentelemetry = { version = "0.33", default-features = false, features = ["trace", "metrics", "logs", "internal-logs"] }
+opentelemetry-appender-tracing = { version = "0.33", default-features = false }
 rand = "0.10"
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 rustls = "0.23.12"
@@ -26,6 +28,7 @@ serde_json.workspace = true
 sha2 = "0.11"
 thiserror.workspace = true
 tracing.workspace = true
+tracing-opentelemetry = { version = "0.34", default-features = false }
 tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
 utoipa = { version = "6", features = ["axum_extras", "uuid"] }
 uuid.workspace = true
@@ -38,6 +41,17 @@ version = "0.25"
 default-features = false
 features = ["jpeg", "png", "webp"]
 
+# Its exporters run on threads of their own, so they need the blocking client.
+[dependencies.opentelemetry-otlp]
+version = "0.33"
+default-features = false
+features = ["http-proto", "reqwest-blocking-client", "reqwest-rustls", "trace", "metrics", "logs", "internal-logs"]
+
+[dependencies.opentelemetry_sdk]
+version = "0.33"
+default-features = false
+features = ["trace", "metrics", "logs", "internal-logs"]
+
 [dependencies.tokio]
 version = "1.40.0"
 features = ["fs", "macros", "rt-multi-thread", "signal", "sync"]
@@ -45,6 +59,10 @@ features = ["fs", "macros", "rt-multi-thread", "signal", "sync"]
 [dev-dependencies]
 http-body-util = "0.1.5"
 tower = { version = "0.5", features = ["util"] }
+
+[dev-dependencies.opentelemetry_sdk]
+version = "0.33"
+features = ["testing"]
 
 [dev-dependencies.sqlx]
 version = "0.9.0"

@@ -30,7 +30,7 @@ CI (`.github/workflows/ci.yml`) runs fmt, clippy (with the OpenAPI drift check),
 - Prefer iterators over manual loops, unless the iterator chain becomes hard to read.
 - Write good doc comments (`///`) on public items you add or change. Keep inline code comments minimal and only for non-obvious "why".
 - Use `jiff` for dates and times, not chrono. sqlx has no jiff support of its own, so queries select timestamps as `jiff_sqlx::Timestamp` (`created_at AS "created_at: jiff_sqlx::Timestamp"`) and the http layer converts them with `.to_jiff()`; utoipa has no jiff 1 support, so response fields carry `#[schema(value_type = String, format = DateTime)]`.
-- Use `tracing` (`#[instrument]`, `info!`, etc.), not `println!`.
+- Use `tracing` (`#[instrument]`, `info!`, etc.), not `println!`. Spans are exported with OpenTelemetry when that is configured (`src/telemetry.rs`), so keep `skip_all` on `#[instrument]` and record ids only, never tokens, names or what a user typed.
 - Add or update tests for behavior changes, including invalid-input and edge cases. Tests that need Postgres are marked `#[ignore]` with a reason.
 - Update `README.md` or the relevant spec when setup, configuration or API behavior changes, and keep this file current when structure, workflows or conventions change.
 - Keep code minimal and match the specs; do not add features that are not in a spec or change. Avoid unrelated formatting or refactoring in the same change.

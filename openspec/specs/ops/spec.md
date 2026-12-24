@@ -13,13 +13,23 @@ The API SHALL be JSON REST under `/v1`. The OpenAPI spec MUST be generated from 
 - **THEN** CI fails
 
 ### Requirement: Observability
-The API SHALL emit OpenTelemetry traces, metrics and logs over OTLP. Export MUST be off unless the OTLP endpoint environment variable is set. A health route SHALL remain.
-
-Status: planned.
+The API SHALL emit OpenTelemetry traces, metrics and logs over OTLP. Export MUST be off unless the OTLP endpoint environment variable is set. Requests SHALL be recorded by method, route and status, and MUST NOT carry tokens, request bodies or full addresses. A health route SHALL remain, and SHALL NOT be recorded.
 
 #### Scenario: Unset endpoint
 - **WHEN** no OTLP endpoint is configured
 - **THEN** nothing is exported
+
+#### Scenario: Slow request
+- **WHEN** an endpoint is configured and a request is slow
+- **THEN** its trace shows how long the workflow and each query took
+
+#### Scenario: Search
+- **WHEN** a client requests `/v1/origins?q=yirga`
+- **THEN** the trace is named `GET /v1/origins` and does not have the text
+
+#### Scenario: Collector away
+- **WHEN** the endpoint cannot be reached
+- **THEN** requests are answered as usual, and the log says that the export failed
 
 ### Requirement: Export
 `GET /v1/export` SHALL return all of a user's data as one JSON document, with the shared rows it refers to, and `GET /v1/export/brews.csv` the brew log as CSV, with names instead of ids. `GET /v1/export/images.zip` SHALL return the photos that the user uploaded or that the exported beans and roasters show, named by id. All need a login. A text in the CSV that a spreadsheet would run as a formula MUST be made harmless.
