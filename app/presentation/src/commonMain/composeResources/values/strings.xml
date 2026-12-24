@@ -94,6 +94,7 @@
     <string name="label_nickname">Nickname</string>
     <string name="grinder_not_saved">Your grinder is not saved yet.</string>
     <string name="main_bags">Bags</string>
+    <string name="error_method_not_found">This method no longer exists</string>
     <string name="error_recipe_not_found">This recipe no longer exists</string>
     <string name="error_brew_not_found">This brew no longer exists</string>
     <string name="error_bag_not_found">This bag no longer exists</string>
@@ -440,4 +441,12 @@
     <string name="delete_recipe">Delete recipe</string>
     <string name="delete_recipe_question">Delete this recipe?</string>
     <string name="delete_recipe_consequence">Brews you made with it stay in your log.</string>
+    <string name="methods_own">Your brew methods</string>
+    <string name="methods_none">Add a method that is not in the app, such as a moka pot.</string>
+    <string name="add_method">Add method</string>
+    <string name="edit_method">Edit method</string>
+    <string name="method_not_saved">Your method is not changed.</string>
+    <string name="delete_method">Delete method</string>
+    <string name="delete_method_question">Delete this method?</string>
+    <string name="delete_method_consequence">Its recipes and brews stay.</string>
 </resources>

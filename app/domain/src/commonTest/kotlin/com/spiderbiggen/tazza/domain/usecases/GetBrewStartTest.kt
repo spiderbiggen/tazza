@@ -103,6 +103,10 @@ class GetBrewStartTest {
                     override suspend fun getMethods() = methods
 
                     override suspend fun getOwnMethods() = emptyList<Method>().right()
+
+                    override suspend fun saveMethod(method: Method) = Unit.right()
+
+                    override suspend fun deleteMethod(id: MethodId) = Unit.right()
                 },
                 object : BrewRepository {
                     override suspend fun getBrews(beanId: BeanId?) = brews

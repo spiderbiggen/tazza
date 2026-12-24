@@ -58,8 +58,10 @@ import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GrindSettingsKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
+import com.spiderbiggen.tazza.presentation.navigation.MethodFormKey
 import com.spiderbiggen.tazza.presentation.navigation.RecipeFormKey
 import com.spiderbiggen.tazza.presentation.offline.OfflineNoticeViewModel
+import com.spiderbiggen.tazza.presentation.recipes.MethodFormViewModel
 import com.spiderbiggen.tazza.presentation.recipes.RecipeFormViewModel
 import com.spiderbiggen.tazza.presentation.recipes.RecipeListViewModel
 import com.spiderbiggen.tazza.presentation.timer.TimerViewModel
@@ -125,6 +127,7 @@ val presentationModule = module {
         GrindSettingsViewModel(UserGrinderId(key.id), get(), get(), get(), get())
     }
     viewModel { RecipeListViewModel(get()) }
+    viewModel { (key: MethodFormKey) -> MethodFormViewModel(key, get(), get(), get()) }
     viewModel { (key: RecipeFormKey) -> RecipeFormViewModel(key, get(), get(), get(), get()) }
     viewModel { (key: CatalogFormKey) ->
         val store =

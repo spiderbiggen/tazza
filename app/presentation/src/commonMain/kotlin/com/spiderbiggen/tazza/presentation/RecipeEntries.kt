@@ -5,9 +5,11 @@ import androidx.navigation3.runtime.NavKey
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.presentation.navigation.LoginKey
+import com.spiderbiggen.tazza.presentation.navigation.MethodFormKey
 import com.spiderbiggen.tazza.presentation.navigation.Navigator
 import com.spiderbiggen.tazza.presentation.navigation.RecipeFormKey
 import com.spiderbiggen.tazza.presentation.navigation.RecipeListKey
+import com.spiderbiggen.tazza.presentation.recipes.MethodFormScreen
 import com.spiderbiggen.tazza.presentation.recipes.RecipeFormScreen
 import com.spiderbiggen.tazza.presentation.recipes.RecipeListActions
 import com.spiderbiggen.tazza.presentation.recipes.RecipeListScreen
@@ -21,9 +23,23 @@ internal fun EntryProviderScope<NavKey>.recipeEntries(navigator: Navigator) {
             RecipeListActions(
                 onOpen = { navigator.open(RecipeListKey, it.toFormKey()) },
                 onAdd = { navigator.open(RecipeListKey, RecipeFormKey(newId(), isNew = true)) },
+                onOpenMethod = {
+                    navigator.open(RecipeListKey, MethodFormKey(it.id.value, isNew = false))
+                },
+                onAddMethod = {
+                    navigator.open(RecipeListKey, MethodFormKey(newId(), isNew = true))
+                },
                 onLogin = { navigator.open(RecipeListKey, LoginKey()) },
                 onBack = navigator::goBack,
             )
+        )
+    }
+    entry<MethodFormKey> { key ->
+        MethodFormScreen(
+            viewModel = koinViewModel { parametersOf(key) },
+            onBack = navigator::goBack,
+            onLogin = { navigator.open(key, LoginKey()) },
+            onDone = { navigator.close(key) },
         )
     }
     entry<RecipeFormKey> { key ->
