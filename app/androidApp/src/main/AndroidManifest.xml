@@ -3,6 +3,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:name=".TazzaApplication"
+        android:icon="@mipmap/ic_launcher"
         android:label="Tazza"
         android:theme="@style/Theme.Tazza"
         android:dataExtractionRules="@xml/data_extraction_rules"
