@@ -11,7 +11,8 @@ SELECT g.id,
        g.step_main,
        g.min_fine,
        g.max_fine,
-       g.step_fine
+       g.step_fine,
+       g.created_by
 FROM user_grinder u
          JOIN grinder g ON g.id = u.grinder_id
 WHERE u.id = $1

@@ -36,6 +36,7 @@ CI (`.github/workflows/ci.yml`) runs fmt, clippy (with the OpenAPI drift check),
 - Keep code minimal and match the specs; do not add features that are not in a spec or change. Avoid unrelated formatting or refactoring in the same change.
 - Personal tables carry `owner_id`; shared catalog tables carry `created_by`. Ids are client-generated UUIDv7; deletes are soft.
 - Rows with a client-made id are written with `PUT /v1/<resource>/{id}`, which creates (201) or replaces the whole row (200); `POST` is only for ids the server makes, such as tokens. Insert with `ON CONFLICT (id) DO NOTHING` first, and lock, check and update when nothing was inserted (see `put_bean`), so simultaneous requests are safe. When ownership is the only check, one upsert does the same (see `brews/put.sql`). Someone else's shared row is 403, someone else's personal row and any deleted row 404.
+- A shared row may be edited by an admin, and by its creator until someone else uses it; nobody can delete one that is used (409), see `require_editor` and `delete` in `application/catalog.rs`. A new table or column that refers to a shared row goes into the view `catalog_use` and gets a `require_live` trigger (`20261224000400_catalog_use.sql`), because a foreign key does not see soft deletes.
 - Configuration comes from environment variables; `.env` is for local use. Never print, hard-code or commit secrets.
 
 ## Database

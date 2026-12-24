@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- A NULL parameter means \"no filter\". $5 matches beans that have any of the tags.\nSELECT id,\n       roaster_id,\n       name,\n       origin_country,\n       process,\n       variety,\n       roast_level,\n       flavor_notes,\n       ARRAY(SELECT tag_id FROM bean_flavor_tag t WHERE t.bean_id = bean.id ORDER BY tag_id) AS \"flavor_tags!\",\n       is_blend,\n       barcode,\n       created_by,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM bean\nWHERE deleted_at IS NULL\n  AND ($1::text IS NULL OR barcode = $1)\n  AND ($2::text IS NULL OR roast_level = $2)\n  AND ($3::text IS NULL OR origin_country = $3)\n  AND ($4::text IS NULL OR process = $4)\n  AND ($5::text[] IS NULL OR EXISTS (SELECT 1\n                                     FROM bean_flavor_tag t\n                                     WHERE t.bean_id = bean.id\n                                       AND t.tag_id = ANY ($5)))\nORDER BY name, id\n",
+  "query": "-- A NULL parameter means \"no filter\". $5 matches beans that have any of the tags, and\n-- $7 those that have each of the words somewhere.\nSELECT id,\n       roaster_id,\n       name,\n       origin_country,\n       process,\n       variety,\n       roast_level,\n       flavor_notes,\n       ARRAY(SELECT tag_id FROM bean_flavor_tag t WHERE t.bean_id = bean.id ORDER BY tag_id) AS \"flavor_tags!\",\n       is_blend,\n       barcode,\n       created_by,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM bean\nWHERE deleted_at IS NULL\n  AND ($1::text IS NULL OR barcode = $1)\n  AND ($2::text IS NULL OR roast_level = $2)\n  AND ($3::text IS NULL OR origin_country = $3)\n  AND ($4::text IS NULL OR process = $4)\n  AND ($5::text[] IS NULL OR EXISTS (SELECT 1\n                                     FROM bean_flavor_tag t\n                                     WHERE t.bean_id = bean.id\n                                       AND t.tag_id = ANY ($5)))\n  AND ($6::uuid IS NULL OR roaster_id = $6)\n  AND ($7::text[] IS NULL OR NOT EXISTS (SELECT 1\n                                         FROM UNNEST($7::text[]) AS word\n                                         WHERE STRPOS(LOWER(CONCAT_WS(' ', name,\n                                                                      (SELECT r.name FROM roaster r WHERE r.id = roaster_id),\n                                                                      origin_country, process, variety,\n                                                                      ARRAY_TO_STRING(flavor_notes, ' '))),\n                                                      LOWER(word)) = 0))\nORDER BY name, id\n",
   "describe": {
     "columns": [
       {
@@ -159,6 +159,8 @@
         "Text",
         "Text",
         "Text",
+        "TextArray",
+        "Uuid",
         "TextArray"
       ]
     },
@@ -179,5 +181,5 @@
       false
     ]
   },
-  "hash": "326c94bbd50a31972fa362677f8d6beb1b159884d7d43ebf947216b3ccc80571"
+  "hash": "c19b391c406d23eae8eeeb89828cf360c788015cc398e56e960940d38245f671"
 }

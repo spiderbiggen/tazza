@@ -73,7 +73,7 @@ The API reads its configuration from environment variables; a `.env` file works 
 
 ### Adding and correcting data by hand
 
-The app can add beans, roasters by name, your grinders and brewers, bags and brews, and correct your bags, grinders and brewers. Use the API to correct the rest, and for what the forms leave out: the settings you normally use, recipes and your own brew methods, barcodes, a roaster's country and website, and the price, dates of purchase and opening and notes of a bag. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
+The app can add beans, roasters by name, your grinders and brewers, bags and brews, and correct your bags, grinders and brewers. Use the API to correct the rest, and for what the forms leave out: the settings you normally use, recipes and your own brew methods, barcodes, a roaster's country and website, grinder and brewer models, and the price, dates of purchase and opening and notes of a bag. You make the id of every row yourself, a UUIDv7. Sending the same id again replaces the whole row, and a field you leave out is cleared. The commands are for a POSIX shell (Git Bash on Windows) with curl and Python 3.14 or newer.
 
 Log in once per shell. This asks for your username and password and keeps the token for the other commands:
 
@@ -103,6 +103,14 @@ Add your grinder. This is the Sage (or Breville) Smart Grinder Pro; `GET /v1/gri
 GRINDER=$(new_id)
 send "me/grinders/$GRINDER" <<EOF
 {"grinder_id": "019b4300-0000-7000-8000-000000000101", "notes": "upper burr at 6"}
+EOF
+```
+
+Is your grinder not in the list? Add its model first, and use that id as the `grinder_id`. The `setting_type` is `single`, `clicks` or `coarse_fine`; the last one also needs a `fine` dial. A brewer model goes to `brewers/<id>` with a `brand`, `name`, `category` and `temp_control`:
+
+```sh
+send "grinders/$(new_id)" <<EOF
+{"brand": "Fellow", "name": "Ode Gen 2", "setting_type": "single", "finer_is": "lower", "main": {"min": 1, "max": 11, "step": 0.33}}
 EOF
 ```
 
@@ -169,6 +177,12 @@ send "brews/$(new_id)" <<EOF
  "method_id": "019b4300-0000-7000-8000-000000000001", "grind": {"main": 14}, "dose_g": 18,
  "user_brewer_id": "$BREWER", "recipe_id": "$RECIPE", "yield_g": 36, "time_s": 28, "rating": "balanced", "score": 4}
 EOF
+```
+
+Beans, roasters and models are shared. You can change or delete the ones you added until someone else uses them, and an admin can change all of them. Something that is still used, also by your own bags or brews, cannot be deleted. Search with `GET /v1/beans?q=`:
+
+```sh
+curl -sS --fail-with-body -X DELETE "$API/v1/beans/<id>" -H "Authorization: Bearer $TOKEN"
 ```
 
 Read your grinders and brews back. In a new shell, this and `GET /v1/beans` are also where you find the ids for `BEAN` and `GRINDER`:

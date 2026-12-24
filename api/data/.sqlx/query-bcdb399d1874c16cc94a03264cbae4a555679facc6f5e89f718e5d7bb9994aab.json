@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE grinder\nSET deleted_at = NOW(),\n    updated_at = NOW()\nWHERE id = $1\n  AND deleted_at IS NULL\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bcdb399d1874c16cc94a03264cbae4a555679facc6f5e89f718e5d7bb9994aab"
+}

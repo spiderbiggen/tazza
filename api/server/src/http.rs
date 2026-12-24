@@ -19,6 +19,7 @@ mod brews;
 mod flavor_tags;
 mod grind_references;
 mod grinders;
+mod me;
 mod methods;
 mod recipes;
 mod roasters;
@@ -71,6 +72,22 @@ enum DeleteResponses {
     NotFound(ErrorBody),
 }
 
+/// The documented responses of deleting a shared row.
+#[derive(IntoResponses)]
+#[expect(dead_code, reason = "only read by the derive")]
+enum CatalogDeleteResponses {
+    #[response(status = 204, description = "Deleted")]
+    Deleted,
+    #[response(status = 401)]
+    Unauthorized(ErrorBody),
+    #[response(status = 403)]
+    Forbidden(ErrorBody),
+    #[response(status = 404)]
+    NotFound(ErrorBody),
+    #[response(status = 409, description = "Something still refers to it")]
+    InUse(ErrorBody),
+}
+
 struct BearerAuth;
 
 impl Modify for BearerAuth {
@@ -93,16 +110,25 @@ impl Modify for BearerAuth {
         health,
         tokens::create,
         tokens::revoke,
+        me::get,
         roasters::list,
         roasters::get,
         roasters::put,
+        roasters::delete,
         flavor_tags::list,
         beans::list,
         beans::get,
         beans::put,
+        beans::delete,
         methods::list,
         grinders::list,
+        grinders::get,
+        grinders::put,
+        grinders::delete,
         brewers::list,
+        brewers::get,
+        brewers::put,
+        brewers::delete,
         user_grinders::list,
         user_grinders::put,
         user_grinders::delete,
@@ -140,14 +166,33 @@ pub fn router(state: AppState) -> Router {
             post(tokens::create).layer(DefaultBodyLimit::max(TOKEN_BODY_LIMIT)),
         )
         .route("/v1/auth/tokens/{id}", delete(tokens::revoke))
+        .route("/v1/me", get(me::get))
         .route("/v1/roasters", get(roasters::list))
-        .route("/v1/roasters/{id}", get(roasters::get).put(roasters::put))
+        .route(
+            "/v1/roasters/{id}",
+            get(roasters::get)
+                .put(roasters::put)
+                .delete(roasters::delete),
+        )
         .route("/v1/flavor-tags", get(flavor_tags::list))
         .route("/v1/beans", get(beans::list))
-        .route("/v1/beans/{id}", get(beans::get).put(beans::put))
+        .route(
+            "/v1/beans/{id}",
+            get(beans::get).put(beans::put).delete(beans::delete),
+        )
         .route("/v1/methods", get(methods::list))
         .route("/v1/grinders", get(grinders::list))
+        .route(
+            "/v1/grinders/{id}",
+            get(grinders::get)
+                .put(grinders::put)
+                .delete(grinders::delete),
+        )
         .route("/v1/brewers", get(brewers::list))
+        .route(
+            "/v1/brewers/{id}",
+            get(brewers::get).put(brewers::put).delete(brewers::delete),
+        )
         .route("/v1/me/grinders", get(user_grinders::list))
         .route(
             "/v1/me/grinders/{id}",

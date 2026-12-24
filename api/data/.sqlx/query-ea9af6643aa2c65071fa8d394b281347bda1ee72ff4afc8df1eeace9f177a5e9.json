@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,\n       brand,\n       name,\n       aliases,\n       burr_tag,\n       setting_type AS \"setting_type: SettingType\",\n       finer_is AS \"finer_is: FinerIs\",\n       min_main,\n       max_main,\n       step_main,\n       min_fine,\n       max_fine,\n       step_fine\nFROM grinder\nWHERE deleted_at IS NULL\nORDER BY brand, name, id\n",
+  "query": "-- The model of one of the owner's grinders.\nSELECT g.id,\n       g.brand,\n       g.name,\n       g.aliases,\n       g.burr_tag,\n       g.setting_type AS \"setting_type: SettingType\",\n       g.finer_is AS \"finer_is: FinerIs\",\n       g.min_main,\n       g.max_main,\n       g.step_main,\n       g.min_fine,\n       g.max_fine,\n       g.step_fine,\n       g.created_by\nFROM user_grinder u\n         JOIN grinder g ON g.id = u.grinder_id\nWHERE u.id = $1\n  AND u.owner_id = $2\n  AND u.deleted_at IS NULL\n",
   "describe": {
     "columns": [
       {
@@ -145,10 +145,24 @@
             "name": "step_fine"
           }
         }
+      },
+      {
+        "ordinal": 13,
+        "name": "created_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "grinder",
+            "name": "created_by"
+          }
+        }
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
     },
     "nullable": [
       false,
@@ -163,8 +177,9 @@
       false,
       true,
       true,
+      true,
       true
     ]
   },
-  "hash": "1b826ad6564d27fb52b0da2e52ccbf4b3d665d223c1a226f20196c7a401ab5bd"
+  "hash": "ea9af6643aa2c65071fa8d394b281347bda1ee72ff4afc8df1eeace9f177a5e9"
 }

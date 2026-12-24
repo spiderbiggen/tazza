@@ -16,6 +16,7 @@ use crate::http::router;
 
 mod bags;
 mod brews;
+mod catalog;
 mod gear;
 mod recipes;
 mod references;

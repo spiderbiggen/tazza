@@ -1,8 +1,8 @@
 use crate::AppState;
-use crate::application::catalog;
+use crate::application::catalog::{self, CatalogKind};
 use crate::error::{Error, ErrorBody};
-use crate::http::put_response;
 use crate::http::session::Session;
+use crate::http::{CatalogDeleteResponses, Deleted, put_response};
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -85,7 +85,7 @@ pub async fn get(
 /// Add a roaster to the shared catalog, or replace the one with this id.
 ///
 /// The body is the whole roaster: an optional field that is left out is cleared. Replacing is allowed
-/// for its creator and for admins. The id of a deleted roaster responds 404.
+/// for admins, and for its creator until someone else uses it. The id of a deleted roaster responds 404.
 #[utoipa::path(
     put,
     path = "/v1/roasters/{id}", operation_id = "put_roaster", tag = "catalog",
@@ -109,4 +109,23 @@ pub async fn put(
 ) -> Result<(StatusCode, Json<Roaster>), Error> {
     let roaster = catalog::put_roaster(&pool, &user, id, request.into()).await?;
     Ok(put_response(roaster))
+}
+
+/// Delete a roaster from the shared catalog.
+///
+/// The rules for replacing it apply, and no bean may refer to it anymore.
+#[utoipa::path(
+    delete,
+    path = "/v1/roasters/{id}", operation_id = "delete_roaster", tag = "catalog",
+    params(("id" = Uuid, Path)),
+    security(("bearer" = [])),
+    responses(CatalogDeleteResponses)
+)]
+pub async fn delete(
+    Session(user): Session,
+    State(AppState { pool, .. }): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> Result<Deleted, Error> {
+    catalog::delete(&pool, &user, CatalogKind::Roaster, id).await?;
+    Ok(Deleted)
 }
