@@ -5,6 +5,7 @@ use crate::application::Put;
 use crate::error::ErrorBody;
 use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
+use axum::middleware;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
@@ -26,6 +27,7 @@ mod images;
 mod imports;
 mod me;
 mod methods;
+mod observe;
 mod origins;
 mod recipes;
 mod roasters;
@@ -206,7 +208,6 @@ pub struct ApiDoc;
 /// and ignore the `Authorization` header.
 pub fn router(state: AppState) -> Router {
     Router::new()
-        .route("/v1/health", get(health))
         .route(
             "/v1/auth/tokens",
             post(tokens::create).layer(DefaultBodyLimit::max(TOKEN_BODY_LIMIT)),
@@ -281,5 +282,8 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/export", get(export::get))
         .route("/v1/export/brews.csv", get(export::brews))
         .route("/v1/export/images.zip", get(export::images))
+        .route_layer(middleware::from_fn(observe::observe))
+        // Not recorded, because it says nothing and runs all the time.
+        .route("/v1/health", get(health))
         .with_state(state)
 }
