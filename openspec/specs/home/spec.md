@@ -55,10 +55,12 @@ Home SHALL show the three latest brews with the bean, the day, the method and th
 - **THEN** the screen of its bean is shown
 
 ### Requirement: Logging from Home
-Home SHALL offer to log an espresso from the chosen bag.
-
-Status: partial. Other methods than espresso cannot be logged yet.
+Home SHALL offer to log a brew with the chosen bag and method.
 
 #### Scenario: Log an espresso
 - **WHEN** the user has chosen a bag and espresso, and logs a brew
 - **THEN** the log form opens for that bag
+
+#### Scenario: Log a pour-over
+- **WHEN** the user has chosen pour-over and logs a brew
+- **THEN** the log form opens for pour-over with the recommended values
