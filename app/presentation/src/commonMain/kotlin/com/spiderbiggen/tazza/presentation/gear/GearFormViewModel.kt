@@ -131,7 +131,8 @@ internal class GearFormViewModel(
     }
 
     private fun storedForm(): GearForm =
-        savedState.get<String>(FORM)?.let { Json.decodeFromString(it) } ?: GearForm()
+        savedState.get<String>(FORM)?.let { Json.decodeFromString(it) }
+            ?: GearForm(modelId = key.modelId)
 
     private companion object {
         const val FORM = "form"

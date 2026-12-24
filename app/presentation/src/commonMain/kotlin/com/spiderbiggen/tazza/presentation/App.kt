@@ -28,9 +28,10 @@ import com.spiderbiggen.tazza.presentation.bags.BagListActions
 import com.spiderbiggen.tazza.presentation.bags.BagListScreen
 import com.spiderbiggen.tazza.presentation.beans.AddBeanScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailScreen
-import com.spiderbiggen.tazza.presentation.beans.BeanListScreen
 import com.spiderbiggen.tazza.presentation.brews.LogBrewScreen
 import com.spiderbiggen.tazza.presentation.brews.toPlan
+import com.spiderbiggen.tazza.presentation.catalog.CatalogLinks
+import com.spiderbiggen.tazza.presentation.catalog.CatalogScreen
 import com.spiderbiggen.tazza.presentation.gear.GearActions
 import com.spiderbiggen.tazza.presentation.gear.GearFormScreen
 import com.spiderbiggen.tazza.presentation.gear.GearKind
@@ -43,7 +44,7 @@ import com.spiderbiggen.tazza.presentation.navigation.BagDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
 import com.spiderbiggen.tazza.presentation.navigation.BagListKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanDetailKey
-import com.spiderbiggen.tazza.presentation.navigation.BeanListKey
+import com.spiderbiggen.tazza.presentation.navigation.CatalogKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GearKey
 import com.spiderbiggen.tazza.presentation.navigation.HomeKey
@@ -53,8 +54,8 @@ import com.spiderbiggen.tazza.presentation.navigation.Navigator
 import com.spiderbiggen.tazza.presentation.navigation.TimerKey
 import com.spiderbiggen.tazza.presentation.navigation.navConfiguration
 import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.catalog_title
 import com.spiderbiggen.tazza.presentation.resources.main_bags
-import com.spiderbiggen.tazza.presentation.resources.main_beans
 import com.spiderbiggen.tazza.presentation.resources.main_gear
 import com.spiderbiggen.tazza.presentation.resources.main_home
 import com.spiderbiggen.tazza.presentation.timer.TimerScreen
@@ -82,7 +83,7 @@ private enum class MainScreen(
 ) {
     Home(HomeKey, NavigationIcon.Home, Res.string.main_home),
     Bags(BagListKey, NavigationIcon.Bag, Res.string.main_bags),
-    Beans(BeanListKey, NavigationIcon.Catalog, Res.string.main_beans),
+    Catalog(CatalogKey, NavigationIcon.Catalog, Res.string.catalog_title),
     Gear(GearKey, NavigationIcon.Gear, Res.string.main_gear),
 }
 
@@ -157,7 +158,7 @@ private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
                         navigator.open(HomeKey, key)
                     },
                     onBeanClick = { navigator.open(HomeKey, BeanDetailKey(it.value)) },
-                    onChooseBean = { navigator.showMain(BeanListKey) },
+                    onChooseBean = { navigator.showMain(CatalogKey) },
                     onAddGrinder = {
                         navigator.open(
                             HomeKey,
@@ -172,12 +173,20 @@ private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
 }
 
 private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
-    entry<BeanListKey> {
-        WithMainBar(navigator, MainScreen.Beans) {
-            BeanListScreen(
-                onBeanClick = { navigator.open(BeanListKey, BeanDetailKey(it.value)) },
-                onAddBean = { navigator.open(BeanListKey, AddBeanKey) },
-                onLoginToAddBean = { navigator.open(BeanListKey, LoginKey(AddBeanKey)) },
+    entry<CatalogKey> {
+        WithMainBar(navigator, MainScreen.Catalog) {
+            CatalogScreen(
+                CatalogLinks(
+                    onBeanClick = { navigator.open(CatalogKey, BeanDetailKey(it.value)) },
+                    onAddBean = { navigator.openPersonal(CatalogKey, AddBeanKey, it) },
+                    onAddBag = { id, isLoggedIn ->
+                        navigator.openPersonal(CatalogKey, BagFormKey(id.value), isLoggedIn)
+                    },
+                    onAddGear = { kind, model, isLoggedIn ->
+                        val key = GearFormKey(kind, newId(), isNew = true, model)
+                        navigator.openPersonal(CatalogKey, key, isLoggedIn)
+                    },
+                )
             )
         }
     }
@@ -205,7 +214,7 @@ private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
             BagListScreen(
                 BagListActions(
                     onBagClick = { navigator.open(BagListKey, BagDetailKey(it.value)) },
-                    onChooseBean = { navigator.showMain(BeanListKey) },
+                    onChooseBean = { navigator.showMain(CatalogKey) },
                     onBuyAgain = { navigator.open(BagListKey, BagFormKey(it.value)) },
                     onLogin = { navigator.open(BagListKey, LoginKey()) },
                 )

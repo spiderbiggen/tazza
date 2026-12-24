@@ -18,9 +18,14 @@ import androidx.compose.ui.unit.dp
 import com.spiderbiggen.tazza.design.preview.PreviewSurface
 import com.spiderbiggen.tazza.design.resources.Res
 import com.spiderbiggen.tazza.design.resources.ic_check
+import com.spiderbiggen.tazza.design.resources.ic_expand
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-/** Choice chip. Selected: solid [accent] with a check mark. Unselected: tonal, no border. */
+/**
+ * Choice chip. Selected: solid [accent] with a check mark. Unselected: tonal, no border. One that
+ * [opensMenu] has an arrow at its end.
+ */
 @Composable
 fun TazzaFilterChip(
     selected: Boolean,
@@ -30,6 +35,7 @@ fun TazzaFilterChip(
     enabled: Boolean = true,
     accent: Color = MaterialTheme.colorScheme.primary,
     onAccent: Color = contentColorFor(accent),
+    opensMenu: Boolean = false,
 ) {
     FilterChip(
         selected = selected,
@@ -37,7 +43,8 @@ fun TazzaFilterChip(
         modifier = modifier,
         enabled = enabled,
         label = { Text(label, style = MaterialTheme.typography.bodyMedium) },
-        leadingIcon = if (selected) ({ CheckMark() }) else null,
+        leadingIcon = if (selected) ({ ChipIcon(Res.drawable.ic_check) }) else null,
+        trailingIcon = if (opensMenu) ({ ChipIcon(Res.drawable.ic_expand) }) else null,
         shape = MaterialTheme.shapes.small,
         border = null,
         colors =
@@ -49,14 +56,15 @@ fun TazzaFilterChip(
                 selectedContainerColor = accent,
                 selectedLabelColor = onAccent,
                 selectedLeadingIconColor = onAccent,
+                selectedTrailingIconColor = onAccent,
             ),
     )
 }
 
 @Composable
-private fun CheckMark() {
+private fun ChipIcon(icon: DrawableResource) {
     Icon(
-        painter = painterResource(Res.drawable.ic_check),
+        painter = painterResource(icon),
         contentDescription = null,
         modifier = Modifier.size(FilterChipDefaults.IconSize),
     )
@@ -71,6 +79,7 @@ private fun TazzaFilterChipPreview() {
             TazzaFilterChip(selected = true, onClick = {}, label = "Pour-over")
             TazzaFilterChip(selected = false, onClick = {}, label = "Espresso")
             TazzaFilterChip(selected = true, onClick = {}, label = "Aeropress", enabled = false)
+            TazzaFilterChip(selected = false, onClick = {}, label = "Origin", opensMenu = true)
         }
     }
 }

@@ -13,8 +13,8 @@ import kotlinx.serialization.modules.subclass
 /** What to brew now and how, where the app starts. */
 @Serializable internal data object HomeKey : NavKey
 
-/** The list of all beans. */
-@Serializable internal data object BeanListKey : NavKey
+/** The shared catalog. */
+@Serializable internal data object CatalogKey : NavKey
 
 /** The detail screen of the bean with this [id]. */
 @Serializable internal data class BeanDetailKey(val id: String) : NavKey
@@ -49,9 +49,17 @@ internal data class TimerKey(val beanId: String, val bagId: String, val setup: T
 /** The user's own grinders and brewers. */
 @Serializable internal data object GearKey : NavKey
 
-/** The form for the user's own grinder or brewer with this [id], which [isNew] or exists. */
+/**
+ * The form for the user's own grinder or brewer with this [id], which [isNew] or exists. A new one
+ * starts with the model with this [modelId] if there is one.
+ */
 @Serializable
-internal data class GearFormKey(val kind: GearKind, val id: String, val isNew: Boolean) : NavKey
+internal data class GearFormKey(
+    val kind: GearKind,
+    val id: String,
+    val isNew: Boolean,
+    val modelId: String? = null,
+) : NavKey
 
 /**
  * The login screen. After a login it makes place for [continueTo], or for the screen below it when
@@ -67,7 +75,7 @@ internal val navConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(HomeKey::class)
-            subclass(BeanListKey::class)
+            subclass(CatalogKey::class)
             subclass(BeanDetailKey::class)
             subclass(LogBrewKey::class)
             subclass(TimerKey::class)

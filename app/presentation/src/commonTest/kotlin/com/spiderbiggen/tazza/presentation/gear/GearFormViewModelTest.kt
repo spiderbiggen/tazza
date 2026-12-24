@@ -164,6 +164,13 @@ class GearFormViewModelTest {
         assertEquals("Kitchen", restored.texts.nickname.text.toString())
     }
 
+    @Test
+    fun `given a model in the key when created then it is chosen`() = runTest {
+        val key = GearFormKey(GearKind.Grinder, id.value, true, aliasedModel.id.value)
+
+        assertEquals(aliasedModel.id.value, viewModel(key).state.value.form.modelId)
+    }
+
     private fun existing() = viewModel(GearFormKey(GearKind.Grinder, stored.id.value, false))
 
     @Test
