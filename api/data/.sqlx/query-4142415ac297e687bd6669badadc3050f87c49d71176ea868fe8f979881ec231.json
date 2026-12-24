@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE roaster\nSET deleted_at = NOW(),\n    updated_at = NOW()\nWHERE id = $1\n  AND deleted_at IS NULL\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4142415ac297e687bd6669badadc3050f87c49d71176ea868fe8f979881ec231"
+}

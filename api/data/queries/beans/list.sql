@@ -1,4 +1,5 @@
--- A NULL parameter means "no filter". $5 matches beans that have any of the tags.
+-- A NULL parameter means "no filter". $5 matches beans that have any of the tags, and
+-- $7 those that have each of the words somewhere.
 SELECT id,
        roaster_id,
        name,
@@ -23,4 +24,12 @@ WHERE deleted_at IS NULL
                                      FROM bean_flavor_tag t
                                      WHERE t.bean_id = bean.id
                                        AND t.tag_id = ANY ($5)))
+  AND ($6::uuid IS NULL OR roaster_id = $6)
+  AND ($7::text[] IS NULL OR NOT EXISTS (SELECT 1
+                                         FROM UNNEST($7::text[]) AS word
+                                         WHERE STRPOS(LOWER(CONCAT_WS(' ', name,
+                                                                      (SELECT r.name FROM roaster r WHERE r.id = roaster_id),
+                                                                      origin_country, process, variety,
+                                                                      ARRAY_TO_STRING(flavor_notes, ' '))),
+                                                      LOWER(word)) = 0))
 ORDER BY name, id

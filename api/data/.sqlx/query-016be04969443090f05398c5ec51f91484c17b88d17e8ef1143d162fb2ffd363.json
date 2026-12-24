@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Locks the row so a concurrent edit cannot slip past the permission check.\nSELECT created_by AS \"created_by?\"\nFROM grinder\nWHERE id = $1\n  AND deleted_at IS NULL\nFOR UPDATE\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "created_by?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "grinder",
+            "name": "created_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "016be04969443090f05398c5ec51f91484c17b88d17e8ef1143d162fb2ffd363"
+}

@@ -294,9 +294,34 @@
         "tags": [
           "catalog"
         ],
-        "summary": "List beans, optionally filtered by barcode, roast level, origin country, process or flavour\ntags.",
+        "summary": "List beans, optionally only those that match a search and filters.",
         "operationId": "list_beans",
         "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Only beans that have each of these words in their name, roaster, origin, process, variety or\nflavour notes, ignoring case.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "roaster_id",
+            "in": "query",
+            "description": "Only beans of this roaster.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
           {
             "name": "barcode",
             "in": "query",
@@ -418,7 +443,7 @@
           "catalog"
         ],
         "summary": "Add a bean to the shared catalog, or replace the one with this id.",
-        "description": "The body is the whole bean: an optional field that is left out is cleared. Replacing is allowed\nfor its creator and for admins. The id of a deleted bean responds 404.\n\nThe rule that blocks edits once another user's bag references the bean arrives with bags.",
+        "description": "The body is the whole bean: an optional field that is left out is cleared. Replacing is allowed\nfor admins, and for its creator until someone else uses it. The id of a deleted bean responds 404.",
         "operationId": "put_bean",
         "parameters": [
           {
@@ -505,6 +530,72 @@
             "bearer": []
           }
         ]
+      },
+      "delete": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Delete a bean from the shared catalog.",
+        "description": "The rules for replacing it apply, and no bag, brew, recipe or grind offset may refer to it anymore.",
+        "operationId": "delete_bean",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Something still refers to it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/v1/brewers": {
@@ -528,6 +619,205 @@
             }
           }
         }
+      }
+    },
+    "/v1/brewers/{id}": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Get one brewer model.",
+        "operationId": "get_brewer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Brewer"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Add a brewer model to the shared catalog, or replace the one with this id.",
+        "description": "The body is the whole model: an optional field that is left out is cleared. Replacing is\nallowed for admins, and for its creator until someone else uses it. The id of a deleted model\nresponds 404.",
+        "operationId": "put_brewer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Client-generated `UUIDv7`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrewerFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Brewer"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Brewer"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Delete a brewer model from the shared catalog.",
+        "description": "The rules for replacing it apply, and no one's gear or recipe may refer to it anymore.",
+        "operationId": "delete_brewer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Something still refers to it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/v1/brews": {
@@ -766,6 +1056,205 @@
         }
       }
     },
+    "/v1/grinders/{id}": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Get one grinder model.",
+        "operationId": "get_grinder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grinder"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Add a grinder model to the shared catalog, or replace the one with this id.",
+        "description": "The body is the whole model: an optional field that is left out is cleared. Replacing is\nallowed for admins, and for its creator until someone else uses it. The id of a deleted model\nresponds 404.",
+        "operationId": "put_grinder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Client-generated `UUIDv7`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrinderFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grinder"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grinder"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Delete a grinder model from the shared catalog.",
+        "description": "The rules for replacing it apply, and no one's gear or recipe may refer to it anymore.",
+        "operationId": "delete_grinder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Something still refers to it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/health": {
       "get": {
         "tags": [],
@@ -782,6 +1271,40 @@
             }
           }
         }
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Get the user the token belongs to.",
+        "operationId": "get_me",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
       }
     },
     "/v1/me/brewers": {
@@ -1778,7 +2301,7 @@
           "catalog"
         ],
         "summary": "Add a roaster to the shared catalog, or replace the one with this id.",
-        "description": "The body is the whole roaster: an optional field that is left out is cleared. Replacing is allowed\nfor its creator and for admins. The id of a deleted roaster responds 404.",
+        "description": "The body is the whole roaster: an optional field that is left out is cleared. Replacing is allowed\nfor admins, and for its creator until someone else uses it. The id of a deleted roaster responds 404.",
         "operationId": "put_roaster",
         "parameters": [
           {
@@ -1851,6 +2374,72 @@
             }
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Delete a roaster from the shared catalog.",
+        "description": "The rules for replacing it apply, and no bean may refer to it anymore.",
+        "operationId": "delete_roaster",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Something still refers to it",
             "content": {
               "application/json": {
                 "schema": {
@@ -2475,9 +3064,54 @@
             "$ref": "#/components/schemas/MethodCategory",
             "description": "The kind of methods it is for."
           },
+          "created_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The user who added it. Left out for a built-in model."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "temp_control": {
+            "$ref": "#/components/schemas/TempControl"
+          }
+        }
+      },
+      "BrewerFields": {
+        "type": "object",
+        "description": "The editable fields of a brewer model.",
+        "required": [
+          "brand",
+          "name",
+          "category",
+          "temp_control"
+        ],
+        "properties": {
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Other names the same brewer is sold under."
+          },
+          "brand": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/MethodCategory"
           },
           "name": {
             "type": "string"
@@ -2676,6 +3310,14 @@
               "null"
             ]
           },
+          "created_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The user who added it. Left out for a built-in model."
+          },
           "fine": {
             "oneOf": [
               {
@@ -2706,6 +3348,58 @@
           }
         }
       },
+      "GrinderFields": {
+        "type": "object",
+        "description": "The editable fields of a grinder model.",
+        "required": [
+          "brand",
+          "name",
+          "setting_type",
+          "finer_is",
+          "main"
+        ],
+        "properties": {
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Other names the same machine is sold under."
+          },
+          "brand": {
+            "type": "string"
+          },
+          "burr_tag": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fine": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DialRange",
+                "description": "Required for `coarse_fine`, and not allowed for others."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finer_is": {
+            "$ref": "#/components/schemas/FinerIs"
+          },
+          "main": {
+            "$ref": "#/components/schemas/DialRange"
+          },
+          "name": {
+            "type": "string"
+          },
+          "setting_type": {
+            "$ref": "#/components/schemas/SettingType"
+          }
+        }
+      },
       "Health": {
         "type": "object",
         "required": [
@@ -2713,6 +3407,29 @@
         ],
         "properties": {
           "status": {
+            "type": "string"
+          }
+        }
+      },
+      "Me": {
+        "type": "object",
+        "description": "The user a token belongs to.",
+        "required": [
+          "id",
+          "username",
+          "is_admin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "As in the `created_by` of shared rows."
+          },
+          "is_admin": {
+            "type": "boolean",
+            "description": "Admins may edit all shared rows."
+          },
+          "username": {
             "type": "string"
           }
         }

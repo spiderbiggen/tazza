@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Whether anything refers to the row, or anything of someone else than $3 when that is given.\nSELECT EXISTS (SELECT 1\n               FROM catalog_use\n               WHERE kind = $1\n                 AND id = $2\n                 AND ($3::uuid IS NULL OR user_id IS DISTINCT FROM $3)) AS \"used!\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "used!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "98cbef52738877f7aac32e73d858b01c3a59f8b11980ac34dce5639c0ad4e90c"
+}

@@ -70,6 +70,7 @@ impl From<CatalogError> for Error {
             CatalogError::Invalid(message) => Error::Invalid(message),
             CatalogError::NotFound => Error::NotFound,
             CatalogError::Forbidden => Error::Forbidden,
+            CatalogError::InUse => Error::Conflict("Still in use"),
             CatalogError::Data(error) => error.into(),
         }
     }

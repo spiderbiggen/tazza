@@ -10,7 +10,8 @@ SELECT id,
        step_main,
        min_fine,
        max_fine,
-       step_fine
+       step_fine,
+       created_by
 FROM grinder
 WHERE deleted_at IS NULL
 ORDER BY brand, name, id

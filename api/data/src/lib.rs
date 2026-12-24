@@ -29,6 +29,7 @@ pub mod bags;
 pub mod beans;
 pub mod brewers;
 pub mod brews;
+pub mod catalog;
 pub mod flavor_tags;
 pub mod grind_references;
 pub mod grinders;

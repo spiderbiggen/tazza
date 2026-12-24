@@ -100,12 +100,15 @@ pub struct BeanFields {
 /// Filters for listing beans; `None` means no filter.
 #[derive(Debug, Clone, Default)]
 pub struct BeanFilter {
+    pub roaster_id: Option<Uuid>,
     pub barcode: Option<String>,
     pub roast_level: Option<String>,
     pub origin_country: Option<String>,
     pub process: Option<String>,
     /// A bean matches if it has any of these tags.
     pub flavor_tags: Option<Vec<String>>,
+    /// Each of these has to be in what the bean says about itself or in the name of its roaster.
+    pub words: Option<Vec<String>>,
 }
 
 /// Groups brew methods, and the brewers for them, that work alike.
@@ -170,6 +173,26 @@ pub struct Grinder {
     pub min_fine: Option<f64>,
     pub max_fine: Option<f64>,
     pub step_fine: Option<f64>,
+    /// `None` when it is built in.
+    pub created_by: Option<Uuid>,
+}
+
+/// The editable fields of a [`Grinder`].
+#[derive(Debug, Clone)]
+pub struct GrinderFields {
+    pub brand: String,
+    pub name: String,
+    /// Other names the same machine is sold under.
+    pub aliases: Vec<String>,
+    pub burr_tag: Option<String>,
+    pub setting_type: SettingType,
+    pub finer_is: FinerIs,
+    pub min_main: f64,
+    pub max_main: f64,
+    pub step_main: f64,
+    pub min_fine: Option<f64>,
+    pub max_fine: Option<f64>,
+    pub step_fine: Option<f64>,
 }
 
 /// A grinder someone owns.
@@ -209,6 +232,20 @@ pub enum TempControl {
 #[derive(Debug, Clone)]
 pub struct Brewer {
     pub id: Uuid,
+    pub brand: String,
+    pub name: String,
+    /// Other names the same brewer is sold under.
+    pub aliases: Vec<String>,
+    pub category: MethodCategory,
+    pub temp_control: TempControl,
+    pub notes: Option<String>,
+    /// `None` when it is built in.
+    pub created_by: Option<Uuid>,
+}
+
+/// The editable fields of a [`Brewer`].
+#[derive(Debug, Clone)]
+pub struct BrewerFields {
     pub brand: String,
     pub name: String,
     /// Other names the same brewer is sold under.
@@ -440,4 +477,12 @@ pub struct GrindReference {
     /// Does not count when it is from before the grinder was calibrated.
     pub set_at: Timestamp,
     pub bean_offsets: Json<Vec<BeanOffset>>,
+}
+
+/// What a user may know about themselves.
+#[derive(Debug, Clone)]
+pub struct Profile {
+    pub id: Uuid,
+    pub username: String,
+    pub is_admin: bool,
 }

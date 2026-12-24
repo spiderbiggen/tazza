@@ -23,17 +23,6 @@ where
     Ok(query.fetch_one(executor).await?)
 }
 
-/// The user who added the roaster, locking the row until the transaction ends. Call it inside a
-/// transaction before an edit that depends on who made the roaster.
-#[instrument(name = "data.roasters.creator_for_update", skip_all, fields(roaster_id = %id))]
-pub async fn creator_for_update<'e, E>(executor: E, id: Uuid) -> Result<Uuid, Error>
-where
-    E: Executor<'e, Database = Postgres>,
-{
-    let query = sqlx::query_file!("queries/roasters/creator.sql", id);
-    Ok(query.fetch_one(executor).await?.created_by)
-}
-
 /// Adds a roaster. Returns false and changes nothing if the id is taken, also by a deleted
 /// roaster.
 #[instrument(name = "data.roasters.insert", skip_all, fields(roaster_id = %id))]

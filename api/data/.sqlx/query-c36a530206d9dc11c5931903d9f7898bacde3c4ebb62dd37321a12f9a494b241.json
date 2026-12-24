@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE brewer\nSET brand        = $2,\n    name         = $3,\n    aliases      = $4,\n    category     = $5,\n    temp_control = $6,\n    notes        = $7,\n    updated_at   = NOW()\nWHERE id = $1\n  AND deleted_at IS NULL\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "TextArray",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c36a530206d9dc11c5931903d9f7898bacde3c4ebb62dd37321a12f9a494b241"
+}
