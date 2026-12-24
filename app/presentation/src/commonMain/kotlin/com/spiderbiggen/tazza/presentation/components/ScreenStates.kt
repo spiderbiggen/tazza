@@ -18,17 +18,6 @@ import androidx.compose.ui.text.style.TextAlign
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.resources.Res
-import com.spiderbiggen.tazza.presentation.resources.error_bag_not_found
-import com.spiderbiggen.tazza.presentation.resources.error_bean_not_found
-import com.spiderbiggen.tazza.presentation.resources.error_gear_not_found
-import com.spiderbiggen.tazza.presentation.resources.error_in_use
-import com.spiderbiggen.tazza.presentation.resources.error_login_expired
-import com.spiderbiggen.tazza.presentation.resources.error_not_in_catalog
-import com.spiderbiggen.tazza.presentation.resources.error_photo_unusable
-import com.spiderbiggen.tazza.presentation.resources.error_unavailable
-import com.spiderbiggen.tazza.presentation.resources.error_unknown
-import com.spiderbiggen.tazza.presentation.resources.error_used_by_others
-import com.spiderbiggen.tazza.presentation.resources.error_wrong_credentials
 import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.loading
 import com.spiderbiggen.tazza.presentation.resources.log_in
@@ -68,23 +57,7 @@ internal fun MessageState(
 }
 
 /** The text for this message. */
-@Composable
-internal fun ErrorMessage.text(): String =
-    stringResource(
-        when (this) {
-            ErrorMessage.Unavailable -> Res.string.error_unavailable
-            ErrorMessage.BeanNotFound -> Res.string.error_bean_not_found
-            ErrorMessage.BagNotFound -> Res.string.error_bag_not_found
-            ErrorMessage.GearNotFound -> Res.string.error_gear_not_found
-            ErrorMessage.NotInCatalog -> Res.string.error_not_in_catalog
-            ErrorMessage.UsedByOthers -> Res.string.error_used_by_others
-            ErrorMessage.InUse -> Res.string.error_in_use
-            ErrorMessage.LoginExpired -> Res.string.error_login_expired
-            ErrorMessage.WrongCredentials -> Res.string.error_wrong_credentials
-            ErrorMessage.PhotoUnusable -> Res.string.error_photo_unusable
-            ErrorMessage.Unknown -> Res.string.error_unknown
-        }
-    )
+@Composable internal fun ErrorMessage.text(): String = stringResource(resource)
 
 /** What the user can do about an error, see [forMessage]. */
 internal class ErrorActions(
@@ -106,6 +79,9 @@ internal class ErrorActions(
             ErrorMessage.Unavailable,
             ErrorMessage.WrongCredentials,
             ErrorMessage.PhotoUnusable,
+            ErrorMessage.NotAShop,
+            ErrorMessage.ShopUnavailable,
+            ErrorMessage.ShopReadAgain,
             ErrorMessage.Unknown -> stringResource(Res.string.retry) to onRetry
         }
 }

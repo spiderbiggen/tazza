@@ -23,6 +23,8 @@ import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.domain.models.ShopImport
+import com.spiderbiggen.tazza.domain.models.ShopImportId
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.models.UserBrewer
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
@@ -42,11 +44,13 @@ import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.ModelRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
+import com.spiderbiggen.tazza.domain.repositories.ShopImportRepository
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.bambinoPlus
 import com.spiderbiggen.tazza.presentation.preview.espressoMethod
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import com.spiderbiggen.tazza.presentation.preview.pourOverMethod
+import com.spiderbiggen.tazza.presentation.preview.sampleShop
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import org.koin.dsl.module
@@ -133,6 +137,30 @@ internal class FakeImageRepository : ImageRepository {
     override suspend fun delete(id: ImageId): Either<DomainError, Unit> {
         deleted += id.value
         return deleteResult
+    }
+}
+
+internal class FakeShopImportRepository(
+    var shop: Either<DomainError, ShopImport> = sampleShop.right(),
+    private val beans: FakeBeanRepository? = null,
+) : ShopImportRepository {
+    var addResult: Either<DomainError, Unit> = Unit.right()
+    val addresses = mutableListOf<String>()
+    val attempts = mutableListOf<Pair<String, Set<BeanId>>>()
+
+    override suspend fun readShop(address: String) = shop.also { addresses += address }
+
+    override suspend fun addBeans(
+        id: ShopImportId,
+        roasterName: String,
+        beans: Set<BeanId>,
+    ): Either<DomainError, Unit> {
+        attempts += roasterName to beans
+        if (addResult.isRight()) {
+            val chosen = shop.getOrNull()?.products.orEmpty().map { it.bean }
+            chosen.filter { it.id in beans }.forEach { this.beans?.saveBean(it) }
+        }
+        return addResult
     }
 }
 
@@ -295,7 +323,9 @@ internal fun fakeRepositories(
     bags: BagRepository = FakeBagRepository(),
     brewers: FakeBrewerRepository = FakeBrewerRepository(),
     changes: CatalogChanges = CatalogChanges(),
+    imports: ShopImportRepository = FakeShopImportRepository(),
 ) = module {
+    single { imports }
     single { changes }
     single<ImageRepository> { FakeImageRepository() }
     // Without these, no photo can be loaded.

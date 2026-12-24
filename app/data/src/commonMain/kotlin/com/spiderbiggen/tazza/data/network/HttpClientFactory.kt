@@ -4,6 +4,7 @@ import com.spiderbiggen.tazza.data.api.infrastructure.ApiClient
 import com.spiderbiggen.tazza.domain.repositories.TokenStore
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
@@ -16,6 +17,8 @@ internal fun createHttpClient(engine: HttpClientEngine, tokenStore: TokenStore):
     HttpClient(engine) {
         install(ContentNegotiation) { json(apiJson) }
         install(bearerTokenPlugin(tokenStore))
+        install(HttpTimeout)
+        install(importTimeoutPlugin)
     }
 
 /** Also reads an optional enum with a value this version does not know as absent. */

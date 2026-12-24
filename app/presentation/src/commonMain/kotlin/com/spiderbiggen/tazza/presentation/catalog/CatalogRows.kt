@@ -82,8 +82,9 @@ internal fun CatalogGearRow(
     }
 }
 
+/** The [name] and [facts] of something, with a [picture] before and an [action] after them. */
 @Composable
-private fun CatalogRow(
+internal fun CatalogRow(
     name: String,
     facts: @Composable () -> Unit,
     modifier: Modifier = Modifier,

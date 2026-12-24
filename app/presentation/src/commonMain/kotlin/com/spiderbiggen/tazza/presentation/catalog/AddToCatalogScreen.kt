@@ -27,6 +27,8 @@ import com.spiderbiggen.tazza.presentation.resources.add_kind_grinder
 import com.spiderbiggen.tazza.presentation.resources.add_kind_grinder_hint
 import com.spiderbiggen.tazza.presentation.resources.add_kind_roaster
 import com.spiderbiggen.tazza.presentation.resources.add_kind_roaster_hint
+import com.spiderbiggen.tazza.presentation.resources.add_kind_shop
+import com.spiderbiggen.tazza.presentation.resources.add_kind_shop_hint
 import com.spiderbiggen.tazza.presentation.resources.add_to_catalog
 import com.spiderbiggen.tazza.presentation.resources.add_to_catalog_hint
 import com.spiderbiggen.tazza.presentation.resources.go_back
@@ -39,6 +41,7 @@ internal fun AddToCatalogScreen(
     onBack: () -> Unit,
     onAddBean: () -> Unit,
     onAdd: (CatalogKind) -> Unit,
+    onImport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     TazzaScreen(
@@ -60,6 +63,7 @@ internal fun AddToCatalogScreen(
             Choice(Res.string.add_kind_brewer, Res.string.add_kind_brewer_hint) {
                 onAdd(CatalogKind.Brewer)
             }
+            Choice(Res.string.add_kind_shop, Res.string.add_kind_shop_hint, onImport)
         }
     }
 }
@@ -80,5 +84,5 @@ private fun Choice(name: StringResource, hint: StringResource, onClick: () -> Un
 @PreviewFontScale
 @Composable
 private fun AddToCatalogPreview() {
-    TazzaTheme { AddToCatalogScreen(onBack = {}, onAddBean = {}, onAdd = {}) }
+    TazzaTheme { AddToCatalogScreen(onBack = {}, onAddBean = {}, onAdd = {}, onImport = {}) }
 }
