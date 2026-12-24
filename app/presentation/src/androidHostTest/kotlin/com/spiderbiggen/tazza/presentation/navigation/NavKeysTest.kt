@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.presentation.navigation
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
+import com.spiderbiggen.tazza.presentation.brews.BrewPlan
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,6 +24,7 @@ class NavKeysTest {
                 BeanDetailKey("bean-1"),
                 LogBrewKey("bean-1"),
                 LogBrewKey("bean-1", "bag-1"),
+                LogBrewKey("bean-1", "bag-1", BrewPlan("method-1", main = 14.0)),
                 BagListKey,
                 BagDetailKey("bag-1"),
                 BagFormKey("bean-1"),

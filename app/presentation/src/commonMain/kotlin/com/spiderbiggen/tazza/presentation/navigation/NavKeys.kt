@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.presentation.navigation
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
+import com.spiderbiggen.tazza.presentation.brews.BrewPlan
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
@@ -17,8 +18,16 @@ import kotlinx.serialization.modules.subclass
 /** The detail screen of the bean with this [id]. */
 @Serializable internal data class BeanDetailKey(val id: String) : NavKey
 
-/** The form to log an espresso with the bean with this [beanId], from the bag with this [bagId]. */
-@Serializable internal data class LogBrewKey(val beanId: String, val bagId: String? = null) : NavKey
+/**
+ * The form to log a brew with the bean with this [beanId], from the bag with this [bagId]. It
+ * starts with [plan] if there is one.
+ */
+@Serializable
+internal data class LogBrewKey(
+    val beanId: String,
+    val bagId: String? = null,
+    val plan: BrewPlan? = null,
+) : NavKey
 
 /** The user's own bags. */
 @Serializable internal data object BagListKey : NavKey

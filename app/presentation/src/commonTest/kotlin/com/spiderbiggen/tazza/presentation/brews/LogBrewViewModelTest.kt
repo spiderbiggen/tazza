@@ -9,7 +9,7 @@ import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
-import com.spiderbiggen.tazza.domain.usecases.EspressoStart
+import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBrewRepository
@@ -20,6 +20,7 @@ import com.spiderbiggen.tazza.presentation.preview.oneDialGrinder
 import com.spiderbiggen.tazza.presentation.preview.openBag
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
 import com.spiderbiggen.tazza.presentation.preview.twoGrindersStart
+import com.spiderbiggen.tazza.presentation.preview.with
 import com.spiderbiggen.tazza.presentation.show
 import com.spiderbiggen.tazza.presentation.type
 import kotlin.test.AfterTest
@@ -42,18 +43,18 @@ import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LogBrewViewModelTest {
-    private var start: Either<DomainError, EspressoStart> = sampleStart.right()
+    private var start: Either<DomainError, BrewStart> = sampleStart.right()
     private var starts = 0
     private val startedFrom = mutableListOf<BagId?>()
     private var attempts = 0
     private val brews = FakeBrewRepository()
     private val auth = FakeAuthRepository()
     private val savedState = SavedStateHandle()
+    private var plan: BrewPlan? = null
 
     private fun viewModel() =
         LogBrewViewModel(
-            completeBean.id,
-            openBag.id,
+            BrewSource(completeBean.id, openBag.id, plan),
             { _, bagId ->
                 startedFrom += bagId
                 starts++
@@ -89,7 +90,14 @@ class LogBrewViewModelTest {
             show(viewModel.state)
             advanceUntilIdle()
 
-            val form = LogBrewForm("one-dial", main = "14", dose = "18", isStarted = true)
+            val form =
+                LogBrewForm(
+                    "one-dial",
+                    main = "14",
+                    dose = "18",
+                    isStarted = true,
+                    methodId = "espresso",
+                )
             assertEquals(LogBrewUiState.Content(sampleStart, form), viewModel.state.value)
             assertTrue(viewModel.content.canSave)
         }
@@ -103,6 +111,26 @@ class LogBrewViewModelTest {
 
         assertEquals(listOf<BagId?>(openBag.id), startedFrom)
         assertEquals(openBag.id, brews.saved.single().bagId)
+    }
+
+    @Test
+    fun `given a plan when loaded and saved then the brew is the planned one`() = runTest {
+        plan =
+            BrewPlan(
+                "pour",
+                recipeId = "everyday",
+                grinderId = "one-dial",
+                main = 42.0,
+                doseG = 15.0,
+                targetG = 250.0,
+            )
+        val viewModel = loaded()
+        viewModel.save()
+        advanceUntilIdle()
+
+        val brew = brews.saved.single()
+        assertEquals("pour" to "everyday", brew.methodId.value to brew.recipeId?.value)
+        assertEquals(listOf(42.0, 15.0, 250.0), listOf(brew.grind.main, brew.doseG, brew.waterG))
     }
 
     @Test
@@ -239,7 +267,13 @@ class LogBrewViewModelTest {
     @Test
     fun `given the default attempt when saved then the id is a version 7 uuid`() = runTest {
         val viewModel =
-            LogBrewViewModel(completeBean.id, null, { _, _ -> start }, brews, auth, savedState)
+            LogBrewViewModel(
+                BrewSource(completeBean.id, null),
+                { _, _ -> start },
+                brews,
+                auth,
+                savedState,
+            )
         show(viewModel.state)
         advanceUntilIdle()
 
@@ -361,7 +395,7 @@ class LogBrewViewModelTest {
     private fun TestScope.addGrinder(
         viewModel: LogBrewViewModel,
         before: () -> Unit = {},
-        after: (UserGrinderId) -> Either<DomainError, EspressoStart>,
+        after: (UserGrinderId) -> Either<DomainError, BrewStart>,
     ) {
         val shown = show(viewModel.state)
         advanceUntilIdle()
@@ -375,10 +409,13 @@ class LogBrewViewModelTest {
         advanceUntilIdle()
     }
 
-    private fun EspressoStart.withNew(id: UserGrinderId) =
-        copy(grinders = grinders + oneDialGrinder.copy(id = id, grind = null, doseG = null))
+    private fun BrewStart.withNew(id: UserGrinderId) =
+        with(
+            grinders =
+                methods.first().grinders + oneDialGrinder.copy(id = id, grind = null, doseG = null)
+        )
 
-    private val noGrinder = sampleStart.copy(grinders = emptyList(), selectedGrinder = null)
+    private val noGrinder = sampleStart.with(grinders = emptyList(), selectedGrinder = null)
 
     @Test
     fun `given no grinder when one is added then it is chosen and what was typed is kept`() =
@@ -392,7 +429,10 @@ class LogBrewViewModelTest {
 
             val form = viewModel.content.form
             assertEquals("18", form.dose)
-            assertEquals(viewModel.content.start.grinders.single().id.value, form.grinderId)
+            assertEquals(
+                viewModel.content.start.methods.first().grinders.single().id.value,
+                form.grinderId,
+            )
             assertEquals("" to null, form.main to form.newGrinderId)
         }
 
@@ -411,7 +451,10 @@ class LogBrewViewModelTest {
                 addGrinder(viewModel, type) { before.withNew(it).right() }
 
                 val form = viewModel.content.form
-                assertEquals(viewModel.content.start.grinders.last().id.value, form.grinderId)
+                assertEquals(
+                    viewModel.content.start.methods.first().grinders.last().id.value,
+                    form.grinderId,
+                )
                 assertEquals(listOf("", "17.5", "Fast"), listOf(form.main, form.dose, form.notes))
                 assertFalse(viewModel.content.canSave)
             }

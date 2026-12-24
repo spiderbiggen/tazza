@@ -7,7 +7,8 @@ import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.GrindSetting
-import com.spiderbiggen.tazza.domain.usecases.EspressoStart
+import com.spiderbiggen.tazza.domain.models.RecipeId
+import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.GrinderStart
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
@@ -18,7 +19,7 @@ import kotlinx.serialization.Serializable
  *
  * [isStarted] tells that the starting values are filled in, so they never overwrite the user's.
  * [attempt] is set by the first attempt to save. [newGrinderId] is the id of the grinder the user
- * went to add, until the form knows whether they did.
+ * went to add, until the form knows whether they did. [recipeId] is the recipe they started from.
  */
 @Serializable
 internal data class LogBrewForm(
@@ -36,21 +37,40 @@ internal data class LogBrewForm(
     val attempt: SaveAttempt? = null,
     val newGrinderId: String? = null,
     val bagId: String? = null,
+    val methodId: String? = null,
+    val brewerId: String? = null,
+    val water: String = "",
+    val temperature: String = "",
+    val recipeId: String? = null,
+    val recipeName: String? = null,
 )
 
 /** Identifies the brew on every attempt to save it, so that a repeat replaces the first. */
 @Serializable internal data class SaveAttempt(val id: String, val brewedAt: Instant)
 
 /** The chosen grinder, or null when none is chosen or it is no longer the user's. */
-internal fun LogBrewForm.grinder(start: EspressoStart): GrinderStart? =
-    start.grinders.find { it.id.value == grinderId }
+internal fun LogBrewForm.grinder(start: BrewStart): GrinderStart? =
+    method(start).grinders.find { it.id.value == grinderId }
 
-/** Fills in the starting values, unless that was done before. */
-internal fun LogBrewForm.startedFrom(start: EspressoStart): LogBrewForm {
+/**
+ * Fills in the values to start with, those of [plan] if there is one, unless it was done before.
+ */
+internal fun LogBrewForm.startedFrom(start: BrewStart, plan: BrewPlan? = null): LogBrewForm {
     if (isStarted) return this
-    val started = copy(bagId = start.selectedBag?.value, isStarted = true)
-    val grinder = start.grinders.find { it.id == start.selectedGrinder }
-    return if (grinder == null) started else started.withGrinder(grinder, previous = null)
+    val method = method(start)
+    val started =
+        copy(
+            bagId = start.selectedBag?.value,
+            methodId = method.method.id.value,
+            brewerId = method.selectedBrewer?.value,
+            isStarted = true,
+        )
+    val grinder = method.grinders.find { it.id == method.selectedGrinder }
+    return when {
+        plan != null -> started.withPlan(plan, start)
+        grinder != null -> started.withGrinder(grinder, previous = null)
+        else -> started
+    }
 }
 
 /**
@@ -68,8 +88,8 @@ internal fun LogBrewForm.withGrinder(grinder: GrinderStart, previous: GrinderSta
 }
 
 /** Chooses the grinder the user went to add, if they did. */
-internal fun LogBrewForm.withAddedGrinder(start: EspressoStart): LogBrewForm {
-    val added = start.grinders.find { it.id.value == newGrinderId }
+internal fun LogBrewForm.withAddedGrinder(start: BrewStart): LogBrewForm {
+    val added = method(start).grinders.find { it.id.value == newGrinderId }
     val form = if (added == null) this else withGrinder(added, previous = grinder(start))
     return form.copy(newGrinderId = null)
 }
@@ -82,6 +102,12 @@ internal fun LogBrewForm.withGrind(grind: GrindSetting?): LogBrewForm =
 internal fun parseSetting(text: String, range: DialRange): Double? =
     parseNumber(text)?.takeIf { it in range }
 
+/** Whether an optional temperature is left out or one that water can have. */
+internal fun isOptionalTemperature(text: String): Boolean =
+    text.isBlank() || parseAmount(text)?.let { it <= BOILING } == true
+
+private const val BOILING = 100.0
+
 /** Whether an optional amount is left out or valid. */
 internal fun isOptionalAmount(text: String): Boolean = text.isBlank() || parseAmount(text) != null
 
@@ -90,36 +116,40 @@ private fun LogBrewForm.grind(grinder: GrinderStart): GrindSetting? = nullable {
     GrindSetting(main, grinder.fine?.let { parseSetting(fine, it).bind() })
 }
 
-internal fun LogBrewForm.canSave(start: EspressoStart): Boolean =
+internal fun LogBrewForm.canSave(start: BrewStart): Boolean =
     grinder(start)?.let(::grind) != null &&
         parseAmount(dose) != null &&
-        isOptionalAmount(yield) &&
+        (if (method(start).isEspresso) isOptionalAmount(yield) else isOptionalAmount(water)) &&
+        (!hasTemperature(method(start)) || isOptionalTemperature(temperature)) &&
         isOptionalAmount(time)
 
 /** The brew to store, or null while the form cannot be saved. */
 internal fun LogBrewForm.toBrew(
     beanId: BeanId,
-    start: EspressoStart,
+    start: BrewStart,
     attempt: SaveAttempt,
 ): Brew? = nullable {
     ensure(canSave(start))
     val grinder = grinder(start).bind()
+    val method = method(start)
     Brew(
         id = BrewId(attempt.id),
         brewedAt = attempt.brewedAt,
         beanId = beanId,
         grinderId = grinder.id,
-        methodId = start.methodId,
+        methodId = method.method.id,
         grind = grind(grinder).bind(),
         doseG = parseAmount(dose).bind(),
-        yieldG = parseAmount(yield),
+        yieldG = parseAmount(yield).takeIf { method.isEspresso },
         timeS = parseAmount(time),
         rating = rating,
         score = score,
         tasteTags = tasteTags.split(',').map(String::trim).filter(String::isNotEmpty),
         notes = notes.trim().ifEmpty { null },
         bagId = start.bags.find { it.id.value == bagId }?.id,
+        waterG = parseAmount(water).takeUnless { method.isEspresso },
+        waterTempC = parseAmount(temperature).takeIf { hasTemperature(method) },
+        brewerId = brewer(method)?.brewer?.id,
+        recipeId = recipeId?.let(::RecipeId),
     )
 }
-
-private fun Double?.toText(): String = this?.let(::formatNumber).orEmpty()

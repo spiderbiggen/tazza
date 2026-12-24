@@ -11,7 +11,6 @@ import com.spiderbiggen.tazza.presentation.resources.home_grind_finer
 import com.spiderbiggen.tazza.presentation.resources.home_grind_range
 import com.spiderbiggen.tazza.presentation.resources.home_grind_reference
 import com.spiderbiggen.tazza.presentation.resources.home_grind_same
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 /** Where the setting comes from, for example "Finer, because the last brew was sour". */
@@ -29,11 +28,3 @@ internal fun StartingGrind.reason(): String {
         }
     )
 }
-
-/** Writes [seconds] as minutes and seconds, for example "2:45". */
-internal fun formatDuration(seconds: Double): String {
-    val whole = seconds.roundToInt()
-    return "${whole / MINUTE}:${(whole % MINUTE).toString().padStart(2, '0')}"
-}
-
-private const val MINUTE = 60

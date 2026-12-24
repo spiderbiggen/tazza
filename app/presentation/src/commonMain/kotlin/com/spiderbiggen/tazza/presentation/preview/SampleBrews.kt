@@ -6,10 +6,10 @@ import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.GrindSetting
-import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
-import com.spiderbiggen.tazza.domain.usecases.EspressoStart
+import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.GrinderStart
+import com.spiderbiggen.tazza.domain.usecases.MethodStart
 import com.spiderbiggen.tazza.presentation.brews.LogBrewForm
 import kotlin.time.Instant
 
@@ -43,19 +43,36 @@ internal val finerNudge =
 internal val twoDialNudge =
     GrindNudge(GrindSetting(4.0, 7.0), BrewRating.Bitter, suggested = GrindSetting(4.0, 7.5))
 
+/** Espresso on [oneDialGrinder], and pour-over on it that was not brewed before. */
 internal val sampleStart =
-    EspressoStart(
+    BrewStart(
         beanName = completeBean.name,
-        methodId = MethodId("espresso"),
-        grinders = listOf(oneDialGrinder),
-        selectedGrinder = oneDialGrinder.id,
+        methods =
+            listOf(
+                MethodStart(espressoMethod, listOf(oneDialGrinder), oneDialGrinder.id),
+                MethodStart(
+                    pourOverMethod,
+                    listOf(oneDialGrinder.copy(grind = null, doseG = null)),
+                    oneDialGrinder.id,
+                ),
+            ),
+        selectedMethod = espressoMethod.id,
     )
 
-internal val twoGrindersStart = sampleStart.copy(grinders = listOf(oneDialGrinder, twoDialGrinder))
+/** The start with other [grinders] for its first method. */
+internal fun BrewStart.with(
+    grinders: List<GrinderStart> = methods.first().grinders,
+    selectedGrinder: UserGrinderId? = methods.first().selectedGrinder,
+): BrewStart {
+    val first = methods.first().copy(grinders = grinders, selectedGrinder = selectedGrinder)
+    return copy(methods = listOf(first) + methods.drop(1))
+}
+
+internal val twoGrindersStart = sampleStart.with(grinders = listOf(oneDialGrinder, twoDialGrinder))
 
 /** Two grinders that each have a suggestion. */
 internal val nudgedStart =
-    sampleStart.copy(
+    sampleStart.with(
         grinders =
             listOf(
                 oneDialGrinder.copy(nudge = finerNudge),
@@ -84,7 +101,7 @@ internal val minimalBrew =
         brewedAt = Instant.parse("2026-12-20T08:00:00Z"),
         beanId = completeBean.id,
         grinderId = oneDialGrinder.id,
-        methodId = sampleStart.methodId,
+        methodId = espressoMethod.id,
         grind = GrindSetting(15.0),
         doseG = 18.0,
     )

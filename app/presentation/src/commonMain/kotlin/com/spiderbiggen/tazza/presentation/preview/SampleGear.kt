@@ -28,6 +28,21 @@ internal val bambinoPlus =
         aliases = listOf("Breville the Bambino Plus"),
     )
 
+internal val ownBambino = OwnBrewer(UserBrewer(UserBrewerId("mine"), bambinoPlus.id), bambinoPlus)
+
+/** A pour-over brewer that the user chooses the temperature for. */
+internal val kettle: OwnBrewer = run {
+    val model =
+        BrewerModel(
+            BrewerModelId("v60"),
+            "Hario",
+            "V60 02",
+            MethodCategory.Filter,
+            TempControl.Adjustable,
+        )
+    OwnBrewer(UserBrewer(UserBrewerId("dripper"), model.id), model)
+}
+
 /** A named grinder with one dial, one with two dials, and a brewer without a nickname. */
 internal val sampleGear =
     Gear(
@@ -47,7 +62,7 @@ internal val sampleGear =
                     ),
                 ),
             ),
-        brewers = listOf(OwnBrewer(UserBrewer(UserBrewerId("mine"), bambinoPlus.id), bambinoPlus)),
+        brewers = listOf(ownBambino),
     )
 
 internal val sampleGearModels =

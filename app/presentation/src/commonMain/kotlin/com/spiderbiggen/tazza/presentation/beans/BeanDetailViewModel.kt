@@ -10,9 +10,9 @@ import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
+import com.spiderbiggen.tazza.presentation.brews.toUiState
 import com.spiderbiggen.tazza.presentation.toErrorMessage
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -87,7 +87,7 @@ internal class BeanDetailViewModel(
                 getBeanBrews(id)
                     .fold(
                         { BrewsUiState.Error(it.toPersonalErrorMessage()) },
-                        { BrewsUiState.Content(it.brews.toImmutableList(), it.nudge) },
+                        { it.toUiState() },
                     )
         }
     }

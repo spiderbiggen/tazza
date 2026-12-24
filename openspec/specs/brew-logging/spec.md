@@ -2,15 +2,15 @@
 
 ## Purpose
 
-How the user logs an espresso from a bean in the app, and sees the brews made with that bean before.
+How the user logs a brew in the app, and sees the brews made with that bean before.
 
 ## Requirements
 
-### Requirement: Espresso log form
-The app SHALL offer to log an espresso from a bean's detail screen. The form SHALL take a grinder, grind setting and dose, and optionally a yield, time, rating of sour, balanced or bitter, score of 1 to 5, taste tags and notes. It SHALL show the ratio once dose and yield are known.
+### Requirement: Log form
+The app SHALL offer to log a brew from Home, a bag and a bean. The form SHALL take a method, grinder, grind setting and dose. Optional are the brewer, time, rating of sour, balanced or bitter, score of 1 to 5, taste tags, notes, a yield for espresso, and water and its temperature for other methods. It SHALL show the ratio of dose to yield or water once both are known.
 
 #### Scenario: Only the required fields
-- **WHEN** the user saves with a grinder, grind setting and dose and nothing else
+- **WHEN** the user saves with a method, grinder, grind setting and dose and nothing else
 - **THEN** the brew is saved
 
 #### Scenario: Missing dose
@@ -20,6 +20,10 @@ The app SHALL offer to log an espresso from a bean's detail screen. The form SHA
 #### Scenario: Ratio
 - **WHEN** the dose is 18 g and the yield is 36 g
 - **THEN** the form shows a ratio of 1:2.0
+
+#### Scenario: Pour-over
+- **WHEN** the method is pour-over
+- **THEN** the form asks for water and temperature and not for a yield
 
 ### Requirement: Grind setting input
 The form SHALL show one value for `single` and `clicks` grinders and two for `coarse_fine`, and SHALL accept only values inside the grinder's range. The value can be typed or changed one grinder step at a time.
@@ -37,7 +41,7 @@ The form SHALL show one value for `single` and `clicks` grinders and two for `co
 - **THEN** the form asks for both the coarse and the fine setting
 
 ### Requirement: Choice of grinder
-The form SHALL select the grinder of the latest espresso with the bean, or the user's only grinder. With several grinders the user can choose another. Without any, the form SHALL say that a grinder is needed and SHALL NOT be savable. The form SHALL always offer to add a grinder.
+The form SHALL select the grinder of the latest brew with the bean and method, or the user's only grinder. With several grinders the user can choose another. Without any, the form SHALL say that a grinder is needed and SHALL NOT be savable. The form SHALL always offer to add a grinder.
 
 #### Scenario: One grinder
 - **WHEN** the user has one grinder
@@ -48,7 +52,7 @@ The form SHALL select the grinder of the latest espresso with the bean, or the u
 - **THEN** the form says a grinder has to be added first, and offers to add one
 
 ### Requirement: Values from the last brew
-The form SHALL start with the grind setting and dose of the user's latest espresso with the same bean and grinder, or with another bean when there is none. A grind setting from before the grinder was last calibrated MUST NOT be used. Results such as yield, time and rating MUST start empty.
+The form SHALL start with the grind setting and dose of the user's latest brew with the same bean, grinder and method, or with another bean when there is none. A grind setting from before the grinder was last calibrated MUST NOT be used. Results such as yield, time and rating MUST start empty.
 
 #### Scenario: Repeat brew
 - **WHEN** the latest espresso with this bean and grinder used setting 14 and 18 g
@@ -78,7 +82,7 @@ The form SHALL keep the entered values when saving fails, and on Android also th
 - **THEN** one brew is stored, with the values of the last attempt
 
 ### Requirement: Brew history of a bean
-The bean detail screen SHALL show a logged-in user's brews of that bean, newest first, with the date, grind setting, dose, and the yield, time, rating and score that were logged. A failure to load them SHALL NOT hide the bean.
+The bean detail screen SHALL show a logged-in user's brews of that bean, newest first, with the date, method, grind setting, dose, and the yield, water, temperature, time, rating and score that were logged. A failure to load them SHALL NOT hide the bean.
 
 #### Scenario: After saving
 - **WHEN** the user saves a brew
@@ -162,7 +166,7 @@ After the user adds a grinder from the log form, the form SHALL be shown again w
 - **THEN** the form keeps its values, says so and offers a retry
 
 ### Requirement: Choice of bag
-The log form SHALL offer the user's open bags of the bean, by roast date. It SHALL start with the bag the user came from, otherwise the bag of the latest espresso with the bean when that is still open, otherwise the only open bag. The user SHALL be able to choose another or none. Without open bags the form SHALL NOT mention bags.
+The log form SHALL offer the user's open bags of the bean, by roast date. It SHALL start with the bag the user came from, otherwise the bag of the latest brew with the bean when that is still open, otherwise the only open bag. The user SHALL be able to choose another or none. Without open bags the form SHALL NOT mention bags.
 
 #### Scenario: From a bag
 - **WHEN** the user opens the form from a bag's screen
@@ -179,3 +183,32 @@ The log form SHALL offer the user's open bags of the bean, by roast date. It SHA
 #### Scenario: No bag
 - **WHEN** the user deselects the bag and saves
 - **THEN** the brew is stored without a bag
+
+### Requirement: Choice of method
+The form SHALL offer the built-in methods and the user's own. It SHALL start with the method of the latest brew with the bean, or else one that the user has a brewer for. Another method SHALL bring the grinder, setting and dose of its own latest brew, keep a dose the user typed, and clear the water and temperature.
+
+#### Scenario: Another method
+- **WHEN** the form starts with an espresso at 14 and the user chooses pour-over, last brewed at 40
+- **THEN** the setting is 40
+
+#### Scenario: Own method
+- **WHEN** the user has added "Moka pot" as a method
+- **THEN** the form offers it
+
+### Requirement: Choice of brewer
+The form SHALL offer the user's brewers for the method, and start with the one of the latest brew with that method or the only one. Choosing none SHALL be possible. It MUST NOT ask for a temperature when the chosen brewer has none that is known, or for espresso without a brewer.
+
+#### Scenario: Bambino Plus
+- **WHEN** the chosen brewer is a Bambino Plus
+- **THEN** the form does not ask for a temperature
+
+#### Scenario: No brewers
+- **WHEN** the user has no brewer for the method
+- **THEN** the form does not mention brewers
+
+### Requirement: Starting from a recommendation
+Opened from Home, the form SHALL start with the recommended method, grinder, setting, dose, water and temperature, and SHALL store the recipe with the brew. The yield SHALL start empty. Choosing another method SHALL let go of the recipe.
+
+#### Scenario: Pour-over from Home
+- **WHEN** Home recommends 15 g and 250 g water at 94 degrees and setting 40, and the user logs it
+- **THEN** the form starts with those values, and the stored brew names the recipe
