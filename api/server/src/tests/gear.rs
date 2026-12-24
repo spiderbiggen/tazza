@@ -23,7 +23,7 @@ pub(super) async fn delete(app: &Router, token: Option<&str>, path: &str, id: Uu
 #[sqlx::test(migrations = "../data/migrations")]
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn built_in_brewers_are_public(pool: Pool) {
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let (status, brewers) = call(&app, "GET", "/v1/brewers", None, None).await;
     assert_eq!(status, StatusCode::OK);
     let brewers = brewers.as_array().unwrap();

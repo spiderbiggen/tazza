@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE bean\nSET roaster_id     = $2,\n    name           = $3,\n    origin_country = $4,\n    process        = $5,\n    variety        = $6,\n    roast_level    = $7,\n    flavor_notes   = $8,\n    is_blend       = $9,\n    barcode        = $10,\n    image_id       = $11,\n    updated_at     = NOW()\nWHERE id = $1\n  AND deleted_at IS NULL\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "TextArray",
+        "Bool",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8b72fd21692afc7cf2c0d3798ad5a57f3b0ef21b993067b5c38279f315424929"
+}

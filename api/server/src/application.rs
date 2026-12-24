@@ -6,6 +6,7 @@ pub mod bags;
 pub mod brews;
 pub mod catalog;
 pub mod gear;
+pub mod images;
 pub mod recipes;
 
 /// What a write to a client-made id did. The row is as stored afterwards.

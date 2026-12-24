@@ -8,6 +8,7 @@ SET roaster_id     = $2,
     flavor_notes   = $8,
     is_blend       = $9,
     barcode        = $10,
+    image_id       = $11,
     updated_at     = NOW()
 WHERE id = $1
   AND deleted_at IS NULL

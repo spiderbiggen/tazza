@@ -19,6 +19,7 @@ mod brews;
 mod flavor_tags;
 mod grind_references;
 mod grinders;
+mod images;
 mod me;
 mod methods;
 mod recipes;
@@ -145,6 +146,9 @@ impl Modify for BearerAuth {
         recipes::list_own,
         recipes::put,
         recipes::delete,
+        images::create,
+        images::get,
+        images::delete,
         bags::list,
         bags::put,
         bags::delete,
@@ -193,6 +197,11 @@ pub fn router(state: AppState) -> Router {
             "/v1/brewers/{id}",
             get(brewers::get).put(brewers::put).delete(brewers::delete),
         )
+        .route(
+            "/v1/images",
+            post(images::create).layer(DefaultBodyLimit::max(images::UPLOAD_LIMIT)),
+        )
+        .route("/v1/images/{id}", get(images::get).delete(images::delete))
         .route("/v1/me/grinders", get(user_grinders::list))
         .route(
             "/v1/me/grinders/{id}",

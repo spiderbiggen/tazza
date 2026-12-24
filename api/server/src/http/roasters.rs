@@ -20,6 +20,9 @@ pub struct Roaster {
     country: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     website: Option<String>,
+    /// The logo, see `GET /v1/images/{id}`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    logo_image_id: Option<Uuid>,
     created_by: Uuid,
     #[schema(value_type = String, format = DateTime)]
     created_at: Timestamp,
@@ -34,6 +37,7 @@ impl From<models::Roaster> for Roaster {
             name: roaster.name,
             country: roaster.country,
             website: roaster.website,
+            logo_image_id: roaster.logo_image_id,
             created_by: roaster.created_by,
             created_at: roaster.created_at.to_jiff(),
             updated_at: roaster.updated_at.to_jiff(),
@@ -47,6 +51,8 @@ pub struct RoasterFields {
     name: String,
     country: Option<String>,
     website: Option<String>,
+    /// A picture from `POST /v1/images`.
+    logo_image_id: Option<Uuid>,
 }
 
 impl From<RoasterFields> for models::RoasterFields {
@@ -55,6 +61,7 @@ impl From<RoasterFields> for models::RoasterFields {
             name: fields.name,
             country: fields.country,
             website: fields.website,
+            logo_image_id: fields.logo_image_id,
         }
     }
 }

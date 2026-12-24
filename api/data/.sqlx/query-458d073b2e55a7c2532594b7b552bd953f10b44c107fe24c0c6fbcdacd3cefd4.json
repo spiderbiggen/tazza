@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, name, country, website, created_by, created_at AS \"created_at: jiff_sqlx::Timestamp\", updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM roaster\nWHERE deleted_at IS NULL\nORDER BY name, id\n",
+  "query": "SELECT id, name, country, website, logo_image_id, created_by, created_at AS \"created_at: jiff_sqlx::Timestamp\", updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM roaster\nWHERE id = $1\n  AND deleted_at IS NULL\n",
   "describe": {
     "columns": [
       {
@@ -49,6 +49,17 @@
       },
       {
         "ordinal": 4,
+        "name": "logo_image_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "roaster",
+            "name": "logo_image_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
         "name": "created_by",
         "type_info": "Uuid",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "created_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "updated_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
@@ -82,11 +93,14 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Uuid"
+      ]
     },
     "nullable": [
       false,
       false,
+      true,
       true,
       true,
       false,
@@ -94,5 +108,5 @@
       false
     ]
   },
-  "hash": "e6514fe22a02e8465255144ff7592618440f07963d0c511cdee7f91b124c9477"
+  "hash": "458d073b2e55a7c2532594b7b552bd953f10b44c107fe24c0c6fbcdacd3cefd4"
 }

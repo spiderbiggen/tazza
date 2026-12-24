@@ -13,7 +13,7 @@ pub(super) async fn setup(pool: &Pool) -> (Router, [String; 3]) {
             .await
             .unwrap();
     }
-    let app = router(AppState::new(pool.clone()).unwrap());
+    let app = router(state(pool.clone()));
     let (_, a) = login(&app, "a", "pw").await;
     let (_, b) = login(&app, "b", "pw").await;
     let (_, boss) = login(&app, "boss", "pw").await;
@@ -70,7 +70,7 @@ pub(super) fn ids(rows: &[Value]) -> Vec<&str> {
 #[sqlx::test(migrations = "../data/migrations")]
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn built_in_methods_and_grinders_are_public(pool: Pool) {
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let (status, methods) = call(&app, "GET", "/v1/methods", None, None).await;
     assert_eq!(status, StatusCode::OK);
     let methods: Vec<(&str, &str)> = methods

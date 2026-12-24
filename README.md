@@ -4,7 +4,7 @@ Personal coffee recipe app: pick a bean, a grinder and a brew method, and get a 
 
 ## Status
 
-Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans, brew methods, grinder and brewer models, your own grinders and brewers, your bags of beans, recipes, brew methods and the brew log. The app starts on what to brew now: a recipe for the bag and method you choose, with a grind setting for your grinder and a timer that guides you through the steps. It and the admin view show the shared catalog of beans, roasters, grinders and brewers, with a search and filters, show the details of a bean with your brews of it, and suggest the next grind setting from how the last one tasted. After a login you can add beans, roasters, grinders and brewers to the catalog, correct or delete what you added while nobody else uses it, add your own grinders and brewers, log your brews, and keep track of your bags: how fresh they are, how much is left and which ones you finished. Brews cannot be corrected from them yet, see [Adding and correcting data by hand](#adding-and-correcting-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
+Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans with their photos, brew methods, grinder and brewer models, your own grinders and brewers, your bags of beans, recipes, brew methods and the brew log. The app starts on what to brew now: a recipe for the bag and method you choose, with a grind setting for your grinder and a timer that guides you through the steps. It and the admin view show the shared catalog of beans, roasters, grinders and brewers, with a search and filters, show the details of a bean with your brews of it, and suggest the next grind setting from how the last one tasted. After a login you can add beans, roasters, grinders and brewers to the catalog, correct or delete what you added while nobody else uses it, add your own grinders and brewers, log your brews, and keep track of your bags: how fresh they are, how much is left and which ones you finished. Brews cannot be corrected from them yet, see [Adding and correcting data by hand](#adding-and-correcting-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
 
 ## Prerequisites
 
@@ -69,6 +69,7 @@ The API reads its configuration from environment variables; a `.env` file works 
 | TAZZA_BIND             | `0.0.0.0:8080`                 | Address to listen on                                                     |
 | TAZZA_ADMIN_USERNAME   |                                | Username of the first admin, created while there are no users            |
 | TAZZA_ADMIN_PASSWORD   |                                | Password of the first admin                                              |
+| TAZZA_IMAGES_DIR       | `images`, in a container `/images` | Folder for the photos, made when it is not there                    |
 | RUST_LOG               | `error`                        | Tracing filter                                                           |
 
 ### Adding and correcting data by hand
@@ -219,7 +220,7 @@ cd api
 docker build -f Local.Dockerfile -t tazza-api .
 ```
 
-Distroless image that runs as a non-root user. It applies the migrations at startup and has a `healthcheck` subcommand instead of curl. Releases publish a prebuilt static image, `ghcr.io/spiderbiggen/tazza-api`, for amd64 and arm64.
+Distroless image that runs as a non-root user. It applies the migrations at startup and has a `healthcheck` subcommand instead of curl. The photos are in `/images`: mount a named volume there (`-v tazza-images:/images`), or they are lost when the container is replaced. Releases publish a prebuilt static image, `ghcr.io/spiderbiggen/tazza-api`, for amd64 and arm64.
 
 ## Releases
 
