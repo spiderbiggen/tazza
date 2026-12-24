@@ -226,6 +226,13 @@ docker build -f Local.Dockerfile -t tazza-api .
 
 Distroless image that runs as a non-root user. It applies the migrations at startup and has a `healthcheck` subcommand instead of curl. The photos are in `/images`: mount a named volume there (`-v tazza-images:/images`), or they are lost when the container is replaced. Releases publish a prebuilt static image, `ghcr.io/spiderbiggen/tazza-api`, for amd64 and arm64.
 
+What the server that runs it has to do:
+
+- Put a proxy with TLS in front of it, and set `TAZZA_CLIENT_IP_HEADER` to the header in which that names the client.
+- Back up the database and the folder with the photos, the database first. A photo is stored before the row that names it, so a copy in that order is complete.
+
+The container also works with a read-only filesystem.
+
 Importing from a Shopify shop makes the server request that shop and its photos, over HTTPS (port 443) and only at public addresses. Nothing else needs outgoing access except the database.
 
 ## Releases
