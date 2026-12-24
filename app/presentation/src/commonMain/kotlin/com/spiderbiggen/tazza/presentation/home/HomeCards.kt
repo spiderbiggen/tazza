@@ -48,6 +48,8 @@ import com.spiderbiggen.tazza.presentation.resources.home_degrees
 import com.spiderbiggen.tazza.presentation.resources.home_dose
 import com.spiderbiggen.tazza.presentation.resources.home_grind_on
 import com.spiderbiggen.tazza.presentation.resources.home_grind_unknown
+import com.spiderbiggen.tazza.presentation.resources.home_less_coffee
+import com.spiderbiggen.tazza.presentation.resources.home_more_coffee
 import com.spiderbiggen.tazza.presentation.resources.home_no_grinder
 import com.spiderbiggen.tazza.presentation.resources.home_no_recipe
 import com.spiderbiggen.tazza.presentation.resources.home_recommended
@@ -170,7 +172,10 @@ internal fun RecipeCard(
                 }
             }
             RecipeStats(recommendation, isEspresso)
-            EditRecipeButton(recommendation) { actions.onEditRecipe(recommendation) }
+            FlowRow {
+                recommendation.recipe?.let { DoseButtons(it.doseG, actions.onChooseDose) }
+                EditRecipeButton(recommendation) { actions.onEditRecipe(recommendation) }
+            }
             GrindCard(recommendation, home.gear.grinders, actions)
             Button(
                 { actions.onStartBrew(recommendation) },
@@ -204,6 +209,18 @@ private fun EditRecipeButton(recommendation: Recommendation, onClick: () -> Unit
         }
     TextButton(onClick) {
         Text(stringResource(label), color = MaterialTheme.colorScheme.onTertiaryContainer)
+    }
+}
+
+/** Makes the recipe with a gram less or more than [doseG] of coffee. */
+@Composable
+private fun DoseButtons(doseG: Double, onChoose: (Double) -> Unit) {
+    val color = MaterialTheme.colorScheme.onTertiaryContainer
+    TextButton({ onChoose(doseG - 1) }, enabled = doseG > 1) {
+        Text(stringResource(Res.string.home_less_coffee), color = color)
+    }
+    TextButton({ onChoose(doseG + 1) }) {
+        Text(stringResource(Res.string.home_more_coffee), color = color)
     }
 }
 

@@ -187,6 +187,8 @@
     <string name="home_recommended">Recommended recipe</string>
     <string name="home_no_recipe">There is no recipe for this method yet.</string>
     <string name="home_dose">dose</string>
+    <string name="home_less_coffee">Less coffee</string>
+    <string name="home_more_coffee">More coffee</string>
     <string name="home_yield">yield</string>
     <string name="home_water">water</string>
     <string name="home_temp">temp</string>

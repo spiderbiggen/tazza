@@ -12,6 +12,7 @@ import com.spiderbiggen.tazza.domain.usecases.GetHome
 import com.spiderbiggen.tazza.domain.usecases.Home
 import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.domain.usecases.recommend
+import com.spiderbiggen.tazza.domain.usecases.scaledTo
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
@@ -24,6 +25,8 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 /** What Home shows. */
 internal sealed interface HomeUiState {
@@ -39,6 +42,17 @@ internal sealed interface HomeUiState {
     ) : HomeUiState
 
     data class Error(val message: ErrorMessage) : HomeUiState
+}
+
+/** The coffee the user wants in the recipe with this [recipeId], which had [storedG] then. */
+@Serializable
+private data class ChosenDose(val recipeId: String, val storedG: Double, val doseG: Double)
+
+private fun HomeUiState.Content.with(chosen: ChosenDose): HomeUiState.Content {
+    val recipe = recommendation?.recipe
+    val isSame = recipe?.id?.value == chosen.recipeId && recipe.doseG == chosen.storedG
+    return if (!isSame) this
+    else copy(recommendation = recommendation.copy(recipe = recipe.scaledTo(chosen.doseG)))
 }
 
 /**
@@ -72,6 +86,10 @@ internal class HomeViewModel(
                             )
                     )
             }
+            .combine(choice(DOSE)) { state, dose ->
+                val chosen = dose?.let { Json.decodeFromString<ChosenDose>(it) }
+                if (state is HomeUiState.Content && chosen != null) state.with(chosen) else state
+            }
             .onStart { load() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeUiState.Loading)
 
@@ -86,6 +104,14 @@ internal class HomeViewModel(
     fun chooseGrinder(id: UserGrinderId) = savedState.set(GRINDER, id.value)
 
     fun chooseBrewer(id: UserBrewerId) = savedState.set(BREWER, id.value)
+
+    /** Makes the recommended recipe with [doseG] of coffee, until the recipe is changed. */
+    fun chooseDose(doseG: Double) {
+        val content = state.value as? HomeUiState.Content
+        val id = content?.recommendation?.recipe?.id
+        val recipe = content?.home?.recipes?.find { it.id == id } ?: return
+        savedState[DOSE] = Json.encodeToString(ChosenDose(recipe.id.value, recipe.doseG, doseG))
+    }
 
     /** Loads everything. What is already shown stays until the new data is there. */
     fun load() {
@@ -110,5 +136,6 @@ internal class HomeViewModel(
         const val METHOD = "method"
         const val GRINDER = "grinder"
         const val BREWER = "brewer"
+        const val DOSE = "dose"
     }
 }
