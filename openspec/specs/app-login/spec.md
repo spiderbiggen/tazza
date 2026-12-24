@@ -33,6 +33,10 @@ The app SHALL ask for a login only when the user starts something that needs one
 - **WHEN** a logged-out user goes to the Gear screen
 - **THEN** the screen says a login is needed and offers one, after which the gear is shown
 
+#### Scenario: Home while logged out
+- **WHEN** a logged-out user opens the app
+- **THEN** Home says a login is needed and offers one, and the beans can be reached without it
+
 ### Requirement: Login screen
 The login screen SHALL ask for a username and password, hide the password as it is typed, except that the last character may show briefly when the device is set to do so, and log in with a name that identifies the device. It SHALL NOT send a login with an empty username or password, or a second one while the first is running. Password managers SHALL be able to fill in both fields.
 

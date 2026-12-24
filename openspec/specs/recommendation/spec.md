@@ -8,7 +8,7 @@ What the app recommends for a bean, grinder and method: a starting grind setting
 ### Requirement: Inputs and result
 The app SHALL make a recommendation for a bean, user grinder and method, and optionally a user brewer and bag. It SHALL hold a starting setting with its source and the nudge reasoning, and a recipe with its grind range when one matches. Recipes made for the user's brewer are preferred. Without a recipe the rest of the recommendation MUST still be given.
 
-Status: partial. The nudged setting and its reasoning are built for espresso; recipes, brewers and bags do not exist yet.
+Status: partial. Built, except that the user cannot choose a brewer yet; recipes for any brewer they own are preferred.
 
 #### Scenario: Brewer preference
 - **WHEN** a recipe exists for the given brewer and another is generic
@@ -19,9 +19,7 @@ Status: partial. The nudged setting and its reasoning are built for espresso; re
 - **THEN** the recommendation holds the nudged setting and its reasoning, without a recipe
 
 ### Requirement: Setting source order
-The starting setting SHALL come from the first available of `last_brew_nudge`, `reference`, `recipe_range_midpoint`, in that order, and the recommendation names the source used. With none available there SHALL be no starting setting.
-
-Status: partial. Only the nudge from the last brew is built, so the source is not named yet.
+The starting setting SHALL come from the first available of `last_brew_nudge`, `reference`, `recipe_range_midpoint`, in that order, and the recommendation names the source used. A reference from before the last calibration MUST be ignored, and the offset of the bean, if any, is added to it. The middle of a range SHALL be rounded to a step of the dial. With none available there SHALL be no starting setting.
 
 #### Scenario: No history
 - **WHEN** there are no brews and no reference
@@ -30,6 +28,18 @@ Status: partial. Only the nudge from the last brew is built, so the source is no
 #### Scenario: No source
 - **WHEN** there are no brews, no reference and no recipe
 - **THEN** no setting is recommended
+
+#### Scenario: Reference with an offset
+- **WHEN** the bean has no brews, the reference for the method is 12, and the offset for the bean is -2
+- **THEN** the setting is 10, from the reference
+
+#### Scenario: Calibrated after the reference
+- **WHEN** the reference was set before the grinder was calibrated
+- **THEN** it is not used
+
+#### Scenario: Middle between two steps
+- **WHEN** the range is 1 to 30 on a dial with steps of 1
+- **THEN** the setting is 16
 
 ### Requirement: Nudge computed on read
 The nudge SHALL be computed on read from the latest brew for the same bean, user grinder and method: one grinder step finer when it is rated sour, coarser when bitter, unchanged when balanced or not rated. A brew from before the unit's `calibrated_at` MUST be ignored, and a rating of another bean MUST NOT be used. Nothing is stored.
@@ -56,8 +66,6 @@ The nudge SHALL be computed on read from the latest brew for the same bean, user
 
 ### Requirement: Freshness
 When a bag is given, the recommendation SHALL include a freshness of `ok`, `resting` or `stale`, from the bag's roast date and the recipe's rest window.
-
-Status: planned.
 
 #### Scenario: Resting
 - **WHEN** the bag is inside the rest window's start
