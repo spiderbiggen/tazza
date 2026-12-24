@@ -31,7 +31,7 @@ A brewer model SHALL declare a category (`espresso`, `filter`, `immersion` or `o
 - **THEN** its temperature control is `adjustable`
 
 ### Requirement: Grind references
-A user MAY store per-method anchors and per-bean offsets on a user grinder, via `GET/PUT /v1/me/grinders/{id}/references`. A reference SHALL hold a method, a grind setting inside the range of the grinder, when it was set, and optionally an offset per bean, counted on the dial that a nudge moves. There SHALL be no conversion between grinders.
+A user MAY store per-method anchors and per-bean offsets on a user grinder, via `GET/PUT /api/v1/me/grinders/{id}/references`. A reference SHALL hold a method, a grind setting inside the range of the grinder, when it was set, and optionally an offset per bean, counted on the dial that a nudge moves. There SHALL be no conversion between grinders.
 
 #### Scenario: Reference stored
 - **WHEN** a user saves "espresso is 12 clicks" for a grinder
@@ -56,7 +56,7 @@ A machine sold under several brands SHALL be one grinder model, with one primary
 - **THEN** the Smart Grinder Pro appears once, under Sage, with its Breville name among the aliases
 
 ### Requirement: Managing own grinders
-A user SHALL be able to list their own grinders with `GET /v1/me/grinders`, add or edit one with `PUT /v1/me/grinders/{id}`, and delete one with `DELETE /v1/me/grinders/{id}`, with a token. Nickname, `calibrated_at` and notes can be edited; changing the model MUST be rejected with 422. Other users' grinders MUST be reported as not found.
+A user SHALL be able to list their own grinders with `GET /api/v1/me/grinders`, add or edit one with `PUT /api/v1/me/grinders/{id}`, and delete one with `DELETE /api/v1/me/grinders/{id}`, with a token. Nickname, `calibrated_at` and notes can be edited; changing the model MUST be rejected with 422. Other users' grinders MUST be reported as not found.
 
 #### Scenario: Add a grinder
 - **WHEN** a user sends a grinder with an existing model and a new id
@@ -90,7 +90,7 @@ The step of a grinder model's dial SHALL be the smallest change worth making, in
 - **THEN** the brew is saved with 14.3
 
 ### Requirement: Managing own bags
-A user SHALL be able to list their own bags with `GET /v1/bags`, optionally of one bean, the latest roast date first and bags without one last. They SHALL be able to add or replace one with `PUT /v1/bags/{id}` and delete one with `DELETE /v1/bags/{id}`. Every bag endpoint SHALL need a token and SHALL only reach the caller's own bags, also for an admin.
+A user SHALL be able to list their own bags with `GET /api/v1/bags`, optionally of one bean, the latest roast date first and bags without one last. They SHALL be able to add or replace one with `PUT /api/v1/bags/{id}` and delete one with `DELETE /api/v1/bags/{id}`. Every bag endpoint SHALL need a token and SHALL only reach the caller's own bags, also for an admin.
 
 #### Scenario: Add a bag
 - **WHEN** a user sends a bag with an existing bean and a new id
@@ -116,7 +116,7 @@ The weight of a bag MUST be above zero, its price MUST NOT be negative, and it M
 - **THEN** the system responds 422 and saves nothing
 
 ### Requirement: Managing own brewers
-A user SHALL be able to list their own brewers with `GET /v1/me/brewers`, add or edit one with `PUT /v1/me/brewers/{id}`, and delete one with `DELETE /v1/me/brewers/{id}`, with a token. Changing the model MUST be rejected with 422. Other users' brewers MUST be reported as not found.
+A user SHALL be able to list their own brewers with `GET /api/v1/me/brewers`, add or edit one with `PUT /api/v1/me/brewers/{id}`, and delete one with `DELETE /api/v1/me/brewers/{id}`, with a token. Changing the model MUST be rejected with 422. Other users' brewers MUST be reported as not found.
 
 #### Scenario: Add a brewer
 - **WHEN** a user sends a brewer with an existing model and a new id

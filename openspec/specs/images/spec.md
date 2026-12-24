@@ -6,7 +6,7 @@ Bean and roaster photos with server-side variants.
 ## Requirements
 
 ### Requirement: Upload
-`POST /v1/images` SHALL accept one multipart JPEG, PNG or WebP of at most 10 MiB, apply its EXIF orientation, drop all other metadata, and create WebP `thumb` (at most 256 px) and `full` (at most 1024 px) variants that keep transparency and are never enlarged. Originals SHALL NOT be kept. The type SHALL be taken from the content of the file, and anything else, such as SVG, is rejected.
+`POST /api/v1/images` SHALL accept one multipart JPEG, PNG or WebP of at most 10 MiB, apply its EXIF orientation, drop all other metadata, and create WebP `thumb` (at most 256 px) and `full` (at most 1024 px) variants that keep transparency and are never enlarged. Originals SHALL NOT be kept. The type SHALL be taken from the content of the file, and anything else, such as SVG, is rejected.
 
 #### Scenario: SVG rejected
 - **WHEN** a client uploads an SVG
@@ -32,7 +32,7 @@ Image metadata SHALL include the sha256 of the uploaded file, so identical files
 - **THEN** both responses have the same id, and one stored file is referenced
 
 ### Requirement: Serving
-`GET /v1/images/{id}?size=thumb|full` SHALL be cacheable forever, and gives `full` without a size. Images that a bean or roaster refers to are readable without a token; others need one. `DELETE /v1/images/{id}` SHALL remove an image and its files by the rules for shared rows: for its creator or an admin, and only when nothing references it.
+`GET /api/v1/images/{id}?size=thumb|full` SHALL be cacheable forever, and gives `full` without a size. Images that a bean or roaster refers to are readable without a token; others need one. `DELETE /api/v1/images/{id}` SHALL remove an image and its files by the rules for shared rows: for its creator or an admin, and only when nothing references it.
 
 #### Scenario: Referenced image
 - **WHEN** a client deletes an image still used by a bean
