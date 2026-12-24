@@ -172,6 +172,11 @@ internal fun RecipeCard(
                 }
             }
             RecipeStats(recommendation, isEspresso)
+            recommendation.recipe?.let { recipe ->
+                listOfNotNull(recipe.tempNote, recipe.notes).forEach {
+                    Text(it, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
             FlowRow {
                 recommendation.recipe?.let { DoseButtons(it.doseG, actions.onChooseDose) }
                 EditRecipeButton(recommendation) { actions.onEditRecipe(recommendation) }
