@@ -50,6 +50,7 @@ import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
+import com.spiderbiggen.tazza.presentation.offline.OfflineNoticeViewModel
 import com.spiderbiggen.tazza.presentation.timer.TimerViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -114,5 +115,6 @@ val presentationModule = module {
         CatalogFormViewModel(key, store, get(), get(), get())
     }
     viewModel { ShopImportViewModel(get(), get(), get()) }
+    viewModel { OfflineNoticeViewModel(get()) }
     viewModel { LoginViewModel(get(), get(), get()) }
 }

@@ -6,4 +6,5 @@
     <exclude domain="file" path="datastore/tazza_auth_token" />
     <exclude domain="sharedpref" path="tazza_auth_token_keyset.xml" />
     <exclude domain="database" path="." />
+    <exclude domain="file" path="waiting_photos" />
 </full-backup-content>

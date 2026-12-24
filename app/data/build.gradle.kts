@@ -89,11 +89,13 @@ kotlin {
             implementation(libs.androidx.room3.runtime)
             implementation(libs.androidx.sqlite.framework)
             implementation(libs.androidx.datastore)
+            implementation(libs.androidx.work.runtime)
             implementation(libs.tink.android)
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.androidx.datastore)
             implementation(libs.tink.android)
+            implementation(libs.androidx.work.testing)
             implementation(libs.robolectric)
         }
         commonMain {
