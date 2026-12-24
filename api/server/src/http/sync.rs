@@ -44,14 +44,16 @@ pub struct SyncChanges {
     cursor: Timestamp,
     bags: Vec<Bag>,
     brews: Vec<Brew>,
-    /// The caller's own, and the public ones that are built in or that they brewed with.
     recipes: Vec<Recipe>,
-    /// The caller's own and the built-in ones.
     methods: Vec<Method>,
     user_grinders: Vec<UserGrinder>,
     /// The references of each of the `user_grinders`.
     grind_references: Vec<GrinderReferences>,
     user_brewers: Vec<UserBrewer>,
+    /// The public recipes of others that are built in or that the caller brewed with.
+    shared_recipes: Vec<Recipe>,
+    /// The built-in ones.
+    shared_methods: Vec<Method>,
     /// The shared rows that the caller's rows refer to.
     beans: Vec<Bean>,
     /// The roasters of the beans that the caller's rows refer to.
@@ -93,6 +95,8 @@ impl From<Changes> for SyncChanges {
             brews: all(changes.brews),
             recipes: all(changes.recipes),
             methods: all(changes.methods),
+            shared_recipes: all(changes.shared_recipes),
+            shared_methods: all(changes.shared_methods),
             user_grinders,
             grind_references,
             user_brewers: all(changes.user_brewers),
