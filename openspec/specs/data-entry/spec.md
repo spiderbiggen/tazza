@@ -7,7 +7,7 @@ How the user adds what a brew needs from the app: beans and their roasters in th
 ## Requirements
 
 ### Requirement: New bean form
-The app SHALL let a logged-in user add a bean with a name and optionally a roaster, origin country, process, variety, roast level, flavour tags, tasting notes and whether it is a blend. Only the name SHALL be required. After saving, the app SHALL show the new bean's detail screen, from which going back leads to the list.
+The app SHALL let a logged-in user add a bean with a name and optionally a roaster, origin country, process, variety, roast level, flavour tags, tasting notes, barcode and whether it is a blend. Only the name SHALL be required. After saving, the app SHALL show the new bean's detail screen, from which going back leads to the list.
 
 #### Scenario: Only a name
 - **WHEN** the user enters a name and nothing else, and saves
@@ -24,6 +24,10 @@ The app SHALL let a logged-in user add a bean with a name and optionally a roast
 #### Scenario: Back after saving
 - **WHEN** the user goes back from the detail screen of the bean they just added
 - **THEN** the bean list is shown, not the form
+
+#### Scenario: Barcode
+- **WHEN** the user enters the digits of the barcode on the bag
+- **THEN** the bean is stored with that barcode
 
 ### Requirement: Roaster of a new bean
 The bean form SHALL suggest existing roasters that match what the user types, ignoring case. It SHALL offer to add the typed name as a new roaster only when no roaster has that name. A new roaster MUST be created only when the user chose to add it, and only when the bean is saved.
