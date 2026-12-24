@@ -15,9 +15,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class AddBeanFormTest {
+class BeanFormTest {
     private val ids = NewBeanIds("bean", "roaster")
-    private val named = AddBeanForm(name = "Gesha")
+    private val named = BeanForm(name = "Gesha")
 
     private fun typed(roaster: String) =
         named.copy(roaster = roaster).roasterSuggestions(sampleRoasters)
@@ -54,8 +54,7 @@ class AddBeanFormTest {
 
     @Test
     fun `given blank fields when converted then they are not set and the name is trimmed`() {
-        val bean =
-            AddBeanForm(name = " Gesha ", origin = " ", flavorNotes = " , plum ,").toBean(ids)
+        val bean = BeanForm(name = " Gesha ", origin = " ", flavorNotes = " , plum ,").toBean(ids)
 
         assertEquals("Gesha", bean.name)
         assertNull(bean.originCountry)

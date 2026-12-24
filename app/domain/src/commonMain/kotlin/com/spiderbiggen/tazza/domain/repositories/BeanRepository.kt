@@ -17,4 +17,10 @@ interface BeanRepository {
      * a lost response is therefore safe. Its roaster must exist.
      */
     suspend fun saveBean(bean: Bean): Either<DomainError, Unit>
+
+    /**
+     * Deletes a bean. Gives [DomainError.InUse] while something of the user refers to it, and
+     * [DomainError.Forbidden] when it is not theirs or others use it.
+     */
+    suspend fun deleteBean(id: BeanId): Either<DomainError, Unit>
 }

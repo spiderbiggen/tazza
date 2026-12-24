@@ -13,10 +13,12 @@ import kotlinx.serialization.Serializable
  * app.
  *
  * [lastChoice] is the roaster chosen last, which counts only while [roaster] still has its name.
- * [ids] is set by the first attempt to save.
+ * [otherRoastLevel] is a stored level that the app does not know, which counts while no other is
+ * chosen. [ids] is set by the first attempt to save, and [isStarted] once the values of an existing
+ * bean are filled in.
  */
 @Serializable
-internal data class AddBeanForm(
+internal data class BeanForm(
     val name: String = "",
     val roaster: String = "",
     val lastChoice: RoasterChoice? = null,
@@ -27,7 +29,10 @@ internal data class AddBeanForm(
     val flavorTags: Set<String> = emptySet(),
     val flavorNotes: String = "",
     val isBlend: Boolean = false,
+    val barcode: String = "",
+    val otherRoastLevel: String? = null,
     val ids: NewBeanIds? = null,
+    val isStarted: Boolean = false,
 )
 
 /** A roaster the user chose by [name]. Its [id] is null when it has to be added. */
@@ -40,26 +45,26 @@ internal data class AddBeanForm(
 internal data class RoasterSuggestions(val existing: List<Roaster>, val canAdd: Boolean)
 
 /** The chosen roaster, or null when none is chosen or the text was changed since. */
-internal val AddBeanForm.chosenRoaster: RoasterChoice?
+internal val BeanForm.chosenRoaster: RoasterChoice?
     get() = lastChoice?.takeIf { it.name.trim() == roaster.trim() }
 
 /** True when there is text for which no roaster was chosen. */
-internal val AddBeanForm.needsRoasterChoice: Boolean
+internal val BeanForm.needsRoasterChoice: Boolean
     get() = roaster.isNotBlank() && chosenRoaster == null
 
-internal val AddBeanForm.canSave: Boolean
+internal val BeanForm.canSave: Boolean
     get() = name.isNotBlank() && !needsRoasterChoice
 
 /** Chooses a [choice], and shows its name as the text. */
-internal fun AddBeanForm.withRoaster(choice: RoasterChoice): AddBeanForm =
+internal fun BeanForm.withRoaster(choice: RoasterChoice): BeanForm =
     copy(roaster = choice.name, lastChoice = choice)
 
 /** Adds or removes the flavour tag with this [id]. */
-internal fun AddBeanForm.toggleTag(id: FlavorTagId): AddBeanForm =
+internal fun BeanForm.toggleTag(id: FlavorTagId): BeanForm =
     copy(flavorTags = if (id.value in flavorTags) flavorTags - id.value else flavorTags + id.value)
 
 /** Matches what is typed against [roasters], with an equal name first. */
-internal fun AddBeanForm.roasterSuggestions(roasters: List<Roaster>): RoasterSuggestions {
+internal fun BeanForm.roasterSuggestions(roasters: List<Roaster>): RoasterSuggestions {
     if (!needsRoasterChoice) return RoasterSuggestions(emptyList(), canAdd = false)
     val typed = roaster.trim()
     val (equal, others) =
@@ -70,7 +75,7 @@ internal fun AddBeanForm.roasterSuggestions(roasters: List<Roaster>): RoasterSug
 }
 
 /** The bean to store under these [ids]. The id of a new roaster is not in it yet. */
-internal fun AddBeanForm.toBean(ids: NewBeanIds): Bean =
+internal fun BeanForm.toBean(ids: NewBeanIds): Bean =
     Bean(
         id = BeanId(ids.bean),
         roasterId = chosenRoaster?.id?.let(::RoasterId),
@@ -82,11 +87,30 @@ internal fun AddBeanForm.toBean(ids: NewBeanIds): Bean =
         flavorNotes = flavorNotes.split(',').map(String::trim).filter(String::isNotEmpty),
         flavorTags = flavorTags.map(::FlavorTagId),
         isBlend = isBlend,
-        barcode = null,
+        barcode = barcode.trimmedOrNull(),
+        otherRoastLevel = otherRoastLevel,
+    )
+
+/** The form with the values of this bean, whose roaster has the name [roasterName]. */
+internal fun Bean.toForm(roasterName: String?): BeanForm =
+    BeanForm(
+        name = name,
+        roaster = roasterName.orEmpty(),
+        lastChoice = roasterName?.let { RoasterChoice(it, roasterId?.value) },
+        origin = originCountry.orEmpty(),
+        process = process.orEmpty(),
+        variety = variety.orEmpty(),
+        roastLevel = roastLevel,
+        flavorTags = flavorTags.map { it.value }.toSet(),
+        flavorNotes = flavorNotes.joinToString(", "),
+        isBlend = isBlend,
+        barcode = barcode.orEmpty(),
+        otherRoastLevel = otherRoastLevel,
+        isStarted = true,
     )
 
 /** The roaster to store before the bean, or null when none has to be added. */
-internal fun AddBeanForm.toNewRoaster(ids: NewBeanIds): Roaster? =
+internal fun BeanForm.toNewRoaster(ids: NewBeanIds): Roaster? =
     chosenRoaster
         ?.takeIf { it.id == null }
         ?.let { Roaster(RoasterId(ids.roaster), it.name, country = null, website = null) }

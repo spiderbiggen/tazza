@@ -33,29 +33,31 @@ import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-class AddBeanScreenTest {
-    private var state by mutableStateOf(AddBeanUiState())
-    private val texts = AddBeanTexts()
+class BeanFormScreenTest {
+    private var state by mutableStateOf(BeanFormUiState())
+    private val texts = BeanFormTexts()
     private val calls = mutableListOf<String>()
 
     private val loaded =
-        AddBeanUiState(
-            AddBeanForm(name = "Gesha"),
+        BeanFormUiState(
+            BeanForm(name = "Gesha"),
             Choices.Loaded(sampleRoasters),
             Choices.Loaded(sampleFlavorTags),
         )
 
-    private fun ComposeUiTest.show(shown: AddBeanUiState) {
+    private fun ComposeUiTest.show(shown: BeanFormUiState) {
         state = shown
         texts.show(shown.form)
         val actions =
-            AddBeanActions(
+            BeanFormActions(
                 onEdit = { change ->
                     val form = change(state.form)
                     texts.show(form)
                     state = state.copy(form = form)
                 },
                 onSave = { calls += "save" },
+                onDelete = { calls += "delete" },
+                onRetry = { calls += "retry" },
                 onRetryRoasters = { calls += "roasters" },
                 onRetryFlavorTags = { calls += "tags" },
                 onLogin = { calls += "login" },
@@ -64,16 +66,16 @@ class AddBeanScreenTest {
         setContent {
             // The view model copies what is typed into the form.
             LaunchedEffect(Unit) {
-                snapshotFlow { texts.copyInto(AddBeanForm()) }
+                snapshotFlow { texts.copyInto(BeanForm()) }
                     .collect { actions.onEdit { texts.copyInto(it) } }
             }
-            TazzaTheme { AddBeanScreen(state, texts, actions) }
+            TazzaTheme { BeanFormScreen(state, texts, actions) }
         }
     }
 
     @Test
     fun `given an empty form when a name is typed then it can be saved`() = runComposeUiTest {
-        show(loaded.copy(form = AddBeanForm()))
+        show(loaded.copy(form = BeanForm()))
         onNodeWithText("New bean").assertIsDisplayed()
         onNodeWithText("Save").assertIsNotEnabled()
 
@@ -153,7 +155,7 @@ class AddBeanScreenTest {
         show(loaded)
 
         val typed =
-            listOf("Origin country", "Process", "Variety", "Tasting notes").onEach {
+            listOf("Origin country", "Process", "Variety", "Tasting notes", "Barcode").onEach {
                 onNodeWithText(it).performScrollTo().performTextInput("My $it")
             }
         waitForIdle()
@@ -161,7 +163,7 @@ class AddBeanScreenTest {
         val form = state.form
         assertEquals(
             typed.map { "My $it" },
-            listOf(form.origin, form.process, form.variety, form.flavorNotes),
+            listOf(form.origin, form.process, form.variety, form.flavorNotes, form.barcode),
         )
     }
 
@@ -194,7 +196,7 @@ class AddBeanScreenTest {
     @Test
     fun `given a save that runs when shown then there is progress and nothing can be changed`() =
         runComposeUiTest {
-            show(loaded.copy(form = sampleBeanForm, isSaving = true))
+            show(loaded.copy(form = sampleBeanForm, isSending = true))
 
             onNodeWithContentDescription("Loading", useUnmergedTree = true).assertExists()
             onNodeWithText("Save").assertDoesNotExist()
@@ -213,7 +215,7 @@ class AddBeanScreenTest {
             )
         expected.forEach { (error, text) ->
             runComposeUiTest {
-                show(loaded.copy(saveError = error))
+                show(loaded.copy(sendError = error))
                 onNodeWithText(text).assertIsDisplayed()
                 onNodeWithText("Your bean is not saved yet.").assertIsDisplayed()
                 onNodeWithText("Save").assertIsEnabled()
@@ -224,4 +226,43 @@ class AddBeanScreenTest {
 
         assertEquals(listOf("login"), calls)
     }
+
+    private val existing = loaded.copy(form = sampleBeanForm.copy(isStarted = true), isNew = false)
+
+    @Test
+    fun `given an existing bean when deleted then it is confirmed first`() = runComposeUiTest {
+        show(existing)
+        onNodeWithText("Edit bean").assertIsDisplayed()
+
+        onNodeWithText("Delete bean").performScrollTo().performClick()
+        onNodeWithText("Delete \u201CPink Bourbon\u201D?").assertIsDisplayed()
+        onNodeWithText("It disappears from the catalog for everyone.").assertIsDisplayed()
+        assertEquals(emptyList(), calls)
+        onNodeWithText("Delete").performClick()
+
+        assertEquals(listOf("delete"), calls)
+    }
+
+    @Test
+    fun `given a refusal when shown then it says why and that nothing changed`() =
+        runComposeUiTest {
+            show(existing.copy(sendError = ErrorMessage.UsedByOthers))
+
+            onNodeWithText("You can no longer change this, because others use it")
+                .assertIsDisplayed()
+            onNodeWithText("The bean is not changed.").assertIsDisplayed()
+        }
+
+    @Test
+    fun `given an existing bean that is not loaded when shown then there is no form`() =
+        runComposeUiTest {
+            show(BeanFormUiState(isNew = false))
+            onNodeWithContentDescription("Loading").assertIsDisplayed()
+            onNodeWithText("Save").assertDoesNotExist()
+
+            state = state.copy(loadError = ErrorMessage.Unavailable)
+            onNodeWithText("Retry").performClick()
+
+            assertEquals(listOf("retry"), calls)
+        }
 }

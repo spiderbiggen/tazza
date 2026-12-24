@@ -18,6 +18,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
+import com.spiderbiggen.tazza.design.components.TazzaEditButton
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
@@ -34,6 +35,7 @@ import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import com.spiderbiggen.tazza.presentation.preview.twoDialNudge
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_bag
+import com.spiderbiggen.tazza.presentation.resources.edit_bean
 import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.log_brew
 import kotlinx.collections.immutable.persistentListOf
@@ -43,7 +45,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * One bean's facts and the user's brews of it, connected to its [viewModel]. "Log brew" calls
  * [onLogBrew] and "Add bag" calls [onAddBag], with whether the user is logged in. [onLogin] is for
- * a login that the server no longer accepts.
+ * a login that the server no longer accepts, and [onEdit] is offered to who may change the bean.
  */
 @Composable
 internal fun BeanDetailScreen(
@@ -52,9 +54,11 @@ internal fun BeanDetailScreen(
     onLogBrew: (isLoggedIn: Boolean) -> Unit,
     onAddBag: (isLoggedIn: Boolean) -> Unit,
     onLogin: () -> Unit,
+    onEdit: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val brews by viewModel.brews.collectAsStateWithLifecycle()
+    val canChange by viewModel.canChange.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     BeanDetailScreen(
         state = state,
@@ -67,6 +71,7 @@ internal fun BeanDetailScreen(
                 onAddBag = { scope.launch { onAddBag(viewModel.isLoggedIn()) } },
                 onRetryBrews = viewModel::loadBrews,
                 onLogin = onLogin,
+                onEdit = onEdit.takeIf { canChange },
             ),
     )
 }
@@ -79,6 +84,8 @@ internal class BeanDetailActions(
     val onAddBag: () -> Unit = {},
     val onRetryBrews: () -> Unit = {},
     val onLogin: () -> Unit = {},
+    /** Null when the user may not change the bean. */
+    val onEdit: (() -> Unit)? = null,
 )
 
 /** One bean's facts and [brews] in the given [state]. */
@@ -95,6 +102,11 @@ internal fun BeanDetailScreen(
         },
         modifier = modifier,
         navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        actions = {
+            if (actions.onEdit != null) {
+                TazzaEditButton(actions.onEdit, stringResource(Res.string.edit_bean))
+            }
+        },
         bottomBar = { if (state is BeanDetailUiState.Content) BeanActionBar(actions) },
     ) { padding ->
         when (state) {
@@ -141,7 +153,11 @@ private fun BeanActionBar(actions: BeanDetailActions) {
 private fun BeanDetailPreview() {
     val brews = BrewsUiState.Content(persistentListOf(fullBrew, minimalBrew), twoDialNudge)
     TazzaTheme {
-        BeanDetailScreen(BeanDetailUiState.Content(completeDetail), brews, BeanDetailActions())
+        BeanDetailScreen(
+            BeanDetailUiState.Content(completeDetail),
+            brews,
+            BeanDetailActions(onEdit = {}),
+        )
     }
 }
 

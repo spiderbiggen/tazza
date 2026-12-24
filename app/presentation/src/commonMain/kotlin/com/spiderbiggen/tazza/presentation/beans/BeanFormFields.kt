@@ -44,7 +44,7 @@ internal fun FactField(state: TextFieldState, label: String, enabled: Boolean) {
 
 /** The roaster's name, with the roasters that match it or the offer to add it. */
 @Composable
-internal fun RoasterField(state: AddBeanUiState, text: TextFieldState, actions: AddBeanActions) {
+internal fun RoasterField(state: BeanFormUiState, text: TextFieldState, actions: BeanFormActions) {
     val form = state.form
     Column(verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs)) {
         FactField(text, stringResource(Res.string.label_roaster), state.canEdit)
@@ -67,7 +67,7 @@ internal fun RoasterField(state: AddBeanUiState, text: TextFieldState, actions: 
 @Composable
 private fun RoasterOptions(
     suggestions: RoasterSuggestions,
-    form: AddBeanForm,
+    form: BeanForm,
     enabled: Boolean,
     onChoose: (RoasterChoice) -> Unit,
 ) {
@@ -102,7 +102,7 @@ private fun Hint(text: String) {
 
 /** The roast levels, of which one can be chosen. */
 @Composable
-internal fun RoastLevelField(state: AddBeanUiState, actions: AddBeanActions) {
+internal fun RoastLevelField(state: BeanFormUiState, actions: BeanFormActions) {
     Labelled(stringResource(Res.string.label_roast)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
             RoastLevel.entries.forEach { level ->
@@ -124,7 +124,7 @@ internal fun RoastLevelField(state: AddBeanUiState, actions: AddBeanActions) {
 
 /** The flavour tags, of which any number can be chosen. */
 @Composable
-internal fun FlavorTagsField(state: AddBeanUiState, actions: AddBeanActions) {
+internal fun FlavorTagsField(state: BeanFormUiState, actions: BeanFormActions) {
     Labelled(stringResource(Res.string.label_flavour)) {
         when (val tags = state.flavorTags) {
             Choices.Loading -> Unit

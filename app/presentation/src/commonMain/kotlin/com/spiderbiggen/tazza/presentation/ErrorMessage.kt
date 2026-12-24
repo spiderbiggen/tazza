@@ -43,3 +43,11 @@ internal fun DomainError.toPersonalErrorMessage(
     notFound: ErrorMessage = ErrorMessage.Unknown
 ): ErrorMessage =
     if (this == DomainError.Unauthorized) ErrorMessage.LoginExpired else toErrorMessage(notFound)
+
+/** Like [toPersonalErrorMessage], for loading, storing or deleting a row of the shared catalog. */
+internal fun DomainError.toCatalogErrorMessage(notFound: ErrorMessage): ErrorMessage =
+    when (this) {
+        DomainError.Forbidden -> ErrorMessage.UsedByOthers
+        DomainError.InUse -> ErrorMessage.InUse
+        else -> toPersonalErrorMessage(notFound)
+    }

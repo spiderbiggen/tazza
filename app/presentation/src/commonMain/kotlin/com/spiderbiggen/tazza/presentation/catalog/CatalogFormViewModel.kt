@@ -9,7 +9,7 @@ import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
-import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
+import com.spiderbiggen.tazza.presentation.toCatalogErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,10 +109,4 @@ internal class CatalogFormViewModel(
     }
 }
 
-/** The reason that a shared row could not be loaded, stored or deleted. */
-private fun DomainError.toMessage(): ErrorMessage =
-    when (this) {
-        DomainError.Forbidden -> ErrorMessage.UsedByOthers
-        DomainError.InUse -> ErrorMessage.InUse
-        else -> toPersonalErrorMessage(notFound = ErrorMessage.NotInCatalog)
-    }
+private fun DomainError.toMessage() = toCatalogErrorMessage(notFound = ErrorMessage.NotInCatalog)

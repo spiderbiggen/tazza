@@ -69,11 +69,18 @@ internal class FakeBeanRepository(
     override suspend fun getBean(id: BeanId): Either<DomainError, Bean> =
         beans.find { it.id == id }?.right() ?: DomainError.NotFound.left()
 
+    override suspend fun deleteBean(id: BeanId) = saveResult.onRight {
+        beans.removeAll { it.id == id }
+        changes.announce()
+    }
+
     override suspend fun saveBean(bean: Bean) = saveResult.also {
         attempts += bean
         if (it.isRight()) {
+            // As the server does: the user who is logged in added it, and that never changes.
+            val creator = beans.find { old -> old.id == bean.id }?.createdBy ?: UserId("me")
             beans.removeAll { old -> old.id == bean.id }
-            beans += bean
+            beans += bean.copy(createdBy = creator)
             changes.announce()
         }
     }

@@ -36,6 +36,8 @@ internal fun ApiBean.toDomain() =
         flavorTags = flavorTags.orEmpty().map(::FlavorTagId),
         isBlend = isBlend,
         barcode = barcode,
+        otherRoastLevel = roastLevel?.takeIf { parseRoastLevel(it) == null },
+        createdBy = UserId(createdBy),
     )
 
 internal fun Roaster.toApiFields() =
@@ -50,7 +52,7 @@ internal fun Bean.toApiFields() =
         isBlend = isBlend,
         originCountry = originCountry,
         process = process,
-        roastLevel = roastLevel?.toApiValue(),
+        roastLevel = roastLevel?.toApiValue() ?: otherRoastLevel,
         roasterId = roasterId?.value,
         variety = variety,
     )
