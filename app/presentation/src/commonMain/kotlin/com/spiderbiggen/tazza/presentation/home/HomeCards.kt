@@ -39,8 +39,11 @@ import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowTitle
 import com.spiderbiggen.tazza.presentation.photos.BeanPicture
 import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.adapt_recipe
 import com.spiderbiggen.tazza.presentation.resources.add_grinder
+import com.spiderbiggen.tazza.presentation.resources.add_recipe
 import com.spiderbiggen.tazza.presentation.resources.bag_size
+import com.spiderbiggen.tazza.presentation.resources.edit_recipe
 import com.spiderbiggen.tazza.presentation.resources.home_degrees
 import com.spiderbiggen.tazza.presentation.resources.home_dose
 import com.spiderbiggen.tazza.presentation.resources.home_grind_on
@@ -167,6 +170,7 @@ internal fun RecipeCard(
                 }
             }
             RecipeStats(recommendation, isEspresso)
+            EditRecipeButton(recommendation) { actions.onEditRecipe(recommendation) }
             GrindCard(recommendation, home.gear.grinders, actions)
             Button(
                 { actions.onStartBrew(recommendation) },
@@ -186,6 +190,20 @@ internal fun RecipeCard(
                 )
             }
         }
+    }
+}
+
+/** Opens the recipe, as a copy when it is built in, or a new one when there is none. */
+@Composable
+private fun EditRecipeButton(recommendation: Recommendation, onClick: () -> Unit) {
+    val label =
+        when (recommendation.recipe?.isBuiltIn) {
+            null -> Res.string.add_recipe
+            true -> Res.string.adapt_recipe
+            false -> Res.string.edit_recipe
+        }
+    TextButton(onClick) {
+        Text(stringResource(label), color = MaterialTheme.colorScheme.onTertiaryContainer)
     }
 }
 

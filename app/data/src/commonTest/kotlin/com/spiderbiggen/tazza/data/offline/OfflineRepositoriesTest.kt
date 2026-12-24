@@ -19,6 +19,7 @@ import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.domain.models.TempControl
@@ -251,6 +252,15 @@ class OfflineRepositoriesTest {
                 }
             recipes.map { list -> names + list.map { it.name } }
         }
+        val recipes = koin.get<RecipeRepository>()
+        val mine = checkNotNull(recipes.getRecipes().getOrNull()).last()
+        val another = mine.copy(id = RecipeId("c4"), name = "Another", isPublic = true)
+
+        assertEquals(Unit.right(), recipes.saveRecipe(another))
+        assertEquals(Unit.right(), recipes.deleteRecipe(mine.id))
+
+        val stored = recipes.getRecipes().getOrNull()?.last()
+        assertEquals(another, stored?.copy(updatedAt = another.updatedAt))
     }
 
     @Test

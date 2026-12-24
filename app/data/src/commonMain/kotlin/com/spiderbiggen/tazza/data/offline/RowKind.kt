@@ -36,7 +36,7 @@ internal class RowKind<T>(
     companion object {
         val Bags = RowKind("bag", Bag.serializer(), "/v1/bags") { it.id }
         val Brews = RowKind("brew", Brew.serializer(), "/v1/brews") { it.id }
-        val Recipes = RowKind("recipe", Recipe.serializer()) { it.id }
+        val Recipes = RowKind("recipe", Recipe.serializer(), "/v1/me/recipes") { it.id }
         val Methods = RowKind("method", Method.serializer()) { it.id }
         val UserGrinders =
             RowKind("user_grinder", UserGrinder.serializer(), "/v1/me/grinders") { it.id }

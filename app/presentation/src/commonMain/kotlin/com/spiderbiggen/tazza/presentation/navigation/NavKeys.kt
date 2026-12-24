@@ -84,6 +84,21 @@ internal data class GearFormKey(
 /** The usual settings of the user's grinder with this [id]. */
 @Serializable internal data class GrindSettingsKey(val id: String) : NavKey
 
+/** The user's own recipes and the built-in ones. */
+@Serializable internal data object RecipeListKey : NavKey
+
+/**
+ * The form for the user's own recipe with this [id], which [isNew] or exists. A new one starts with
+ * the values of the recipe [copyOf], or else with the method with this [methodId].
+ */
+@Serializable
+internal data class RecipeFormKey(
+    val id: String,
+    val isNew: Boolean,
+    val copyOf: String? = null,
+    val methodId: String? = null,
+) : NavKey
+
 /**
  * The login screen. After a login it makes place for [continueTo], or for the screen below it when
  * that is null.
@@ -112,6 +127,8 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(GearKey::class)
             subclass(GearFormKey::class)
             subclass(GrindSettingsKey::class)
+            subclass(RecipeListKey::class)
+            subclass(RecipeFormKey::class)
             subclass(AccountKey::class)
             subclass(LoginKey::class)
         }

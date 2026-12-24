@@ -12,6 +12,7 @@ import com.spiderbiggen.tazza.presentation.resources.error_login_expired
 import com.spiderbiggen.tazza.presentation.resources.error_not_a_shop
 import com.spiderbiggen.tazza.presentation.resources.error_not_in_catalog
 import com.spiderbiggen.tazza.presentation.resources.error_photo_unusable
+import com.spiderbiggen.tazza.presentation.resources.error_recipe_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_shop_read_again
 import com.spiderbiggen.tazza.presentation.resources.error_shop_unavailable
 import com.spiderbiggen.tazza.presentation.resources.error_too_many_attempts
@@ -27,6 +28,7 @@ internal enum class ErrorMessage(val resource: StringResource) {
     BeanNotFound(Res.string.error_bean_not_found),
     BagNotFound(Res.string.error_bag_not_found),
     BrewNotFound(Res.string.error_brew_not_found),
+    RecipeNotFound(Res.string.error_recipe_not_found),
     GearNotFound(Res.string.error_gear_not_found),
     /** A shared row that no longer exists. */
     NotInCatalog(Res.string.error_not_in_catalog),

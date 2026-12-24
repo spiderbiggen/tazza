@@ -94,6 +94,7 @@
     <string name="label_nickname">Nickname</string>
     <string name="grinder_not_saved">Your grinder is not saved yet.</string>
     <string name="main_bags">Bags</string>
+    <string name="error_recipe_not_found">This recipe no longer exists</string>
     <string name="error_brew_not_found">This brew no longer exists</string>
     <string name="error_bag_not_found">This bag no longer exists</string>
     <string name="add_bag">Add bag</string>
@@ -405,4 +406,38 @@
         <item quantity="other">%1$d changes were not sent yet. They are lost if the server cannot be reached now.</item>
     </plurals>
     <string name="account_only_here">You are logged out on this device. The server could not be reached, so it does not know that yet.</string>
+    <string name="recipes_title">Recipes</string>
+    <string name="recipes_own">Your recipes</string>
+    <string name="recipes_builtin">Built-in recipes</string>
+    <string name="recipes_builtin_hint">Tap one to make your own version of it.</string>
+    <string name="recipes_none">You have no recipes of your own yet.</string>
+    <string name="recipe_for">For %1$s</string>
+    <string name="add_recipe">Add recipe</string>
+    <string name="edit_recipe">Edit recipe</string>
+    <string name="adapt_recipe">Adapt recipe</string>
+    <string name="all_recipes">All recipes</string>
+    <string name="recipe_not_saved">Your recipe is not changed.</string>
+    <string name="recipe_bean">Bean</string>
+    <string name="recipe_any_bean">Any bean</string>
+    <string name="recipe_any_brewer">Any brewer</string>
+    <string name="recipe_temp_note">Temperature in words</string>
+    <string name="recipe_temp_note_hint">Just off the boil</string>
+    <string name="recipe_rest">Best after roasting</string>
+    <string name="recipe_rest_from">From day</string>
+    <string name="recipe_rest_to">To day</string>
+    <string name="recipe_steps">Steps</string>
+    <string name="recipe_step">Step %1$s</string>
+    <string name="recipe_step_at">Starts at</string>
+    <string name="recipe_step_to">Up to</string>
+    <string name="recipe_step_note">Note</string>
+    <string name="recipe_step_add">Add step</string>
+    <string name="recipe_step_remove">Remove step</string>
+    <string name="recipe_step_remove_n">Remove step %1$s</string>
+    <string name="recipe_grind">Grind on %1$s</string>
+    <string name="recipe_grind_hint">From %1$s to %2$s</string>
+    <string name="recipe_share">Share with everyone</string>
+    <string name="recipe_share_hint">Anyone can read a shared recipe, also without a login.</string>
+    <string name="delete_recipe">Delete recipe</string>
+    <string name="delete_recipe_question">Delete this recipe?</string>
+    <string name="delete_recipe_consequence">Brews you made with it stay in your log.</string>
 </resources>
