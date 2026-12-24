@@ -93,9 +93,9 @@ internal fun RoastDateField(
         form.roastedOn?.let { RoastDateCard(it, today) }
     }
     if (showsCalendar) {
-        RoastDateDialog(
+        PastDateDialog(
             initial = form.roastedOn,
-            today = today,
+            last = today,
             onPick = { date -> onEdit { it.copy(roastedOn = date) } },
             onDismiss = { showsCalendar = false },
         )
@@ -126,26 +126,26 @@ private fun RoastDateCard(roastedOn: LocalDate, today: LocalDate) {
     }
 }
 
-/** A calendar with the days up to and including [today]. It works with midnight in UTC. */
+/** A calendar with the days up to and including [last]. It works with midnight in UTC. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RoastDateDialog(
+internal fun PastDateDialog(
     initial: LocalDate?,
-    today: LocalDate,
+    last: LocalDate,
     onPick: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val state =
         rememberDatePickerState(
             initialSelectedDateMillis = initial?.let { it.toEpochDays() * MILLIS_PER_DAY },
-            initialDisplayedMonthMillis = (initial ?: today).toEpochDays() * MILLIS_PER_DAY,
-            yearRange = today.year - 2..today.year,
+            initialDisplayedMonthMillis = (initial ?: last).toEpochDays() * MILLIS_PER_DAY,
+            yearRange = minOf(last.year - 2, initial?.year ?: last.year)..last.year,
             selectableDates =
                 object : SelectableDates {
                     override fun isSelectableDate(utcTimeMillis: Long) =
-                        utcTimeMillis / MILLIS_PER_DAY <= today.toEpochDays()
+                        utcTimeMillis / MILLIS_PER_DAY <= last.toEpochDays()
 
-                    override fun isSelectableYear(year: Int) = year <= today.year
+                    override fun isSelectableYear(year: Int) = year <= last.year
                 },
         )
     DatePickerDialog(
@@ -215,6 +215,6 @@ internal fun SizeField(
 }
 
 @Composable
-private fun ChipRow(content: @Composable () -> Unit) {
+internal fun ChipRow(content: @Composable () -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) { content() }
 }

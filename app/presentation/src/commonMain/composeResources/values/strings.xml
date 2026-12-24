@@ -117,6 +117,11 @@
     <string name="bag_roasted">Roasted %1$s</string>
     <string name="bag_no_roast_date">No roast date</string>
     <string name="bag_finished">Finished %1$s</string>
+    <string name="bag_bought">Bought %1$s</string>
+    <string name="bag_bought_today">Bought today</string>
+    <string name="bag_opened">Opened %1$s</string>
+    <string name="bag_opened_today">Opened today</string>
+    <string name="bag_price">Paid %1$s</string>
     <string name="bag_size">%1$s g</string>
     <string name="bag_this">This bag</string>
     <string name="bag_recipes">Recipes for this bean</string>
@@ -136,6 +141,10 @@
     <string name="label_bag">Bag</string>
     <string name="label_roast_date">Roast date</string>
     <string name="label_bag_size">Bag size</string>
+    <string name="label_bag_details">More about this bag</string>
+    <string name="label_price">Price</string>
+    <string name="date_pick_purchase">Pick purchase date</string>
+    <string name="date_pick_opened">Pick opening date</string>
     <string name="date_today">Today</string>
     <string name="date_yesterday">Yesterday</string>
     <string name="date_three_days">3 days ago</string>

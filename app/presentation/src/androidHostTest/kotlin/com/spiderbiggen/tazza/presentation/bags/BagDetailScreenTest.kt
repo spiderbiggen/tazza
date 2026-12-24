@@ -70,6 +70,8 @@ class BagDetailScreenTest {
             show(BagDetailUiState.Content(finishedDetail, sampleToday))
 
             onNodeWithText("Finished 20 Nov 2026").assertIsDisplayed()
+            onNodeWithText("Paid 14.50").assertIsDisplayed()
+            onNodeWithText("Gift").assertIsDisplayed()
             onNodeWithText("Past peak").assertDoesNotExist()
             onNodeWithText("Brew this bag").assertDoesNotExist()
             onNodeWithText("Reopen").performClick()
@@ -84,6 +86,7 @@ class BagDetailScreenTest {
             show(BagDetailUiState.Content(openDetail.copy(bag = bag), sampleToday))
 
             onNodeWithText("No roast date").assertIsDisplayed()
+            onNodeWithText("Paid", substring = true).assertDoesNotExist()
             onNodeWithText("left", substring = true).assertDoesNotExist()
             onNodeWithText("about", substring = true).assertDoesNotExist()
         }
