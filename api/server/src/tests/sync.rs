@@ -219,7 +219,7 @@ async fn the_first_sync_has_everything_of_the_user(pool: Pool) {
     assert_eq!(part(&changes, "user_brewers"), [id("me/brewers")]);
     assert_eq!(part(&changes, "recipes"), [id("me/recipes")]);
     assert_eq!(part(&changes, "methods"), [id("me/methods")]);
-    assert!(!part(&changes, "shared_recipes").is_empty());
+    assert_ne!(part(&changes, "shared_recipes"), [] as [&str; 0]);
     assert!(part(&changes, "shared_methods").contains(&ESPRESSO));
     assert_eq!(
         changes["grind_references"][0]["references"][0]["grind"]["main"],
