@@ -31,6 +31,11 @@ import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
+import com.spiderbiggen.tazza.presentation.photos.PhotoActions
+import com.spiderbiggen.tazza.presentation.photos.PhotoField
+import com.spiderbiggen.tazza.presentation.photos.PhotoPicker
+import com.spiderbiggen.tazza.presentation.photos.PhotoSubject
+import com.spiderbiggen.tazza.presentation.photos.rememberPhotoPicker
 import com.spiderbiggen.tazza.presentation.preview.sampleBeanForm
 import com.spiderbiggen.tazza.presentation.preview.sampleFlavorTags
 import com.spiderbiggen.tazza.presentation.preview.sampleRoasters
@@ -64,6 +69,7 @@ internal class BeanFormActions(
     val onRetryFlavorTags: () -> Unit = {},
     val onLogin: () -> Unit = {},
     val onBack: () -> Unit = {},
+    val photoPicker: PhotoPicker = PhotoPicker(),
 )
 
 /**
@@ -97,6 +103,7 @@ internal fun BeanFormScreen(
                 onRetryFlavorTags = viewModel::loadFlavorTags,
                 onLogin = onLogin,
                 onBack = onBack,
+                photoPicker = rememberPhotoPicker(viewModel.photos::upload),
             ),
     )
 }
@@ -158,6 +165,17 @@ internal fun BeanFormScreen(
 
 @Composable
 private fun BeanFields(state: BeanFormUiState, texts: BeanFormTexts, actions: BeanFormActions) {
+    PhotoField(
+        PhotoSubject.Bag,
+        state.form.photo.image,
+        state.photo,
+        state.canEdit,
+        PhotoActions(
+            actions.photoPicker,
+            onRemove = { actions.onEdit { it.copy(photo = it.photo.with(null)) } },
+            onLogin = actions.onLogin,
+        ),
+    )
     FactField(texts.name, stringResource(Res.string.label_bean_name), state.canEdit)
     RoasterField(state, texts.roaster, actions)
     FactField(texts.origin, stringResource(Res.string.label_origin), state.canEdit)

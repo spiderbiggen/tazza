@@ -10,6 +10,8 @@ import com.spiderbiggen.tazza.domain.models.TempControl
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.brews.parseNumber
 import com.spiderbiggen.tazza.presentation.components.show
+import com.spiderbiggen.tazza.presentation.photos.PhotoForm
+import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
 import kotlinx.serialization.Serializable
 
 /** What the form for a shared row of the catalog is about. Beans have a form of their own. */
@@ -40,7 +42,7 @@ internal enum class CatalogField {
 /**
  * What the user entered, as typed. It is saved as a whole, so it survives the system ending the
  * app. [burrTag] is not shown, but stored again as it was. [isStarted] is true once the values of
- * an existing row are filled in.
+ * an existing row are filled in. Only a roaster has a [photo], its logo.
  */
 @Serializable
 internal data class CatalogForm(
@@ -51,6 +53,7 @@ internal data class CatalogForm(
     val tempControl: TempControl? = null,
     val burrTag: String? = null,
     val isStarted: Boolean = false,
+    val photo: PhotoForm = PhotoForm(),
 ) {
     operator fun get(field: CatalogField): String = texts[field].orEmpty().trim()
 
@@ -106,6 +109,7 @@ internal data class CatalogFormUiState(
     val isSending: Boolean = false,
     val sendError: ErrorMessage? = null,
     val isDone: Boolean = false,
+    val photo: PhotoStatus = PhotoStatus.Idle,
 ) {
     /** False while the values of an existing row are not there. */
     val hasForm: Boolean
@@ -116,5 +120,5 @@ internal data class CatalogFormUiState(
         get() = hasForm && !isSending && !isDone
 
     val canSave: Boolean
-        get() = canEdit && isComplete
+        get() = canEdit && isComplete && photo != PhotoStatus.Uploading
 }

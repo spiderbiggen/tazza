@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.BeanThumb
 import com.spiderbiggen.tazza.design.components.RatingStars
 import com.spiderbiggen.tazza.design.components.StatValue
 import com.spiderbiggen.tazza.design.components.TazzaCard
@@ -36,7 +35,7 @@ import com.spiderbiggen.tazza.presentation.brews.label
 import com.spiderbiggen.tazza.presentation.brews.toDateText
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowTitle
-import com.spiderbiggen.tazza.presentation.mapping.toRoastShade
+import com.spiderbiggen.tazza.presentation.photos.BeanPicture
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_grinder
 import com.spiderbiggen.tazza.presentation.resources.bag_size
@@ -74,7 +73,7 @@ internal fun BagCard(
         ) {
             Muted(stringResource(Res.string.label_bag))
             Row(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md)) {
-                BeanThumb(bean.roastLevel?.toRoastShade())
+                BeanPicture(bean)
                 Column(verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs)) {
                     RowTitle(bean.name)
                     Muted(

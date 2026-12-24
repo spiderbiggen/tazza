@@ -306,4 +306,18 @@
     <string name="delete_bean">Delete bean</string>
     <string name="bean_not_changed">The bean is not changed.</string>
     <string name="label_barcode">Barcode</string>
+    <string name="photo_add">Add a photo of the bag</string>
+    <string name="photo_hint">One photo. You can replace it later.</string>
+    <string name="photo_description">Photo of the bag</string>
+    <string name="logo_add">Add the roaster's logo</string>
+    <string name="logo_hint">One logo. You can replace it later.</string>
+    <string name="logo_description">Logo of the roaster</string>
+    <string name="photo_replace">Replace</string>
+    <string name="photo_remove">Remove photo</string>
+    <string name="photo_sheet_title">Add a photo</string>
+    <string name="photo_take">Take a photo</string>
+    <string name="photo_choose">Choose from gallery</string>
+    <string name="photo_size_hint">Resized to 1024 px on your phone before upload.</string>
+    <string name="photo_uploading">Uploading the photo</string>
+    <string name="error_photo_unusable">This file cannot be used as a photo</string>
 </resources>

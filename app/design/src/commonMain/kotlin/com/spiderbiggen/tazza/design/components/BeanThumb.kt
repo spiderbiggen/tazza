@@ -24,15 +24,15 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * Bean thumbnail: a bean glyph on a tint of the colour for [roast], or on a neutral tint when the
- * roast is not known (null). Pass [photo] to replace the glyph with the bean's single optional
- * photo.
+ * roast is not known (null). Pass [photo] to put the bean's single optional photo in its place. It
+ * gets the glyph, to show while the photo is not there.
  */
 @Composable
 fun BeanThumb(
     roast: RoastShade?,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
-    photo: (@Composable () -> Unit)? = null,
+    photo: (@Composable (glyph: @Composable () -> Unit) -> Unit)? = null,
 ) {
     val color =
         roast?.let(TazzaTheme.extra.roast::getValue) ?: MaterialTheme.colorScheme.onSurfaceVariant
@@ -44,9 +44,7 @@ fun BeanThumb(
             .background(tint),
         contentAlignment = Alignment.Center,
     ) {
-        if (photo != null) {
-            photo()
-        } else {
+        val glyph: @Composable () -> Unit = {
             Icon(
                 painter = painterResource(Res.drawable.ic_bean),
                 contentDescription = null,
@@ -54,6 +52,7 @@ fun BeanThumb(
                 tint = color,
             )
         }
+        if (photo != null) photo(glyph) else glyph()
     }
 }
 

@@ -54,7 +54,8 @@ import org.koin.dsl.module
 
 /**
  * Koin module with the use cases and view models of the screens. The entry point must also load a
- * module that binds the `:domain` repository interfaces, and one with the [DeviceName].
+ * module that binds the `:domain` repository interfaces and the Coil components that load a photo,
+ * and one with the [DeviceName].
  */
 val presentationModule = module {
     factory<GetBeans> { GetBeansFromRepositories(get(), get()) }
@@ -76,7 +77,7 @@ val presentationModule = module {
     factory<SaveBean> { SaveBeanToRepositories(get(), get()) }
     viewModel { HomeViewModel(get(), get(), get()) }
     viewModel { CatalogViewModel(get(), get(), get(), get(), get()) }
-    factory { BeanStore(get(), get(), get()) }
+    factory { BeanStore(get(), get(), get(), get()) }
     viewModel { (key: BeanFormKey) ->
         BeanFormViewModel(key.id?.let(::BeanId), get(), get(), get(), get(), get())
     }
@@ -104,11 +105,11 @@ val presentationModule = module {
     viewModel { (key: CatalogFormKey) ->
         val store =
             when (key.kind) {
-                CatalogKind.Roaster -> RoasterStore(get())
+                CatalogKind.Roaster -> RoasterStore(get(), get())
                 CatalogKind.Grinder -> GrinderModelStore(get(), get())
                 CatalogKind.Brewer -> BrewerModelStore(get(), get())
             }
-        CatalogFormViewModel(key, store, get(), get())
+        CatalogFormViewModel(key, store, get(), get(), get())
     }
     viewModel { LoginViewModel(get(), get(), get()) }
 }

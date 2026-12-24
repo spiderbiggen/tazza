@@ -18,6 +18,10 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import coil3.ComponentRegistry
+import coil3.ImageLoader
+import coil3.compose.setSingletonImageLoaderFactory
+import coil3.request.crossfade
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.NavigationIcon
 import com.spiderbiggen.tazza.design.components.TazzaNavigationBar
@@ -67,12 +71,17 @@ import com.spiderbiggen.tazza.presentation.timer.TimerScreen
 import com.spiderbiggen.tazza.presentation.timer.toTimerSetup
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** The whole app. Koin must be started with [presentationModule] and the repositories. */
 @Composable
 fun App() {
+    val photoComponents = koinInject<ComponentRegistry>()
+    setSingletonImageLoaderFactory { context ->
+        ImageLoader.Builder(context).components(photoComponents).crossfade(true).build()
+    }
     TazzaTheme {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Navigation()

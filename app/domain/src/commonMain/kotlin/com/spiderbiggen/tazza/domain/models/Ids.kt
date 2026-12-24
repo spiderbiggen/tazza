@@ -37,3 +37,6 @@ import kotlin.jvm.JvmInline
 
 /** Identifier of a [Recipe]. */
 @JvmInline value class RecipeId(val value: String)
+
+/** Identifier of a stored photo. */
+@JvmInline value class ImageId(val value: String)

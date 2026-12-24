@@ -16,12 +16,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.BeanThumb
 import com.spiderbiggen.tazza.design.components.RoastMeter
 import com.spiderbiggen.tazza.design.components.TazzaTag
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.presentation.mapping.toRoastShade
+import com.spiderbiggen.tazza.presentation.photos.BeanPicture
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.label_flavour
 import com.spiderbiggen.tazza.presentation.resources.label_process
@@ -51,7 +51,7 @@ internal fun BeanFacts(
     val bean = detail.bean
     Column(modifier, verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.lg)) {
         Row(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.lg)) {
-            BeanThumb(roast = bean.roastLevel?.toRoastShade(), size = 72.dp)
+            BeanPicture(bean, size = 72.dp)
             Column(verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs)) {
                 Text(
                     bean.name,

@@ -26,6 +26,11 @@ import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
+import com.spiderbiggen.tazza.presentation.photos.PhotoActions
+import com.spiderbiggen.tazza.presentation.photos.PhotoField
+import com.spiderbiggen.tazza.presentation.photos.PhotoPicker
+import com.spiderbiggen.tazza.presentation.photos.PhotoSubject
+import com.spiderbiggen.tazza.presentation.photos.rememberPhotoPicker
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_brewer_title
 import com.spiderbiggen.tazza.presentation.resources.add_grinder_title
@@ -52,6 +57,7 @@ internal class CatalogFormActions(
     val onRetry: () -> Unit = {},
     val onLogin: () -> Unit = {},
     val onBack: () -> Unit = {},
+    val photoPicker: PhotoPicker = PhotoPicker(),
 )
 
 /**
@@ -78,6 +84,7 @@ internal fun CatalogFormScreen(
             viewModel::load,
             onLogin,
             onBack,
+            rememberPhotoPicker(viewModel.photos::upload),
         ),
     )
 }
@@ -109,6 +116,7 @@ internal fun CatalogFormScreen(
         when {
             state.hasForm ->
                 FormColumn(padding) {
+                    if (state.kind == CatalogKind.Roaster) LogoField(state, actions)
                     CatalogFields(state, texts, actions.onEdit)
                     if (!state.isNew) DeleteRow(state, texts, actions.onDelete)
                 }
@@ -121,6 +129,21 @@ internal fun CatalogFormScreen(
             else -> LoadingState(Modifier.padding(padding))
         }
     }
+}
+
+@Composable
+private fun LogoField(state: CatalogFormUiState, actions: CatalogFormActions) {
+    PhotoField(
+        PhotoSubject.Logo,
+        state.form.photo.image,
+        state.photo,
+        state.canEdit,
+        PhotoActions(
+            actions.photoPicker,
+            onRemove = { actions.onEdit { it.copy(photo = it.photo.with(null)) } },
+            onLogin = actions.onLogin,
+        ),
+    )
 }
 
 @Composable

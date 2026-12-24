@@ -9,6 +9,7 @@ import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.FlavorTagId
+import com.spiderbiggen.tazza.domain.models.ImageId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
@@ -21,6 +22,7 @@ internal fun ApiRoaster.toDomain() =
         country = country,
         website = website,
         createdBy = UserId(createdBy),
+        logo = logoImageId?.let(::ImageId),
     )
 
 internal fun ApiBean.toDomain() =
@@ -38,10 +40,16 @@ internal fun ApiBean.toDomain() =
         barcode = barcode,
         otherRoastLevel = roastLevel?.takeIf { parseRoastLevel(it) == null },
         createdBy = UserId(createdBy),
+        photo = imageId?.let(::ImageId),
     )
 
 internal fun Roaster.toApiFields() =
-    RoasterFields(name = name, country = country, website = website)
+    RoasterFields(
+        name = name,
+        country = country,
+        website = website,
+        logoImageId = logo?.value,
+    )
 
 internal fun Bean.toApiFields() =
     BeanFields(
@@ -49,6 +57,7 @@ internal fun Bean.toApiFields() =
         barcode = barcode,
         flavorNotes = flavorNotes,
         flavorTags = flavorTags.map { it.value },
+        imageId = photo?.value,
         isBlend = isBlend,
         originCountry = originCountry,
         process = process,
