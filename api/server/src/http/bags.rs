@@ -1,7 +1,7 @@
 use crate::AppState;
 use crate::application::bags;
 use crate::error::{Error, ErrorBody};
-use crate::http::session::Session;
+use crate::http::session::{EditedAt, Editor, Session};
 use crate::http::{DeleteResponses, Deleted, put_response};
 use axum::Json;
 use axum::extract::{Path, Query, State};
@@ -103,6 +103,9 @@ impl From<BagFields> for models::BagFields {
 pub struct BagQuery {
     /// Only bags of this bean.
     bean_id: Option<Uuid>,
+    /// Only bags that were stored after this moment. It does not tell which were deleted.
+    #[param(value_type = Option<String>, format = DateTime)]
+    updated_since: Option<Timestamp>,
 }
 
 /// List the caller's bags, the latest roast date first and bags without one last.
@@ -118,7 +121,13 @@ pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
     Query(query): Query<BagQuery>,
 ) -> Result<Json<Vec<Bag>>, Error> {
-    let bags = bags::list(&pool, &user, query.bean_id).await?;
+    let bags = bags::list(
+        &pool,
+        &user,
+        query.bean_id,
+        query.updated_since.map(Into::into),
+    )
+    .await?;
     Ok(Json(bags.into_iter().map(Into::into).collect()))
 }
 
@@ -129,7 +138,7 @@ pub async fn list(
 #[utoipa::path(
     put,
     path = "/v1/bags/{id}", operation_id = "put_bag", tag = "bags",
-    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`.")),
+    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = BagFields,
     security(("bearer" = [])),
     responses(
@@ -137,16 +146,17 @@ pub async fn list(
         (status = 201, description = "Created", body = Bag),
         (status = 401, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, description = "A later edit is stored", body = ErrorBody),
         (status = 422, body = ErrorBody),
     )
 )]
 pub async fn put(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<BagFields>,
 ) -> Result<(StatusCode, Json<Bag>), Error> {
-    let bag = bags::put(&pool, &user, id, request.into()).await?;
+    let bag = bags::put(&pool, &edit, id, request.into()).await?;
     Ok(put_response(bag))
 }
 
@@ -154,15 +164,15 @@ pub async fn put(
 #[utoipa::path(
     delete,
     path = "/v1/bags/{id}", operation_id = "delete_bag", tag = "bags",
-    params(("id" = Uuid, Path)),
+    params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(DeleteResponses)
 )]
 pub async fn delete(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<Deleted, Error> {
-    bags::delete(&pool, &user, id).await?;
+    bags::delete(&pool, &edit, id).await?;
     Ok(Deleted)
 }

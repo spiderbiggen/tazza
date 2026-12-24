@@ -6,7 +6,7 @@ use crate::auth::SessionUser;
 use crate::images::Images;
 use crate::shopify::products::{self, ProductBean};
 use crate::shopify::web::{FetchError, Web};
-use data::models::{Bean, BeanFields, BeanFilter, Roaster, RoasterFields};
+use data::models::{Bean, BeanFields, BeanFilter, Roaster, RoasterFields, RowFilter};
 use data::{Pool, Uuid};
 use futures_util::{StreamExt, stream};
 use reqwest::Url;
@@ -109,7 +109,10 @@ pub async fn preview(
     let products = products::parse(&feed).ok_or(NO_FEED)?;
 
     let roaster_name = products.vendor.unwrap_or_else(|| host.clone());
-    let roaster = find_roaster(data::roasters::list(pool).await?, &roaster_name);
+    let roaster = find_roaster(
+        data::roasters::list(pool, &RowFilter::default()).await?,
+        &roaster_name,
+    );
     let roaster_id = roaster.map(|roaster| roaster.id);
     let known: HashMap<String, Uuid> = match roaster_id {
         Some(_) => {
@@ -232,7 +235,7 @@ async fn save(
     beans: impl Iterator<Item = (&PreviewBean, Option<Uuid>)>,
 ) -> Result<Vec<Bean>, ImportError> {
     let mut transaction = data::begin(pool).await?;
-    let roasters = data::roasters::list(&mut *transaction).await?;
+    let roasters = data::roasters::list(&mut *transaction, &RowFilter::default()).await?;
     let roaster_id = if let Some(roaster) = find_roaster(roasters, roaster_name) {
         roaster.id
     } else {

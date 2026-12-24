@@ -1,27 +1,34 @@
 //! Recipes and the methods they are for, built in and the user's own.
 
-use crate::application::{PersonalError, Put};
+use crate::application::{Edit, PersonalError, Put};
 use crate::auth::SessionUser;
-use data::models::{Grinder, Method, MethodFields, Recipe, RecipeFields, RecipeStep, TempControl};
-use data::{PgTransaction, Pool, Uuid};
+use data::models::{
+    Grinder, Method, MethodFields, Recipe, RecipeFields, RecipeStep, RowFilter, TempControl,
+};
+use data::{PgTransaction, Pool, Timestamp, Uuid};
 use std::collections::HashSet;
 use tracing::instrument;
 
 #[instrument(name = "application.recipes.list_methods", skip_all, fields(user_id = %user.id))]
-pub async fn list_methods(pool: &Pool, user: &SessionUser) -> Result<Vec<Method>, PersonalError> {
-    Ok(data::methods::list(pool, Some(user.id)).await?)
+pub async fn list_methods(
+    pool: &Pool,
+    user: &SessionUser,
+    changed_since: Option<Timestamp>,
+) -> Result<Vec<Method>, PersonalError> {
+    Ok(data::methods::list(pool, Some(user.id), changed_since).await?)
 }
 
 /// Adds a method of the user's own, or replaces its fields when the id exists.
-#[instrument(name = "application.recipes.put_method", skip_all, fields(method_id = %id, user_id = %user.id))]
+#[instrument(name = "application.recipes.put_method", skip_all, fields(method_id = %id, user_id = %edit.user.id))]
 pub async fn put_method(
     pool: &Pool,
-    user: &SessionUser,
+    edit: &Edit,
     id: Uuid,
     fields: MethodFields,
 ) -> Result<Put<Method>, PersonalError> {
+    let user = &edit.user;
     require_name(&fields.name)?;
-    let mut transaction = data::begin(pool).await?;
+    let mut transaction = edit.begin(pool).await?;
     let created = data::methods::put(&mut *transaction, id, user.id, &fields).await?;
     let method = data::methods::get(&mut *transaction, id, Some(user.id)).await?;
     data::commit(transaction).await?;
@@ -33,9 +40,12 @@ pub async fn put_method(
 }
 
 /// Deletes a method of the user's own. Its recipes and brews stay as they are.
-#[instrument(name = "application.recipes.delete_method", skip_all, fields(method_id = %id, user_id = %user.id))]
-pub async fn delete_method(pool: &Pool, user: &SessionUser, id: Uuid) -> Result<(), PersonalError> {
-    Ok(data::methods::delete(pool, id, user.id).await?)
+#[instrument(name = "application.recipes.delete_method", skip_all, fields(method_id = %id, user_id = %edit.user.id))]
+pub async fn delete_method(pool: &Pool, edit: &Edit, id: Uuid) -> Result<(), PersonalError> {
+    let user = &edit.user;
+    let mut transaction = edit.begin(pool).await?;
+    data::methods::delete(&mut *transaction, id, user.id).await?;
+    Ok(data::commit(transaction).await?)
 }
 
 /// The built-in recipes and those their owners share, optionally of one method.
@@ -43,8 +53,9 @@ pub async fn delete_method(pool: &Pool, user: &SessionUser, id: Uuid) -> Result<
 pub async fn list_public(
     pool: &Pool,
     method_id: Option<Uuid>,
+    rows: &RowFilter,
 ) -> Result<Vec<Recipe>, PersonalError> {
-    Ok(data::recipes::list(pool, None, method_id).await?)
+    Ok(data::recipes::list(pool, None, method_id, rows).await?)
 }
 
 #[instrument(name = "application.recipes.get_public", skip_all, fields(recipe_id = %id))]
@@ -58,22 +69,24 @@ pub async fn list_own(
     pool: &Pool,
     user: &SessionUser,
     method_id: Option<Uuid>,
+    rows: &RowFilter,
 ) -> Result<Vec<Recipe>, PersonalError> {
-    Ok(data::recipes::list(pool, Some(user.id), method_id).await?)
+    Ok(data::recipes::list(pool, Some(user.id), method_id, rows).await?)
 }
 
 /// Adds a recipe of the user's own, or replaces it when the id exists.
-#[instrument(name = "application.recipes.put", skip_all, fields(recipe_id = %id, user_id = %user.id))]
+#[instrument(name = "application.recipes.put", skip_all, fields(recipe_id = %id, user_id = %edit.user.id))]
 pub async fn put(
     pool: &Pool,
-    user: &SessionUser,
+    edit: &Edit,
     id: Uuid,
     fields: RecipeFields,
 ) -> Result<Put<Recipe>, PersonalError> {
+    let user = &edit.user;
     require_name(&fields.name)?;
     check_measurements(&fields).map_err(PersonalError::Invalid)?;
     check_steps(&fields.steps).map_err(PersonalError::Invalid)?;
-    let mut transaction = data::begin(pool).await?;
+    let mut transaction = edit.begin(pool).await?;
     let method = require_method(&mut transaction, user, fields.method_id).await?;
     if fields.is_public && method == MethodOrigin::Own {
         return Err(PersonalError::Invalid(
@@ -81,7 +94,7 @@ pub async fn put(
         ));
     }
     if let Some(brewer_id) = fields.brewer_id {
-        let brewers = data::brewers::list(&mut *transaction).await?;
+        let brewers = data::brewers::list(&mut *transaction, &RowFilter::default()).await?;
         let brewer = brewers.iter().find(|brewer| brewer.id == brewer_id);
         let brewer = brewer.ok_or(PersonalError::Invalid("brewer_id does not exist"))?;
         if brewer.temp_control == TempControl::None && fields.water_temp_c.is_some() {
@@ -91,7 +104,7 @@ pub async fn put(
         }
     }
     if !fields.grind_ranges.is_empty() {
-        let grinders = data::grinders::list(&mut *transaction).await?;
+        let grinders = data::grinders::list(&mut *transaction, &RowFilter::default()).await?;
         check_ranges(&fields, &grinders).map_err(PersonalError::Invalid)?;
     }
     let created = data::recipes::put(&mut transaction, id, user.id, &fields).await?;
@@ -105,9 +118,12 @@ pub async fn put(
 }
 
 /// Deletes a recipe of the user's own. Its brews stay as they are.
-#[instrument(name = "application.recipes.delete", skip_all, fields(recipe_id = %id, user_id = %user.id))]
-pub async fn delete(pool: &Pool, user: &SessionUser, id: Uuid) -> Result<(), PersonalError> {
-    Ok(data::recipes::delete(pool, id, user.id).await?)
+#[instrument(name = "application.recipes.delete", skip_all, fields(recipe_id = %id, user_id = %edit.user.id))]
+pub async fn delete(pool: &Pool, edit: &Edit, id: Uuid) -> Result<(), PersonalError> {
+    let user = &edit.user;
+    let mut transaction = edit.begin(pool).await?;
+    data::recipes::delete(&mut *transaction, id, user.id).await?;
+    Ok(data::commit(transaction).await?)
 }
 
 /// Whose method it is.

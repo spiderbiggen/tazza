@@ -1,10 +1,10 @@
 use crate::AppState;
 use crate::application::gear;
 use crate::error::{Error, ErrorBody};
-use crate::http::session::Session;
-use crate::http::{DeleteResponses, Deleted, put_response};
+use crate::http::session::{EditedAt, Editor, Session};
+use crate::http::{DeleteResponses, Deleted, ListQuery, put_response};
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use data::models;
 use jiff::Timestamp;
@@ -72,15 +72,16 @@ impl From<UserGrinderFields> for models::UserGrinderFields {
 /// List the caller's grinders.
 #[utoipa::path(
     get,
-    path = "/v1/me/grinders", operation_id = "list_user_grinders", tag = "gear",
+    path = "/v1/me/grinders", operation_id = "list_user_grinders", tag = "gear", params(ListQuery),
     security(("bearer" = [])),
     responses((status = 200, body = Vec<UserGrinder>), (status = 401, body = ErrorBody))
 )]
 pub async fn list(
     Session(user): Session,
     State(AppState { pool, .. }): State<AppState>,
+    Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<UserGrinder>>, Error> {
-    let grinders = gear::list_grinders(&pool, &user).await?;
+    let grinders = gear::list_grinders(&pool, &user, query.changed_since()).await?;
     Ok(Json(grinders.into_iter().map(Into::into).collect()))
 }
 
@@ -91,7 +92,7 @@ pub async fn list(
 #[utoipa::path(
     put,
     path = "/v1/me/grinders/{id}", operation_id = "put_user_grinder", tag = "gear",
-    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`.")),
+    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = UserGrinderFields,
     security(("bearer" = [])),
     responses(
@@ -99,16 +100,17 @@ pub async fn list(
         (status = 201, description = "Created", body = UserGrinder),
         (status = 401, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, description = "A later edit is stored", body = ErrorBody),
         (status = 422, body = ErrorBody),
     )
 )]
 pub async fn put(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<UserGrinderFields>,
 ) -> Result<(StatusCode, Json<UserGrinder>), Error> {
-    let grinder = gear::put_grinder(&pool, &user, id, request.into()).await?;
+    let grinder = gear::put_grinder(&pool, &edit, id, request.into()).await?;
     Ok(put_response(grinder))
 }
 
@@ -116,15 +118,15 @@ pub async fn put(
 #[utoipa::path(
     delete,
     path = "/v1/me/grinders/{id}", operation_id = "delete_user_grinder", tag = "gear",
-    params(("id" = Uuid, Path)),
+    params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(DeleteResponses)
 )]
 pub async fn delete(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<Deleted, Error> {
-    gear::delete_grinder(&pool, &user, id).await?;
+    gear::delete_grinder(&pool, &edit, id).await?;
     Ok(Deleted)
 }

@@ -1,5 +1,5 @@
-use crate::Error;
-use crate::models::{GrindRange, Recipe, RecipeFields, RecipeStep};
+use crate::models::{GrindRange, Recipe, RecipeFields, RecipeStep, RowFilter};
+use crate::{Error, Timestamp};
 use sqlx::types::Json;
 use sqlx::{Executor, PgConnection, Postgres};
 use tracing::instrument;
@@ -11,12 +11,21 @@ pub async fn list<'e, E>(
     executor: E,
     owner_id: Option<Uuid>,
     method_id: Option<Uuid>,
+    rows: &RowFilter,
 ) -> Result<Vec<Recipe>, Error>
 where
     E: Executor<'e, Database = Postgres>,
 {
     let id = None::<Uuid>;
-    let query = sqlx::query_file_as!(Recipe, "queries/recipes/list.sql", owner_id, id, method_id);
+    let query = sqlx::query_file_as!(
+        Recipe,
+        "queries/recipes/list.sql",
+        owner_id,
+        id,
+        method_id,
+        rows.changed_since as _,
+        rows.ids.as_deref()
+    );
     Ok(query.fetch_all(executor).await?)
 }
 
@@ -27,7 +36,15 @@ where
     E: Executor<'e, Database = Postgres>,
 {
     let method_id = None::<Uuid>;
-    let query = sqlx::query_file_as!(Recipe, "queries/recipes/list.sql", owner_id, id, method_id);
+    let query = sqlx::query_file_as!(
+        Recipe,
+        "queries/recipes/list.sql",
+        owner_id,
+        id,
+        method_id,
+        None::<Timestamp> as _,
+        None::<&[Uuid]>
+    );
     Ok(query.fetch_one(executor).await?)
 }
 

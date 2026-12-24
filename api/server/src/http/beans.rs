@@ -1,7 +1,7 @@
 use crate::AppState;
 use crate::application::catalog::{self, CatalogKind};
 use crate::error::{Error, ErrorBody};
-use crate::http::session::Session;
+use crate::http::session::{EditedAt, Editor};
 use crate::http::{CatalogDeleteResponses, Deleted, put_response};
 use axum::Json;
 use axum::extract::{Path, Query, State};
@@ -125,6 +125,9 @@ pub struct BeanQuery {
     process: Option<String>,
     /// Comma-separated flavour tag slugs; a bean matches if it has any of them.
     flavor_tags: Option<String>,
+    /// Only beans that were stored after this moment. It does not tell which were deleted.
+    #[param(value_type = Option<String>, format = DateTime)]
+    updated_since: Option<Timestamp>,
 }
 
 /// The slugs in a comma-separated list, or `None` when there are none, which means no filter.
@@ -154,6 +157,10 @@ impl From<BeanQuery> for models::BeanFilter {
             flavor_tags: parse_tags(query.flavor_tags.as_deref()),
             roaster_id: query.roaster_id,
             words: parse_words(query.q.as_deref()),
+            rows: models::RowFilter {
+                changed_since: query.updated_since.map(Into::into),
+                ids: None,
+            },
         }
     }
 }
@@ -189,7 +196,7 @@ pub async fn get(
 #[utoipa::path(
     put,
     path = "/v1/beans/{id}", operation_id = "put_bean", tag = "catalog",
-    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`.")),
+    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = BeanFields,
     security(("bearer" = [])),
     responses(
@@ -198,17 +205,18 @@ pub async fn get(
         (status = 401, body = ErrorBody),
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, description = "A later edit is stored", body = ErrorBody),
         (status = 422, body = ErrorBody),
     )
 )]
 pub async fn put(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<BeanFields>,
 ) -> Result<(StatusCode, Json<Bean>), Error> {
     let (fields, tags) = request.into_parts();
-    let bean = catalog::put_bean(&pool, &user, id, fields, &tags).await?;
+    let bean = catalog::put_bean(&pool, &edit, id, fields, &tags).await?;
     Ok(put_response(bean))
 }
 
@@ -218,16 +226,16 @@ pub async fn put(
 #[utoipa::path(
     delete,
     path = "/v1/beans/{id}", operation_id = "delete_bean", tag = "catalog",
-    params(("id" = Uuid, Path)),
+    params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(CatalogDeleteResponses)
 )]
 pub async fn delete(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<Deleted, Error> {
-    catalog::delete(&pool, &user, CatalogKind::Bean, id).await?;
+    catalog::delete(&pool, &edit, CatalogKind::Bean, id).await?;
     Ok(Deleted)
 }
 

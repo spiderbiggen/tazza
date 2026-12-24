@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- A row gets its time when its transaction starts and is visible when it ends. The minute is for\n-- those that are not visible yet.\nSELECT NOW() - INTERVAL '1 minute' AS \"cursor!: jiff_sqlx::Timestamp\"\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "cursor!: jiff_sqlx::Timestamp",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ac779ea9e1cb8401ceecf28288275f53c0f80a135ce50146bb978c0f580a45e8"
+}

@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- The shared rows that the user's rows refer to, when either changed after $2 (NULL means ever), and\n-- the public recipes that are built in or that the user brewed with.\nWITH used AS (SELECT kind, id, MAX(changed_at) AS changed_at\n              FROM catalog_use\n              WHERE user_id = $1\n              GROUP BY kind, id),\n     used_bean AS (SELECT b.id, b.roaster_id, GREATEST(b.changed_at, used.changed_at) AS changed_at\n                   FROM bean b\n                            JOIN used ON used.kind = 'bean' AND used.id = b.id)\nSELECT 'bean' AS \"kind!\", id AS \"id!\"\nFROM used_bean\nWHERE $2::timestamptz IS NULL\n   OR changed_at > $2\nUNION\nSELECT 'roaster', r.id\nFROM roaster r\n         JOIN used_bean b ON b.roaster_id = r.id\nWHERE $2::timestamptz IS NULL\n   OR GREATEST(r.changed_at, b.changed_at) > $2\nUNION\nSELECT 'grinder', g.id\nFROM grinder g\n         JOIN used ON used.kind = 'grinder' AND used.id = g.id\nWHERE $2::timestamptz IS NULL\n   OR GREATEST(g.changed_at, used.changed_at) > $2\nUNION\nSELECT 'brewer', b.id\nFROM brewer b\n         JOIN used ON used.kind = 'brewer' AND used.id = b.id\nWHERE $2::timestamptz IS NULL\n   OR GREATEST(b.changed_at, used.changed_at) > $2\nUNION\nSELECT 'recipe', r.id\nFROM recipe r\n         LEFT JOIN brew b ON b.recipe_id = r.id AND b.owner_id = $1 AND b.deleted_at IS NULL\nWHERE r.is_public\n  AND r.deleted_at IS NULL\n  AND r.owner_id IS DISTINCT FROM $1\n  AND (r.owner_id IS NULL OR b.id IS NOT NULL)\n  AND ($2::timestamptz IS NULL OR GREATEST(r.changed_at, b.changed_at) > $2)\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "0cfc2d8971a27b7a634e58b4aded28c8124fbc62455b8105a210fff8f70c9f14"
+}

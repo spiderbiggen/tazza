@@ -1,15 +1,20 @@
 use crate::Error;
-use crate::models::{Roaster, RoasterFields};
+use crate::models::{Roaster, RoasterFields, RowFilter};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
 
 #[instrument(name = "data.roasters.list", skip_all)]
-pub async fn list<'e, E>(executor: E) -> Result<Vec<Roaster>, Error>
+pub async fn list<'e, E>(executor: E, rows: &RowFilter) -> Result<Vec<Roaster>, Error>
 where
     E: Executor<'e, Database = Postgres>,
 {
-    let query = sqlx::query_file_as!(Roaster, "queries/roasters/list.sql");
+    let query = sqlx::query_file_as!(
+        Roaster,
+        "queries/roasters/list.sql",
+        rows.changed_since as _,
+        rows.ids.as_deref()
+    );
     Ok(query.fetch_all(executor).await?)
 }
 

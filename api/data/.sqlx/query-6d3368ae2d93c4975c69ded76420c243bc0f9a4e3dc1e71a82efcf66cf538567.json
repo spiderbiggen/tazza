@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- A NULL $2 means every bean.\nSELECT id,\n       bean_id,\n       roasted_on AS \"roasted_on: jiff_sqlx::Date\",\n       purchased_on AS \"purchased_on: jiff_sqlx::Date\",\n       weight_g,\n       price_cents,\n       opened_on AS \"opened_on: jiff_sqlx::Date\",\n       finished_on AS \"finished_on: jiff_sqlx::Date\",\n       notes,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM bag\nWHERE owner_id = $1\n  AND deleted_at IS NULL\n  AND ($2::uuid IS NULL OR bean_id = $2)\nORDER BY roasted_on DESC NULLS LAST, created_at DESC, id DESC\n",
+  "query": "-- A NULL $2 means every bean.\nSELECT id,\n       bean_id,\n       roasted_on AS \"roasted_on: jiff_sqlx::Date\",\n       purchased_on AS \"purchased_on: jiff_sqlx::Date\",\n       weight_g,\n       price_cents,\n       opened_on AS \"opened_on: jiff_sqlx::Date\",\n       finished_on AS \"finished_on: jiff_sqlx::Date\",\n       notes,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM bag\nWHERE owner_id = $1\n  AND deleted_at IS NULL\n  AND ($2::uuid IS NULL OR bean_id = $2)\n  AND ($3::timestamptz IS NULL OR changed_at > $3)\nORDER BY roasted_on DESC NULLS LAST, created_at DESC, id DESC\n",
   "describe": {
     "columns": [
       {
@@ -128,7 +128,8 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid"
+        "Uuid",
+        "Timestamptz"
       ]
     },
     "nullable": [
@@ -145,5 +146,5 @@
       false
     ]
   },
-  "hash": "887a90ebfa272722518ef1f3315929897de09b23d3a895243f2fc5744f172400"
+  "hash": "6d3368ae2d93c4975c69ded76420c243bc0f9a4e3dc1e71a82efcf66cf538567"
 }

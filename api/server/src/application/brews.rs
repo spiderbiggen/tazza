@@ -1,7 +1,7 @@
 //! The brew log.
 
 use crate::application::recipes::require_method;
-use crate::application::{PersonalError, Put};
+use crate::application::{Edit, PersonalError, Put};
 use crate::auth::SessionUser;
 use data::models::{Brew, BrewFields, BrewFilter, Grinder, SettingType};
 use data::{Pool, Uuid};
@@ -19,15 +19,16 @@ pub async fn list(
 /// Logs a brew, or replaces its fields when the id exists. The grinder must be the user's own and
 /// the grind setting must fit its model. A bag must be the user's own and hold the same bean,
 /// and a brewer must be the user's own. The method and recipe must be ones the user can see.
-#[instrument(name = "application.brews.put", skip_all, fields(brew_id = %id, user_id = %user.id))]
+#[instrument(name = "application.brews.put", skip_all, fields(brew_id = %id, user_id = %edit.user.id))]
 pub async fn put(
     pool: &Pool,
-    user: &SessionUser,
+    edit: &Edit,
     id: Uuid,
     fields: BrewFields,
 ) -> Result<Put<Brew>, PersonalError> {
+    let user = &edit.user;
     check_measurements(&fields).map_err(PersonalError::Invalid)?;
-    let mut transaction = data::begin(pool).await?;
+    let mut transaction = edit.begin(pool).await?;
     let model = match data::user_grinders::model(&mut *transaction, fields.user_grinder_id, user.id)
         .await
     {

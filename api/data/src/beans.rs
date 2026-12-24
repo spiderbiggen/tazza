@@ -18,7 +18,9 @@ where
         filter.process.as_ref(),
         filter.flavor_tags.as_deref(),
         filter.roaster_id,
-        filter.words.as_deref()
+        filter.words.as_deref(),
+        filter.rows.changed_since as _,
+        filter.rows.ids.as_deref()
     );
     Ok(query.fetch_all(executor).await?)
 }

@@ -30,6 +30,7 @@ mod images;
 mod imports;
 mod recipes;
 mod references;
+mod sync;
 
 type Files = HashMap<(Uuid, Size), Vec<u8>>;
 
@@ -89,7 +90,22 @@ async fn call(
     token: Option<&str>,
     body: Option<Value>,
 ) -> (StatusCode, Value) {
+    edit(app, method, uri, token, None, body).await
+}
+
+/// Like [`call`], for an edit that was made at `edited_at`.
+async fn edit(
+    app: &Router,
+    method: &str,
+    uri: &str,
+    token: Option<&str>,
+    edited_at: Option<&str>,
+    body: Option<Value>,
+) -> (StatusCode, Value) {
     let mut req = Request::builder().method(method).uri(uri);
+    if let Some(time) = edited_at {
+        req = req.header("Edited-At", time);
+    }
     if let Some(t) = token {
         req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
     }

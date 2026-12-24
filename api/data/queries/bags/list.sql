@@ -14,4 +14,5 @@ FROM bag
 WHERE owner_id = $1
   AND deleted_at IS NULL
   AND ($2::uuid IS NULL OR bean_id = $2)
+  AND ($3::timestamptz IS NULL OR changed_at > $3)
 ORDER BY roasted_on DESC NULLS LAST, created_at DESC, id DESC

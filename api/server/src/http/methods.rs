@@ -1,8 +1,9 @@
 use crate::AppState;
 use crate::application::catalog;
 use crate::error::Error;
+use crate::http::ListQuery;
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{Query, State};
 use data::models;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -59,10 +60,11 @@ impl From<models::Method> for Method {
 }
 
 /// List the built-in brew methods.
-#[utoipa::path(get, path = "/v1/methods", operation_id = "list_methods", tag = "catalog", responses((status = 200, body = Vec<Method>)))]
+#[utoipa::path(get, path = "/v1/methods", operation_id = "list_methods", tag = "catalog", params(ListQuery), responses((status = 200, body = Vec<Method>)))]
 pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
+    Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<Method>>, Error> {
-    let methods = catalog::list_methods(&pool).await?;
+    let methods = catalog::list_methods(&pool, query.changed_since()).await?;
     Ok(Json(methods.into_iter().map(Into::into).collect()))
 }
