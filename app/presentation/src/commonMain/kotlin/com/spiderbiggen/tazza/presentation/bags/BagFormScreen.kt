@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,7 +64,7 @@ internal fun BagFormScreen(
     LaunchedEffect(isSaved) { if (isSaved) currentOnSaved() }
     BagFormScreen(
         state = state,
-        otherSize = viewModel.otherSize,
+        texts = viewModel.texts,
         actions =
             BagFormActions(
                 onEdit = viewModel::edit,
@@ -77,11 +76,11 @@ internal fun BagFormScreen(
     )
 }
 
-/** The form for a bag in the given [state], with [otherSize] as the size that is typed. */
+/** The form for a bag in the given [state], with [texts] as what is typed. */
 @Composable
 internal fun BagFormScreen(
     state: BagFormUiState,
-    otherSize: TextFieldState,
+    texts: BagFormTexts,
     actions: BagFormActions,
     modifier: Modifier = Modifier,
 ) {
@@ -116,7 +115,8 @@ internal fun BagFormScreen(
                 FormColumn(padding) {
                     BeanCard(state.bean)
                     RoastDateField(state.form, state.today, state.canEdit, actions.onEdit)
-                    SizeField(state.form, otherSize, state.canEdit, actions.onEdit)
+                    SizeField(state.form, texts.otherSize, state.canEdit, actions.onEdit)
+                    PurchaseFields(state, texts, actions.onEdit)
                 }
         }
     }
@@ -146,9 +146,10 @@ private fun BeanCard(detail: BeanDetail) {
 @PreviewFontScale
 @Composable
 private fun BagFormPreview() {
-    val form = BagForm("id", sampleToday, isOtherSize = true, otherSize = "227")
+    val form =
+        BagForm("id", sampleToday, isOtherSize = true, otherSize = "227", openedOn = sampleToday)
     val state = BagFormUiState.Content(completeDetail, null, sampleToday, form)
-    TazzaTheme { BagFormScreen(state, TextFieldState("227"), BagFormActions()) }
+    TazzaTheme { BagFormScreen(state, BagFormTexts().apply { show(form) }, BagFormActions()) }
 }
 
 @PreviewLightDark
@@ -162,5 +163,5 @@ private fun BagFormFailedPreview() {
             BagForm("id", size = BAG_SIZES.first()),
             saveError = ErrorMessage.LoginExpired,
         )
-    TazzaTheme { BagFormScreen(state, TextFieldState(), BagFormActions()) }
+    TazzaTheme { BagFormScreen(state, BagFormTexts(), BagFormActions()) }
 }

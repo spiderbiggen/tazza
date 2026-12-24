@@ -74,11 +74,11 @@ class BagFormViewModelTest {
         viewModel.edit { it.copy(roastedOn = sampleToday, isOtherSize = true) }
         advanceUntilIdle()
         assertFalse(viewModel.content.canSave)
-        viewModel.otherSize.type("0")
+        viewModel.texts.otherSize.type("0")
         advanceUntilIdle()
         assertFalse(viewModel.content.canSave)
 
-        viewModel.otherSize.type("227,5")
+        viewModel.texts.otherSize.type("227,5")
         viewModel.save()
         advanceUntilIdle()
 
@@ -86,18 +86,57 @@ class BagFormViewModelTest {
     }
 
     @Test
-    fun `given a stored bag when corrected then the fields that are not shown are kept`() =
-        runTest {
-            val viewModel = loaded(finishedBag.id)
-            assertEquals(finishedBag.weightG, viewModel.content.form.size)
+    fun `given a stored bag when corrected then the other fields are kept`() = runTest {
+        val viewModel = loaded(finishedBag.id)
+        assertEquals(finishedBag.weightG, viewModel.content.form.size)
 
-            viewModel.edit { it.copy(roastedOn = sampleToday, size = null) }
-            viewModel.save()
+        viewModel.edit { it.copy(roastedOn = sampleToday, size = null) }
+        viewModel.save()
+        advanceUntilIdle()
+
+        val expected = finishedBag.copy(roastedOn = sampleToday, weightG = null)
+        assertEquals(listOf(expected), bags.saved)
+    }
+
+    @Test
+    fun `given a purchase when entered then it is stored and can be cleared`() = runTest {
+        val viewModel = loaded()
+        viewModel.edit { it.copy(purchasedOn = sampleToday, openedOn = sampleToday) }
+        viewModel.texts.notes.type(" Gift ")
+        listOf("abc", "99999999999").forEach {
+            viewModel.texts.price.type(it)
             advanceUntilIdle()
-
-            val expected = finishedBag.copy(roastedOn = sampleToday, weightG = null)
-            assertEquals(listOf(expected), bags.saved)
+            assertFalse(viewModel.content.canSave)
         }
+        viewModel.texts.price.type("14,5")
+        viewModel.save()
+        advanceUntilIdle()
+
+        val saved = bags.saved.single()
+        val expected =
+            Bag(
+                saved.id,
+                completeDetail.bean.id,
+                purchasedOn = sampleToday,
+                priceCents = 1450,
+                openedOn = sampleToday,
+                notes = "Gift",
+            )
+        assertEquals(expected, saved)
+    }
+
+    @Test
+    fun `given a stored price and notes when emptied then the bag has none`() = runTest {
+        val viewModel = loaded(finishedBag.id)
+        assertEquals("14.50", viewModel.texts.price.text.toString())
+
+        viewModel.texts.price.type("")
+        viewModel.texts.notes.type("")
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf(finishedBag.copy(priceCents = null, notes = null)), bags.saved)
+    }
 
     @Test
     fun `given a stored bag with an unusual size when loaded then it is in the field`() = runTest {
@@ -106,7 +145,7 @@ class BagFormViewModelTest {
         val viewModel = loaded(finishedBag.id)
 
         assertTrue(viewModel.content.form.isOtherSize)
-        assertEquals("227", viewModel.otherSize.text.toString())
+        assertEquals("227", viewModel.texts.otherSize.text.toString())
     }
 
     @Test
@@ -147,13 +186,15 @@ class BagFormViewModelTest {
         runTest {
             val before = loaded()
             before.edit { it.copy(roastedOn = sampleToday, isOtherSize = true) }
-            before.otherSize.type("227")
+            before.texts.otherSize.type("227")
+            before.texts.notes.type("Gift")
             advanceUntilIdle()
 
             val after = loaded()
 
             assertEquals(before.content.form, after.content.form)
-            assertEquals("227", after.otherSize.text.toString())
+            assertEquals("227", after.texts.otherSize.text.toString())
+            assertEquals("Gift", after.texts.notes.text.toString())
         }
 
     @Test

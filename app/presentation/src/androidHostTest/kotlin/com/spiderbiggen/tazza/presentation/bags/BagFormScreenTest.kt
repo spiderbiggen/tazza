@@ -1,8 +1,8 @@
 package com.spiderbiggen.tazza.presentation.bags
 
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -11,13 +11,16 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
+import com.spiderbiggen.tazza.presentation.preview.finishedBag
 import com.spiderbiggen.tazza.presentation.preview.openBag
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import kotlin.test.Test
@@ -49,7 +52,7 @@ class BagFormScreenTest {
                     onSave = { calls += "save" },
                     onLogin = { calls += "login" },
                 )
-            TazzaTheme { BagFormScreen(state, rememberTextFieldState(), actions) }
+            TazzaTheme { BagFormScreen(state, remember { BagFormTexts() }, actions) }
         }
 
     @Test
@@ -104,15 +107,40 @@ class BagFormScreenTest {
             onNodeWithText("Save").assertIsEnabled()
 
             onNodeWithText("Other").performClick()
-            onNode(hasSetTextAction()).assertIsDisplayed()
+            onNode(hasText("Bag size") and hasSetTextAction()).assertIsDisplayed()
             onNodeWithText("Save").assertIsNotEnabled()
 
             onNodeWithText("340 g").performClick().assertIsSelected()
-            onNode(hasSetTextAction()).assertDoesNotExist()
+            onNode(hasText("Bag size") and hasSetTextAction()).assertDoesNotExist()
             onNodeWithText("Save").performClick()
 
             assertEquals(340.0, form.size)
             assertEquals(listOf("save"), calls)
+        }
+
+    @Test
+    fun `given a new bag when bought today is tapped twice then it is chosen and then not`() =
+        runComposeUiTest {
+            show()
+            onNodeWithText("Bought today").performScrollTo().performClick().assertIsSelected()
+            assertEquals(sampleToday, form.purchasedOn)
+            onNodeWithText("Bought today").performClick()
+            assertNull(form.purchasedOn)
+        }
+
+    @Test
+    fun `given a finished bag when an opening date is picked then later days are not offered`() =
+        runComposeUiTest {
+            show(stored = finishedBag)
+            onNodeWithText("Opened today").assertDoesNotExist()
+            onNodeWithText("Pick opening date").performScrollTo().performClick()
+            onNodeWithText("November 21", substring = true).assertIsNotEnabled()
+            onNodeWithText("November 5", substring = true).performClick()
+            onNodeWithText("OK").performClick()
+
+            assertEquals(LocalDate(2026, 11, 5), form.openedOn)
+            onNodeWithText("Opened 5 Nov 2026").performClick()
+            assertNull(form.openedOn)
         }
 
     @Test
