@@ -53,7 +53,7 @@ async fn setup(pool: Pool) -> (Router, MemoryStore, [String; 3]) {
             .unwrap();
     }
     let store = MemoryStore::default();
-    let app = router(AppState::new(pool, Box::new(store.clone())).unwrap());
+    let app = router(state_with(pool, store.clone(), FakeWeb::default()));
     let mut tokens = [const { String::new() }; 3];
     for (token, name) in tokens.iter_mut().zip(["a", "b", "root"]) {
         *token = login(&app, name, "pw").await.1;

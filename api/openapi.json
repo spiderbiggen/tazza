@@ -1497,6 +1497,148 @@
         ]
       }
     },
+    "/v1/imports/shopify": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Reads the products of a shop and saves nothing. The preview replaces the caller's previous one.",
+        "operationId": "preview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopifyImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "There is no Shopify shop at this address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The shop refuses or does not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/imports/shopify/{id}/commit": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Saves the chosen beans of a preview with their photos, and the roaster when it is new. A bean that\nwas saved from this preview before stays as it is.",
+        "operationId": "commit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportCommit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The beans as saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Bean"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The preview is gone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/me": {
       "get": {
         "tags": [
@@ -3700,6 +3842,139 @@
           }
         }
       },
+      "ImportBean": {
+        "type": "object",
+        "description": "A product, with what could be read about it.",
+        "required": [
+          "id",
+          "name",
+          "is_blend",
+          "is_coffee",
+          "has_photo"
+        ],
+        "properties": {
+          "existing_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The bean of this roaster with the same name, when the catalog has it."
+          },
+          "flavor_notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "has_photo": {
+            "type": "boolean",
+            "description": "Whether the shop has a photo, which is saved with the bean."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id that the bean gets when it is saved."
+          },
+          "is_blend": {
+            "type": "boolean"
+          },
+          "is_coffee": {
+            "type": "boolean",
+            "description": "False when it looks like something else, such as a mug."
+          },
+          "name": {
+            "type": "string"
+          },
+          "origin_country": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "process": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roast_level": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "variety": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ImportCommit": {
+        "type": "object",
+        "required": [
+          "bean_ids"
+        ],
+        "properties": {
+          "bean_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The beans to save, at most 50.",
+            "uniqueItems": true
+          },
+          "roaster_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Replaces the name in the preview. An existing roaster with this name is used."
+          }
+        }
+      },
+      "ImportPreview": {
+        "type": "object",
+        "description": "What a shop has to import. Nothing of it is saved.",
+        "required": [
+          "id",
+          "roaster_name",
+          "beans",
+          "is_complete"
+        ],
+        "properties": {
+          "beans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportBean"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "For `POST /v1/imports/shopify/{id}/commit`, within an hour and before another preview."
+          },
+          "is_complete": {
+            "type": "boolean",
+            "description": "False when the shop has more products than were read. A collection of the shop has fewer."
+          },
+          "roaster_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The roaster with that name, when the catalog has it."
+          },
+          "roaster_name": {
+            "type": "string",
+            "description": "The best guess at the name of the roaster."
+          }
+        }
+      },
       "Me": {
         "type": "object",
         "description": "The user a token belongs to.",
@@ -4162,6 +4437,18 @@
           "clicks",
           "coarse_fine"
         ]
+      },
+      "ShopifyImport": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The address of a shop on Shopify, or of one of its collections."
+          }
+        }
       },
       "StepType": {
         "type": "string",

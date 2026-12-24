@@ -20,6 +20,7 @@ mod flavor_tags;
 mod grind_references;
 mod grinders;
 mod images;
+mod imports;
 mod me;
 mod methods;
 mod recipes;
@@ -149,6 +150,8 @@ impl Modify for BearerAuth {
         images::create,
         images::get,
         images::delete,
+        imports::preview,
+        imports::commit,
         bags::list,
         bags::put,
         bags::delete,
@@ -202,6 +205,8 @@ pub fn router(state: AppState) -> Router {
             post(images::create).layer(DefaultBodyLimit::max(images::UPLOAD_LIMIT)),
         )
         .route("/v1/images/{id}", get(images::get).delete(images::delete))
+        .route("/v1/imports/shopify", post(imports::preview))
+        .route("/v1/imports/shopify/{id}/commit", post(imports::commit))
         .route("/v1/me/grinders", get(user_grinders::list))
         .route(
             "/v1/me/grinders/{id}",
