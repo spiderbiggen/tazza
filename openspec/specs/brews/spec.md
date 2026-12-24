@@ -8,7 +8,7 @@ The brew log: the data that cannot be recreated, and the input to grind nudges.
 ### Requirement: Logging a brew
 A brew SHALL record when it was made, the bean, user grinder, method, grind setting and actual dose. It MAY also record a bag, brewer, recipe, yield out, water in, temperature, time, a rating of `sour`, `balanced` or `bitter`, a 1-5 score, taste tags and notes. `PUT /v1/brews/{id}` creates or replaces one.
 
-Status: partial. Built, except bags, brewers and recipes, which do not exist yet.
+Status: partial. Built, except brewers and recipes, which do not exist yet.
 
 #### Scenario: Log without a bag
 - **WHEN** a client sends a brew with no `bag_id`
@@ -53,7 +53,7 @@ Every brew endpoint SHALL need a token and SHALL only reach the caller's own bre
 - **THEN** the system responds 404 and that brew is unchanged
 
 ### Requirement: Valid references and settings
-A brew SHALL refer to an existing bean and method and to one of the caller's own grinders. Its grind setting MUST be inside the grinder model's range, with a fine value exactly when the model is `coarse_fine`. Anything else MUST be rejected with 422.
+A brew SHALL refer to an existing bean and method and to one of the caller's own grinders. A bag, when given, MUST be one of the caller's own and of the same bean. Its grind setting MUST be inside the grinder model's range, with a fine value exactly when the model is `coarse_fine`. Anything else MUST be rejected with 422.
 
 #### Scenario: Grinder of another user
 - **WHEN** a client sends a brew with another user's grinder
@@ -66,3 +66,7 @@ A brew SHALL refer to an existing bean and method and to one of the caller's own
 #### Scenario: Missing fine value
 - **WHEN** a client sends only `main` for a `coarse_fine` grinder
 - **THEN** the system responds 422
+
+#### Scenario: Bag of another bean
+- **WHEN** a client sends a brew with a bag that holds another bean
+- **THEN** the system responds 422 and saves nothing

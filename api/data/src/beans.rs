@@ -42,6 +42,17 @@ where
     Ok(query.fetch_one(executor).await?.created_by)
 }
 
+/// Whether a bag or brew of anyone but `user_id` refers to the bean. Lock the bean first, see
+/// [`creator_for_update`], so none can be added before the edit that depends on it.
+#[instrument(name = "data.beans.used_by_others", skip_all, fields(bean_id = %id))]
+pub async fn used_by_others<'e, E>(executor: E, id: Uuid, user_id: Uuid) -> Result<bool, Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file_scalar!("queries/beans/used_by_others.sql", id, user_id);
+    Ok(query.fetch_one(executor).await?)
+}
+
 /// Adds a bean without tags, see [`set_flavor_tags`]. Returns false and changes nothing if the id
 /// is taken, also by a deleted bean. [`Error::ForeignKeyViolation`] if the roaster does not exist.
 #[instrument(name = "data.beans.insert", skip_all, fields(bean_id = %id))]

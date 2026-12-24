@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,\n       brewed_at AS \"brewed_at: jiff_sqlx::Timestamp\",\n       bean_id,\n       user_grinder_id,\n       method_id,\n       grind_main,\n       grind_fine,\n       dose_g,\n       yield_g,\n       water_g,\n       water_temp_c,\n       time_s,\n       rating AS \"rating: Rating\",\n       score,\n       taste_tags,\n       notes,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM brew\nWHERE id = $1\n  AND owner_id = $2\n  AND deleted_at IS NULL\n",
+  "query": "-- A NULL parameter means \"no filter\". The date range includes $5 and excludes $6.\nSELECT id,\n       brewed_at AS \"brewed_at: jiff_sqlx::Timestamp\",\n       bean_id,\n       bag_id,\n       user_grinder_id,\n       method_id,\n       grind_main,\n       grind_fine,\n       dose_g,\n       yield_g,\n       water_g,\n       water_temp_c,\n       time_s,\n       rating AS \"rating: Rating\",\n       score,\n       taste_tags,\n       notes,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM brew\nWHERE owner_id = $1\n  AND deleted_at IS NULL\n  AND ($2::uuid IS NULL OR bean_id = $2)\n  AND ($3::uuid IS NULL OR user_grinder_id = $3)\n  AND ($4::uuid IS NULL OR method_id = $4)\n  AND ($5::timestamptz IS NULL OR brewed_at >= $5)\n  AND ($6::timestamptz IS NULL OR brewed_at < $6)\nORDER BY brewed_at DESC, id DESC\n",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,17 @@
       },
       {
         "ordinal": 3,
+        "name": "bag_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "brew",
+            "name": "bag_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "user_grinder_id",
         "type_info": "Uuid",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "method_id",
         "type_info": "Uuid",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "grind_main",
         "type_info": "Float8",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "grind_fine",
         "type_info": "Float8",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "dose_g",
         "type_info": "Float8",
         "origin": {
@@ -92,7 +103,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "yield_g",
         "type_info": "Float8",
         "origin": {
@@ -103,7 +114,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "water_g",
         "type_info": "Float8",
         "origin": {
@@ -114,7 +125,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "water_temp_c",
         "type_info": "Float8",
         "origin": {
@@ -125,7 +136,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "time_s",
         "type_info": "Float8",
         "origin": {
@@ -136,7 +147,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 13,
         "name": "rating: Rating",
         "type_info": "Text",
         "origin": {
@@ -147,7 +158,7 @@
         }
       },
       {
-        "ordinal": 13,
+        "ordinal": 14,
         "name": "score",
         "type_info": "Int2",
         "origin": {
@@ -158,7 +169,7 @@
         }
       },
       {
-        "ordinal": 14,
+        "ordinal": 15,
         "name": "taste_tags",
         "type_info": "TextArray",
         "origin": {
@@ -169,7 +180,7 @@
         }
       },
       {
-        "ordinal": 15,
+        "ordinal": 16,
         "name": "notes",
         "type_info": "Text",
         "origin": {
@@ -180,7 +191,7 @@
         }
       },
       {
-        "ordinal": 16,
+        "ordinal": 17,
         "name": "created_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
@@ -191,7 +202,7 @@
         }
       },
       {
-        "ordinal": 17,
+        "ordinal": 18,
         "name": "updated_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
@@ -205,13 +216,18 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid"
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Timestamptz"
       ]
     },
     "nullable": [
       false,
       false,
       false,
+      true,
       false,
       false,
       false,
@@ -229,5 +245,5 @@
       false
     ]
   },
-  "hash": "6768bd29f51e08b5d0d687400127f749da811e1fdd0e8dc89e0bc55643f3a089"
+  "hash": "f9e581ac69ef8dbc4a2bbfa4cbf1f48f111fc9930c2490536847580b243851ad"
 }

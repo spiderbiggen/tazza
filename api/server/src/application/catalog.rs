@@ -48,6 +48,21 @@ fn require_editor(user: &SessionUser, created_by: Uuid) -> Result<(), CatalogErr
     Ok(())
 }
 
+/// Like [`require_editor`], and a user may no longer edit their own bean once someone else has a
+/// bag or brew of it. The bean must be locked.
+async fn require_bean_editor(
+    transaction: &mut data::PgTransaction<'_>,
+    user: &SessionUser,
+    id: Uuid,
+    created_by: Uuid,
+) -> Result<(), CatalogError> {
+    require_editor(user, created_by)?;
+    if !user.is_admin && data::beans::used_by_others(&mut **transaction, id, user.id).await? {
+        return Err(CatalogError::Forbidden);
+    }
+    Ok(())
+}
+
 #[instrument(name = "application.catalog.list_flavor_tags", skip_all)]
 pub async fn list_flavor_tags(pool: &Pool) -> Result<Vec<FlavorTag>, CatalogError> {
     Ok(data::flavor_tags::list(pool).await?)
@@ -111,10 +126,8 @@ pub async fn get_bean(pool: &Pool, id: Uuid) -> Result<Bean, CatalogError> {
 }
 
 /// Adds a bean with its flavour tags, or replaces both when the id exists. Only its creator or an
-/// admin may replace it, and a deleted bean is not found. Unknown tags are rejected and nothing is
-/// saved.
-///
-/// The rule that blocks edits once another user's bag references the bean arrives with bags.
+/// admin may replace it, its creator only until someone else uses it, and a deleted bean is not
+/// found. Unknown tags are rejected and nothing is saved.
 #[instrument(name = "application.catalog.put_bean", skip_all, fields(bean_id = %id, user_id = %user.id))]
 pub async fn put_bean(
     pool: &Pool,
@@ -129,7 +142,7 @@ pub async fn put_bean(
     let created = data::beans::insert(&mut *transaction, id, user.id, &fields).await?;
     if !created {
         let creator = data::beans::creator_for_update(&mut *transaction, id).await?;
-        require_editor(user, creator)?;
+        require_bean_editor(&mut transaction, user, id, creator).await?;
         data::beans::update(&mut *transaction, id, &fields).await?;
     }
     data::beans::set_flavor_tags(&mut transaction, id, flavor_tags).await?;
