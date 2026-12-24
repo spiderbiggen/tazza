@@ -34,9 +34,7 @@ A Bean SHALL describe a coffee as a product: `origin_country`, process, variety,
 - **THEN** the system returns every bean with that barcode, which may be several or none
 
 ### Requirement: Catalog ownership and roles
-Catalog rows SHALL carry `created_by`. A user with role `admin` MAY edit any shared row. A user with role `user` MAY add rows and edit or delete their own until another user references them.
-
-Status: partial. Creator-or-admin edits are built for beans and roasters; the block once another user's bag or brew references the row is built for beans. Deletes are not built.
+Catalog rows SHALL carry `created_by`. A user with role `admin` MAY edit any shared row, also a built-in one. A user with role `user` MAY add rows and edit or delete their own until another user references them. A row that anything still refers to MUST NOT be deleted, and nothing can refer to a deleted row.
 
 #### Scenario: Edit blocked once referenced
 - **WHEN** a user edits their own bean after another user's bag references it
@@ -49,6 +47,22 @@ Status: partial. Creator-or-admin edits are built for beans and roasters; the bl
 #### Scenario: Replace another user's row
 - **WHEN** a user without the admin role sends a bean or roaster with the id of one that another user added
 - **THEN** the system responds 403 and the row is unchanged
+
+#### Scenario: Delete a mistake
+- **WHEN** a user deletes a bean they added that has no bags, brews or recipes
+- **THEN** the system responds 204, and the bean is no longer listed
+
+#### Scenario: Delete a row in use
+- **WHEN** a user deletes their own bean that only their own bag references, or an admin deletes a roaster that has beans
+- **THEN** the system responds 409 and the row stays
+
+#### Scenario: Reference to a deleted row
+- **WHEN** a user adds a bag of a deleted bean
+- **THEN** the system responds 422
+
+#### Scenario: Built-in row
+- **WHEN** a user without the admin role edits a built-in grinder model
+- **THEN** the system responds 403
 
 ### Requirement: Shopify import
 The system SHALL import beans from a Shopify-style `products.json` feed in two steps: a preview that saves nothing, then a commit of the selected items. The importer runs on the server only. A failed import MUST show an error in the preview step and save nothing.
@@ -76,11 +90,15 @@ The system SHALL keep a fixed, seeded list of flavour tags (Fruity, Floral, Swee
 - **THEN** the system responds 422 and creates nothing
 
 ### Requirement: Bean filters
-`GET /v1/beans` SHALL accept `roast_level`, `origin_country`, `process` and `flavor_tags` (comma-separated) filters, combined with AND. A bean MUST match `flavor_tags` when it has any of the listed tags.
+`GET /v1/beans` SHALL accept `roaster_id`, `roast_level`, `origin_country`, `process` and `flavor_tags` (comma-separated) filters, and a search `q`, combined with AND. A bean MUST match `flavor_tags` when it has any of the listed tags. Each word of `q` MUST be in the name, roaster, origin, process, variety or flavour notes, ignoring case.
 
 #### Scenario: Any tag matches
 - **WHEN** a client requests `GET /v1/beans?flavor_tags=fruity,roasted`
 - **THEN** beans with the fruity tag or the roasted tag are returned
+
+#### Scenario: Search
+- **WHEN** a client requests `GET /v1/beans?q=kiln+washed`
+- **THEN** the washed beans of the roaster "Kiln" are returned
 
 ### Requirement: Built-in catalog rows
 The system SHALL ship with built-in methods (espresso, pour-over, AeroPress and French press), grinder models, brewer models and a recipe for each built-in method. They have the same ids in every installation and no creator. A method SHALL carry a category of `espresso`, `filter`, `immersion` or `other`.
@@ -92,3 +110,14 @@ The system SHALL ship with built-in methods (espresso, pour-over, AeroPress and 
 #### Scenario: Built-in recipes
 - **WHEN** a client requests `GET /v1/recipes` of a new installation
 - **THEN** every built-in method has at least one recipe
+
+### Requirement: Adding models
+Users SHALL be able to add grinder and brewer models. A grinder model MUST have a brand, a name and a main dial with a minimum below its maximum and a step above zero, and MUST have a fine dial exactly when its setting type is `coarse_fine`. A brewer model MUST have a brand, a name, a category and a temperature control.
+
+#### Scenario: New grinder model
+- **WHEN** a user sends a grinder model with clicks from 0 to 40
+- **THEN** the system responds 201, and everyone can add that grinder to their gear
+
+#### Scenario: Fine dial missing
+- **WHEN** a user sends a `coarse_fine` model without a fine dial
+- **THEN** the system responds 422

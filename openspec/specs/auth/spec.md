@@ -49,3 +49,10 @@ Routes that need a caller SHALL read `Authorization: Bearer <token>` and respond
 #### Scenario: Foreign token
 - **WHEN** a user revokes another user's token
 - **THEN** the system responds 404
+
+### Requirement: Who is logged in
+`GET /v1/me` SHALL return the id and username of the user the token belongs to, and whether they are an admin.
+
+#### Scenario: Own rows
+- **WHEN** a client compares the id with the `created_by` of a bean
+- **THEN** it knows whether the user added that bean
