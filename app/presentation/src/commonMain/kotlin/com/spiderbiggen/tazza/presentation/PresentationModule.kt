@@ -73,7 +73,7 @@ val presentationModule = module {
         GetBrewStartFromRepositories(get(), get(), get(), get(), get())
     }
     factory<GetBags> { GetBagsFromRepositories(get(), get(), get()) }
-    factory<GetBagDetail> { GetBagDetailFromRepositories(get(), get(), get()) }
+    factory<GetBagDetail> { GetBagDetailFromRepositories(get(), get(), get(), get()) }
     factory<GetGear> { GetGearFromRepositories(get(), get()) }
     factory<GetHome> {
         val brewing = GetHomeFromRepositories.Brewing(get(), get(), get(), get())

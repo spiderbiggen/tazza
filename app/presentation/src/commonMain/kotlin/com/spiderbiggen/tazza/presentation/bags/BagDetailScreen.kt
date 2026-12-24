@@ -25,6 +25,7 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.RestStatus
+import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.beans.BeanFacts
 import com.spiderbiggen.tazza.presentation.beans.RoasterTitle
@@ -55,6 +56,7 @@ internal class BagDetailActions(
     val onRetry: () -> Unit = {},
     val onLogin: () -> Unit = {},
     val onBrew: (Bag) -> Unit = {},
+    val onStartRecipe: (Recommendation) -> Unit = {},
     val onEdit: (Bag) -> Unit = {},
     val onToggleFinished: () -> Unit = {},
     val onDelete: () -> Unit = {},
@@ -67,6 +69,7 @@ internal fun BagDetailScreen(
     onBack: () -> Unit,
     onLogin: () -> Unit,
     onBrew: (Bag) -> Unit,
+    onStartRecipe: (Recommendation) -> Unit,
     onEdit: (Bag) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -80,6 +83,7 @@ internal fun BagDetailScreen(
             onRetry = viewModel::load,
             onLogin = onLogin,
             onBrew = onBrew,
+            onStartRecipe = onStartRecipe,
             onEdit = onEdit,
             onToggleFinished = viewModel::toggleFinished,
             onDelete = viewModel::delete,
@@ -155,6 +159,9 @@ private fun BagContent(
             BagCard(detail, state.today, state.canChange, actions) { asksToDelete = true }
         }
         state.changeError?.let { error -> item(key = "error") { ChangeError(error, errorActions) } }
+        if (detail.recipes.isNotEmpty() && !detail.bag.isFinished) {
+            item(key = "recipes") { BagRecipesCard(detail.recipes, actions.onStartRecipe) }
+        }
         brewHistory(
             detail.brews.toUiState(),
             errorActions,

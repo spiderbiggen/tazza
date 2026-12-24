@@ -59,6 +59,17 @@ fun Home.recommend(
     }
 }
 
+/**
+ * What can be made of the bag with this [id]: a recommendation for each method that has a recipe.
+ * Only for the methods that the user has a brewer for or has brewed with, if there are any.
+ */
+fun Home.recipesFor(id: BagId): List<Recommendation> {
+    if (bags.none { it.bag.id == id }) return emptyList()
+    val used = brews.map { it.methodId }.toSet()
+    val own = methods.filter { it.id in used || brewersFor(it).isNotEmpty() }
+    return own.ifEmpty { methods }.mapNotNull { recommend(id, it.id) }.filter { it.recipe != null }
+}
+
 /** The user's brewers that go with [method]. */
 fun Home.brewersFor(method: Method): List<OwnBrewer> =
     gear.brewers.filter { it.model.category == method.category }

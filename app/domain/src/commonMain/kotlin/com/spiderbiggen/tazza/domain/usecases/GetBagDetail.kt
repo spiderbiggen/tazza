@@ -12,8 +12,14 @@ import kotlinx.coroutines.coroutineScope
 
 /**
  * A [bag] with the facts of its [bean] and all [brews] of that bean, also those from other bags.
+ * [recipes] are the ways to brew it, none when it is finished.
  */
-data class BagDetail(val bag: Bag, val bean: BeanDetail, val brews: BeanBrews) {
+data class BagDetail(
+    val bag: Bag,
+    val bean: BeanDetail,
+    val brews: BeanBrews,
+    val recipes: List<Recommendation> = emptyList(),
+) {
     val gramsLeft: Double?
         get() = bag.gramsLeft(brews.brews)
 
@@ -24,7 +30,10 @@ data class BagDetail(val bag: Bag, val bean: BeanDetail, val brews: BeanBrews) {
         }
 }
 
-/** Loads one bag. A bag that is not the user's gives [DomainError.NotFound]. */
+/**
+ * Loads one bag. A bag that is not the user's gives [DomainError.NotFound]. When only the recipes
+ * cannot be loaded, it has none.
+ */
 fun interface GetBagDetail {
     suspend operator fun invoke(id: BagId): Either<DomainError, BagDetail>
 }
@@ -34,6 +43,7 @@ class GetBagDetailFromRepositories(
     private val bags: BagRepository,
     private val getBeanDetail: GetBeanDetail,
     private val getBeanBrews: GetBeanBrews,
+    private val getHome: GetHome,
 ) : GetBagDetail {
     override suspend fun invoke(id: BagId): Either<DomainError, BagDetail> = either {
         // The API has no request for a single bag, because a user has few.
@@ -41,7 +51,13 @@ class GetBagDetailFromRepositories(
         coroutineScope {
             val bean = async { getBeanDetail(bag.beanId) }
             val brews = async { getBeanBrews(bag.beanId) }
-            BagDetail(bag, bean.await().bind(), brews.await().bind())
+            val home = async { if (bag.isFinished) null else getHome().getOrNull() }
+            BagDetail(
+                bag,
+                bean.await().bind(),
+                brews.await().bind(),
+                home.await()?.recipesFor(id).orEmpty(),
+            )
         }
     }
 }
