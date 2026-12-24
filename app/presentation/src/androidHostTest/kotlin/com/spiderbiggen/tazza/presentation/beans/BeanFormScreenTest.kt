@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.presentation.beans
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,8 @@ import com.spiderbiggen.tazza.presentation.preview.kilnRoaster
 import com.spiderbiggen.tazza.presentation.preview.sampleBeanForm
 import com.spiderbiggen.tazza.presentation.preview.sampleFlavorTags
 import com.spiderbiggen.tazza.presentation.preview.sampleRoasters
+import com.spiderbiggen.tazza.presentation.scan.LocalBarcodeScanner
+import com.spiderbiggen.tazza.presentation.scan.ScanResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.runner.RunWith
@@ -70,7 +73,9 @@ class BeanFormScreenTest {
                 snapshotFlow { texts.copyInto(BeanForm()) }
                     .collect { actions.onEdit { texts.copyInto(it) } }
             }
-            TazzaTheme { BeanFormScreen(state, texts, actions) }
+            CompositionLocalProvider(LocalBarcodeScanner provides { ScanResult.Scanned("871") }) {
+                TazzaTheme { BeanFormScreen(state, texts, actions) }
+            }
         }
     }
 
@@ -276,4 +281,19 @@ class BeanFormScreenTest {
         onNodeWithText("Add a photo of the bag").assertExists()
         assertEquals(setOf("old"), state.form.photo.replaced)
     }
+
+    @Test
+    fun `given an unknown barcode when another is scanned then the field has that`() =
+        runComposeUiTest {
+            val scanned = loaded.copy(form = BeanForm(name = "Gesha", barcode = "870"))
+            show(scanned.copy(isUnknownBarcode = true))
+            onNodeWithText("This barcode is not in the catalog yet. Add the bean by hand.")
+                .assertExists()
+
+            onNodeWithText("Barcode").performScrollTo()
+            onNodeWithContentDescription("Scan barcode").performClick()
+            waitForIdle()
+
+            assertEquals(BeanForm(name = "Gesha", barcode = "871"), state.form)
+        }
 }

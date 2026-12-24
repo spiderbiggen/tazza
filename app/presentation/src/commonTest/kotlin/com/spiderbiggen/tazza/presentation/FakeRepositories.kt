@@ -56,7 +56,7 @@ internal class FakeBeanRepository(
     beans: List<Bean> = listOf(nameOnlyBean),
     private val changes: CatalogChanges = CatalogChanges(),
 ) : BeanRepository {
-    private val beans = beans.toMutableList()
+    val beans = beans.toMutableList()
     var saveResult: Either<DomainError, Unit> = Unit.right()
 
     /** Every attempt to save, also the failed ones. */

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.User
+import com.spiderbiggen.tazza.domain.models.isSameBarcode
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
@@ -50,6 +51,15 @@ internal sealed interface CatalogContent {
         val isIncomplete: Boolean = false,
         val user: User? = null,
     ) : CatalogContent
+}
+
+/** What the catalog has for a barcode. */
+internal sealed interface FoundBarcode {
+    data object Unknown : FoundBarcode
+
+    data class OneBean(val id: BeanId) : FoundBarcode
+
+    data object SeveralBeans : FoundBarcode
 }
 
 /**
@@ -119,6 +129,23 @@ internal class CatalogViewModel(
         savedState[SELECTION] = Json.encodeToString(changed)
         selection.value = changed
         search.show(changed.query)
+    }
+
+    /** Looks for beans with this [barcode]. When several have it, the catalog shows those. */
+    fun find(barcode: String): FoundBarcode {
+        val beans = catalog.value?.getOrNull()?.beans.orEmpty().map { it.bean }
+        val found = beans.filter { bean ->
+            bean.barcode?.let { isSameBarcode(it, barcode) } == true
+        }
+        return when (found.size) {
+            0 -> FoundBarcode.Unknown
+            1 -> FoundBarcode.OneBean(found.first().id)
+            else -> {
+                // Without the zeros, so it matches however each was stored.
+                select { CatalogSelection(barcode.trimStart('0'), CatalogType.Beans) }
+                FoundBarcode.SeveralBeans
+            }
+        }
     }
 
     /** Loads the catalog again, unless a load is still running. */

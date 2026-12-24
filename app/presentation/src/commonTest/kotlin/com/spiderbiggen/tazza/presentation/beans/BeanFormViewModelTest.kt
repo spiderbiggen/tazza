@@ -15,6 +15,7 @@ import com.spiderbiggen.tazza.presentation.FakeFlavorTagRepository
 import com.spiderbiggen.tazza.presentation.FakeImageRepository
 import com.spiderbiggen.tazza.presentation.FakeRoasterRepository
 import com.spiderbiggen.tazza.presentation.components.Choices
+import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
 import com.spiderbiggen.tazza.presentation.preview.kilnRoaster
@@ -54,9 +55,9 @@ class BeanFormViewModelTest {
             flavorTags = listOf(sampleFlavorTags.first().id),
         )
 
-    private fun viewModel(id: BeanId? = null) =
+    private fun viewModel(id: BeanId? = null, barcode: String? = null) =
         BeanFormViewModel(
-            id,
+            BeanFormKey(id?.value, barcode),
             BeanStore(
                 GetBeanDetailFromRepositories(beans, roasters, tags),
                 SaveBeanToRepositories(beans, roasters),
@@ -451,4 +452,21 @@ class BeanFormViewModelTest {
         beans.saveBean(stored.copy(photo = ImageId("old")))
         return viewModel(stored.id).also { advanceUntilIdle() }
     }
+
+    @Test
+    fun `given a scanned bag when the bean is entered then it is stored with the barcode`() =
+        runTest {
+            val viewModel = viewModel(barcode = "871")
+            viewModel.texts.name.type("Gesha")
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.isUnknownBarcode)
+            viewModel.texts.barcode.type("872")
+            advanceUntilIdle()
+
+            val restored = viewModel(barcode = "871")
+            restored.save()
+            advanceUntilIdle()
+
+            assertEquals("872", beans.attempts.single().barcode)
+        }
 }

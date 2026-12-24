@@ -34,6 +34,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core)
+            implementation(libs.play.services.code.scanner)
         }
         commonMain.dependencies {
             api(project(":design"))
