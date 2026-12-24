@@ -6,8 +6,8 @@ import com.spiderbiggen.tazza.data.config.resolveWebApiBaseUrl
 import com.spiderbiggen.tazza.data.dataModule
 import com.spiderbiggen.tazza.data.network.InMemoryTokenStore
 import com.spiderbiggen.tazza.domain.repositories.TokenStore
-import com.spiderbiggen.tazza.presentation.App
 import com.spiderbiggen.tazza.presentation.DeviceName
+import com.spiderbiggen.tazza.presentation.admin.AdminApp
 import com.spiderbiggen.tazza.presentation.presentationModule
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.js.Js
@@ -35,5 +35,5 @@ fun main() {
             presentationModule,
         )
     }
-    ComposeViewport { App() }
+    ComposeViewport { AdminApp() }
 }

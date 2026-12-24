@@ -34,11 +34,8 @@ import com.spiderbiggen.tazza.presentation.bags.BagFormScreen
 import com.spiderbiggen.tazza.presentation.bags.BagListActions
 import com.spiderbiggen.tazza.presentation.bags.BagListScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailScreen
-import com.spiderbiggen.tazza.presentation.beans.BeanFormScreen
 import com.spiderbiggen.tazza.presentation.brews.LogBrewScreen
 import com.spiderbiggen.tazza.presentation.brews.toPlan
-import com.spiderbiggen.tazza.presentation.catalog.AddToCatalogScreen
-import com.spiderbiggen.tazza.presentation.catalog.CatalogFormScreen
 import com.spiderbiggen.tazza.presentation.catalog.CatalogKind
 import com.spiderbiggen.tazza.presentation.catalog.CatalogLinks
 import com.spiderbiggen.tazza.presentation.catalog.CatalogScreen
@@ -48,7 +45,6 @@ import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.gear.GearScreen
 import com.spiderbiggen.tazza.presentation.home.HomeLinks
 import com.spiderbiggen.tazza.presentation.home.HomeScreen
-import com.spiderbiggen.tazza.presentation.imports.ShopImportScreen
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
 import com.spiderbiggen.tazza.presentation.navigation.AccountKey
 import com.spiderbiggen.tazza.presentation.navigation.AddToCatalogKey
@@ -65,7 +61,6 @@ import com.spiderbiggen.tazza.presentation.navigation.HomeKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.navigation.LoginKey
 import com.spiderbiggen.tazza.presentation.navigation.Navigator
-import com.spiderbiggen.tazza.presentation.navigation.ShopImportKey
 import com.spiderbiggen.tazza.presentation.navigation.TimerKey
 import com.spiderbiggen.tazza.presentation.navigation.navConfiguration
 import com.spiderbiggen.tazza.presentation.offline.OfflineNotice
@@ -85,8 +80,11 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** The whole app. Koin must be started with [presentationModule] and the repositories. */
+@Composable fun App() = AppRoot { Navigation() }
+
+/** The theme, and what loads photos and scans barcodes, for the [content]. */
 @Composable
-fun App() {
+internal fun AppRoot(content: @Composable () -> Unit) {
     val photoComponents = koinInject<ComponentRegistry>()
     setSingletonImageLoaderFactory { context ->
         ImageLoader.Builder(context).components(photoComponents).crossfade(true).build()
@@ -94,7 +92,7 @@ fun App() {
     val scanner = LocalBarcodeScanner.current ?: rememberBarcodeScanner()
     TazzaTheme {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            CompositionLocalProvider(LocalBarcodeScanner provides scanner) { Navigation() }
+            CompositionLocalProvider(LocalBarcodeScanner provides scanner, content)
         }
     }
 }
@@ -201,42 +199,6 @@ private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
     }
 }
 
-/** Adding to and changing the shared catalog. Beans have a form of their own. */
-private fun EntryProviderScope<NavKey>.catalogFormEntries(navigator: Navigator) {
-    entry<AddToCatalogKey> {
-        AddToCatalogScreen(
-            onBack = navigator::goBack,
-            onAddBean = { navigator.open(AddToCatalogKey, BeanFormKey()) },
-            onAdd = {
-                navigator.open(AddToCatalogKey, CatalogFormKey(it, newId(), isNew = true))
-            },
-            onImport = { navigator.open(AddToCatalogKey, ShopImportKey) },
-        )
-    }
-    entry<ShopImportKey> {
-        ShopImportScreen(
-            viewModel = koinViewModel(),
-            onBack = navigator::goBack,
-            onLogin = { navigator.open(ShopImportKey, LoginKey()) },
-            onDone = {
-                navigator.close(ShopImportKey)
-                navigator.close(AddToCatalogKey)
-            },
-        )
-    }
-    entry<CatalogFormKey> { key ->
-        CatalogFormScreen(
-            viewModel = koinViewModel { parametersOf(key) },
-            onBack = navigator::goBack,
-            onLogin = { navigator.open(key, LoginKey()) },
-            onDone = {
-                navigator.close(key)
-                navigator.close(AddToCatalogKey)
-            },
-        )
-    }
-}
-
 private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
     entry<CatalogKey> {
         WithMainBar(navigator, MainScreen.Catalog) {
@@ -262,26 +224,13 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
             )
         }
     }
-    entry<BeanFormKey> { key ->
-        BeanFormScreen(
-            viewModel = koinViewModel { parametersOf(key) },
-            onBack = navigator::goBack,
-            onLogin = { navigator.open(key, LoginKey()) },
-            onSaved = {
-                navigator.close(key)
-                navigator.close(AddToCatalogKey)
-                // A corrected bean is shown on its own screen, which is below the form.
-                val from = navigator.current
-                val detail = BeanDetailKey(it.value)
-                if (from != null && from != detail) navigator.open(from, detail)
-                // The user has a bag of it in their hand.
-                if (key.barcode != null) navigator.open(detail, BagFormKey(it.value))
-            },
-            onDeleted = {
-                navigator.close(key)
-                key.id?.let { navigator.close(BeanDetailKey(it)) }
-            },
-        )
+    beanFormEntry(navigator) { key, id ->
+        // A corrected bean is shown on its own screen, which is below the form.
+        val from = navigator.current
+        val detail = BeanDetailKey(id.value)
+        if (from != null && from != detail) navigator.open(from, detail)
+        // The user has a bag of it in their hand.
+        if (key.barcode != null) navigator.open(detail, BagFormKey(id.value))
     }
     entry<BeanDetailKey> { key ->
         BeanDetailScreen(

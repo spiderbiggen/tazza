@@ -40,10 +40,13 @@ import com.spiderbiggen.tazza.presentation.resources.username
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** The login screen, connected to its view model. [onLoggedIn] runs once the login succeeded. */
+/**
+ * The login screen, connected to its view model. [onLoggedIn] runs once the login succeeded, and
+ * [onBack] is null when there is nothing to go back to.
+ */
 @Composable
 internal fun LoginScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onLoggedIn: () -> Unit,
     viewModel: LoginViewModel = koinViewModel(),
 ) {
@@ -66,7 +69,7 @@ internal fun LoginScreen(
     username: TextFieldState,
     password: TextFieldState,
     onSubmit: () -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     TazzaScreen(
@@ -74,7 +77,9 @@ internal fun LoginScreen(
             Text(stringResource(Res.string.login_title), Modifier.semantics { heading() })
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(onBack, stringResource(Res.string.go_back)) },
+        navigationIcon = {
+            onBack?.let { TazzaBackButton(it, stringResource(Res.string.go_back)) }
+        },
     ) { padding ->
         Column(
             Modifier.fillMaxSize()
