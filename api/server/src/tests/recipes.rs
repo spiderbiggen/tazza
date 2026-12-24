@@ -298,8 +298,9 @@ async fn a_brew_refers_to_a_recipe_and_method_the_user_can_see(pool: Pool) {
         json!({"method_id": foreign["id"]}),
         json!({"method_id": Uuid::now_v7()}),
     ] {
-        let (status, error) =
-            put(&app, "brews", Some(&a), with(brew.clone(), changes.clone())).await;
+        // A stored brew may keep a recipe that is gone, a new one may not start with it.
+        let new = with(brew.clone(), json!({"id": Uuid::now_v7()}));
+        let (status, error) = put(&app, "brews", Some(&a), with(new, changes.clone())).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{changes}");
         errors.push(error);
     }

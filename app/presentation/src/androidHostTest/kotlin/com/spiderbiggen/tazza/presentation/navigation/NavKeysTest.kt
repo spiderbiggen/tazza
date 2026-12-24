@@ -26,6 +26,7 @@ class NavKeysTest {
                 BeanDetailKey("bean-1"),
                 LogBrewKey("bean-1"),
                 LogBrewKey("bean-1", "bag-1"),
+                LogBrewKey("bean-1", brewId = "brew-1"),
                 LogBrewKey("bean-1", "bag-1", BrewPlan("method-1", main = 14.0)),
                 TimerKey("bean-1", "bag-1", sampleSetup),
                 BagListKey,

@@ -44,6 +44,8 @@ class GetBagsTest {
             override suspend fun getBrews(beanId: BeanId?) = brews
 
             override suspend fun saveBrew(brew: Brew) = Unit.right()
+
+            override suspend fun deleteBrew(id: BrewId) = Unit.right()
         }
 
     private fun brew(bag: Bag?, score: Int? = null, doseG: Double = 18.0) =

@@ -239,4 +239,13 @@ class BrewRepositoriesTest {
         )
         assertEquals("/v1/me/grinders", requests.single().url.encodedPath)
     }
+
+    @Test
+    fun `given a brew when deleted then its id is sent`() = runTest {
+        val result = koin("", HttpStatusCode.NoContent).get<BrewRepository>().deleteBrew(full.id)
+
+        assertTrue(result.isRight())
+        val request = requests.single()
+        assertEquals(HttpMethod.Delete to "/v1/brews/w1", request.method to request.url.encodedPath)
+    }
 }

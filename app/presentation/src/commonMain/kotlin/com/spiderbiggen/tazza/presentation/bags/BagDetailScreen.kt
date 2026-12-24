@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.RestStatus
 import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.presentation.ErrorMessage
@@ -57,6 +58,7 @@ internal class BagDetailActions(
     val onLogin: () -> Unit = {},
     val onBrew: (Bag) -> Unit = {},
     val onStartRecipe: (Recommendation) -> Unit = {},
+    val onOpenBrew: (Brew) -> Unit = {},
     val onEdit: (Bag) -> Unit = {},
     val onToggleFinished: () -> Unit = {},
     val onDelete: () -> Unit = {},
@@ -70,6 +72,7 @@ internal fun BagDetailScreen(
     onLogin: () -> Unit,
     onBrew: (Bag) -> Unit,
     onStartRecipe: (Recommendation) -> Unit,
+    onOpenBrew: (Brew) -> Unit,
     onEdit: (Bag) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -84,6 +87,7 @@ internal fun BagDetailScreen(
             onLogin = onLogin,
             onBrew = onBrew,
             onStartRecipe = onStartRecipe,
+            onOpenBrew = onOpenBrew,
             onEdit = onEdit,
             onToggleFinished = viewModel::toggleFinished,
             onDelete = viewModel::delete,
@@ -165,6 +169,7 @@ private fun BagContent(
         brewHistory(
             detail.brews.toUiState(),
             errorActions,
+            actions.onOpenBrew,
         )
     }
 }

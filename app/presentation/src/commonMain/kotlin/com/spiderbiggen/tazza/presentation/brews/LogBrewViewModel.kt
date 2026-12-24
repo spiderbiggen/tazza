@@ -4,8 +4,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BrewId
+import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
@@ -38,21 +41,32 @@ internal sealed interface LogBrewUiState {
         val saveError: ErrorMessage? = null,
         /** Why a grinder that may have been added is not here yet. */
         val grinderError: ErrorMessage? = null,
-        val isSaved: Boolean = false,
+        /** Whether the brew is stored or deleted. */
+        val isDone: Boolean = false,
+        /** Whether the brew was logged before. */
+        val isCorrection: Boolean = false,
     ) : LogBrewUiState {
         /** False from the moment the brew is sent, so what is stored is what the user sees. */
         val canEdit: Boolean
-            get() = !isSaving && !isSaved
+            get() = !isSaving && !isDone
 
         val canSave: Boolean
             get() = canEdit && form.canSave(start)
     }
 }
 
-/** The bean to log a brew with, and the bag it is from and the [plan] for it if they are known. */
-internal data class BrewSource(val beanId: BeanId, val bagId: BagId?, val plan: BrewPlan? = null)
+/**
+ * The bean to log a brew with, and the bag it is from and the [plan] for it if they are known. With
+ * a [brewId] it is to correct that brew.
+ */
+internal data class BrewSource(
+    val beanId: BeanId,
+    val bagId: BagId?,
+    val plan: BrewPlan? = null,
+    val brewId: BrewId? = null,
+)
 
-/** The form to log a brew from [source]. */
+/** The form to log a brew from [source], or to correct one. */
 internal class LogBrewViewModel(
     private val source: BrewSource,
     private val getStart: GetBrewStart,
@@ -83,7 +97,13 @@ internal class LogBrewViewModel(
     private var loading: Job? = null
 
     init {
-        viewModelScope.launch { auth.logins.collect { clearLoginError() } }
+        viewModelScope.launch {
+            auth.logins.collect {
+                updateContent {
+                    if (it.saveError == ErrorMessage.LoginExpired) it.copy(saveError = null) else it
+                }
+            }
+        }
         viewModelScope.launch {
             snapshotFlow { texts.copyInto(LogBrewForm()) }.collect { copyTexts() }
         }
@@ -109,12 +129,20 @@ internal class LogBrewViewModel(
                                 it.toPersonalErrorMessage(ErrorMessage.BeanNotFound)
                             )
                         },
-                        {
-                            val form =
-                                storedForm().startedFrom(it, source.plan).withAddedGrinder(it)
-                            savedState[FORM] = Json.encodeToString(form)
-                            texts.show(form)
-                            LogBrewUiState.Content(it, form)
+                        { loaded ->
+                            val start = loaded.forSource(source)
+                            if (start == null) LogBrewUiState.Error(ErrorMessage.BrewNotFound)
+                            else {
+                                val form =
+                                    storedForm().startedFrom(start, source).withAddedGrinder(start)
+                                savedState[FORM] = Json.encodeToString(form)
+                                texts.show(form)
+                                LogBrewUiState.Content(
+                                    start,
+                                    form,
+                                    isCorrection = source.brewId != null,
+                                )
+                            }
                         },
                     )
         }
@@ -135,7 +163,8 @@ internal class LogBrewViewModel(
                 .onLeft { error ->
                     updateContent { it.copy(grinderError = error.toPersonalErrorMessage()) }
                 }
-                .onRight { start ->
+                .onRight { loaded ->
+                    val start = loaded.forSource(source) ?: loaded
                     updateContent { it.copy(start = start) }
                     edit { it.withAddedGrinder(start) }
                 }
@@ -159,14 +188,28 @@ internal class LogBrewViewModel(
         val attempt = content.form.attempt ?: newAttempt()
         val brew = content.form.toBrew(source.beanId, content.start, attempt) ?: return
         store(content.form.copy(attempt = attempt))
+        send { brews.saveBrew(brew) }
+    }
+
+    /** Deletes the brew that is corrected. */
+    fun delete() {
+        val content = mutableState.value as? LogBrewUiState.Content
+        val id = source.brewId
+        if (id != null && content?.canEdit == true) send { brews.deleteBrew(id) }
+    }
+
+    private fun send(request: suspend () -> Either<DomainError, Unit>) {
         updateContent { it.copy(isSaving = true, saveError = null) }
         viewModelScope.launch {
-            val result = brews.saveBrew(brew)
+            val result = request()
             updateContent { current ->
                 result
                     .fold(
-                        { current.copy(saveError = it.toPersonalErrorMessage()) },
-                        { current.copy(isSaved = true) },
+                        {
+                            val message = it.toPersonalErrorMessage(ErrorMessage.BrewNotFound)
+                            current.copy(saveError = message)
+                        },
+                        { current.copy(isDone = true) },
                     )
                     .copy(isSaving = false)
             }
@@ -183,10 +226,6 @@ internal class LogBrewViewModel(
     private fun copyTexts() {
         val content = mutableState.value as? LogBrewUiState.Content ?: return
         if (content.canEdit) edit { it } else texts.show(content.form)
-    }
-
-    private fun clearLoginError() = updateContent {
-        if (it.saveError == ErrorMessage.LoginExpired) it.copy(saveError = null) else it
     }
 
     private fun storedForm(): LogBrewForm =

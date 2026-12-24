@@ -57,6 +57,11 @@
     <string name="taste_tags_hint">Separate with commas</string>
     <string name="label_notes">Notes</string>
     <string name="save">Save</string>
+    <string name="edit_brew_title">Edit brew</string>
+    <string name="brew_not_changed">Your brew is not changed.</string>
+    <string name="delete_brew">Delete brew</string>
+    <string name="delete_brew_question">Delete this brew?</string>
+    <string name="delete_brew_consequence">It no longer counts for suggestions or for what is left of the bag.</string>
     <string name="brew_not_saved">Your brew is not saved yet.</string>
     <string name="brews_title">Brews</string>
     <string name="brews_empty">No brews yet</string>
@@ -89,6 +94,7 @@
     <string name="label_nickname">Nickname</string>
     <string name="grinder_not_saved">Your grinder is not saved yet.</string>
     <string name="main_bags">Bags</string>
+    <string name="error_brew_not_found">This brew no longer exists</string>
     <string name="error_bag_not_found">This bag no longer exists</string>
     <string name="add_bag">Add bag</string>
     <string name="bags_title">My bags</string>

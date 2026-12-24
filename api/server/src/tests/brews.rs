@@ -362,3 +362,53 @@ async fn brews_are_filtered_newest_first_and_personal(pool: Pool) {
     assert_eq!(ids(&list(&app, "/v1/brews", &boss).await), [own_id]);
     assert_eq!(ids(&list(&app, "/v1/brews", &b).await), [""; 0]);
 }
+
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn a_brew_is_deleted_by_its_owner_only(pool: Pool) {
+    let (app, [a, b, _]) = setup(&pool).await;
+    let brewed = brew(add_bean(&app, &a).await, add_grinder(&app, &a).await);
+    put(&app, "brews", Some(&a), brewed.clone()).await;
+    let uri = format!("/v1/brews/{}", brewed["id"].as_str().unwrap());
+
+    for (token, expected) in [
+        (None, StatusCode::UNAUTHORIZED),
+        (Some(&b), StatusCode::NOT_FOUND),
+        (Some(&a), StatusCode::NO_CONTENT),
+        (Some(&a), StatusCode::NOT_FOUND),
+    ] {
+        let token = token.map(String::as_str);
+        let (status, _) = call(&app, "DELETE", &uri, token, None).await;
+        assert_eq!(status, expected);
+    }
+
+    assert_eq!(list(&app, "/v1/brews", &a).await, [Value::Null; 0]);
+    let (status, _) = put(&app, "brews", Some(&a), brewed).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn a_corrected_brew_keeps_a_recipe_that_is_gone(pool: Pool) {
+    let (app, [a, ..]) = setup(&pool).await;
+    let recipe = Uuid::now_v7();
+    let fields = json!({
+        "id": recipe, "name": "Mine", "method_id": ESPRESSO, "dose_g": 18.0, "target_g": 36.0,
+    });
+    let (status, _) = put(&app, "me/recipes", Some(&a), fields).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let plain = brew(add_bean(&app, &a).await, add_grinder(&app, &a).await);
+    let followed = with(plain.clone(), json!({"recipe_id": recipe}));
+    put(&app, "brews", Some(&a), followed.clone()).await;
+    let uri = format!("/v1/me/recipes/{recipe}");
+    call(&app, "DELETE", &uri, Some(&a), None).await;
+
+    let corrected = with(followed.clone(), json!({"score": 4}));
+    let (status, body) = put(&app, "brews", Some(&a), corrected).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["recipe_id"], recipe.to_string());
+
+    let another = with(followed, json!({"id": Uuid::now_v7()}));
+    let (status, _) = put(&app, "brews", Some(&a), another).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}

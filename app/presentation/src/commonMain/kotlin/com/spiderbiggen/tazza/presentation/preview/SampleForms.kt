@@ -14,6 +14,8 @@ import com.spiderbiggen.tazza.presentation.beans.BeanForm
 import com.spiderbiggen.tazza.presentation.beans.RoasterChoice
 import kotlinx.collections.immutable.persistentListOf
 
+internal val kiln = Roaster(RoasterId("kiln"), "Kiln & Co", "Netherlands", null)
+
 internal val kilnRoaster = Roaster(RoasterId("kiln"), "Kiln & Co", null, null)
 
 internal val sampleRoasters =

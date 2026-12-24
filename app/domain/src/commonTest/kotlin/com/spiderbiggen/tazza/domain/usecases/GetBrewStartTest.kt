@@ -31,6 +31,7 @@ import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -107,6 +108,8 @@ class GetBrewStartTest {
                     override suspend fun getBrews(beanId: BeanId?) = brews
 
                     override suspend fun saveBrew(brew: Brew) = Unit.right()
+
+                    override suspend fun deleteBrew(id: BrewId) = Unit.right()
                 },
                 FakeBags(bags),
                 { grinders.map { all -> Gear(all.map { OwnGrinder(it, model) }, brewers) } },
@@ -141,6 +144,7 @@ class GetBrewStartTest {
                     MethodStart(espresso, listOf(expected), kitchen.id),
                 ),
                 espresso.id,
+                brews = listOf(brew(hour = 2, setting = 13.0), brew(hour = 1, setting = 20.0)),
             ),
             loadedStart(),
         )
@@ -386,4 +390,22 @@ class GetBrewStartTest {
     private companion object {
         const val SECONDS_PER_HOUR = 3600L
     }
+
+    @Test
+    fun `given a brew from a finished bag when corrected then that bag is there and no nudge`() =
+        runTest {
+            val finished = secondBag.copy(finishedOn = LocalDate(2026, 12, 1))
+            bags = listOf(firstBag, finished, finished.copy(id = BagId("third"))).right()
+            val sour = brew(hour = 2, rating = BrewRating.Sour).copy(bagId = finished.id)
+            brews = listOf(sour, brew(hour = 1, beanId = BeanId("other"))).right()
+            val start = loadedStart()
+            assertEquals(listOf(sour), start.brews)
+            assertEquals(listOf(firstBag), start.bags)
+            assertNotNull(start.espresso.grinders.single().nudge)
+
+            val correction = start.toCorrect(sour)
+
+            assertEquals(listOf(firstBag, finished), correction.bags)
+            assertNull(correction.espresso.grinders.single().nudge)
+        }
 }

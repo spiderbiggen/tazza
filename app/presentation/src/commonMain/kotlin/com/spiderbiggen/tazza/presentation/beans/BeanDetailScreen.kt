@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaEditButton
+import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
@@ -52,6 +53,7 @@ internal fun BeanDetailScreen(
     viewModel: BeanDetailViewModel,
     onBack: () -> Unit,
     onLogBrew: (isLoggedIn: Boolean) -> Unit,
+    onOpenBrew: (Brew) -> Unit,
     onAddBag: (isLoggedIn: Boolean) -> Unit,
     onLogin: () -> Unit,
     onEdit: () -> Unit,
@@ -70,6 +72,7 @@ internal fun BeanDetailScreen(
                 onLogBrew = { scope.launch { onLogBrew(viewModel.isLoggedIn()) } },
                 onAddBag = { scope.launch { onAddBag(viewModel.isLoggedIn()) } },
                 onRetryBrews = viewModel::loadBrews,
+                onOpenBrew = onOpenBrew,
                 onLogin = onLogin,
                 onEdit = onEdit.takeIf { canChange },
             ),
@@ -83,6 +86,7 @@ internal class BeanDetailActions(
     val onLogBrew: () -> Unit = {},
     val onAddBag: () -> Unit = {},
     val onRetryBrews: () -> Unit = {},
+    val onOpenBrew: (Brew) -> Unit = {},
     val onLogin: () -> Unit = {},
     /** Null when the user may not change the bean. */
     val onEdit: (() -> Unit)? = null,
@@ -127,6 +131,7 @@ internal fun BeanDetailScreen(
                     brewHistory(
                         brews,
                         ErrorActions(actions.onRetryBrews, actions.onLogin, actions.onBack),
+                        actions.onOpenBrew,
                     )
                 }
         }

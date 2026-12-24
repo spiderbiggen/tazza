@@ -195,6 +195,7 @@ impl Modify for BearerAuth {
         bags::delete,
         brews::list,
         brews::put,
+        brews::delete,
         sync::get,
         export::get,
         export::brews,
@@ -281,7 +282,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/bags", get(bags::list))
         .route("/v1/bags/{id}", put(bags::put).delete(bags::delete))
         .route("/v1/brews", get(brews::list))
-        .route("/v1/brews/{id}", put(brews::put))
+        .route("/v1/brews/{id}", put(brews::put).delete(brews::delete))
         .route("/v1/sync", get(sync::get))
         .route("/v1/export", get(export::get))
         .route("/v1/export/brews.csv", get(export::brews))

@@ -6,6 +6,7 @@ import com.spiderbiggen.tazza.data.mapping.toApiFields
 import com.spiderbiggen.tazza.data.mapping.toDomain
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
+import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 
@@ -21,4 +22,7 @@ internal class OfflineBrewRepository(private val rows: OfflineRows) : BrewReposi
 
     override suspend fun saveBrew(brew: Brew): Either<DomainError, Unit> =
         rows.put(RowKind.Brews, brew.id.value, BrewFields.serializer(), brew.toApiFields())
+
+    override suspend fun deleteBrew(id: BrewId): Either<DomainError, Unit> =
+        rows.deletePersonal(RowKind.Brews, id.value)
 }
