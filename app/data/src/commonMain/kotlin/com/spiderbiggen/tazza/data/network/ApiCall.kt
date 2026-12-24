@@ -29,10 +29,19 @@ internal suspend fun <A : Any, B> apiCall(
     redactDecodeErrors: Boolean = false,
     transform: (A) -> B,
 ): Either<DomainError, B> =
-    try {
+    catchFailures(redactDecodeErrors) {
         val response = call()
         if (response.success) transform(response.body()).right()
         else response.status.toError().left()
+    }
+
+/** Turns what a request in [block] throws into a [DomainError], except cancellation. */
+internal suspend fun <T> catchFailures(
+    redactDecodeErrors: Boolean = false,
+    block: suspend () -> Either<DomainError, T>,
+): Either<DomainError, T> =
+    try {
+        block()
     } catch (e: CancellationException) {
         throw e
     } catch (e: ContentConvertException) {

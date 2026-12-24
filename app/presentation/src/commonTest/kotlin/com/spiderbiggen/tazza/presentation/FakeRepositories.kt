@@ -38,6 +38,8 @@ import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
 import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
+import com.spiderbiggen.tazza.domain.repositories.ExportKind
+import com.spiderbiggen.tazza.domain.repositories.ExportRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.ImageRepository
@@ -204,7 +206,23 @@ internal class FakeAuthRepository(var isLoggedIn: Boolean = true) : AuthReposito
             }
         }
 
-    override suspend fun logout() = Unit.right().also { isLoggedIn = false }
+    var logoutResult: Either<DomainError, Unit> = Unit.right()
+
+    override suspend fun logout() = logoutResult.also { isLoggedIn = false }
+}
+
+/** Gives the parts of [file], and then [result]. */
+internal class FakeExportRepository(
+    var file: List<String> = listOf("one,", "two"),
+    var result: Either<DomainError, Unit> = Unit.right(),
+) : ExportRepository {
+    override suspend fun export(kind: ExportKind, write: suspend (ByteArray) -> Unit) =
+        try {
+            file.forEach { write(it.encodeToByteArray()) }
+            result
+        } catch (e: IllegalStateException) {
+            DomainError.Unavailable(e).left()
+        }
 }
 
 /** Records every attempt in [saved]; a successful one is on top of the next [getBrews]. */
@@ -336,6 +354,7 @@ internal fun fakeRepositories(
     changes: CatalogChanges = CatalogChanges(),
     imports: ShopImportRepository = FakeShopImportRepository(),
 ) = module {
+    single<ExportRepository> { FakeExportRepository() }
     single { imports }
     single { changes }
     single<OfflineEditsRepository> { NoOfflineEdits }

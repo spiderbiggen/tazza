@@ -82,6 +82,7 @@ internal class ErrorActions(
             ErrorMessage.NotAShop,
             ErrorMessage.ShopUnavailable,
             ErrorMessage.ShopReadAgain,
+            ErrorMessage.FileNotSaved,
             ErrorMessage.Unknown -> stringResource(Res.string.retry) to onRetry
         }
 }
