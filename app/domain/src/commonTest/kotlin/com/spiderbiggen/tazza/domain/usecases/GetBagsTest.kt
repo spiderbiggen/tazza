@@ -10,7 +10,11 @@ import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.Method
+import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.Recipe
+import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import kotlin.test.Test
@@ -32,6 +36,8 @@ class GetBagsTest {
     private var bags: Either<DomainError, List<Bag>> = listOf(open, second, first).right()
     private var brews: Either<DomainError, List<Brew>> = emptyList<Brew>().right()
     private var beans: Either<DomainError, List<BeanWithRoaster>> = listOf(bean, other).right()
+
+    private var home: Either<DomainError, Home> = DomainError.Unavailable().left()
 
     private val brewLog =
         object : BrewRepository {
@@ -67,6 +73,7 @@ class GetBagsTest {
                     }
                 },
                 { brews.map { BeanBrews(it, null) } },
+                { home },
             )
             .invoke(id)
 
@@ -116,6 +123,28 @@ class GetBagsTest {
 
             assertEquals(219.0 to 10, detail.gramsLeft to detail.brewsLeft)
             assertEquals(2, detail.brews.brews.size)
+        }
+
+    @Test
+    fun `given recipes when one bag is loaded then they are there unless it is finished`() =
+        runTest {
+            val method = Method(MethodId("method"), "Espresso", MethodCategory.Espresso)
+            val recipe =
+                Recipe(RecipeId("r"), "Shot", method.id, 18.0, 36.0, Instant.fromEpochSeconds(0))
+            val overview = BagOverview(open, bean, null, 0, emptyList())
+            assertEquals(emptyList(), detail(open.id).getOrNull()?.recipes)
+
+            home =
+                Home(
+                        listOf(overview),
+                        listOf(method),
+                        Gear(emptyList(), emptyList()),
+                        recipes = listOf(recipe),
+                    )
+                    .right()
+
+            assertEquals(listOf(recipe), detail(open.id).getOrNull()?.recipes?.map { it.recipe })
+            assertEquals(emptyList(), detail(first.id).getOrNull()?.recipes)
         }
 
     @Test

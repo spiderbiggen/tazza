@@ -215,6 +215,21 @@ class RecommendationsTest {
         assertNull(owner.recommend(methodId = pour.id)?.brewer)
     }
 
+    @Test
+    fun `given recipes when asked for a bag then the methods the user can brew are there`() {
+        val all =
+            home.copy(recipes = listOf(recipe("shot"), recipe("cup", pour)), brews = emptyList())
+        fun Home.names(id: String = "a") = recipesFor(BagId(id)).map { it.recipe?.name }
+
+        assertEquals(listOf("shot", "cup"), all.names())
+        val machine = Gear(emptyList(), listOf(brewer("bambino", TempControl.None)))
+        assertEquals(listOf("shot"), all.copy(gear = machine).names())
+        val brewed = all.copy(gear = machine, brews = listOf(brew(2, "b", pour)))
+        assertEquals(listOf("shot", "cup"), brewed.names("b"))
+        assertEquals(emptyList(), all.names("finished"))
+        assertEquals(emptyList(), all.copy(recipes = emptyList()).names())
+    }
+
     private val reference =
         GrindReference(
             espresso.id,

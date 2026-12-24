@@ -353,6 +353,7 @@ internal fun fakeRepositories(
     brewers: FakeBrewerRepository = FakeBrewerRepository(),
     changes: CatalogChanges = CatalogChanges(),
     imports: ShopImportRepository = FakeShopImportRepository(),
+    recipes: () -> List<Recipe> = { emptyList() },
 ) = module {
     single<ExportRepository> { FakeExportRepository() }
     single { imports }
@@ -369,7 +370,7 @@ internal fun fakeRepositories(
     single<BrewerRepository> { brewers }
     single<MethodRepository> { gear }
     single<GrinderRepository> { gear }
-    single<RecipeRepository> { RecipeRepository { emptyList<Recipe>().right() } }
+    single<RecipeRepository> { RecipeRepository { recipes().right() } }
     single<BeanRepository> { beans }
     single<RoasterRepository> { roasters }
     single<FlavorTagRepository> { flavorTags }

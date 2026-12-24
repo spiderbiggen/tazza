@@ -111,6 +111,8 @@
     <string name="bag_finished">Finished %1$s</string>
     <string name="bag_size">%1$s g</string>
     <string name="bag_this">This bag</string>
+    <string name="bag_recipes">Recipes for this bean</string>
+    <string name="bag_recipe_amounts">%1$s g to %2$s g</string>
     <string name="bag_brew">Brew this bag</string>
     <string name="bag_edit">Edit</string>
     <string name="bag_finish">Finish</string>
