@@ -5,6 +5,8 @@ import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.data.api.infrastructure.HttpResponse
 import com.spiderbiggen.tazza.domain.models.DomainError
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import io.ktor.serialization.ContentConvertException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.SerializationException
@@ -32,8 +34,7 @@ internal suspend fun <A : Any, B> apiCall(
 ): Either<DomainError, B> =
     catchFailures(redactDecodeErrors) {
         val response = call()
-        if (response.success) transform(response.body()).right()
-        else response.status.toError().left()
+        if (response.success) transform(response.body()).right() else response.toError().left()
     }
 
 /** Turns what a request in [block] throws into a [DomainError], except cancellation. */
@@ -57,6 +58,16 @@ internal suspend fun <T> catchFailures(
         if (e::class != Error::class) throw e
         DomainError.Unavailable(e).left()
     }
+
+/**
+ * The API always explains a refusal in JSON. One without that is from something in front of it,
+ * such as the firewall of a proxy, so the API never got the request.
+ */
+private fun HttpResponse<*>.toError(): DomainError {
+    val isFromApi = response.contentType()?.match(ContentType.Application.Json) == true
+    return if (status == HTTP_FORBIDDEN && !isFromApi) DomainError.Unavailable()
+    else status.toError()
+}
 
 internal fun Int.toError(): DomainError =
     when (this) {

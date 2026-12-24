@@ -22,9 +22,15 @@ import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.usecases.BrewStart
+import com.spiderbiggen.tazza.domain.usecases.toCorrect
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.preview.kettle
+import com.spiderbiggen.tazza.presentation.preview.minimalBrew
 import com.spiderbiggen.tazza.presentation.preview.nudgedStart
 import com.spiderbiggen.tazza.presentation.preview.openBag
 import com.spiderbiggen.tazza.presentation.preview.ownBambino
@@ -394,5 +400,33 @@ class LogBrewScreenTest {
             onNodeWithText("Pour-over").performClick()
 
             onNodeWithText("Recipe: Classic espresso").assertDoesNotExist()
+        }
+
+    @Test
+    fun `given a brew whose gear was deleted when corrected then each is shown as deleted`() =
+        runComposeUiTest {
+            val made =
+                minimalBrew.copy(
+                    grinderId = UserGrinderId("sold"),
+                    grind = GrindSetting(23.0),
+                    methodId = MethodId("own"),
+                    bagId = BagId("gone"),
+                    brewerId = UserBrewerId("broken"),
+                )
+            val form =
+                sampleForm.copy(
+                    grinderId = "sold",
+                    methodId = "own",
+                    bagId = "gone",
+                    brewerId = "broken",
+                )
+            showForm(form, start = sampleStart.toCorrect(made))
+
+            for (kind in listOf("bag", "method", "brewer", "grinder")) {
+                onNodeWithText("Deleted $kind").performScrollTo().assertIsSelected()
+            }
+            onNodeWithText("23").performScrollTo().assertIsDisplayed()
+            onNodeWithText("Sage the Smart Grinder Pro").performScrollTo().performClick()
+            onNodeWithText("23").assertDoesNotExist()
         }
 }

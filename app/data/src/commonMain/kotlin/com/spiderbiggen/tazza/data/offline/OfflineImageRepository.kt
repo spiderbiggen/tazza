@@ -18,7 +18,7 @@ internal class OfflineImageRepository(
             .upload(file)
             .fold(
                 ifLeft = { error ->
-                    val canWait = error is DomainError.Unavailable && owner.knownUser() != null
+                    val canWait = error.isTemporary && owner.knownUser() != null
                     if (canWait) photos.add(file).right() else error.left()
                 },
                 ifRight = { it.right() },

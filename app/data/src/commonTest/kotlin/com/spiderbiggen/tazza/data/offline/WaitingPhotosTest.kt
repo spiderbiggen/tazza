@@ -170,4 +170,21 @@ class WaitingPhotosTest {
 
             assertEquals(OfflineEdits(refused = 1), offline.edits.value)
         }
+
+    @Test
+    fun `given too many requests when a photo is sent then it waits with its roaster`() = runTest {
+        offline()
+        val photo = waitingPhoto()
+        roasters.saveRoaster(roaster("r1", photo))
+        backOnline()
+        server.refusals["/v1/images"] = listOf(HttpStatusCode.TooManyRequests)
+
+        assertEquals(DomainError.TooManyRequests.left(), offline.send())
+        assertEquals(setOf(photo.value), server.files.files.keys)
+
+        server.later()
+        assertEquals(Unit.right(), offline.send())
+        assertTrue(server.files.files.isEmpty())
+        assertTrue("photo" in server.bodies.single())
+    }
 }

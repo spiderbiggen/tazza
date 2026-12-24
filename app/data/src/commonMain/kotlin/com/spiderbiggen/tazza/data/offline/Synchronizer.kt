@@ -123,8 +123,8 @@ internal class Synchronizer(
                 .flatMap { client.edits.sendNow(it) }
                 .fold(
                     ifLeft = { error ->
-                        if (error is DomainError.Unavailable) remember(token, error.left())
-                        if (!canWait || error !is DomainError.Unavailable) raise(error)
+                        if (error.isTemporary) remember(token, error.left())
+                        if (!canWait || !error.isTemporary) raise(error)
                         store.transaction {
                             addEdit(edit)
                             apply(edit, server = null)
@@ -178,7 +178,7 @@ internal class Synchronizer(
             .forEach { edit ->
                 val sent = client.photos.upload(edit).flatMap { client.edits.send(it) }
                 val error = sent.leftOrNull()
-                if (error is DomainError.Unavailable || error is DomainError.Unauthorized)
+                if (error != null && (error.isTemporary || error is DomainError.Unauthorized))
                     raise(error)
                 store.transaction { finish(edit, sent) }
             }
