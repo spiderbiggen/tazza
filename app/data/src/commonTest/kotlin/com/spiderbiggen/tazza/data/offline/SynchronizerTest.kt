@@ -105,7 +105,7 @@ class SynchronizerTest {
         server.changes = mapOf("bags" to "[${row("p2", "new")}]")
         assertEquals(mapOf<String, String?>("p2" to "new"), notes())
         assertEquals(
-            listOf("PUT /v1/bags/p2", "DELETE /v1/bags/p1", "GET /v1/sync"),
+            listOf("PUT /api/v1/bags/p2", "DELETE /api/v1/bags/p1", "GET /api/v1/sync"),
             server.sent.map { it.toString() },
         )
         assertEquals(listOf<String?>(madeAt, madeAt), server.writes.map { it.editedAt })
@@ -124,7 +124,7 @@ class SynchronizerTest {
         assertEquals(Unit.right(), bags.saveBag(bag("p3")))
 
         assertEquals(
-            listOf("/v1/bags/p2", "/v1/bags/p3"),
+            listOf("/api/v1/bags/p2", "/api/v1/bags/p3"),
             server.writes.map { it.path },
         )
     }
@@ -135,11 +135,11 @@ class SynchronizerTest {
         bags.saveBag(bag("p1", "mine"))
         bags.saveBag(bag("p2", "mine"))
         backOnline()
-        server.refusals["/v1/bags/p1"] = listOf(HttpStatusCode.Conflict)
+        server.refusals["/api/v1/bags/p1"] = listOf(HttpStatusCode.Conflict)
         server.changes = mapOf("bags" to "[${row("p1", "theirs")},${row("p2", "mine")}]")
 
         assertEquals(mapOf<String, String?>("p1" to "theirs", "p2" to "mine"), notes())
-        assertEquals(listOf("/v1/bags/p1", "/v1/bags/p2"), server.writes.map { it.path })
+        assertEquals(listOf("/api/v1/bags/p1", "/api/v1/bags/p2"), server.writes.map { it.path })
         assertNull(server.cursors.last())
     }
 
@@ -148,7 +148,7 @@ class SynchronizerTest {
         offline()
         bags.deleteBag(BagId("p1"))
         backOnline()
-        server.refusals["/v1/bags/p1"] = listOf(HttpStatusCode.NotFound)
+        server.refusals["/api/v1/bags/p1"] = listOf(HttpStatusCode.NotFound)
 
         assertEquals(emptyMap(), notes())
         assertEquals(1, server.cursors.count { it == null })
@@ -160,7 +160,7 @@ class SynchronizerTest {
             offline()
             bags.saveBag(bag("p2"))
             backOnline()
-            server.refusals["/v1/bags/p2"] = listOf(HttpStatusCode.Unauthorized)
+            server.refusals["/api/v1/bags/p2"] = listOf(HttpStatusCode.Unauthorized)
             assertEquals(DomainError.Unauthorized.left(), bags.getBags())
 
             server.login("t2")
@@ -187,7 +187,7 @@ class SynchronizerTest {
     fun `given the server when it refuses an edit then the user hears it and nothing is stored`() =
         runTest {
             server.login()
-            server.refusals["/v1/bags/p1"] = listOf(HttpStatusCode.NotFound)
+            server.refusals["/api/v1/bags/p1"] = listOf(HttpStatusCode.NotFound)
 
             assertEquals(DomainError.NotFound.left(), bags.saveBag(bag("p1")))
             assertEquals(emptyMap(), notes())
@@ -197,7 +197,7 @@ class SynchronizerTest {
     fun `given a clock that is behind when an edit is made then it is sent without a time`() =
         runTest {
             server.login()
-            server.refusals["/v1/bags/p1"] = listOf(HttpStatusCode.Conflict)
+            server.refusals["/api/v1/bags/p1"] = listOf(HttpStatusCode.Conflict)
 
             assertEquals(Unit.right(), bags.saveBag(bag("p1")))
             assertEquals(
@@ -239,7 +239,7 @@ class SynchronizerTest {
             roasters.getRoasters()
 
             assertEquals(
-                listOf("PUT /v1/roasters/r1", "GET /v1/roasters"),
+                listOf("PUT /api/v1/roasters/r1", "GET /api/v1/roasters"),
                 server.sent.map { it.toString() },
             )
         }
@@ -271,7 +271,7 @@ class SynchronizerTest {
             assertEquals(Unit.right(), server.koin.get<AuthRepository>().logout())
 
             assertEquals(
-                listOf("PUT /v1/bags/p2", "DELETE /v1/auth/tokens/t1"),
+                listOf("PUT /api/v1/bags/p2", "DELETE /api/v1/auth/tokens/t1"),
                 server.writes.map { it.toString() },
             )
         }
@@ -280,7 +280,7 @@ class SynchronizerTest {
     fun `given a sync that just failed when the catalog is loaded then the server is not asked`() =
         runTest {
             server.login()
-            server.responses["/v1/roasters"] =
+            server.responses["/api/v1/roasters"] =
                 """[{"id":"r1","name":"Manhattan","created_by":"u1",$TIMES}]"""
             roasters.getRoasters()
             server.isDown = true
@@ -304,16 +304,16 @@ class SynchronizerTest {
             bags.saveBag(bag("p2", "mine"))
             bags.saveBag(bag("p3", "mine"))
             backOnline()
-            server.refusals["/v1/bags/p2"] = listOf(HttpStatusCode.TooManyRequests)
+            server.refusals["/api/v1/bags/p2"] = listOf(HttpStatusCode.TooManyRequests)
             val mine = mapOf<String, String?>("p1" to "server", "p2" to "mine", "p3" to "mine")
 
             assertEquals(mine, notes())
-            assertEquals(listOf("/v1/bags/p2"), server.writes.map { it.path })
+            assertEquals(listOf("/api/v1/bags/p2"), server.writes.map { it.path })
 
             server.later()
             assertEquals(mine, notes())
             assertEquals(
-                listOf("/v1/bags/p2", "/v1/bags/p2", "/v1/bags/p3"),
+                listOf("/api/v1/bags/p2", "/api/v1/bags/p2", "/api/v1/bags/p3"),
                 server.writes.map { it.path },
             )
         }
@@ -322,7 +322,7 @@ class SynchronizerTest {
     fun `given too many requests when an edit is made then it is stored and sent later`() =
         runTest {
             server.login()
-            server.refusals["/v1/bags/p1"] = listOf(HttpStatusCode.TooManyRequests)
+            server.refusals["/api/v1/bags/p1"] = listOf(HttpStatusCode.TooManyRequests)
 
             assertEquals(Unit.right(), bags.saveBag(bag("p1", "mine")))
 
@@ -341,7 +341,7 @@ class SynchronizerTest {
                 bags.saveBag(bag("p2", "mine"))
                 backOnline()
                 server.isRefusedByProxy = isProxy
-                server.refusals["/v1/bags/p2"] = listOf(HttpStatusCode.Forbidden)
+                server.refusals["/api/v1/bags/p2"] = listOf(HttpStatusCode.Forbidden)
 
                 bags.getBags()
                 server.later()

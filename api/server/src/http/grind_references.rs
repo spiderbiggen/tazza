@@ -67,7 +67,7 @@ impl From<GrindReference> for models::GrindReference {
 /// List the settings the caller normally uses on one of their grinders.
 #[utoipa::path(
     get,
-    path = "/v1/me/grinders/{id}/references", operation_id = "list_grind_references", tag = "gear",
+    path = "/api/v1/me/grinders/{id}/references", operation_id = "list_grind_references", tag = "gear",
     params(("id" = Uuid, Path)),
     security(("bearer" = [])),
     responses(
@@ -90,7 +90,7 @@ pub async fn list(
 /// A reference that is left out is removed, with its offsets.
 #[utoipa::path(
     put,
-    path = "/v1/me/grinders/{id}/references", operation_id = "put_grind_references", tag = "gear",
+    path = "/api/v1/me/grinders/{id}/references", operation_id = "put_grind_references", tag = "gear",
     params(("id" = Uuid, Path), EditedAt),
     request_body = Vec<GrindReference>,
     security(("bearer" = [])),

@@ -4,7 +4,7 @@ Personal coffee recipe app: pick a bean, a grinder and a brew method, and get a 
 
 ## Status
 
-Early scaffolding: the API serves `/v1/health`, password login with per-device bearer tokens, roasters and beans with their photos, brew methods, grinder and brewer models, your own grinders and brewers, your bags of beans, recipes, brew methods and the brew log. The app starts on what to brew now: a recipe for the bag and method you choose, with a grind setting for your grinder and a timer that guides you through the steps. It and the admin view show the shared catalog of beans, roasters, grinders and brewers, with a search and filters, show the details of a bean with your brews of it, and suggest the next grind setting from how the last one tasted. After a login you can add beans, roasters, grinders and brewers to the catalog, correct or delete what you added while nobody else uses it, add your own grinders and brewers, log your brews, and keep track of your bags: how fresh they are, how much is left and which ones you finished. Brews cannot be corrected from them yet, see [Adding and correcting data by hand](#adding-and-correcting-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
+Early scaffolding: the API serves `/api/v1/health`, password login with per-device bearer tokens, roasters and beans with their photos, brew methods, grinder and brewer models, your own grinders and brewers, your bags of beans, recipes, brew methods and the brew log. The app starts on what to brew now: a recipe for the bag and method you choose, with a grind setting for your grinder and a timer that guides you through the steps. It and the admin view show the shared catalog of beans, roasters, grinders and brewers, with a search and filters, show the details of a bean with your brews of it, and suggest the next grind setting from how the last one tasted. After a login you can add beans, roasters, grinders and brewers to the catalog, correct or delete what you added while nobody else uses it, add your own grinders and brewers, log your brews, and keep track of your bags: how fresh they are, how much is left and which ones you finished. Brews cannot be corrected from them yet, see [Adding and correcting data by hand](#adding-and-correcting-data-by-hand). Specs in `openspec/specs` describe the intended behaviour, and `openspec/changes` holds work in progress.
 
 ## Prerequisites
 
@@ -86,15 +86,15 @@ Log in once per shell. This asks for your username and password and keeps the to
 ```sh
 API=http://localhost:8080
 new_id() { python -c 'import uuid; print(uuid.uuid7(), end="")'; }
-send() { curl -sS --fail-with-body -X PUT "$API/v1/$1" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d @-; echo; }
+send() { curl -sS --fail-with-body -X PUT "$API/api/v1/$1" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d @-; echo; }
 
 read -rp 'Username: ' NAME; read -rsp 'Password: ' PASSWORD; echo
 TOKEN=$(NAME=$NAME PASSWORD=$PASSWORD python -c 'import json, os; print(json.dumps({"username": os.environ["NAME"], "password": os.environ["PASSWORD"], "device_name": "curl"}))' |
-  curl -sS --fail-with-body "$API/v1/auth/tokens" -H 'Content-Type: application/json' -d @- |
+  curl -sS --fail-with-body "$API/api/v1/auth/tokens" -H 'Content-Type: application/json' -d @- |
   python -c 'import json, sys; print(json.load(sys.stdin)["token"], end="")')
 ```
 
-Add a bean. Roast levels are `light`, `medium_light`, `medium`, `medium_dark` and `dark`, and `GET /v1/flavor-tags` lists the tags. A `roaster_id` is optional; roasters are at `roasters/<id>`, with a `name`, `country` and `website`:
+Add a bean. Roast levels are `light`, `medium_light`, `medium`, `medium_dark` and `dark`, and `GET /api/v1/flavor-tags` lists the tags. A `roaster_id` is optional; roasters are at `roasters/<id>`, with a `name`, `country` and `website`:
 
 ```sh
 BEAN=$(new_id)
@@ -103,7 +103,7 @@ send "beans/$BEAN" <<EOF
 EOF
 ```
 
-Add your grinder. This is the Sage (or Breville) Smart Grinder Pro; `GET /v1/grinders` lists the models:
+Add your grinder. This is the Sage (or Breville) Smart Grinder Pro; `GET /api/v1/grinders` lists the models:
 
 ```sh
 GRINDER=$(new_id)
@@ -137,7 +137,7 @@ send "me/grinders/$GRINDER/references" <<EOF
 EOF
 ```
 
-Add your brewer. This is the Sage (or Breville) Bambino Plus; `GET /v1/brewers` lists the models:
+Add your brewer. This is the Sage (or Breville) Bambino Plus; `GET /api/v1/brewers` lists the models:
 
 ```sh
 BREWER=$(new_id)
@@ -156,7 +156,7 @@ send "bags/$BAG" <<EOF
 EOF
 ```
 
-Add a recipe. `GET /v1/recipes` lists the built-in and shared ones. Only the name, method, dose and target weight are required; the target is the drink out for espresso and the water in for other methods. `bean_id` and `brewer_id` (a model from `GET /v1/brewers`) limit it to one bean or brewer, and `is_public` shares it with everyone:
+Add a recipe. `GET /api/v1/recipes` lists the built-in and shared ones. Only the name, method, dose and target weight are required; the target is the drink out for espresso and the water in for other methods. `bean_id` and `brewer_id` (a model from `GET /api/v1/brewers`) limit it to one bean or brewer, and `is_public` shares it with everyone:
 
 ```sh
 RECIPE=$(new_id)
@@ -175,7 +175,7 @@ send "me/methods/$(new_id)" <<EOF
 EOF
 ```
 
-Log an espresso; `GET /v1/methods` lists the other methods. The fields from `user_brewer_id` on are optional, and `rating` is `sour`, `balanced` or `bitter`:
+Log an espresso; `GET /api/v1/methods` lists the other methods. The fields from `user_brewer_id` on are optional, and `rating` is `sour`, `balanced` or `bitter`:
 
 ```sh
 send "brews/$(new_id)" <<EOF
@@ -185,17 +185,17 @@ send "brews/$(new_id)" <<EOF
 EOF
 ```
 
-Beans, roasters and models are shared. You can change or delete the ones you added until someone else uses them, and an admin can change all of them. Something that is still used, also by your own bags or brews, cannot be deleted. Search with `GET /v1/beans?q=`:
+Beans, roasters and models are shared. You can change or delete the ones you added until someone else uses them, and an admin can change all of them. Something that is still used, also by your own bags or brews, cannot be deleted. Search with `GET /api/v1/beans?q=`:
 
 ```sh
-curl -sS --fail-with-body -X DELETE "$API/v1/beans/<id>" -H "Authorization: Bearer $TOKEN"
+curl -sS --fail-with-body -X DELETE "$API/api/v1/beans/<id>" -H "Authorization: Bearer $TOKEN"
 ```
 
-Read your grinders and brews back. In a new shell, this and `GET /v1/beans` are also where you find the ids for `BEAN` and `GRINDER`:
+Read your grinders and brews back. In a new shell, this and `GET /api/v1/beans` are also where you find the ids for `BEAN` and `GRINDER`:
 
 ```sh
-curl -sS "$API/v1/me/grinders" -H "Authorization: Bearer $TOKEN"
-curl -sS "$API/v1/brews?bean_id=$BEAN" -H "Authorization: Bearer $TOKEN"
+curl -sS "$API/api/v1/me/grinders" -H "Authorization: Bearer $TOKEN"
+curl -sS "$API/api/v1/brews?bean_id=$BEAN" -H "Authorization: Bearer $TOKEN"
 ```
 
 ## App
@@ -230,7 +230,7 @@ Distroless image that runs as a non-root user. It applies the migrations at star
 What the server that runs it has to do:
 
 - Put a proxy with TLS in front of it, and set `TAZZA_CLIENT_IP_HEADER` to the header in which that names the client.
-- Send paths below `/v1/` to the API, and the rest of the host to the admin view. That is an image of its own, `ghcr.io/spiderbiggen/tazza-admin`, which listens on port 8080 too. With a read-only filesystem it needs a writable `/tmp`.
+- Send paths below `/api/` to the API, and the rest of the host to the admin view. That is an image of its own, `ghcr.io/spiderbiggen/tazza-admin`, which listens on port 8080 too. With a read-only filesystem it needs a writable `/tmp`.
 - Back up the database and the folder with the photos, the database first. A photo is stored before the row that names it, so a copy in that order is complete.
 
 The container also works with a read-only filesystem.

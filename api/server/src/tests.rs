@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::io;
 use std::sync::{Arc, Mutex};
 use tower::ServiceExt;
+use utoipa::OpenApi;
 use uuid::Uuid;
 
 use crate::AppState;
@@ -133,7 +134,7 @@ async fn put(
     mut body: Value,
 ) -> (StatusCode, Value) {
     let id = body.as_object_mut().unwrap().remove("id").unwrap();
-    let uri = format!("/v1/{resource}/{}", id.as_str().unwrap());
+    let uri = format!("/api/v1/{resource}/{}", id.as_str().unwrap());
     call(app, "PUT", &uri, token, Some(body)).await
 }
 
@@ -141,7 +142,7 @@ async fn login(app: &Router, user: &str, pass: &str) -> (String, String) {
     let (status, body) = call(
         app,
         "POST",
-        "/v1/auth/tokens",
+        "/api/v1/auth/tokens",
         None,
         Some(json!({"username": user, "password": pass, "device_name": "test"})),
     )
@@ -168,7 +169,7 @@ async fn token_lifecycle(pool: Pool) {
     let (status, _) = call(
         &app,
         "POST",
-        "/v1/auth/tokens",
+        "/api/v1/auth/tokens",
         None,
         Some(json!({"username": "stefan", "password": "wrong", "device_name": "x"})),
     )
@@ -177,7 +178,7 @@ async fn token_lifecycle(pool: Pool) {
     let (status, _) = call(
         &app,
         "POST",
-        "/v1/auth/tokens",
+        "/api/v1/auth/tokens",
         None,
         Some(json!({"username": "nobody", "password": "secret", "device_name": "x"})),
     )
@@ -199,7 +200,7 @@ async fn token_lifecycle(pool: Pool) {
     let (status, _) = call(
         &app,
         "DELETE",
-        &format!("/v1/auth/tokens/{id}"),
+        &format!("/api/v1/auth/tokens/{id}"),
         Some(&token),
         None,
     )
@@ -224,7 +225,7 @@ async fn passwords_cannot_be_guessed(pool: Pool) {
     let app = router(state(pool));
     let attempt = async |password: &str| {
         let body = json!({"username": "a", "password": password, "device_name": "t"});
-        let request = Request::post("/v1/auth/tokens")
+        let request = Request::post("/api/v1/auth/tokens")
             .header(header::CONTENT_TYPE, "application/json")
             .body(Body::from(body.to_string()))
             .unwrap();
@@ -240,7 +241,7 @@ async fn passwords_cannot_be_guessed(pool: Pool) {
     let seconds = refused.headers()[header::RETRY_AFTER].to_str().unwrap();
     assert!((1..=6).contains(&seconds.parse::<u64>().unwrap()));
     // Other routes go on.
-    let (status, _) = call(&app, "GET", "/v1/beans", None, None).await;
+    let (status, _) = call(&app, "GET", "/api/v1/beans", None, None).await;
     assert_eq!(status, StatusCode::OK);
 }
 
@@ -259,7 +260,7 @@ async fn tokens_belong_to_their_owner(pool: Pool) {
     let (status, _) = call(
         &app,
         "DELETE",
-        &format!("/v1/auth/tokens/{a_id}"),
+        &format!("/api/v1/auth/tokens/{a_id}"),
         Some(&b_token),
         None,
     )
@@ -286,17 +287,17 @@ async fn public_reads_and_authenticated_writes(pool: Pool) {
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(created["flavor_notes"], json!(["berry"]));
 
-    let (status, got) = call(&app, "GET", &format!("/v1/beans/{id}"), None, None).await;
+    let (status, got) = call(&app, "GET", &format!("/api/v1/beans/{id}"), None, None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(got["name"], "Yirgacheffe");
-    let (_, hits) = call(&app, "GET", "/v1/beans?barcode=123", None, None).await;
+    let (_, hits) = call(&app, "GET", "/api/v1/beans?barcode=123", None, None).await;
     assert_eq!(hits.as_array().unwrap().len(), 1);
-    let (_, none) = call(&app, "GET", "/v1/beans?barcode=999", None, None).await;
+    let (_, none) = call(&app, "GET", "/api/v1/beans?barcode=999", None, None).await;
     assert_eq!(none.as_array().unwrap().as_slice(), [] as [Value; 0]);
     let (status, _) = call(
         &app,
         "GET",
-        &format!("/v1/beans/{}", Uuid::now_v7()),
+        &format!("/api/v1/beans/{}", Uuid::now_v7()),
         None,
         None,
     )
@@ -339,7 +340,7 @@ async fn put_creates_and_then_replaces_the_whole_row(pool: Pool) {
 
         let (status, _) = put(&app, resource, Some(&token), json!({"id": id, "name": "B"})).await;
         assert_eq!(status, StatusCode::OK, "{resource}");
-        let (_, rows) = call(&app, "GET", &format!("/v1/{resource}"), None, None).await;
+        let (_, rows) = call(&app, "GET", &format!("/api/v1/{resource}"), None, None).await;
         assert_eq!(rows.as_array().unwrap().len(), 1, "{resource}");
         assert_eq!(rows[0]["name"], "B");
         assert_eq!(rows[0].get(optional), None, "a field left out is cleared");
@@ -371,7 +372,7 @@ async fn only_the_creator_or_an_admin_may_replace(pool: Pool) {
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{resource}");
         let (status, _) = put(&app, resource, Some(&other), named("Edited")).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{resource}");
-        let uri = format!("/v1/{resource}/{id}");
+        let uri = format!("/api/v1/{resource}/{id}");
         let (_, unchanged) = call(&app, "GET", &uri, None, None).await;
         assert_eq!(unchanged, created);
 
@@ -406,7 +407,7 @@ async fn a_deleted_row_is_not_revived(pool: Pool) {
     for (resource, _) in PUT_RESOURCES {
         let (status, _) = put(&app, resource, Some(&token), row.clone()).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{resource}");
-        let (_, rows) = call(&app, "GET", &format!("/v1/{resource}"), None, None).await;
+        let (_, rows) = call(&app, "GET", &format!("/api/v1/{resource}"), None, None).await;
         assert_eq!(rows, json!([]), "{resource}");
     }
 }
@@ -429,7 +430,7 @@ async fn simultaneous_requests_with_one_id_make_one_row(pool: Pool) {
             statuses.sort();
             assert_eq!(statuses, [StatusCode::OK, StatusCode::CREATED]);
         }
-        let (_, rows) = call(&app, "GET", &format!("/v1/{resource}"), None, None).await;
+        let (_, rows) = call(&app, "GET", &format!("/api/v1/{resource}"), None, None).await;
         assert_eq!(rows.as_array().unwrap().len(), 20, "{resource}");
     }
 }
@@ -467,7 +468,7 @@ async fn no_user_has_blank_credentials(pool: Pool) {
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn health_is_public(pool: Pool) {
     let app = router(state(pool));
-    let (status, body) = call(&app, "GET", "/v1/health", None, None).await;
+    let (status, body) = call(&app, "GET", "/api/v1/health", None, None).await;
     assert_eq!(
         (status, body["status"].as_str()),
         (StatusCode::OK, Some("ok"))
@@ -497,18 +498,18 @@ async fn bean_filters(pool: Pool) {
             .map(|b| b["name"].as_str().unwrap().to_owned())
             .collect()
     };
-    let (_, v) = call(&app, "GET", "/v1/beans?roast_level=light", None, None).await;
+    let (_, v) = call(&app, "GET", "/api/v1/beans?roast_level=light", None, None).await;
     assert_eq!(names(v), ["A", "C"]);
     let (_, v) = call(
         &app,
         "GET",
-        "/v1/beans?origin_country=Brazil&process=washed",
+        "/api/v1/beans?origin_country=Brazil&process=washed",
         None,
         None,
     )
     .await;
     assert_eq!(names(v), ["C"]);
-    let (_, v) = call(&app, "GET", "/v1/beans", None, None).await;
+    let (_, v) = call(&app, "GET", "/api/v1/beans", None, None).await;
     assert_eq!(names(v).len(), 3);
 }
 
@@ -517,7 +518,7 @@ async fn bean_filters(pool: Pool) {
 async fn origins(pool: Pool) {
     let app = router(state(pool));
 
-    let (status, all) = call(&app, "GET", "/v1/origins", None, None).await;
+    let (status, all) = call(&app, "GET", "/api/v1/origins", None, None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(all[0], json!({"country": "Brazil"}));
     assert_eq!(all[1]["country"], "Brazil");
@@ -532,7 +533,7 @@ async fn origins(pool: Pool) {
         ("meru+kenya", kenya),
         ("mars", json!([])),
     ] {
-        let path = format!("/v1/origins?q={search}");
+        let path = format!("/api/v1/origins?q={search}");
         let (status, found) = call(&app, "GET", &path, None, None).await;
         assert_eq!((status, found), (StatusCode::OK, expected), "{search}");
     }
@@ -547,7 +548,7 @@ async fn flavor_tags(pool: Pool) {
     let app = router(state(pool));
     let (_, token) = login(&app, "stefan", "secret").await;
 
-    let (status, tags) = call(&app, "GET", "/v1/flavor-tags", None, None).await;
+    let (status, tags) = call(&app, "GET", "/api/v1/flavor-tags", None, None).await;
     assert_eq!(status, StatusCode::OK);
     let ids: Vec<&str> = tags
         .as_array()
@@ -583,7 +584,7 @@ async fn flavor_tags(pool: Pool) {
 
     let (status, _) = put(&app, "beans", Some(&token), mk("D", json!(["bogus"]))).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    let (_, v) = call(&app, "GET", "/v1/beans?name=D", None, None).await;
+    let (_, v) = call(&app, "GET", "/api/v1/beans?name=D", None, None).await;
     assert_eq!(
         v.as_array().unwrap().len(),
         3,
@@ -593,22 +594,22 @@ async fn flavor_tags(pool: Pool) {
     let (_, v) = call(
         &app,
         "GET",
-        "/v1/beans?flavor_tags=fruity,roasted",
+        "/api/v1/beans?flavor_tags=fruity,roasted",
         None,
         None,
     )
     .await;
     assert_eq!(v.as_array().unwrap().len(), 2);
-    let (_, v) = call(&app, "GET", "/v1/beans?flavor_tags=spicy", None, None).await;
+    let (_, v) = call(&app, "GET", "/api/v1/beans?flavor_tags=spicy", None, None).await;
     assert_eq!(v.as_array().unwrap().as_slice(), [] as [Value; 0]);
-    let (_, v) = call(&app, "GET", "/v1/beans?flavor_tags=", None, None).await;
+    let (_, v) = call(&app, "GET", "/api/v1/beans?flavor_tags=", None, None).await;
     assert_eq!(
         v.as_array().unwrap().len(),
         3,
         "empty filter means no filter"
     );
 
-    let uri = format!("/v1/beans/{}", a["id"].as_str().unwrap());
+    let uri = format!("/api/v1/beans/{}", a["id"].as_str().unwrap());
     let (status, edited) = call(
         &app,
         "PUT",
@@ -643,7 +644,7 @@ async fn bearer_scheme_is_case_insensitive(pool: Pool) {
     let (_, token) = login(&app, "stefan", "secret").await;
     let req = Request::builder()
         .method("PUT")
-        .uri(format!("/v1/roasters/{}", Uuid::now_v7()))
+        .uri(format!("/api/v1/roasters/{}", Uuid::now_v7()))
         .header(header::AUTHORIZATION, format!("bearer {token}"))
         .header(header::CONTENT_TYPE, "application/json")
         .body(Body::from(json!({"name": "R"}).to_string()))
@@ -662,10 +663,21 @@ async fn oversized_login_body_is_rejected(pool: Pool) {
     let (status, _) = call(
         &app,
         "POST",
-        "/v1/auth/tokens",
+        "/api/v1/auth/tokens",
         None,
         Some(json!({"username": "a", "password": big, "device_name": "d"})),
     )
     .await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+}
+
+/// So that a proxy needs one rule for the API.
+#[test]
+fn every_endpoint_is_below_the_same_path() {
+    let document = serde_json::to_value(crate::http::ApiDoc::openapi()).unwrap();
+    let paths = document["paths"].as_object().unwrap();
+    assert!(!paths.is_empty());
+    for path in paths.keys() {
+        assert!(path.starts_with("/api/v1/"), "{path}");
+    }
 }

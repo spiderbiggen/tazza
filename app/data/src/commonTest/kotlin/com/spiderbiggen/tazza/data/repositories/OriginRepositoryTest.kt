@@ -24,6 +24,6 @@ class OriginRepositoryTest {
         val origins = testKoin(engine).get<OriginRepository>().getOrigins()
 
         assertEquals(listOf(Origin("Kenya", null), Origin("Kenya", "Nyeri")), origins.getOrNull())
-        assertEquals(listOf("/v1/origins"), paths)
+        assertEquals(listOf("/api/v1/origins"), paths)
     }
 }

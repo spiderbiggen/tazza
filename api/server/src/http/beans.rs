@@ -29,13 +29,13 @@ pub struct Bean {
     /// Free-text tasting notes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     flavor_notes: Vec<String>,
-    /// Slugs from `GET /v1/flavor-tags`.
+    /// Slugs from `GET /api/v1/flavor-tags`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     flavor_tags: Vec<String>,
     is_blend: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     barcode: Option<String>,
-    /// The photo, see `GET /v1/images/{id}`.
+    /// The photo, see `GET /api/v1/images/{id}`.
     #[serde(skip_serializing_if = "Option::is_none")]
     image_id: Option<Uuid>,
     created_by: Uuid,
@@ -78,14 +78,14 @@ pub struct BeanFields {
     roast_level: Option<String>,
     #[serde(default)]
     flavor_notes: Vec<String>,
-    /// Slugs from `GET /v1/flavor-tags`; unknown slugs are rejected.
+    /// Slugs from `GET /api/v1/flavor-tags`; unknown slugs are rejected.
     #[serde(default)]
     flavor_tags: Vec<String>,
     #[serde(default)]
     is_blend: bool,
     /// Not unique: several products may share a barcode.
     barcode: Option<String>,
-    /// A photo from `POST /v1/images`.
+    /// A photo from `POST /api/v1/images`.
     image_id: Option<Uuid>,
 }
 
@@ -166,7 +166,7 @@ impl From<BeanQuery> for models::BeanFilter {
 }
 
 /// List beans, optionally only those that match a search and filters.
-#[utoipa::path(get, path = "/v1/beans", operation_id = "list_beans", tag = "catalog", params(BeanQuery), responses((status = 200, body = Vec<Bean>)))]
+#[utoipa::path(get, path = "/api/v1/beans", operation_id = "list_beans", tag = "catalog", params(BeanQuery), responses((status = 200, body = Vec<Bean>)))]
 pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
     Query(query): Query<BeanQuery>,
@@ -178,7 +178,7 @@ pub async fn list(
 /// Get one bean.
 #[utoipa::path(
     get,
-    path = "/v1/beans/{id}", operation_id = "get_bean", tag = "catalog",
+    path = "/api/v1/beans/{id}", operation_id = "get_bean", tag = "catalog",
     params(("id" = Uuid, Path)),
     responses((status = 200, body = Bean), (status = 404, body = ErrorBody))
 )]
@@ -195,7 +195,7 @@ pub async fn get(
 /// for admins, and for its creator until someone else uses it. The id of a deleted bean responds 404.
 #[utoipa::path(
     put,
-    path = "/v1/beans/{id}", operation_id = "put_bean", tag = "catalog",
+    path = "/api/v1/beans/{id}", operation_id = "put_bean", tag = "catalog",
     params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = BeanFields,
     security(("bearer" = [])),
@@ -225,7 +225,7 @@ pub async fn put(
 /// The rules for replacing it apply, and no bag, brew, recipe or grind offset may refer to it anymore.
 #[utoipa::path(
     delete,
-    path = "/v1/beans/{id}", operation_id = "delete_bean", tag = "catalog",
+    path = "/api/v1/beans/{id}", operation_id = "delete_bean", tag = "catalog",
     params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(CatalogDeleteResponses)

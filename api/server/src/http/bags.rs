@@ -111,7 +111,7 @@ pub struct BagQuery {
 /// List the caller's bags, the latest roast date first and bags without one last.
 #[utoipa::path(
     get,
-    path = "/v1/bags", operation_id = "list_bags", tag = "bags",
+    path = "/api/v1/bags", operation_id = "list_bags", tag = "bags",
     params(BagQuery),
     security(("bearer" = [])),
     responses((status = 200, body = Vec<Bag>), (status = 401, body = ErrorBody))
@@ -137,7 +137,7 @@ pub async fn list(
 /// or belongs to someone else responds 404.
 #[utoipa::path(
     put,
-    path = "/v1/bags/{id}", operation_id = "put_bag", tag = "bags",
+    path = "/api/v1/bags/{id}", operation_id = "put_bag", tag = "bags",
     params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = BagFields,
     security(("bearer" = [])),
@@ -163,7 +163,7 @@ pub async fn put(
 /// Delete one of the caller's bags. Brews made from it stay as they are.
 #[utoipa::path(
     delete,
-    path = "/v1/bags/{id}", operation_id = "delete_bag", tag = "bags",
+    path = "/api/v1/bags/{id}", operation_id = "delete_bag", tag = "bags",
     params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(DeleteResponses)

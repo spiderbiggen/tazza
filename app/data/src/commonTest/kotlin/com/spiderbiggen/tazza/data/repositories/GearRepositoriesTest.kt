@@ -88,7 +88,7 @@ class GearRepositoriesTest {
             ),
             models,
         )
-        assertEquals("/v1/brewers", requests.single().url.encodedPath)
+        assertEquals("/api/v1/brewers", requests.single().url.encodedPath)
     }
 
     @Test
@@ -100,7 +100,7 @@ class GearRepositoriesTest {
             """
 
         assertEquals(listOf(full, minimal).right(), brewers(body).getOwnBrewers())
-        assertEquals("/v1/me/brewers", requests.single().url.encodedPath)
+        assertEquals("/api/v1/me/brewers", requests.single().url.encodedPath)
     }
 
     @Test
@@ -118,7 +118,7 @@ class GearRepositoriesTest {
 
                 val request = requests.last()
                 assertEquals(HttpMethod.Put, request.method)
-                assertEquals("/v1/me/brewers/${brewer.id.value}", request.url.encodedPath)
+                assertEquals("/api/v1/me/brewers/${brewer.id.value}", request.url.encodedPath)
                 val sent = Json.parseToJsonElement(request.body.toByteArray().decodeToString())
                 assertEquals(
                     Json.parseToJsonElement(fields).jsonObject.toMap(),
@@ -136,7 +136,7 @@ class GearRepositoriesTest {
 
         assertEquals(listOf(Unit.right(), Unit.right()), listOf(brewer, grinder))
         assertEquals(
-            listOf("/v1/me/brewers/b1", "/v1/me/grinders/g1"),
+            listOf("/api/v1/me/brewers/b1", "/api/v1/me/grinders/g1"),
             requests.map { it.url.encodedPath },
         )
         assertEquals(setOf(HttpMethod.Delete), requests.map { it.method }.toSet())

@@ -113,8 +113,8 @@ internal class FakeServer {
 
     private fun MockRequestHandleScope.read(request: HttpRequestData, path: String) =
         when (path) {
-            "/v1/me" -> json("""{"id":"$userId","username":"anna","is_admin":false}""")
-            "/v1/sync" -> {
+            "/api/v1/me" -> json("""{"id":"$userId","username":"anna","is_admin":false}""")
+            "/api/v1/sync" -> {
                 cursors += request.url.parameters["since"]
                 json(syncBody(), syncStatus)
             }
@@ -132,7 +132,7 @@ internal class FakeServer {
                 if (isRefusedByProxy) respond("<html>no</html>", refusal)
                 else json("""{"error":"no"}""", refusal)
             }
-            path == "/v1/images" ->
+            path == "/api/v1/images" ->
                 json("""{"id":"photo${sent.size}","width":1,"height":1,"created_by":"u1",$TIMES}""")
             request.method == HttpMethod.Delete -> json("", HttpStatusCode.NoContent)
             else -> json(storedRow(request, path))

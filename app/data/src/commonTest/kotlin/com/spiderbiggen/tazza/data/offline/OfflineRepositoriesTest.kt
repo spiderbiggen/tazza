@@ -99,7 +99,7 @@ class OfflineRepositoriesTest {
             server.later()
             assertEquals(usual(11.0).right(), grinders.getReferences(id))
             assertEquals(
-                List(2) { "PUT /v1/me/grinders/g1/references" },
+                List(2) { "PUT /api/v1/me/grinders/g1/references" },
                 server.writes.map { it.toString() },
             )
         }
@@ -172,7 +172,7 @@ class OfflineRepositoriesTest {
                     """[{"user_grinder_id":"g1","references":[{"method_id":"m1",
                         "grind":{"main":12.0},"set_at":"2026-12-01T08:00:00Z"}]}]""",
             )
-        server.responses["/v1/grinders"] =
+        server.responses["/api/v1/grinders"] =
             """[{"id":"n1","brand":"Comandante","name":"C40","finer_is":"lower",
                 "setting_type":"single","main":{"min":0.0,"max":40.0,"step":1.0}}]"""
         assertKept(1 to 1) {
@@ -241,8 +241,8 @@ class OfflineRepositoriesTest {
                 "methods" to """[{"id":"m2","name":"Mine","category":"other"}]""",
                 "recipes" to "[${recipe("c2", "Mine", false)}]",
             )
-        server.responses["/v1/methods"] = """[{"id":"m1","name":"V60","category":"filter"}]"""
-        server.responses["/v1/recipes"] =
+        server.responses["/api/v1/methods"] = """[{"id":"m1","name":"V60","category":"filter"}]"""
+        server.responses["/api/v1/recipes"] =
             "[${recipe("c1", "Classic", true)},${recipe("c3", "Of someone else", false)}]"
 
         assertKept(listOf("V60", "Mine", "Classic", "Mine")) {
@@ -271,8 +271,8 @@ class OfflineRepositoriesTest {
     @Test
     fun `given beans when the server is gone then they can be searched and added`() = runTest {
         val beans = koin.get<BeanRepository>()
-        server.responses["/v1/beans"] = "[${bean("b1")}]"
-        server.responses["/v1/beans/b1"] = bean("b1")
+        server.responses["/api/v1/beans"] = "[${bean("b1")}]"
+        server.responses["/api/v1/beans/b1"] = bean("b1")
         assertKept(listOf("b1")) { beans.getBeans().map { list -> list.map { it.id.value } } }
         val new =
             Bean(
@@ -307,8 +307,8 @@ class OfflineRepositoriesTest {
     @Test
     fun `given one bean or roaster when loaded with the server then its row is used`() = runTest {
         server.login()
-        server.responses["/v1/beans/b1"] = bean("b1", "Fresh")
-        server.responses["/v1/roasters/r1"] =
+        server.responses["/api/v1/beans/b1"] = bean("b1", "Fresh")
+        server.responses["/api/v1/roasters/r1"] =
             """{"id":"r1","name":"Manhattan","created_by":"u1",$TIMES}"""
 
         assertEquals("Fresh", koin.get<BeanRepository>().getBean(BeanId("b1")).getOrNull()?.name)
@@ -339,15 +339,15 @@ class OfflineRepositoriesTest {
             assertEquals(Unit.right(), roasters.deleteRoaster(roaster.id))
 
             assertEquals(
-                listOf("PUT /v1/roasters/r1", "DELETE /v1/roasters/r1"),
+                listOf("PUT /api/v1/roasters/r1", "DELETE /api/v1/roasters/r1"),
                 server.writes.map { it.toString() },
             )
         }
 
     @Test
     fun `given flavour tags and origins when the server is gone then they are kept`() = runTest {
-        server.responses["/v1/flavor-tags"] = """[{"id":"fruity","name":"Fruity"}]"""
-        server.responses["/v1/origins"] =
+        server.responses["/api/v1/flavor-tags"] = """[{"id":"fruity","name":"Fruity"}]"""
+        server.responses["/api/v1/origins"] =
             """[{"country":"Kenya"},{"country":"Kenya","region":"Nyeri"}]"""
 
         assertKept(1 to listOf(null, "Nyeri")) {

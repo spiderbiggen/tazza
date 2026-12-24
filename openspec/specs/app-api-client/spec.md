@@ -17,7 +17,7 @@ The `data` module SHALL contain a Ktor client and model types generated from `ap
 `domain` SHALL define repository interfaces for the API resources the app uses, returning `Either` with a typed domain error on the left. `data` SHALL implement them over the generated client and map API models to domain types.
 
 #### Scenario: Bean not found
-- **WHEN** the API responds 404 to `GET /v1/beans/{id}`
+- **WHEN** the API responds 404 to `GET /api/v1/beans/{id}`
 - **THEN** the repository returns `NotFound` on the left and does not throw
 
 #### Scenario: Server unreachable
@@ -25,7 +25,7 @@ The `data` module SHALL contain a Ktor client and model types generated from `ap
 - **THEN** the repository returns `Unavailable` on the left
 
 ### Requirement: Device-token login
-The app SHALL log in with username, password and a device name through `POST /v1/auth/tokens` and keep the returned token behind a `domain` `TokenStore`. Later requests SHALL carry it as a bearer token. Android SHALL keep the token in an encrypted DataStore (Tink, key in the Android Keystore). The Wasm admin view SHALL keep it in memory only, since browser storage is readable by any script on the page.
+The app SHALL log in with username, password and a device name through `POST /api/v1/auth/tokens` and keep the returned token behind a `domain` `TokenStore`. Later requests SHALL carry it as a bearer token. Android SHALL keep the token in an encrypted DataStore (Tink, key in the Android Keystore). The Wasm admin view SHALL keep it in memory only, since browser storage is readable by any script on the page.
 
 #### Scenario: Successful login
 - **WHEN** the server responds 201 with a token
@@ -40,7 +40,7 @@ The app SHALL log in with username, password and a device name through `POST /v1
 - **THEN** the request is sent without an `Authorization` header
 
 ### Requirement: Logout and token hygiene
-Logout SHALL revoke the token with `DELETE /v1/auth/tokens/{id}` and clear the store, even when the server cannot be reached; a token the server no longer knows (401 or 404) counts as revoked. Tokens MUST NOT be logged, including in error causes.
+Logout SHALL revoke the token with `DELETE /api/v1/auth/tokens/{id}` and clear the store, even when the server cannot be reached; a token the server no longer knows (401 or 404) counts as revoked. Tokens MUST NOT be logged, including in error causes.
 
 #### Scenario: Logout while the server is unreachable
 - **WHEN** the revoke request fails

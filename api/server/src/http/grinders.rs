@@ -158,7 +158,7 @@ impl From<GrinderFields> for models::GrinderFields {
 }
 
 /// List the grinder models.
-#[utoipa::path(get, path = "/v1/grinders", operation_id = "list_grinders", tag = "catalog", params(ListQuery), responses((status = 200, body = Vec<Grinder>)))]
+#[utoipa::path(get, path = "/api/v1/grinders", operation_id = "list_grinders", tag = "catalog", params(ListQuery), responses((status = 200, body = Vec<Grinder>)))]
 pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
     Query(query): Query<ListQuery>,
@@ -170,7 +170,7 @@ pub async fn list(
 /// Get one grinder model.
 #[utoipa::path(
     get,
-    path = "/v1/grinders/{id}", operation_id = "get_grinder", tag = "catalog",
+    path = "/api/v1/grinders/{id}", operation_id = "get_grinder", tag = "catalog",
     params(("id" = Uuid, Path)),
     responses((status = 200, body = Grinder), (status = 404, body = ErrorBody))
 )]
@@ -188,7 +188,7 @@ pub async fn get(
 /// responds 404.
 #[utoipa::path(
     put,
-    path = "/v1/grinders/{id}", operation_id = "put_grinder", tag = "catalog",
+    path = "/api/v1/grinders/{id}", operation_id = "put_grinder", tag = "catalog",
     params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = GrinderFields,
     security(("bearer" = [])),
@@ -217,7 +217,7 @@ pub async fn put(
 /// The rules for replacing it apply, and no one's gear or recipe may refer to it anymore.
 #[utoipa::path(
     delete,
-    path = "/v1/grinders/{id}", operation_id = "delete_grinder", tag = "catalog",
+    path = "/api/v1/grinders/{id}", operation_id = "delete_grinder", tag = "catalog",
     params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(CatalogDeleteResponses)

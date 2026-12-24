@@ -103,7 +103,7 @@ impl From<BrewerFields> for models::BrewerFields {
 }
 
 /// List the brewer models.
-#[utoipa::path(get, path = "/v1/brewers", operation_id = "list_brewers", tag = "catalog", params(ListQuery), responses((status = 200, body = Vec<Brewer>)))]
+#[utoipa::path(get, path = "/api/v1/brewers", operation_id = "list_brewers", tag = "catalog", params(ListQuery), responses((status = 200, body = Vec<Brewer>)))]
 pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
     Query(query): Query<ListQuery>,
@@ -115,7 +115,7 @@ pub async fn list(
 /// Get one brewer model.
 #[utoipa::path(
     get,
-    path = "/v1/brewers/{id}", operation_id = "get_brewer", tag = "catalog",
+    path = "/api/v1/brewers/{id}", operation_id = "get_brewer", tag = "catalog",
     params(("id" = Uuid, Path)),
     responses((status = 200, body = Brewer), (status = 404, body = ErrorBody))
 )]
@@ -133,7 +133,7 @@ pub async fn get(
 /// responds 404.
 #[utoipa::path(
     put,
-    path = "/v1/brewers/{id}", operation_id = "put_brewer", tag = "catalog",
+    path = "/api/v1/brewers/{id}", operation_id = "put_brewer", tag = "catalog",
     params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = BrewerFields,
     security(("bearer" = [])),
@@ -162,7 +162,7 @@ pub async fn put(
 /// The rules for replacing it apply, and no one's gear or recipe may refer to it anymore.
 #[utoipa::path(
     delete,
-    path = "/v1/brewers/{id}", operation_id = "delete_brewer", tag = "catalog",
+    path = "/api/v1/brewers/{id}", operation_id = "delete_brewer", tag = "catalog",
     params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(CatalogDeleteResponses)

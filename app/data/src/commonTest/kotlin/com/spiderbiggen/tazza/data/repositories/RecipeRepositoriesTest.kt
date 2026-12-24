@@ -77,7 +77,8 @@ class RecipeRepositoriesTest {
     fun `given public and own recipes when loaded then those that others share are left out`() =
         runTest {
             val public = "[${recipe("1", true)},${recipe("2", false)},${recipe("3", false)}]"
-            val koin = koin("/v1/recipes" to public, "/v1/me/recipes" to "[${recipe("3", false)}]")
+            val koin =
+                koin("/api/v1/recipes" to public, "/api/v1/me/recipes" to "[${recipe("3", false)}]")
 
             val loaded = koin.get<RecipeRepository>().getRecipes()
 
@@ -98,7 +99,11 @@ class RecipeRepositoriesTest {
             "time_s":165.0,"rest":{"from_day":7,"to_day":28},"notes":"Swirl","steps":[$steps],
             "grind_ranges":[{"grinder_id":"g1","min":22.0,"max":28.0}],
             """
-        val koin = koin("/v1/recipes" to "[]", "/v1/me/recipes" to "[${recipe("1", false, extra)}]")
+        val koin =
+            koin(
+                "/api/v1/recipes" to "[]",
+                "/api/v1/me/recipes" to "[${recipe("1", false, extra)}]",
+            )
 
         assertEquals(listOf(full).right(), koin.get<RecipeRepository>().getRecipes())
     }
@@ -122,7 +127,7 @@ class RecipeRepositoriesTest {
 
     @Test
     fun `given a recipe with every field when saved and deleted then all are sent`() = runTest {
-        val recipes = koin("/v1/me/recipes/1" to recipe("1", false)).get<RecipeRepository>()
+        val recipes = koin("/api/v1/me/recipes/1" to recipe("1", false)).get<RecipeRepository>()
 
         assertEquals(Unit.right(), recipes.saveRecipe(full))
         assertEquals(Unit.right(), recipes.deleteRecipe(full.id))
@@ -147,7 +152,7 @@ class RecipeRepositoriesTest {
 
     @Test
     fun `given one list that fails when recipes are loaded then that is returned`() = runTest {
-        val koin = koin("/v1/recipes" to "[]")
+        val koin = koin("/api/v1/recipes" to "[]")
 
         assertEquals(DomainError.NotFound.left(), koin.get<RecipeRepository>().getRecipes())
     }
@@ -155,7 +160,7 @@ class RecipeRepositoriesTest {
     @Test
     fun `given own methods when loaded then they are mapped`() = runTest {
         val koin =
-            koin("/v1/me/methods" to """[{"id":"m9","name":"Moka pot","category":"other"}]""")
+            koin("/api/v1/me/methods" to """[{"id":"m9","name":"Moka pot","category":"other"}]""")
 
         val expected = Method(MethodId("m9"), "Moka pot", MethodCategory.Other)
         assertEquals(listOf(expected).right(), koin.get<MethodRepository>().getOwnMethods())
@@ -169,7 +174,7 @@ class RecipeRepositoriesTest {
               "bean_offsets":[{"bean_id":"b1","amount":-1.5}]},
              {"method_id":"m2","grind":{"main":14.0},"set_at":"2026-12-02T08:00:00Z"}]
             """
-        val koin = koin("/v1/me/grinders/g1/references" to body)
+        val koin = koin("/api/v1/me/grinders/g1/references" to body)
 
         assertEquals(
             listOf(
@@ -188,7 +193,7 @@ class RecipeRepositoriesTest {
 
     @Test
     fun `given references when saved then they replace those of the grinder`() = runTest {
-        val path = "/v1/me/grinders/g1/references"
+        val path = "/api/v1/me/grinders/g1/references"
         val koin = koin(path to "[]")
         val reference =
             GrindReference(MethodId("m1"), GrindSetting(14.0), changed, mapOf(BeanId("b1") to 1.0))
@@ -202,7 +207,7 @@ class RecipeRepositoriesTest {
     @Test
     fun `given an own method when saved and deleted then it is sent`() = runTest {
         val row = """{"id":"m9","name":"Moka pot","category":"other"}"""
-        val methods = koin("/v1/me/methods/m9" to row).get<MethodRepository>()
+        val methods = koin("/api/v1/me/methods/m9" to row).get<MethodRepository>()
         val moka = Method(MethodId("m9"), "Moka pot", MethodCategory.Other)
 
         assertEquals(Unit.right(), methods.saveMethod(moka))

@@ -16,7 +16,7 @@ use uuid::Uuid;
 #[derive(Serialize, ToSchema)]
 pub struct UserBrewer {
     id: Uuid,
-    /// The model, from `GET /v1/brewers`.
+    /// The model, from `GET /api/v1/brewers`.
     brewer_id: Uuid,
     #[serde(skip_serializing_if = "Option::is_none")]
     nickname: Option<String>,
@@ -44,7 +44,7 @@ impl From<models::UserBrewer> for UserBrewer {
 /// The fields of a brewer the caller owns.
 #[derive(Deserialize, ToSchema)]
 pub struct UserBrewerFields {
-    /// The model, from `GET /v1/brewers`. It cannot change once the brewer exists.
+    /// The model, from `GET /api/v1/brewers`. It cannot change once the brewer exists.
     brewer_id: Uuid,
     nickname: Option<String>,
     notes: Option<String>,
@@ -63,7 +63,7 @@ impl From<UserBrewerFields> for models::UserBrewerFields {
 /// List the caller's brewers.
 #[utoipa::path(
     get,
-    path = "/v1/me/brewers", operation_id = "list_user_brewers", tag = "gear", params(ListQuery),
+    path = "/api/v1/me/brewers", operation_id = "list_user_brewers", tag = "gear", params(ListQuery),
     security(("bearer" = [])),
     responses((status = 200, body = Vec<UserBrewer>), (status = 401, body = ErrorBody))
 )]
@@ -82,7 +82,7 @@ pub async fn list(
 /// deleted or belongs to someone else responds 404.
 #[utoipa::path(
     put,
-    path = "/v1/me/brewers/{id}", operation_id = "put_user_brewer", tag = "gear",
+    path = "/api/v1/me/brewers/{id}", operation_id = "put_user_brewer", tag = "gear",
     params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = UserBrewerFields,
     security(("bearer" = [])),
@@ -108,7 +108,7 @@ pub async fn put(
 /// Delete one of the caller's brewers. Its brews stay as they are.
 #[utoipa::path(
     delete,
-    path = "/v1/me/brewers/{id}", operation_id = "delete_user_brewer", tag = "gear",
+    path = "/api/v1/me/brewers/{id}", operation_id = "delete_user_brewer", tag = "gear",
     params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(DeleteResponses)

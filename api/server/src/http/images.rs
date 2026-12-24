@@ -94,7 +94,7 @@ fn form_error(error: &MultipartError) -> Error {
 /// the photo that is there.
 #[utoipa::path(
     post,
-    path = "/v1/images", operation_id = "create_image", tag = "images",
+    path = "/api/v1/images", operation_id = "create_image", tag = "images",
     request_body(content = ImageUpload, content_type = "multipart/form-data"),
     security(("bearer" = [])),
     responses(
@@ -137,7 +137,7 @@ pub async fn create(
 /// no token.
 #[utoipa::path(
     get,
-    path = "/v1/images/{id}", operation_id = "get_image", tag = "images",
+    path = "/api/v1/images/{id}", operation_id = "get_image", tag = "images",
     params(("id" = Uuid, Path), ImageQuery),
     security((), ("bearer" = [])),
     responses(
@@ -172,7 +172,7 @@ pub async fn get(
 /// Allowed for who uploaded it and for admins, and only when no bean or roaster refers to it.
 #[utoipa::path(
     delete,
-    path = "/v1/images/{id}", operation_id = "delete_image", tag = "images",
+    path = "/api/v1/images/{id}", operation_id = "delete_image", tag = "images",
     params(("id" = Uuid, Path)),
     security(("bearer" = [])),
     responses(CatalogDeleteResponses)

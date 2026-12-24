@@ -31,5 +31,5 @@ internal fun Photo.url(baseUrl: String, files: PhotoFiles? = null): String {
             PhotoSize.Thumb -> "thumb"
             PhotoSize.Full -> "full"
         }
-    return "${baseUrl.trimEnd('/')}/v1/images/${id.value}?size=$name"
+    return "${baseUrl.trimEnd('/')}/api/v1/images/${id.value}?size=$name"
 }

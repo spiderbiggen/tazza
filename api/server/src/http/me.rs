@@ -21,7 +21,7 @@ pub struct Me {
 /// Get the user the token belongs to.
 #[utoipa::path(
     get,
-    path = "/v1/me", operation_id = "get_me", tag = "auth",
+    path = "/api/v1/me", operation_id = "get_me", tag = "auth",
     security(("bearer" = [])),
     responses((status = 200, body = Me), (status = 401, body = ErrorBody))
 )]

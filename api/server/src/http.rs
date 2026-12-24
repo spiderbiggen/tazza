@@ -48,7 +48,7 @@ struct Health {
 }
 
 /// Liveness check. Also the target of the `healthcheck` subcommand.
-#[utoipa::path(get, path = "/v1/health", responses((status = 200, body = Health)))]
+#[utoipa::path(get, path = "/api/v1/health", responses((status = 200, body = Health)))]
 async fn health() -> Json<Health> {
     Json(Health { status: "ok" })
 }
@@ -212,83 +212,86 @@ pub fn router(state: AppState) -> Router {
     let token_limit = middleware::from_fn_with_state(state.clone(), rate_limit::limit);
     Router::new()
         .route(
-            "/v1/auth/tokens",
+            "/api/v1/auth/tokens",
             post(tokens::create).layer(DefaultBodyLimit::max(TOKEN_BODY_LIMIT)),
         )
-        .route("/v1/auth/tokens/{id}", delete(tokens::revoke))
+        .route("/api/v1/auth/tokens/{id}", delete(tokens::revoke))
         // Only for the routes above.
         .route_layer(token_limit)
-        .route("/v1/me", get(me::get))
-        .route("/v1/roasters", get(roasters::list))
+        .route("/api/v1/me", get(me::get))
+        .route("/api/v1/roasters", get(roasters::list))
         .route(
-            "/v1/roasters/{id}",
+            "/api/v1/roasters/{id}",
             get(roasters::get)
                 .put(roasters::put)
                 .delete(roasters::delete),
         )
-        .route("/v1/flavor-tags", get(flavor_tags::list))
-        .route("/v1/origins", get(origins::list))
-        .route("/v1/beans", get(beans::list))
+        .route("/api/v1/flavor-tags", get(flavor_tags::list))
+        .route("/api/v1/origins", get(origins::list))
+        .route("/api/v1/beans", get(beans::list))
         .route(
-            "/v1/beans/{id}",
+            "/api/v1/beans/{id}",
             get(beans::get).put(beans::put).delete(beans::delete),
         )
-        .route("/v1/methods", get(methods::list))
-        .route("/v1/grinders", get(grinders::list))
+        .route("/api/v1/methods", get(methods::list))
+        .route("/api/v1/grinders", get(grinders::list))
         .route(
-            "/v1/grinders/{id}",
+            "/api/v1/grinders/{id}",
             get(grinders::get)
                 .put(grinders::put)
                 .delete(grinders::delete),
         )
-        .route("/v1/brewers", get(brewers::list))
+        .route("/api/v1/brewers", get(brewers::list))
         .route(
-            "/v1/brewers/{id}",
+            "/api/v1/brewers/{id}",
             get(brewers::get).put(brewers::put).delete(brewers::delete),
         )
         .route(
-            "/v1/images",
+            "/api/v1/images",
             post(images::create).layer(DefaultBodyLimit::max(images::UPLOAD_LIMIT)),
         )
-        .route("/v1/images/{id}", get(images::get).delete(images::delete))
-        .route("/v1/imports/shopify", post(imports::preview))
-        .route("/v1/imports/shopify/{id}/commit", post(imports::commit))
-        .route("/v1/me/grinders", get(user_grinders::list))
         .route(
-            "/v1/me/grinders/{id}",
+            "/api/v1/images/{id}",
+            get(images::get).delete(images::delete),
+        )
+        .route("/api/v1/imports/shopify", post(imports::preview))
+        .route("/api/v1/imports/shopify/{id}/commit", post(imports::commit))
+        .route("/api/v1/me/grinders", get(user_grinders::list))
+        .route(
+            "/api/v1/me/grinders/{id}",
             put(user_grinders::put).delete(user_grinders::delete),
         )
         .route(
-            "/v1/me/grinders/{id}/references",
+            "/api/v1/me/grinders/{id}/references",
             get(grind_references::list).put(grind_references::put),
         )
-        .route("/v1/me/brewers", get(user_brewers::list))
+        .route("/api/v1/me/brewers", get(user_brewers::list))
         .route(
-            "/v1/me/brewers/{id}",
+            "/api/v1/me/brewers/{id}",
             put(user_brewers::put).delete(user_brewers::delete),
         )
-        .route("/v1/me/methods", get(user_methods::list))
+        .route("/api/v1/me/methods", get(user_methods::list))
         .route(
-            "/v1/me/methods/{id}",
+            "/api/v1/me/methods/{id}",
             put(user_methods::put).delete(user_methods::delete),
         )
-        .route("/v1/recipes", get(recipes::list))
-        .route("/v1/recipes/{id}", get(recipes::get))
-        .route("/v1/me/recipes", get(recipes::list_own))
+        .route("/api/v1/recipes", get(recipes::list))
+        .route("/api/v1/recipes/{id}", get(recipes::get))
+        .route("/api/v1/me/recipes", get(recipes::list_own))
         .route(
-            "/v1/me/recipes/{id}",
+            "/api/v1/me/recipes/{id}",
             put(recipes::put).delete(recipes::delete),
         )
-        .route("/v1/bags", get(bags::list))
-        .route("/v1/bags/{id}", put(bags::put).delete(bags::delete))
-        .route("/v1/brews", get(brews::list))
-        .route("/v1/brews/{id}", put(brews::put).delete(brews::delete))
-        .route("/v1/sync", get(sync::get))
-        .route("/v1/export", get(export::get))
-        .route("/v1/export/brews.csv", get(export::brews))
-        .route("/v1/export/images.zip", get(export::images))
+        .route("/api/v1/bags", get(bags::list))
+        .route("/api/v1/bags/{id}", put(bags::put).delete(bags::delete))
+        .route("/api/v1/brews", get(brews::list))
+        .route("/api/v1/brews/{id}", put(brews::put).delete(brews::delete))
+        .route("/api/v1/sync", get(sync::get))
+        .route("/api/v1/export", get(export::get))
+        .route("/api/v1/export/brews.csv", get(export::brews))
+        .route("/api/v1/export/images.zip", get(export::images))
         .route_layer(middleware::from_fn(observe::observe))
         // Not recorded, because it says nothing and runs all the time.
-        .route("/v1/health", get(health))
+        .route("/api/v1/health", get(health))
         .with_state(state)
 }

@@ -6,11 +6,15 @@ Contract and runtime requirements: OpenAPI, observability, export, deployment.
 ## Requirements
 
 ### Requirement: OpenAPI contract
-The API SHALL be JSON REST under `/v1`. The OpenAPI spec MUST be generated from the Rust types and committed as `api/openapi.json`, and CI MUST fail when the committed copy differs. Kotlin client types SHALL be generated from that spec.
+The API SHALL be JSON REST under `/api/v1`. The OpenAPI spec MUST be generated from the Rust types and committed as `api/openapi.json`, and CI MUST fail when the committed copy differs. Kotlin client types SHALL be generated from that spec.
 
 #### Scenario: Drift
 - **WHEN** a handler changes without regenerating the spec
 - **THEN** CI fails
+
+#### Scenario: One rule in a proxy
+- **WHEN** a proxy sends all paths below `/api/` to the API
+- **THEN** every endpoint can be reached, and the rest of the host is free for the admin view
 
 ### Requirement: Observability
 The API SHALL emit OpenTelemetry traces, metrics and logs over OTLP. Export MUST be off unless the OTLP endpoint environment variable is set. Requests SHALL be recorded by method, route and status, and MUST NOT carry tokens, request bodies or full addresses. A health route SHALL remain, and SHALL NOT be recorded.
@@ -24,15 +28,15 @@ The API SHALL emit OpenTelemetry traces, metrics and logs over OTLP. Export MUST
 - **THEN** its trace shows how long the workflow and each query took
 
 #### Scenario: Search
-- **WHEN** a client requests `/v1/origins?q=yirga`
-- **THEN** the trace is named `GET /v1/origins` and does not have the text
+- **WHEN** a client requests `/api/v1/origins?q=yirga`
+- **THEN** the trace is named `GET /api/v1/origins` and does not have the text
 
 #### Scenario: Collector away
 - **WHEN** the endpoint cannot be reached
 - **THEN** requests are answered as usual, and the log says that the export failed
 
 ### Requirement: Export
-`GET /v1/export` SHALL return all of a user's data as one JSON document, with the shared rows it refers to, and `GET /v1/export/brews.csv` the brew log as CSV, with names instead of ids. `GET /v1/export/images.zip` SHALL return the photos that the user uploaded or that the exported beans and roasters show, named by id. All need a login. A text in the CSV that a spreadsheet would run as a formula MUST be made harmless.
+`GET /api/v1/export` SHALL return all of a user's data as one JSON document, with the shared rows it refers to, and `GET /api/v1/export/brews.csv` the brew log as CSV, with names instead of ids. `GET /api/v1/export/images.zip` SHALL return the photos that the user uploaded or that the exported beans and roasters show, named by id. All need a login. A text in the CSV that a spreadsheet would run as a formula MUST be made harmless.
 
 #### Scenario: CSV export
 - **WHEN** a user requests the CSV
@@ -62,10 +66,10 @@ The API SHALL ship as one distroless, non-root container that works with a read-
 - **THEN** the API starts and serves requests
 
 ### Requirement: Health route
-The API SHALL expose `GET /v1/health` without a token, returning `{"status":"ok"}` while the service is running.
+The API SHALL expose `GET /api/v1/health` without a token, returning `{"status":"ok"}` while the service is running.
 
 #### Scenario: Healthy service
-- **WHEN** an anonymous client requests `GET /v1/health`
+- **WHEN** an anonymous client requests `GET /api/v1/health`
 - **THEN** the system responds 200 with `{"status":"ok"}`
 
 ### Requirement: Database and migrations
@@ -76,7 +80,7 @@ The API SHALL store data in Postgres, configured by the libpq environment variab
 - **THEN** the system applies the migrations and serves requests
 
 ### Requirement: Writing rows with client-made ids
-Rows whose id the client makes SHALL be written with `PUT /v1/<resource>/{id}`, which creates the row (201) or replaces it as a whole (200). `POST` SHALL be used only where the server makes the id. A deleted row MUST NOT be revived and responds 404.
+Rows whose id the client makes SHALL be written with `PUT /api/v1/<resource>/{id}`, which creates the row (201) or replaces it as a whole (200). `POST` SHALL be used only where the server makes the id. A deleted row MUST NOT be revived and responds 404.
 
 #### Scenario: New id
 - **WHEN** a client sends a roaster with an id that does not exist

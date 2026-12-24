@@ -16,7 +16,7 @@ use uuid::Uuid;
 #[derive(Serialize, ToSchema)]
 pub struct UserGrinder {
     id: Uuid,
-    /// The model, from `GET /v1/grinders`.
+    /// The model, from `GET /api/v1/grinders`.
     grinder_id: Uuid,
     #[serde(skip_serializing_if = "Option::is_none")]
     nickname: Option<String>,
@@ -49,7 +49,7 @@ impl From<models::UserGrinder> for UserGrinder {
 /// The fields of a grinder the caller owns.
 #[derive(Deserialize, ToSchema)]
 pub struct UserGrinderFields {
-    /// The model, from `GET /v1/grinders`. It cannot change once the grinder exists.
+    /// The model, from `GET /api/v1/grinders`. It cannot change once the grinder exists.
     grinder_id: Uuid,
     nickname: Option<String>,
     /// When the burrs were last moved. Settings from before do not compare with later ones.
@@ -72,7 +72,7 @@ impl From<UserGrinderFields> for models::UserGrinderFields {
 /// List the caller's grinders.
 #[utoipa::path(
     get,
-    path = "/v1/me/grinders", operation_id = "list_user_grinders", tag = "gear", params(ListQuery),
+    path = "/api/v1/me/grinders", operation_id = "list_user_grinders", tag = "gear", params(ListQuery),
     security(("bearer" = [])),
     responses((status = 200, body = Vec<UserGrinder>), (status = 401, body = ErrorBody))
 )]
@@ -91,7 +91,7 @@ pub async fn list(
 /// deleted or belongs to someone else responds 404.
 #[utoipa::path(
     put,
-    path = "/v1/me/grinders/{id}", operation_id = "put_user_grinder", tag = "gear",
+    path = "/api/v1/me/grinders/{id}", operation_id = "put_user_grinder", tag = "gear",
     params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = UserGrinderFields,
     security(("bearer" = [])),
@@ -117,7 +117,7 @@ pub async fn put(
 /// Delete one of the caller's grinders. Its brews stay as they are.
 #[utoipa::path(
     delete,
-    path = "/v1/me/grinders/{id}", operation_id = "delete_user_grinder", tag = "gear",
+    path = "/api/v1/me/grinders/{id}", operation_id = "delete_user_grinder", tag = "gear",
     params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(DeleteResponses)

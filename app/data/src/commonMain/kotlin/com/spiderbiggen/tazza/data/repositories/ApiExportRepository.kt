@@ -27,7 +27,7 @@ internal class ApiExportRepository(
         kind: ExportKind,
         write: suspend (ByteArray) -> Unit,
     ): Either<DomainError, Unit> = catchFailures {
-        client.prepareGet("${baseUrl.trimEnd('/')}/v1/export${kind.path}").execute { response ->
+        client.prepareGet("${baseUrl.trimEnd('/')}/api/v1/export${kind.path}").execute { response ->
             if (response.status.isSuccess()) response.passOn(write).right()
             else response.status.value.toError().left()
         }
