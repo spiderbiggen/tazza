@@ -21,7 +21,7 @@ class NavKeysTest {
         val backStack =
             listOf(
                 HomeKey,
-                BeanListKey,
+                CatalogKey,
                 BeanDetailKey("bean-1"),
                 LogBrewKey("bean-1"),
                 LogBrewKey("bean-1", "bag-1"),
@@ -35,6 +35,7 @@ class NavKeysTest {
                 GearKey,
                 GearFormKey(GearKind.Grinder, "grinder-1", isNew = true),
                 GearFormKey(GearKind.Brewer, "brewer-1", isNew = false),
+                GearFormKey(GearKind.Brewer, "brewer-2", isNew = true, modelId = "model-1"),
                 LoginKey(LogBrewKey("bean-1")),
                 LoginKey(AddBeanKey),
                 LoginKey(),

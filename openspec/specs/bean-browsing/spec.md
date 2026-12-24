@@ -7,7 +7,7 @@ How the app lets anyone browse the shared catalog's beans: a list of all beans a
 ## Requirements
 
 ### Requirement: Bean list
-The app SHALL open on a list of all beans in the catalog, in the order the API returns them, without requiring a login. Each row SHALL show the bean's name, its roaster and origin, its tasting notes and its roast level, and SHALL leave out any of these the bean does not have.
+The catalog SHALL list beans in the order the API returns them, without requiring a login. Each row SHALL show the bean's name, its roaster and origin, its tasting notes and its roast level, and SHALL leave out any of these the bean does not have.
 
 #### Scenario: Complete bean
 - **WHEN** the list shows a bean with a roaster, origin, tasting notes and roast level
@@ -18,8 +18,8 @@ The app SHALL open on a list of all beans in the catalog, in the order the API r
 - **THEN** its row shows the name, with no placeholder text, stray separator or roast meter
 
 #### Scenario: Logged out
-- **WHEN** the app starts without a stored token
-- **THEN** the bean list loads and is shown
+- **WHEN** a logged-out user opens the catalog
+- **THEN** the beans load and are shown
 
 ### Requirement: Origin of a blend
 The app SHALL show "Blend" as the origin of a bean marked as a blend, in the list and on the detail screen, whether or not the bean also has an origin country.
@@ -55,11 +55,11 @@ While the app keeps running, going back from the detail screen SHALL return to t
 - **THEN** the same bean's detail is shown and going back leads to the list, which may load again
 
 ### Requirement: Loading and empty states
-The app SHALL show a loading indicator while beans are first loaded, and SHALL tell the user when the catalog has no beans.
+The app SHALL show a loading indicator while beans are first loaded, and SHALL tell the user when the catalog has no beans, also when it has other things and "Beans" is chosen.
 
 #### Scenario: Empty catalog
 - **WHEN** the API returns no beans
-- **THEN** the list screen says there are no beans yet, and shows no error
+- **THEN** the catalog says there are no beans yet, and shows no error
 
 ### Requirement: Failed loads
 When beans or a bean cannot be loaded, the screen SHALL show a readable message and a retry button, and SHALL NOT show technical error details. A bean that no longer exists SHALL be reported as such, with a way back instead of a retry.
@@ -88,11 +88,11 @@ A failure to load roasters or flavour tags SHALL NOT stop beans from being shown
 - **THEN** the detail screen shows the bean without flavour tags
 
 ### Requirement: Adding from the list
-The bean list screen SHALL offer to add a bean, also when the catalog is empty. Once a bean is added, the list SHALL include it without a restart and without a loading state in place of the beans already shown. When that update fails, the list SHALL keep its beans and update again the next time it is shown.
+The catalog screen SHALL offer to add a bean, also when the catalog is empty. Once a bean is added, the list SHALL include it without a restart and without a loading state in place of the beans already shown. When that update fails, the list SHALL keep its beans and update again the next time it is shown.
 
 #### Scenario: Empty catalog
 - **WHEN** the catalog has no beans
-- **THEN** the list screen offers to add one
+- **THEN** the catalog screen offers to add one
 
 #### Scenario: New bean in the list
 - **WHEN** the user adds a bean and goes back to the list

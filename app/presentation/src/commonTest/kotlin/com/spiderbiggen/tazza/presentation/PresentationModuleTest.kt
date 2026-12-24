@@ -6,10 +6,11 @@ import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
 import com.spiderbiggen.tazza.presentation.beans.AddBeanViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailUiState
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
-import com.spiderbiggen.tazza.presentation.beans.BeanListUiState
-import com.spiderbiggen.tazza.presentation.beans.BeanListViewModel
 import com.spiderbiggen.tazza.presentation.brews.LogBrewUiState
 import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
+import com.spiderbiggen.tazza.presentation.catalog.CatalogBean
+import com.spiderbiggen.tazza.presentation.catalog.CatalogContent
+import com.spiderbiggen.tazza.presentation.catalog.CatalogViewModel
 import com.spiderbiggen.tazza.presentation.gear.GearFormViewModel
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.home.HomeUiState
@@ -25,7 +26,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -50,12 +50,13 @@ class PresentationModuleTest {
     @Test
     fun `given fake repositories when the list view model is resolved then it loads them`() =
         runTest {
-            val viewModel = koin.get<BeanListViewModel>()
+            val viewModel = koin.get<CatalogViewModel> { parametersOf(SavedStateHandle()) }
             show(viewModel.state)
             advanceUntilIdle()
 
-            val expected = persistentListOf(BeanWithRoaster(nameOnlyBean, null))
-            assertEquals(BeanListUiState.Content(expected), viewModel.state.value)
+            val content = assertIs<CatalogContent.Loaded>(viewModel.state.value.content)
+            val expected = listOf(CatalogBean(BeanWithRoaster(nameOnlyBean, null)))
+            assertEquals(expected, content.matches.beans)
         }
 
     @Test
