@@ -2,10 +2,11 @@ package com.spiderbiggen.tazza.presentation.brews
 
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.usecases.BrewStart
+import com.spiderbiggen.tazza.domain.usecases.toCorrect
 
 /** What the form for [source] starts from, or null when the brew to correct is gone. */
 internal fun BrewStart.forSource(source: BrewSource): BrewStart? =
-    if (source.brewId == null) this else brewOf(source)?.let(::toCorrect)
+    if (source.brewId == null) this else brewOf(source)?.let { toCorrect(it) }
 
 /** Fills in the values to start with for [source], unless it was done before. */
 internal fun LogBrewForm.startedFrom(start: BrewStart, source: BrewSource): LogBrewForm {

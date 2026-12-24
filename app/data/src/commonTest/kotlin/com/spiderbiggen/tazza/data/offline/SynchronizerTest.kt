@@ -296,4 +296,58 @@ class SynchronizerTest {
             roasters.getRoasters()
             assertEquals(1, server.sent.size)
         }
+
+    @Test
+    fun `given too many requests when edits are sent then they wait and keep their order`() =
+        runTest {
+            offline()
+            bags.saveBag(bag("p2", "mine"))
+            bags.saveBag(bag("p3", "mine"))
+            backOnline()
+            server.refusals["/v1/bags/p2"] = listOf(HttpStatusCode.TooManyRequests)
+            val mine = mapOf<String, String?>("p1" to "server", "p2" to "mine", "p3" to "mine")
+
+            assertEquals(mine, notes())
+            assertEquals(listOf("/v1/bags/p2"), server.writes.map { it.path })
+
+            server.later()
+            assertEquals(mine, notes())
+            assertEquals(
+                listOf("/v1/bags/p2", "/v1/bags/p2", "/v1/bags/p3"),
+                server.writes.map { it.path },
+            )
+        }
+
+    @Test
+    fun `given too many requests when an edit is made then it is stored and sent later`() =
+        runTest {
+            server.login()
+            server.refusals["/v1/bags/p1"] = listOf(HttpStatusCode.TooManyRequests)
+
+            assertEquals(Unit.right(), bags.saveBag(bag("p1", "mine")))
+
+            assertEquals(1, server.scheduled)
+            server.later()
+            server.changes = mapOf("bags" to "[${row("p1", "mine")}]")
+            assertEquals(mapOf<String, String?>("p1" to "mine"), notes())
+            assertEquals(2, server.writes.size)
+        }
+
+    @Test
+    fun `given a 403 when edits are sent then only one from the server itself is final`() =
+        runTest {
+            for (isProxy in listOf(true, false)) {
+                offline()
+                bags.saveBag(bag("p2", "mine"))
+                backOnline()
+                server.isRefusedByProxy = isProxy
+                server.refusals["/v1/bags/p2"] = listOf(HttpStatusCode.Forbidden)
+
+                bags.getBags()
+                server.later()
+                bags.getBags()
+
+                assertEquals(if (isProxy) 2 else 1, server.writes.size)
+            }
+        }
 }

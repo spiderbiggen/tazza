@@ -10,7 +10,9 @@ import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.RecipeId
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
@@ -346,16 +348,34 @@ class LogBrewViewModelTest {
     }
 
     @Test
-    fun `given a brew that is gone or a grinder that is gone when loaded then it shows`() =
-        runTest {
-            correcting(logged.copy(id = BrewId("other")))
-            assertEquals(
-                LogBrewUiState.Error(ErrorMessage.BrewNotFound),
-                loaded().state.value,
-            )
+    fun `given a brew that is gone when loaded then the form says so`() = runTest {
+        correcting(logged.copy(id = BrewId("other")))
 
-            correcting(logged.copy(grinderId = UserGrinderId("sold")))
-            assertFalse(loaded().content.canSave)
+        assertEquals(LogBrewUiState.Error(ErrorMessage.BrewNotFound), loaded().state.value)
+    }
+
+    @Test
+    fun `given a brew whose gear was deleted when its notes change then all else is kept`() =
+        runTest {
+            val made =
+                logged.copy(
+                    grinderId = UserGrinderId("sold"),
+                    grind = GrindSetting(4.0, 7.123456),
+                    methodId = MethodId("own"),
+                    bagId = BagId("deleted"),
+                    brewerId = UserBrewerId("broken"),
+                    yieldG = null,
+                    waterG = 250.0,
+                    waterTempC = 94.0,
+                )
+            correcting(made)
+            val viewModel = loaded()
+
+            viewModel.texts.notes.type("Good")
+            viewModel.save()
+            advanceUntilIdle()
+
+            assertEquals(listOf(made.copy(notes = "Good")), brews.saved)
         }
 
     @Test

@@ -412,4 +412,60 @@ class GetBrewStartTest {
             assertEquals(listOf(firstBag, finished), correction.bags)
             assertNull(correction.espresso.grinders.single().nudge)
         }
+
+    @Test
+    fun `given a brew whose gear was deleted when corrected then it can keep all of it`() =
+        runTest {
+            val made =
+                brew(
+                        hour = 1,
+                        grinder = office,
+                        method = Method(MethodId("moka"), "", MethodCategory.Other),
+                    )
+                    .copy(
+                        grind = GrindSetting(4.0, 7.5),
+                        bagId = BagId("gone"),
+                        brewerId = UserBrewerId("sold"),
+                        yieldG = null,
+                        waterG = 90.0,
+                        waterTempC = 94.0,
+                    )
+            brews = listOf(made).right()
+
+            val correction = loadedStart().toCorrect(made)
+
+            assertEquals(
+                DeletedReferences(made.grinderId, made.bagId, made.brewerId, made.methodId),
+                correction.deleted,
+            )
+            assertEquals(made.bagId, correction.bags.single().id)
+            val method = correction.methods.last()
+            assertEquals(
+                made.methodId to MethodCategory.Filter,
+                method.method.id to method.method.category,
+            )
+            assertEquals(listOf(kitchen.id, office.id), method.grinders.map { it.id })
+            assertEquals(made.grind, method.grinders.last().grind)
+            val brewer = method.brewers.single()
+            assertEquals(
+                made.brewerId to TempControl.Adjustable,
+                brewer.brewer.id to brewer.model.tempControl,
+            )
+            // The others can be chosen with the deleted grinder too, but not with the brewer.
+            assertEquals(listOf(2, 2, 2), correction.methods.map { it.grinders.size })
+            assertEquals(listOf(0, 0, 1), correction.methods.map { it.brewers.size })
+        }
+
+    @Test
+    fun `given a brew with a deleted method when corrected then its results give the category`() =
+        runTest {
+            val made = brew(hour = 1, method = Method(MethodId("own"), "", MethodCategory.Other))
+            brews = listOf(made).right()
+            val start = loadedStart()
+            fun category(brew: Brew) = start.toCorrect(brew).methods.last().method.category
+
+            assertEquals(MethodCategory.Espresso, category(made.copy(yieldG = 36.0)))
+            assertEquals(MethodCategory.Filter, category(made.copy(yieldG = null, waterG = 250.0)))
+            assertEquals(MethodCategory.Filter, category(made.copy(yieldG = null)))
+        }
 }

@@ -27,6 +27,10 @@
     <string name="log_brew_title">How was it?</string>
     <string name="label_method">Method</string>
     <string name="label_brewer">Brewer</string>
+    <string name="deleted_bag">Deleted bag</string>
+    <string name="deleted_brewer">Deleted brewer</string>
+    <string name="deleted_grinder">Deleted grinder</string>
+    <string name="deleted_method">Deleted method</string>
     <string name="label_water">Water</string>
     <string name="label_temperature">Temperature</string>
     <string name="unit_celsius">°C</string>

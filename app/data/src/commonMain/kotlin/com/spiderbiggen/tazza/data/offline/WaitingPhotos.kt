@@ -69,7 +69,7 @@ internal class WaitingPhotos(
     private suspend fun uploadFile(id: String): Either<DomainError, String?> = either {
         val result = files.read(id)?.let { online.upload(it) }
         val error = result?.leftOrNull()
-        if (error is DomainError.Unavailable || error is DomainError.Unauthorized) raise(error)
+        if (error != null && (error.isTemporary || error is DomainError.Unauthorized)) raise(error)
         val uploaded = result?.getOrNull()?.value
         store.transaction {
             // A form that is still open may use the old id again.

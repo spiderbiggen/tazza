@@ -51,6 +51,8 @@ internal class FakeServer {
 
     /** The statuses that writes to these paths get, one after the other; others succeed. */
     val refusals = mutableMapOf<String, List<HttpStatusCode>>()
+    /** Whether something in front of the server gives the [refusals], with a page of its own. */
+    var isRefusedByProxy = false
     var syncStatus = HttpStatusCode.OK
 
     val sent = mutableListOf<Sent>()
@@ -127,7 +129,8 @@ internal class FakeServer {
         return when {
             refusal != null -> {
                 refusals[path] = refusals.getValue(path).drop(1)
-                json("""{"error":"no"}""", refusal)
+                if (isRefusedByProxy) respond("<html>no</html>", refusal)
+                else json("""{"error":"no"}""", refusal)
             }
             path == "/v1/images" ->
                 json("""{"id":"photo${sent.size}","width":1,"height":1,"created_by":"u1",$TIMES}""")

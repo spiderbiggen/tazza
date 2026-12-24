@@ -24,6 +24,7 @@ import com.spiderbiggen.tazza.domain.usecases.GrinderStart
 import com.spiderbiggen.tazza.presentation.components.Labelled
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_grinder
+import com.spiderbiggen.tazza.presentation.resources.deleted_grinder
 import com.spiderbiggen.tazza.presentation.resources.grind_suggested
 import com.spiderbiggen.tazza.presentation.resources.grind_use
 import com.spiderbiggen.tazza.presentation.resources.label_coarse
@@ -63,14 +64,14 @@ internal fun GrinderFields(
     }
     Labelled(stringResource(Res.string.label_grinder)) {
         if (grinders.size == 1 && chosen != null) {
-            Text(chosen.name)
+            Text(chosen.label(start))
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
                 grinders.forEach { grinder ->
                     TazzaFilterChip(
                         selected = grinder.id == chosen?.id,
                         onClick = { editor.onEdit { it.withGrinder(grinder, it.grinder(start)) } },
-                        label = grinder.name,
+                        label = grinder.label(start),
                         enabled = editor.enabled,
                     )
                 }
@@ -78,8 +79,19 @@ internal fun GrinderFields(
         }
         AddGrinderButton(editor.enabled, onAddGrinder)
     }
-    if (chosen != null) GrindFields(chosen, editor)
+    when (chosen?.id) {
+        null -> Unit
+        start.deleted.grinder ->
+            chosen.grind?.let { grind ->
+                Labelled(stringResource(Res.string.label_grind)) { Text(grind.label()) }
+            }
+        else -> GrindFields(chosen, editor)
+    }
 }
+
+@Composable
+private fun GrinderStart.label(start: BrewStart): String =
+    if (id == start.deleted.grinder) stringResource(Res.string.deleted_grinder) else name
 
 @Composable
 private fun AddGrinderButton(enabled: Boolean, onClick: () -> Unit) {
