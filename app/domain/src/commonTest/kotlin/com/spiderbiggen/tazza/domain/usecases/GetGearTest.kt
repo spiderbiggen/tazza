@@ -8,6 +8,7 @@ import com.spiderbiggen.tazza.domain.models.BrewerModelId
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FinerIs
+import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.MethodCategory
@@ -54,6 +55,8 @@ class GetGearTest {
         override suspend fun saveGrinder(grinder: UserGrinder) = Unit.right()
 
         override suspend fun deleteGrinder(id: UserGrinderId) = Unit.right()
+
+        override suspend fun getReferences(id: UserGrinderId) = emptyList<GrindReference>().right()
     }
 
     private inner class Brewers(private val own: List<UserBrewer>) : BrewerRepository {

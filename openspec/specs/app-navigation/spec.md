@@ -22,8 +22,8 @@ The app SHALL show a bar at the bottom of its main screens, with an icon and a n
 - **THEN** nothing changes
 
 ### Requirement: Back from a main screen
-Going back from another main screen SHALL lead to the screen the app starts on, as the user left it.
+The app SHALL start on Home. Going back from another main screen SHALL lead to Home, as the user left it.
 
 #### Scenario: Back from the bags
-- **WHEN** the user scrolls the bean list, goes to the bags and goes back
-- **THEN** the bean list is shown at the same place
+- **WHEN** the user chooses a method on Home, goes to the bags and goes back
+- **THEN** Home is shown with that method

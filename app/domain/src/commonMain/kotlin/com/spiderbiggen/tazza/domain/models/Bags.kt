@@ -34,15 +34,21 @@ sealed interface RestStatus {
     data object PastPeak : RestStatus
 
     companion object {
-        /** The first and last day after roasting on which a coffee is at its best. */
+        /**
+         * The days after roasting on which a coffee is at its best, unless a recipe says otherwise.
+         */
         val PEAK_DAYS: IntRange = 7..28
 
         /** The status on [today] of a coffee that was [roastedOn] a day. */
-        fun of(roastedOn: LocalDate, today: LocalDate): RestStatus {
+        fun of(
+            roastedOn: LocalDate,
+            today: LocalDate,
+            peakDays: IntRange = PEAK_DAYS,
+        ): RestStatus {
             val days = roastedOn.daysUntil(today)
             return when {
-                days < PEAK_DAYS.first -> Resting(PEAK_DAYS.first - days)
-                days <= PEAK_DAYS.last -> Peak
+                days < peakDays.first -> Resting(peakDays.first - days)
+                days <= peakDays.last -> Peak
                 else -> PastPeak
             }
         }

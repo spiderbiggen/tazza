@@ -7,6 +7,7 @@ import com.spiderbiggen.tazza.data.mapping.toApiFields
 import com.spiderbiggen.tazza.data.mapping.toDomain
 import com.spiderbiggen.tazza.data.network.apiCall
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
@@ -25,4 +26,9 @@ internal class ApiGrinderRepository(private val catalog: CatalogApi, private val
 
     override suspend fun deleteGrinder(id: UserGrinderId): Either<DomainError, Unit> =
         apiCall({ gear.deleteUserGrinder(id.value) }) {}
+
+    override suspend fun getReferences(
+        id: UserGrinderId
+    ): Either<DomainError, List<GrindReference>> =
+        apiCall({ gear.listGrindReferences(id.value) }) { list -> list.map { it.toDomain() } }
 }

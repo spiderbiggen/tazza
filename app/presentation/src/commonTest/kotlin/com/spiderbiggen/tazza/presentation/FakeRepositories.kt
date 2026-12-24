@@ -13,10 +13,10 @@ import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewerModel
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FlavorTag
+import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.Method
-import com.spiderbiggen.tazza.domain.models.MethodCategory
-import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.domain.models.UserBrewer
@@ -31,10 +31,13 @@ import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
+import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.bambinoPlus
+import com.spiderbiggen.tazza.presentation.preview.espressoMethod
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
+import com.spiderbiggen.tazza.presentation.preview.pourOverMethod
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import org.koin.dsl.module
@@ -155,7 +158,7 @@ internal class FakeBagRepository(
     }
 }
 
-/** One espresso method, and one grinder with one dial unless [own] says otherwise. */
+/** Espresso and pour-over, and one grinder with one dial unless [own] says otherwise. */
 internal class FakeGear(
     var own: List<UserGrinder> =
         listOf(UserGrinder(UserGrinderId("own"), aliasedModel.id, null, null))
@@ -166,8 +169,11 @@ internal class FakeGear(
     /** Every attempt to save, also the failed ones. */
     val attempts = mutableListOf<UserGrinder>()
 
-    override suspend fun getMethods() =
-        listOf(Method(MethodId("espresso"), "Espresso", MethodCategory.Espresso)).right()
+    override suspend fun getMethods() = listOf(espressoMethod, pourOverMethod).right()
+
+    override suspend fun getOwnMethods() = emptyList<Method>().right()
+
+    override suspend fun getReferences(id: UserGrinderId) = emptyList<GrindReference>().right()
 
     override suspend fun getModels() = models
 
@@ -219,6 +225,7 @@ internal fun fakeRepositories(
     single<BrewerRepository> { brewers }
     single<MethodRepository> { gear }
     single<GrinderRepository> { gear }
+    single<RecipeRepository> { RecipeRepository { emptyList<Recipe>().right() } }
     single<BeanRepository> { beans }
     single<RoasterRepository> { roasters }
     single<FlavorTagRepository> { flavorTags }

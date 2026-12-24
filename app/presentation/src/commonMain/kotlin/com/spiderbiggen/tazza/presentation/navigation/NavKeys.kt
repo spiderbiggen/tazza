@@ -8,7 +8,10 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
 
-/** The list of all beans, where the app starts. */
+/** What to brew now and how, where the app starts. */
+@Serializable internal data object HomeKey : NavKey
+
+/** The list of all beans. */
 @Serializable internal data object BeanListKey : NavKey
 
 /** The detail screen of the bean with this [id]. */
@@ -49,6 +52,7 @@ internal data class GearFormKey(val kind: GearKind, val id: String, val isNew: B
 internal val navConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
+            subclass(HomeKey::class)
             subclass(BeanListKey::class)
             subclass(BeanDetailKey::class)
             subclass(LogBrewKey::class)

@@ -14,11 +14,13 @@ import com.spiderbiggen.tazza.design.preview.PreviewSurface
 import com.spiderbiggen.tazza.design.resources.Res
 import com.spiderbiggen.tazza.design.resources.ic_bag
 import com.spiderbiggen.tazza.design.resources.ic_gear
+import com.spiderbiggen.tazza.design.resources.ic_home
 import com.spiderbiggen.tazza.design.resources.ic_search
 import org.jetbrains.compose.resources.painterResource
 
 /** Icon of a main screen in the [TazzaNavigationBar]. */
 enum class NavigationIcon {
+    Home,
     Bag,
     Catalog,
     Gear,
@@ -59,6 +61,7 @@ fun RowScope.TazzaNavigationItem(
 private val NavigationIcon.drawable
     get() =
         when (this) {
+            NavigationIcon.Home -> Res.drawable.ic_home
             NavigationIcon.Bag -> Res.drawable.ic_bag
             NavigationIcon.Catalog -> Res.drawable.ic_search
             NavigationIcon.Gear -> Res.drawable.ic_gear
@@ -69,7 +72,8 @@ private val NavigationIcon.drawable
 private fun TazzaNavigationBarPreview() {
     PreviewSurface {
         TazzaNavigationBar {
-            TazzaNavigationItem(true, {}, NavigationIcon.Bag, "Bags")
+            TazzaNavigationItem(true, {}, NavigationIcon.Home, "Home")
+            TazzaNavigationItem(false, {}, NavigationIcon.Bag, "Bags")
             TazzaNavigationItem(false, {}, NavigationIcon.Catalog, "Beans")
             TazzaNavigationItem(false, {}, NavigationIcon.Gear, "Gear")
         }

@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.domain.repositories
 
 import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
@@ -22,4 +23,7 @@ interface GrinderRepository {
 
     /** Deletes one of the user's grinders. Its brews keep referring to it. */
     suspend fun deleteGrinder(id: UserGrinderId): Either<DomainError, Unit>
+
+    /** The settings the user normally uses on one of their grinders. */
+    suspend fun getReferences(id: UserGrinderId): Either<DomainError, List<GrindReference>>
 }
