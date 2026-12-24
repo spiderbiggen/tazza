@@ -71,7 +71,8 @@ kotlin {
             version = release(37) { minorApiLevel = 1 }
         }
         minSdk = 26
-        withHostTest {}
+        // Robolectric runs the tests of the SQLite store.
+        withHostTest { isIncludeAndroidResources = true }
     }
     wasmJs { browser() }
 
@@ -89,6 +90,7 @@ kotlin {
         getByName("androidHostTest").dependencies {
             implementation(libs.androidx.datastore)
             implementation(libs.tink.android)
+            implementation(libs.robolectric)
         }
         commonMain {
             kotlin.srcDir(

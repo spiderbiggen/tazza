@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 and newer: neither cloud backup nor device transfer carries the token. -->
+<!-- Android 12 and newer: neither cloud backup nor device transfer carries the token, or the
+     database, which is a copy of what the server has. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="datastore/tazza_auth_token" />
         <exclude domain="sharedpref" path="tazza_auth_token_keyset.xml" />
+        <exclude domain="database" path="." />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="datastore/tazza_auth_token" />
         <exclude domain="sharedpref" path="tazza_auth_token_keyset.xml" />
+        <exclude domain="database" path="." />
     </device-transfer>
 </data-extraction-rules>
