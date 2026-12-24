@@ -16,6 +16,8 @@ import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.components.toChoices
 import com.spiderbiggen.tazza.presentation.newId
+import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
+import com.spiderbiggen.tazza.presentation.photos.PhotoUploader
 import com.spiderbiggen.tazza.presentation.toCatalogErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +40,7 @@ internal data class BeanFormUiState(
     val sendError: ErrorMessage? = null,
     val savedBean: BeanId? = null,
     val isDeleted: Boolean = false,
+    val photo: PhotoStatus = PhotoStatus.Idle,
 ) {
     /** False while the values of an existing bean are not there. */
     val hasForm: Boolean
@@ -48,7 +51,7 @@ internal data class BeanFormUiState(
         get() = hasForm && !isSending && savedBean == null && !isDeleted
 
     val canSave: Boolean
-        get() = canEdit && form.canSave
+        get() = canEdit && form.canSave && photo != PhotoStatus.Uploading
 }
 
 /**
@@ -69,6 +72,15 @@ internal class BeanFormViewModel(
 
     /** What is in the text fields. Typing in them changes the form in [state]. */
     val texts = BeanFormTexts(state.value.form)
+
+    /** Uploads a photo and puts it in the form. */
+    val photos =
+        PhotoUploader(
+            store.images,
+            viewModelScope,
+            onStatus = { status -> mutableState.update { it.copy(photo = status) } },
+            onUploaded = { id -> edit { it.copy(photo = it.photo.with(id)) } },
+        )
 
     init {
         load()
@@ -131,7 +143,8 @@ internal class BeanFormViewModel(
     /** Deletes the existing bean. */
     fun delete() {
         if (id != null && state.value.canEdit) {
-            send({ store.delete(id) }) { it.copy(isDeleted = true) }
+            val form = state.value.form
+            send({ store.delete(id, form) }) { it.copy(isDeleted = true) }
         }
     }
 
@@ -165,7 +178,8 @@ internal class BeanFormViewModel(
     }
 
     private fun clearLoginError() = mutableState.update {
-        if (it.sendError == ErrorMessage.LoginExpired) it.copy(sendError = null) else it
+        val sendError = it.sendError.takeIf { error -> error != ErrorMessage.LoginExpired }
+        it.copy(sendError = sendError, photo = it.photo.afterLogin())
     }
 
     private fun storedForm(): BeanForm =

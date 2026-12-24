@@ -7,6 +7,7 @@ data class Roaster(
     val country: String?,
     val website: String?,
     val createdBy: UserId? = null,
+    val logo: ImageId? = null,
 )
 
 /**
@@ -27,6 +28,7 @@ data class Bean(
     val barcode: String?,
     val otherRoastLevel: String? = null,
     val createdBy: UserId? = null,
+    val photo: ImageId? = null,
 )
 
 /** A tasting-note category beans can be tagged with. */

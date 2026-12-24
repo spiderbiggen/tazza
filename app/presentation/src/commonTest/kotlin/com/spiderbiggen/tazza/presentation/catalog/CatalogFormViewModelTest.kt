@@ -11,6 +11,7 @@ import com.spiderbiggen.tazza.domain.models.FinerIs
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.GrinderScale
+import com.spiderbiggen.tazza.domain.models.ImageId
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
@@ -19,9 +20,11 @@ import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBrewerRepository
 import com.spiderbiggen.tazza.presentation.FakeGear
+import com.spiderbiggen.tazza.presentation.FakeImageRepository
 import com.spiderbiggen.tazza.presentation.FakeModelRepository
 import com.spiderbiggen.tazza.presentation.FakeRoasterRepository
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
+import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.bambinoPlus
 import com.spiderbiggen.tazza.presentation.preview.kiln
@@ -49,17 +52,20 @@ class CatalogFormViewModelTest {
     private val brewers = FakeBrewerRepository()
     private val models = FakeModelRepository(gear, brewers)
     private val auth = FakeAuthRepository()
+    private val images = FakeImageRepository()
     private val savedState = SavedStateHandle()
 
     private fun TestScope.viewModel(kind: CatalogKind, id: String? = null): CatalogFormViewModel {
         val store =
             when (kind) {
-                CatalogKind.Roaster -> RoasterStore(roasters)
+                CatalogKind.Roaster -> RoasterStore(roasters, images)
                 CatalogKind.Grinder -> GrinderModelStore(gear, models)
                 CatalogKind.Brewer -> BrewerModelStore(brewers, models)
             }
         val key = CatalogFormKey(kind, id ?: "new", isNew = id == null)
-        return CatalogFormViewModel(key, store, auth, savedState).also { advanceUntilIdle() }
+        return CatalogFormViewModel(key, store, auth, savedState, images).also {
+            advanceUntilIdle()
+        }
     }
 
     private fun TestScope.type(
@@ -331,5 +337,50 @@ class CatalogFormViewModelTest {
         advanceUntilIdle()
 
         assertFalse(form.now.isDone)
+    }
+
+    @Test
+    fun `given a roaster with a logo when it is replaced or removed then the old one is deleted`() =
+        runTest {
+            roasters.roasters = listOf(kiln.copy(logo = ImageId("old"))).right()
+            val form = viewModel(CatalogKind.Roaster, kiln.id.value)
+            form.photos.upload { byteArrayOf(1) }
+            assertFalse(form.now.canSave)
+            advanceUntilIdle()
+            save(form)
+            assertEquals(ImageId("photo-1"), roasters.attempts.last().logo)
+            assertEquals(listOf("old"), images.deleted)
+
+            savedState.remove<String>("form")
+            val again = viewModel(CatalogKind.Roaster, kiln.id.value)
+            again.edit { it.copy(photo = it.photo.with(null)) }
+            save(again)
+            assertNull(roasters.attempts.last().logo)
+            assertEquals(listOf("old", "photo-1"), images.deleted)
+        }
+
+    @Test
+    fun `given a roaster with a logo when it is deleted then so is the logo`() = runTest {
+        roasters.roasters = listOf(kiln.copy(logo = ImageId("old"))).right()
+        val form = viewModel(CatalogKind.Roaster, kiln.id.value)
+
+        form.delete()
+        advanceUntilIdle()
+
+        assertEquals(listOf("old"), images.deleted)
+    }
+
+    @Test
+    fun `given an expired login when a logo is uploaded then a new login solves it`() = runTest {
+        images.uploadError = DomainError.Unauthorized
+        val form = viewModel(CatalogKind.Roaster)
+        form.photos.upload { byteArrayOf(1) }
+        advanceUntilIdle()
+        assertEquals(PhotoStatus.Failed(ErrorMessage.LoginExpired), form.now.photo)
+
+        auth.login("barista", "pw", "Pixel")
+        advanceUntilIdle()
+
+        assertEquals(PhotoStatus.Idle, form.now.photo)
     }
 }

@@ -31,6 +31,10 @@ kotlin {
             implementation(libs.compose.ui.test)
             implementation(libs.robolectric)
         }
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.core)
+        }
         commonMain.dependencies {
             api(project(":design"))
             api(project(":domain"))
@@ -40,6 +44,7 @@ kotlin {
             implementation(libs.compose.ui)
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.compose.components.resources)
+            implementation(libs.coil.compose)
             implementation(libs.navigation3.ui)
             implementation(libs.lifecycle.runtime.compose)
             implementation(libs.lifecycle.viewmodel.compose)

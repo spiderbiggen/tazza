@@ -22,6 +22,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
 import arrow.core.left
 import arrow.core.right
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
@@ -59,8 +61,11 @@ class AppTest {
     private val roasters = FakeRoasterRepository(changes = changes)
     private val bags = FakeBagRepository()
 
+    @OptIn(DelicateCoilApi::class)
     @BeforeTest
     fun setUp() {
+        // Other tests may have made one that knows nothing of photos, which the app refuses.
+        SingletonImageLoader.reset()
         startKoin {
             modules(
                 presentationModule,

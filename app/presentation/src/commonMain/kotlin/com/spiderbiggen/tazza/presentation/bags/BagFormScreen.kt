@@ -18,7 +18,6 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.BeanThumb
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
@@ -33,7 +32,7 @@ import com.spiderbiggen.tazza.presentation.components.RowTitle
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
-import com.spiderbiggen.tazza.presentation.mapping.toRoastShade
+import com.spiderbiggen.tazza.presentation.photos.BeanPicture
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import com.spiderbiggen.tazza.presentation.resources.Res
@@ -132,7 +131,7 @@ private fun BeanCard(detail: BeanDetail) {
             Modifier.padding(TazzaTheme.spacing.md),
             horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md),
         ) {
-            BeanThumb(bean.roastLevel?.toRoastShade())
+            BeanPicture(bean)
             Column(verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs)) {
                 RowTitle(bean.name)
                 val source = listOfNotNull(detail.roasterName, bean.originText())

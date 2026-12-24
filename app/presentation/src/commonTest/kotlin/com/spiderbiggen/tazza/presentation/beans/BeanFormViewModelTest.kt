@@ -5,14 +5,17 @@ import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.ImageId
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetailFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.SaveBeanToRepositories
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBeanRepository
 import com.spiderbiggen.tazza.presentation.FakeFlavorTagRepository
+import com.spiderbiggen.tazza.presentation.FakeImageRepository
 import com.spiderbiggen.tazza.presentation.FakeRoasterRepository
 import com.spiderbiggen.tazza.presentation.components.Choices
+import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
 import com.spiderbiggen.tazza.presentation.preview.kilnRoaster
 import com.spiderbiggen.tazza.presentation.preview.sampleFlavorTags
@@ -39,6 +42,7 @@ class BeanFormViewModelTest {
     private val roasters = FakeRoasterRepository(sampleRoasters.right())
     private val tags = FakeFlavorTagRepository(sampleFlavorTags.right())
     private val auth = FakeAuthRepository()
+    private val images = FakeImageRepository()
     private val savedState = SavedStateHandle()
     private var idsMade = 0
     private val newRoaster = RoasterChoice("Fornace", id = null)
@@ -57,6 +61,7 @@ class BeanFormViewModelTest {
                 GetBeanDetailFromRepositories(beans, roasters, tags),
                 SaveBeanToRepositories(beans, roasters),
                 beans,
+                images,
             ),
             roasters,
             tags,
@@ -351,5 +356,99 @@ class BeanFormViewModelTest {
 
         assertEquals("Honey", restored.texts.process.text.toString())
         assertEquals("8711234567890", restored.texts.barcode.text.toString())
+    }
+
+    @Test
+    fun `given a chosen photo when it is uploaded then the bean is stored with it`() = runTest {
+        val viewModel = named()
+
+        viewModel.photos.upload { byteArrayOf(1) }
+        assertEquals(PhotoStatus.Uploading, viewModel.state.value.photo)
+        assertFalse(viewModel.state.value.canSave)
+        advanceUntilIdle()
+        assertEquals(PhotoStatus.Idle, viewModel.state.value.photo)
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(ImageId("photo-1"), beans.attempts.single().photo)
+        assertEquals(emptyList(), images.deleted)
+    }
+
+    @Test
+    fun `given a failed upload when shown then the form can still be saved`() = runTest {
+        val viewModel = named()
+        val failures =
+            mapOf(
+                DomainError.Invalid("HTTP 415") to ErrorMessage.PhotoUnusable,
+                DomainError.Unavailable() to ErrorMessage.Unavailable,
+                DomainError.Unauthorized to ErrorMessage.LoginExpired,
+            )
+        viewModel.photos.upload { null }
+        advanceUntilIdle()
+        assertEquals(
+            PhotoStatus.Failed(ErrorMessage.PhotoUnusable),
+            viewModel.state.value.photo,
+        )
+        assertEquals(0, images.uploads.size)
+        failures.forEach { (error, message) ->
+            images.uploadError = error
+            viewModel.photos.upload { byteArrayOf(1) }
+            advanceUntilIdle()
+            assertEquals(PhotoStatus.Failed(message), viewModel.state.value.photo)
+        }
+        assertTrue(viewModel.state.value.canSave)
+
+        auth.login("barista", "pw", "Pixel")
+        advanceUntilIdle()
+        assertEquals(PhotoStatus.Idle, viewModel.state.value.photo)
+    }
+
+    @Test
+    fun `given a bean with a photo when only its name changes then it keeps the photo`() = runTest {
+        val viewModel = existingWithPhoto()
+        viewModel.texts.name.type("Gesha")
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(ImageId("old"), beans.attempts.last().photo)
+        assertEquals(emptyList(), images.deleted)
+    }
+
+    @Test
+    fun `given a replaced photo when the bean is stored then the old ones are deleted`() = runTest {
+        val viewModel = existingWithPhoto()
+        // The server refuses when something else shows it, which is not a problem.
+        images.deleteResult = DomainError.InUse.left()
+        repeat(2) {
+            viewModel.photos.upload { byteArrayOf(1) }
+            advanceUntilIdle()
+        }
+        beans.saveResult = DomainError.Unavailable().left()
+        viewModel.save()
+        advanceUntilIdle()
+        assertEquals(emptyList(), images.deleted)
+
+        beans.saveResult = Unit.right()
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(ImageId("photo-2"), beans.attempts.last().photo)
+        assertEquals(listOf("old", "photo-1"), images.deleted)
+        assertEquals(stored.id, viewModel.state.value.savedBean)
+    }
+
+    @Test
+    fun `given a bean with a photo when it is deleted then so is the photo`() = runTest {
+        val viewModel = existingWithPhoto()
+
+        viewModel.delete()
+        advanceUntilIdle()
+
+        assertEquals(listOf("old"), images.deleted)
+    }
+
+    private suspend fun TestScope.existingWithPhoto(): BeanFormViewModel {
+        beans.saveBean(stored.copy(photo = ImageId("old")))
+        return viewModel(stored.id).also { advanceUntilIdle() }
     }
 }
