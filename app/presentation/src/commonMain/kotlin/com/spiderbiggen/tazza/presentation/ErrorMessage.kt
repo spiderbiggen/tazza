@@ -4,6 +4,7 @@ import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.error_bag_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_bean_not_found
+import com.spiderbiggen.tazza.presentation.resources.error_file_not_saved
 import com.spiderbiggen.tazza.presentation.resources.error_gear_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_in_use
 import com.spiderbiggen.tazza.presentation.resources.error_login_expired
@@ -40,6 +41,8 @@ internal enum class ErrorMessage(val resource: StringResource) {
     ShopUnavailable(Res.string.error_shop_unavailable),
     /** The server no longer has what it read from a shop. */
     ShopReadAgain(Res.string.error_shop_read_again),
+    /** An export that could not be written, for example because the storage is full. */
+    FileNotSaved(Res.string.error_file_not_saved),
     Unknown(Res.string.error_unknown),
 }
 

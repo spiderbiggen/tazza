@@ -22,6 +22,7 @@ import com.spiderbiggen.tazza.domain.usecases.GetHome
 import com.spiderbiggen.tazza.domain.usecases.GetHomeFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.SaveBean
 import com.spiderbiggen.tazza.domain.usecases.SaveBeanToRepositories
+import com.spiderbiggen.tazza.presentation.account.AccountViewModel
 import com.spiderbiggen.tazza.presentation.bags.BagDetailViewModel
 import com.spiderbiggen.tazza.presentation.bags.BagFormViewModel
 import com.spiderbiggen.tazza.presentation.bags.BagListViewModel
@@ -116,5 +117,6 @@ val presentationModule = module {
     }
     viewModel { ShopImportViewModel(get(), get(), get()) }
     viewModel { OfflineNoticeViewModel(get()) }
+    viewModel { AccountViewModel(get(), get(), get()) }
     viewModel { LoginViewModel(get(), get(), get()) }
 }
