@@ -301,4 +301,9 @@
     <string name="temp_control_adjustable">You choose it</string>
     <string name="temp_control_hint">Fixed: the machine holds one temperature. You choose it: on the machine or with a kettle.</string>
     <string name="gear_not_listed">Not listed? Add the model</string>
+    <string name="edit_bean">Edit bean</string>
+    <string name="edit_bean_title">Edit bean</string>
+    <string name="delete_bean">Delete bean</string>
+    <string name="bean_not_changed">The bean is not changed.</string>
+    <string name="label_barcode">Barcode</string>
 </resources>

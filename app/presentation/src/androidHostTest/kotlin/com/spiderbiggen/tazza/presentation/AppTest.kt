@@ -364,6 +364,26 @@ class AppTest {
     }
 
     @Test
+    fun `given an own bean when it is corrected and deleted then the detail and catalog follow`() =
+        runComposeUiTest {
+            showCatalog()
+            onNodeWithContentDescription("Add to catalog").performClick()
+            onNodeWithText("Bean").performClick()
+            addBean()
+
+            onNodeWithContentDescription("Edit bean").performClick()
+            onNodeWithText("Process").performScrollTo().performTextReplacement("Washed")
+            onNodeWithText("Save").performClick()
+            onNodeWithText("Washed").assertIsDisplayed()
+
+            onNodeWithContentDescription("Edit bean").performClick()
+            onNodeWithText("Delete bean").performScrollTo().performClick()
+            onNodeWithText("Delete").performClick()
+            onNode(hasText("Catalog") and isHeading()).assertIsDisplayed()
+            onNodeWithText("Gesha").assertDoesNotExist()
+        }
+
+    @Test
     fun `given a grinder that is not listed when its model is added then it can be chosen`() =
         runComposeUiTest {
             showCatalog()

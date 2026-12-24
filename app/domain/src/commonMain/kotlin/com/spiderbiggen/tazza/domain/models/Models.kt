@@ -10,8 +10,8 @@ data class Roaster(
 )
 
 /**
- * A coffee bean in the shared catalog. [roastLevel] is null when the API value is not a known
- * level.
+ * A coffee bean in the shared catalog, added by [createdBy]. When the stored roast level is not a
+ * known one, [roastLevel] is null and [otherRoastLevel] has its text.
  */
 data class Bean(
     val id: BeanId,
@@ -25,6 +25,8 @@ data class Bean(
     val flavorTags: List<FlavorTagId>,
     val isBlend: Boolean,
     val barcode: String?,
+    val otherRoastLevel: String? = null,
+    val createdBy: UserId? = null,
 )
 
 /** A tasting-note category beans can be tagged with. */

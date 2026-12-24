@@ -33,14 +33,15 @@ class NavKeysTest {
                 BagFormKey("bean-1"),
                 BagFormKey("bean-1", "bag-1"),
                 AddToCatalogKey,
+                BeanFormKey("bean-1"),
                 CatalogFormKey(CatalogKind.Grinder, "model-1", isNew = true),
-                AddBeanKey,
+                BeanFormKey(),
                 GearKey,
                 GearFormKey(GearKind.Grinder, "grinder-1", isNew = true),
                 GearFormKey(GearKind.Brewer, "brewer-1", isNew = false),
                 GearFormKey(GearKind.Brewer, "brewer-2", isNew = true, modelId = "model-1"),
                 LoginKey(LogBrewKey("bean-1")),
-                LoginKey(AddBeanKey),
+                LoginKey(BeanFormKey()),
                 LoginKey(),
             )
 

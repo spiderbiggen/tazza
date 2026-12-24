@@ -26,8 +26,8 @@ import com.spiderbiggen.tazza.presentation.bags.BagDetailScreen
 import com.spiderbiggen.tazza.presentation.bags.BagFormScreen
 import com.spiderbiggen.tazza.presentation.bags.BagListActions
 import com.spiderbiggen.tazza.presentation.bags.BagListScreen
-import com.spiderbiggen.tazza.presentation.beans.AddBeanScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailScreen
+import com.spiderbiggen.tazza.presentation.beans.BeanFormScreen
 import com.spiderbiggen.tazza.presentation.brews.LogBrewScreen
 import com.spiderbiggen.tazza.presentation.brews.toPlan
 import com.spiderbiggen.tazza.presentation.catalog.AddToCatalogScreen
@@ -42,12 +42,12 @@ import com.spiderbiggen.tazza.presentation.gear.GearScreen
 import com.spiderbiggen.tazza.presentation.home.HomeLinks
 import com.spiderbiggen.tazza.presentation.home.HomeScreen
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
-import com.spiderbiggen.tazza.presentation.navigation.AddBeanKey
 import com.spiderbiggen.tazza.presentation.navigation.AddToCatalogKey
 import com.spiderbiggen.tazza.presentation.navigation.BagDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
 import com.spiderbiggen.tazza.presentation.navigation.BagListKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanDetailKey
+import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
@@ -183,7 +183,7 @@ private fun EntryProviderScope<NavKey>.catalogFormEntries(navigator: Navigator) 
     entry<AddToCatalogKey> {
         AddToCatalogScreen(
             onBack = navigator::goBack,
-            onAddBean = { navigator.open(AddToCatalogKey, AddBeanKey) },
+            onAddBean = { navigator.open(AddToCatalogKey, BeanFormKey()) },
             onAdd = {
                 navigator.open(AddToCatalogKey, CatalogFormKey(it, newId(), isNew = true))
             },
@@ -223,14 +223,22 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
             )
         }
     }
-    entry<AddBeanKey> {
-        AddBeanScreen(
+    entry<BeanFormKey> { key ->
+        BeanFormScreen(
+            viewModel = koinViewModel { parametersOf(key) },
             onBack = navigator::goBack,
-            onLogin = { navigator.open(AddBeanKey, LoginKey()) },
+            onLogin = { navigator.open(key, LoginKey()) },
             onSaved = {
-                navigator.close(AddBeanKey)
+                navigator.close(key)
                 navigator.close(AddToCatalogKey)
-                navigator.current?.let { from -> navigator.open(from, BeanDetailKey(it.value)) }
+                // A corrected bean is shown on its own screen, which is below the form.
+                val from = navigator.current
+                val detail = BeanDetailKey(it.value)
+                if (from != null && from != detail) navigator.open(from, detail)
+            },
+            onDeleted = {
+                navigator.close(key)
+                key.id?.let { navigator.close(BeanDetailKey(it)) }
             },
         )
     }
@@ -241,6 +249,7 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
             onLogBrew = { navigator.openPersonal(key, LogBrewKey(key.id), it) },
             onAddBag = { navigator.openPersonal(key, BagFormKey(key.id), it) },
             onLogin = { navigator.open(key, LoginKey()) },
+            onEdit = { navigator.open(key, BeanFormKey(key.id)) },
         )
     }
 }

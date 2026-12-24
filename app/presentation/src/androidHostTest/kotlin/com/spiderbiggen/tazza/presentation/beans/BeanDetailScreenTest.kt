@@ -255,4 +255,22 @@ class BeanDetailScreenTest {
 
         assertEquals(1, logins)
     }
+
+    @Test
+    fun `given who may change the bean when shown then only they are offered to edit it`() {
+        var edits = 0
+        listOf({ edits++ }, null).forEach { onEdit ->
+            runComposeUiTest {
+                val actions = BeanDetailActions(onEdit = onEdit?.let { { it() } })
+                val state = BeanDetailUiState.Content(completeDetail)
+                setContent {
+                    TazzaTheme { BeanDetailScreen(state, BrewsUiState.LoggedOut, actions) }
+                }
+                if (onEdit == null) onNodeWithContentDescription("Edit bean").assertDoesNotExist()
+                else onNodeWithContentDescription("Edit bean").performClick()
+            }
+        }
+
+        assertEquals(1, edits)
+    }
 }

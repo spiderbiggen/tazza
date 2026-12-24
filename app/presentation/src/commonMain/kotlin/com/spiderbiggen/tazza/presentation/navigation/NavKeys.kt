@@ -52,8 +52,8 @@ internal data class TimerKey(val beanId: String, val bagId: String, val setup: T
 internal data class CatalogFormKey(val kind: CatalogKind, val id: String, val isNew: Boolean) :
     NavKey
 
-/** The form to add a bean. */
-@Serializable internal data object AddBeanKey : NavKey
+/** The form for the bean with this [id], or for a new one when that is null. */
+@Serializable internal data class BeanFormKey(val id: String? = null) : NavKey
 
 /** The user's own grinders and brewers. */
 @Serializable internal data object GearKey : NavKey
@@ -93,7 +93,7 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(BagFormKey::class)
             subclass(AddToCatalogKey::class)
             subclass(CatalogFormKey::class)
-            subclass(AddBeanKey::class)
+            subclass(BeanFormKey::class)
             subclass(GearKey::class)
             subclass(GearFormKey::class)
             subclass(LoginKey::class)

@@ -5,6 +5,7 @@ import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.usecases.GetBeanDetailFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.SaveBeanToRepositories
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
@@ -12,6 +13,8 @@ import com.spiderbiggen.tazza.presentation.FakeBeanRepository
 import com.spiderbiggen.tazza.presentation.FakeFlavorTagRepository
 import com.spiderbiggen.tazza.presentation.FakeRoasterRepository
 import com.spiderbiggen.tazza.presentation.components.Choices
+import com.spiderbiggen.tazza.presentation.preview.completeDetail
+import com.spiderbiggen.tazza.presentation.preview.kilnRoaster
 import com.spiderbiggen.tazza.presentation.preview.sampleFlavorTags
 import com.spiderbiggen.tazza.presentation.preview.sampleRoasters
 import com.spiderbiggen.tazza.presentation.type
@@ -31,7 +34,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class AddBeanViewModelTest {
+class BeanFormViewModelTest {
     private val beans = FakeBeanRepository(emptyList())
     private val roasters = FakeRoasterRepository(sampleRoasters.right())
     private val tags = FakeFlavorTagRepository(sampleFlavorTags.right())
@@ -40,16 +43,28 @@ class AddBeanViewModelTest {
     private var idsMade = 0
     private val newRoaster = RoasterChoice("Fornace", id = null)
 
-    private fun viewModel() =
-        AddBeanViewModel(
-            SaveBeanToRepositories(beans, roasters),
+    private val stored =
+        completeDetail.bean.copy(
+            roasterId = kilnRoaster.id,
+            barcode = "8711234567890",
+            flavorTags = listOf(sampleFlavorTags.first().id),
+        )
+
+    private fun viewModel(id: BeanId? = null) =
+        BeanFormViewModel(
+            id,
+            BeanStore(
+                GetBeanDetailFromRepositories(beans, roasters, tags),
+                SaveBeanToRepositories(beans, roasters),
+                beans,
+            ),
             roasters,
             tags,
             auth,
             savedState,
         ) {
             idsMade++
-            NewBeanIds("bean-$idsMade", "roaster-$idsMade")
+            NewBeanIds(id?.value ?: "bean-$idsMade", "roaster-$idsMade")
         }
 
     private fun TestScope.named() =
@@ -65,12 +80,12 @@ class AddBeanViewModelTest {
     @Test
     fun `given a new form when created then its choices load and it is empty`() = runTest {
         val viewModel = viewModel()
-        assertEquals(AddBeanUiState(), viewModel.state.value)
+        assertEquals(BeanFormUiState(), viewModel.state.value)
 
         advanceUntilIdle()
 
         val expected =
-            AddBeanUiState(
+            BeanFormUiState(
                 roasters = Choices.Loaded(sampleRoasters),
                 flavorTags = Choices.Loaded(sampleFlavorTags),
             )
@@ -95,7 +110,7 @@ class AddBeanViewModelTest {
 
         viewModel.texts.name.type("Gesha")
         viewModel.save()
-        assertTrue(viewModel.state.value.isSaving)
+        assertTrue(viewModel.state.value.isSending)
         viewModel.save()
         advanceUntilIdle()
         viewModel.save()
@@ -103,7 +118,7 @@ class AddBeanViewModelTest {
 
         assertEquals("Gesha", beans.attempts.single().name)
         assertEquals(BeanId("bean-1"), viewModel.state.value.savedBean)
-        assertFalse(viewModel.state.value.isSaving)
+        assertFalse(viewModel.state.value.isSending)
         assertEquals(emptyList(), roasters.attempts)
     }
 
@@ -142,7 +157,7 @@ class AddBeanViewModelTest {
             beans.saveResult = DomainError.Unavailable().left()
             viewModel.save()
             advanceUntilIdle()
-            assertEquals(ErrorMessage.Unavailable, viewModel.state.value.saveError)
+            assertEquals(ErrorMessage.Unavailable, viewModel.state.value.sendError)
             assertEquals("Gesha", viewModel.state.value.form.name)
 
             beans.saveResult = Unit.right()
@@ -154,7 +169,7 @@ class AddBeanViewModelTest {
             val (first, second) = beans.attempts
             assertEquals(first.copy(originCountry = "Panama"), second)
             assertEquals(1, idsMade)
-            assertEquals(null, viewModel.state.value.saveError)
+            assertEquals(null, viewModel.state.value.sendError)
         }
 
     @Test
@@ -184,12 +199,12 @@ class AddBeanViewModelTest {
         beans.saveResult = DomainError.Unauthorized.left()
         viewModel.save()
         advanceUntilIdle()
-        assertEquals(ErrorMessage.LoginExpired, viewModel.state.value.saveError)
+        assertEquals(ErrorMessage.LoginExpired, viewModel.state.value.sendError)
 
         auth.login("barista", "pw", "Pixel")
         advanceUntilIdle()
 
-        assertEquals(null, viewModel.state.value.saveError)
+        assertEquals(null, viewModel.state.value.sendError)
         assertEquals("Gesha", viewModel.state.value.form.name)
     }
 
@@ -224,5 +239,117 @@ class AddBeanViewModelTest {
 
         assertEquals("Gesha", viewModel.texts.name.text.toString())
         assertEquals("Gesha", beans.attempts.single().name)
+    }
+
+    private suspend fun TestScope.existing(): BeanFormViewModel {
+        beans.saveBean(stored)
+        beans.attempts.clear()
+        return viewModel(stored.id).also { advanceUntilIdle() }
+    }
+
+    @Test
+    fun `given an existing bean when saved unchanged then nothing is lost`() = runTest {
+        val plain = stored.copy(roastLevel = null, otherRoastLevel = "omni", roasterId = null)
+        listOf(stored, plain).forEach { bean ->
+            savedState.remove<String>("form")
+            beans.saveBean(bean)
+            val viewModel = viewModel(bean.id)
+            assertFalse(viewModel.state.value.hasForm)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.canSave)
+            viewModel.save()
+            advanceUntilIdle()
+
+            assertEquals(bean, beans.attempts.last())
+            assertEquals(bean.id, viewModel.state.value.savedBean)
+        }
+        assertEquals(emptyList(), roasters.attempts)
+    }
+
+    @Test
+    fun `given an existing bean when it gets a new roaster then both are stored`() = runTest {
+        val viewModel = existing()
+
+        viewModel.edit { it.withRoaster(newRoaster).copy(process = "Honey") }
+        viewModel.save()
+        advanceUntilIdle()
+
+        val roaster = roasters.attempts.single()
+        assertEquals("Fornace", roaster.name)
+        val expected = stored.copy(roasterId = roaster.id, process = "Honey")
+        assertEquals(expected, beans.attempts.single())
+    }
+
+    @Test
+    fun `given a roaster that does not load when opened then the form waits for a retry`() =
+        runTest {
+            roasters.roasters = DomainError.Unavailable().left()
+            val viewModel = existing()
+            assertEquals(ErrorMessage.Unavailable, viewModel.state.value.loadError)
+            assertFalse(viewModel.state.value.hasForm)
+            viewModel.save()
+            viewModel.delete()
+            advanceUntilIdle()
+            assertEquals(emptyList(), beans.attempts)
+
+            roasters.roasters = sampleRoasters.right()
+            viewModel.load()
+            advanceUntilIdle()
+
+            assertEquals(null, viewModel.state.value.loadError)
+            assertEquals(kilnRoaster.name, viewModel.texts.roaster.text.toString())
+        }
+
+    @Test
+    fun `given a bean that is gone when opened then it says so`() = runTest {
+        val viewModel = viewModel(BeanId("gone"))
+        advanceUntilIdle()
+
+        assertEquals(ErrorMessage.BeanNotFound, viewModel.state.value.loadError)
+    }
+
+    @Test
+    fun `given each refusal when saved or deleted then its reason is shown`() = runTest {
+        val viewModel = existing()
+        val expected =
+            mapOf(
+                DomainError.Forbidden to ErrorMessage.UsedByOthers,
+                DomainError.InUse to ErrorMessage.InUse,
+                DomainError.NotFound to ErrorMessage.BeanNotFound,
+            )
+        expected.forEach { (error, message) ->
+            beans.saveResult = error.left()
+            listOf(viewModel::save, viewModel::delete).forEach { send ->
+                send()
+                advanceUntilIdle()
+                assertEquals(message, viewModel.state.value.sendError)
+                assertTrue(viewModel.state.value.canEdit)
+            }
+        }
+    }
+
+    @Test
+    fun `given an existing bean when deleted then it is gone`() = runTest {
+        val viewModel = existing()
+
+        viewModel.delete()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.isDeleted)
+        assertEquals(null, viewModel.state.value.savedBean)
+        assertEquals(DomainError.NotFound.left(), beans.getBean(stored.id))
+    }
+
+    @Test
+    fun `given a changed bean when the app was ended then the change is kept`() = runTest {
+        existing().texts.process.type("Honey")
+        advanceUntilIdle()
+
+        val restored = viewModel(stored.id)
+        advanceUntilIdle()
+
+        assertEquals("Honey", restored.texts.process.text.toString())
+        assertEquals("8711234567890", restored.texts.barcode.text.toString())
     }
 }

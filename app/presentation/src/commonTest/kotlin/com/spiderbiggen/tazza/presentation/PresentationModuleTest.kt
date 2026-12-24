@@ -3,9 +3,9 @@ package com.spiderbiggen.tazza.presentation
 import androidx.lifecycle.SavedStateHandle
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
-import com.spiderbiggen.tazza.presentation.beans.AddBeanViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailUiState
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
+import com.spiderbiggen.tazza.presentation.beans.BeanFormViewModel
 import com.spiderbiggen.tazza.presentation.brews.LogBrewUiState
 import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
 import com.spiderbiggen.tazza.presentation.catalog.CatalogBean
@@ -18,6 +18,7 @@ import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.home.HomeUiState
 import com.spiderbiggen.tazza.presentation.home.HomeViewModel
 import com.spiderbiggen.tazza.presentation.login.LoginViewModel
+import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
@@ -100,7 +101,8 @@ class PresentationModuleTest {
     @Test
     fun `given fake repositories when the bean form view model is resolved then it can save`() =
         runTest {
-            val viewModel = koin.get<AddBeanViewModel> { parametersOf(SavedStateHandle()) }
+            val viewModel =
+                koin.get<BeanFormViewModel> { parametersOf(BeanFormKey(), SavedStateHandle()) }
             viewModel.texts.name.type("Gesha")
             viewModel.save()
             advanceUntilIdle()

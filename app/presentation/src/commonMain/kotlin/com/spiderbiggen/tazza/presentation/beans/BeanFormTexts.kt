@@ -6,19 +6,20 @@ import com.spiderbiggen.tazza.presentation.components.show
 
 /**
  * The text fields of the bean form, starting with the texts of [form]. They hold what is being
- * typed; the view model copies it into its [AddBeanForm].
+ * typed; the view model copies it into its [BeanForm].
  */
 @Stable
-internal class AddBeanTexts(form: AddBeanForm = AddBeanForm()) {
+internal class BeanFormTexts(form: BeanForm = BeanForm()) {
     val name = TextFieldState(form.name)
     val roaster = TextFieldState(form.roaster)
     val origin = TextFieldState(form.origin)
     val process = TextFieldState(form.process)
     val variety = TextFieldState(form.variety)
     val flavorNotes = TextFieldState(form.flavorNotes)
+    val barcode = TextFieldState(form.barcode)
 
     /** The [form] with the texts that are in the fields now. */
-    fun copyInto(form: AddBeanForm): AddBeanForm =
+    fun copyInto(form: BeanForm): BeanForm =
         form.copy(
             name = name.text.toString(),
             roaster = roaster.text.toString(),
@@ -26,15 +27,17 @@ internal class AddBeanTexts(form: AddBeanForm = AddBeanForm()) {
             process = process.text.toString(),
             variety = variety.text.toString(),
             flavorNotes = flavorNotes.text.toString(),
+            barcode = barcode.text.toString(),
         )
 
     /** Puts the texts of [form] in the fields. */
-    fun show(form: AddBeanForm) {
+    fun show(form: BeanForm) {
         name.show(form.name)
         roaster.show(form.roaster)
         origin.show(form.origin)
         process.show(form.process)
         variety.show(form.variety)
         flavorNotes.show(form.flavorNotes)
+        barcode.show(form.barcode)
     }
 }

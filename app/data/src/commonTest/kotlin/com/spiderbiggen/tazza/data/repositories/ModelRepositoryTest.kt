@@ -38,6 +38,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** Changing the shared catalog, and telling the rest of the app about it. */
 class ModelRepositoryTest {
@@ -144,6 +146,21 @@ class ModelRepositoryTest {
     }
 
     @Test
+    fun `given an unknown roast level when loaded and saved then it is sent back`() = runTest {
+        body =
+            """{"id":"b1","is_blend":false,"name":"Gesha","roast_level":"omni","created_by":"u",
+            "created_at":"2026-12-01T08:00:00Z","updated_at":"2026-12-01T08:00:00Z"}"""
+        val beans = koin.get<BeanRepository>()
+
+        val loaded = beans.getBean(bean.id).getOrNull()
+        assertEquals(bean.copy(otherRoastLevel = "omni", createdBy = UserId("u")), loaded)
+        beans.saveBean(checkNotNull(loaded))
+
+        val sent = Json.parseToJsonElement(requests.last().body.toByteArray().decodeToString())
+        assertEquals("omni", sent.jsonObject["roast_level"]?.jsonPrimitive?.content)
+    }
+
+    @Test
     fun `given a row when deleted then its path is used and a refusal is told`() = runTest {
         val roasters = koin.get<RoasterRepository>()
         status = HttpStatusCode.NoContent
@@ -189,6 +206,7 @@ class ModelRepositoryTest {
             listOf(
                 """{"id":"b1","is_blend":false,$shared}""" to
                     suspend { koin.get<BeanRepository>().saveBean(bean) },
+                "" to suspend { koin.get<BeanRepository>().deleteBean(bean.id) },
                 """{"id":"r",$shared}""" to
                     suspend { roasters.saveRoaster(Roaster(RoasterId("r"), "N", null, null)) },
                 "" to suspend { roasters.deleteRoaster(RoasterId("r")) },

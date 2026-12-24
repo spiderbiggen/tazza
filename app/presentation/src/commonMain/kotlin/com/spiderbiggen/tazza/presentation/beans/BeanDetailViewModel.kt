@@ -3,7 +3,9 @@ package com.spiderbiggen.tazza.presentation.beans
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
+import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBeanBrews
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -32,17 +35,28 @@ internal sealed interface BeanDetailUiState {
 }
 
 /**
- * Loads the bean with this [id] once when created, and the user's brews of it each time [brews] is
- * collected again.
+ * Loads the bean with this [id] when created and after a change in the catalog, and the user's
+ * brews of it each time [brews] is collected again.
  */
 internal class BeanDetailViewModel(
     private val id: BeanId,
     private val getBeanDetail: GetBeanDetail,
     private val auth: AuthRepository,
     private val getBeanBrews: GetBeanBrews,
+    private val changes: CatalogChanges,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<BeanDetailUiState>(BeanDetailUiState.Loading)
     val state: StateFlow<BeanDetailUiState> = mutableState.asStateFlow()
+
+    private val user = MutableStateFlow<User?>(null)
+
+    /** True when the user may change the bean. The server still refuses it when others use it. */
+    val canChange: StateFlow<Boolean> =
+        combine(state, user) { shown, user ->
+                val bean = (shown as? BeanDetailUiState.Content)?.detail?.bean
+                bean != null && user?.mayChange(bean.createdBy) == true
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
 
     private val mutableBrews = MutableStateFlow<BrewsUiState>(BrewsUiState.LoggedOut)
 
@@ -64,10 +78,17 @@ internal class BeanDetailViewModel(
 
     init {
         load()
+        loadUser()
+        viewModelScope.launch { auth.logins.collect { loadUser() } }
+        viewModelScope.launch { changes.changes.collect { load() } }
     }
 
     /** Loads the bean again, unless a load is still running. */
-    fun retry() = load()
+    fun retry() {
+        if (loading?.isActive == true) return
+        load()
+        loadUser()
+    }
 
     /** True when this device has a login. The server may still reject it. */
     suspend fun isLoggedIn(): Boolean = auth.isLoggedIn()
@@ -92,9 +113,19 @@ internal class BeanDetailViewModel(
         }
     }
 
+    private fun loadUser() {
+        viewModelScope.launch {
+            user.value = if (isLoggedIn()) auth.getUser().getOrNull() else null
+        }
+    }
+
+    /** Loads the bean. One that is already shown stays until the new one is there. */
     private fun load() {
-        if (loading?.isActive == true) return
-        mutableState.value = BeanDetailUiState.Loading
+        // One that started before a change may not have it.
+        loading?.cancel()
+        if (state.value !is BeanDetailUiState.Content) {
+            mutableState.value = BeanDetailUiState.Loading
+        }
         loading = viewModelScope.launch {
             mutableState.value =
                 getBeanDetail(id)
