@@ -17,9 +17,12 @@ internal fun createHttpClient(engine: HttpClientEngine, tokenStore: TokenStore):
     HttpClient(engine) {
         install(ContentNegotiation) { json(apiJson) }
         install(bearerTokenPlugin(tokenStore))
-        install(HttpTimeout)
+        install(HttpTimeout) { connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS }
         install(importTimeoutPlugin)
     }
+
+/** Short, because the app goes on without the server when it cannot be reached. */
+private const val CONNECT_TIMEOUT_MILLIS = 5_000L
 
 /** Also reads an optional enum with a value this version does not know as absent. */
 private val apiJson = Json(ApiClient.JSON_DEFAULT) { coerceInputValues = true }

@@ -1,0 +1,146 @@
+package com.spiderbiggen.tazza.data.offline
+
+import com.spiderbiggen.tazza.data.dataModule
+import com.spiderbiggen.tazza.data.network.InMemoryTokenStore
+import com.spiderbiggen.tazza.data.offlineModule
+import com.spiderbiggen.tazza.data.platformModule
+import com.spiderbiggen.tazza.domain.models.AuthToken
+import com.spiderbiggen.tazza.domain.models.TokenId
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+import kotlin.time.TestTimeSource
+import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import org.koin.core.Koin
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
+
+internal const val TIMES =
+    """"created_at":"2026-12-01T08:00:00Z","updated_at":"2026-12-01T08:00:00Z""""
+
+/** A request that a [FakeServer] got. */
+internal data class Sent(val method: HttpMethod, val path: String, val editedAt: String?) {
+    override fun toString() = "${method.value} $path"
+}
+
+/** A server that can be unreachable, with an app that keeps its rows on the device. */
+internal class FakeServer {
+    var isDown = false
+    var userId = "u1"
+
+    /** The rows of the user, or what changed in them, by their name in a sync. */
+    var changes = mapOf<String, String>()
+
+    /** What a GET of these paths returns; other lists are empty. */
+    val responses = mutableMapOf<String, String>()
+
+    /** The statuses that writes to these paths get, one after the other; others succeed. */
+    val refusals = mutableMapOf<String, List<HttpStatusCode>>()
+    var syncStatus = HttpStatusCode.OK
+
+    val sent = mutableListOf<Sent>()
+    val cursors = mutableListOf<String?>()
+    val writes
+        get() = sent.filter { it.method in setOf(HttpMethod.Put, HttpMethod.Delete) }
+
+    val tokens = InMemoryTokenStore()
+    val store = InMemoryLocalStore()
+    var now = Instant.parse("2026-12-24T08:00:00Z")
+    private val timeSource = TestTimeSource()
+
+    val koin: Koin = koinApplication {
+        modules(
+            platformModule(MockEngine { answer(it) }, tokens),
+            dataModule("http://api.test"),
+            offlineModule("http://api.test"),
+            module {
+                single<LocalStore> { store }
+                single {
+                    val clock =
+                        object : Clock {
+                            override fun now() = now
+                        }
+                    Synchronizer(get(), get(), get(), SyncTime(clock, timeSource))
+                }
+            },
+        )
+    }
+        .koin
+
+    suspend fun login(token: String = "t1") = tokens.save(AuthToken(TokenId(token), "secret"))
+
+    /** Lets time pass, so the next read syncs again. */
+    fun later() {
+        now += 1.minutes
+        timeSource += 1.minutes
+    }
+
+    private suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
+        if (isDown) throw IOException("unreachable")
+        val path = request.url.encodedPath
+        sent += Sent(request.method, path, request.headers["Edited-At"])
+        return when {
+            request.method == HttpMethod.Get -> read(request, path)
+            else -> write(request, path)
+        }
+    }
+
+    private fun MockRequestHandleScope.read(request: HttpRequestData, path: String) =
+        when (path) {
+            "/v1/me" -> json("""{"id":"$userId","username":"anna","is_admin":false}""")
+            "/v1/sync" -> {
+                cursors += request.url.parameters["since"]
+                json(syncBody(), syncStatus)
+            }
+            else -> json(responses[path] ?: "[]")
+        }
+
+    private suspend fun MockRequestHandleScope.write(
+        request: HttpRequestData,
+        path: String,
+    ): HttpResponseData {
+        val refusal = refusals[path]?.firstOrNull()
+        return when {
+            refusal != null -> {
+                refusals[path] = refusals.getValue(path).drop(1)
+                json("""{"error":"no"}""", refusal)
+            }
+            request.method == HttpMethod.Delete -> json("", HttpStatusCode.NoContent)
+            else -> json(storedRow(request, path))
+        }
+    }
+
+    private suspend fun storedRow(request: HttpRequestData, path: String): String {
+        val fields = Json.parseToJsonElement(request.body.toByteArray().decodeToString())
+        val made = """{"id":"${path.substringAfterLast('/')}","created_by":"u1",$TIMES}"""
+        return JsonObject(fields.asObject() + Json.parseToJsonElement(made).asObject()).toString()
+    }
+
+    private fun syncBody(): String {
+        val names =
+            "bags brews recipes methods user_grinders grind_references user_brewers beans " +
+                "roasters grinders brewers shared_recipes shared_methods deleted"
+        val lists = names.split(' ').joinToString { "\"$it\":${changes[it] ?: "[]"}" }
+        return """{"cursor":"$now",$lists}"""
+    }
+
+    private fun JsonElement.asObject() = this as JsonObject
+
+    private fun MockRequestHandleScope.json(
+        body: String,
+        status: HttpStatusCode = HttpStatusCode.OK,
+    ) = respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+}

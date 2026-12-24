@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.openapiGenerator)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room3)
     alias(libs.plugins.kover)
 }
 
@@ -71,7 +73,8 @@ kotlin {
             version = release(37) { minorApiLevel = 1 }
         }
         minSdk = 26
-        withHostTest {}
+        // Robolectric runs the tests of the SQLite store.
+        withHostTest { isIncludeAndroidResources = true }
     }
     wasmJs { browser() }
 
@@ -83,12 +86,15 @@ kotlin {
             implementation(libs.koin.test)
         }
         androidMain.dependencies {
+            implementation(libs.androidx.room3.runtime)
+            implementation(libs.androidx.sqlite.framework)
             implementation(libs.androidx.datastore)
             implementation(libs.tink.android)
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.androidx.datastore)
             implementation(libs.tink.android)
+            implementation(libs.robolectric)
         }
         commonMain {
             kotlin.srcDir(
@@ -108,6 +114,10 @@ kotlin {
         }
     }
 }
+
+room3 { schemaDirectory("$projectDir/schemas") }
+
+dependencies { add("kspAndroid", libs.androidx.room3.compiler) }
 
 // AGP looks for baseline profiles next to the generated sources, so it must wait for generation
 // (release builds fail Gradle's implicit-dependency check otherwise).

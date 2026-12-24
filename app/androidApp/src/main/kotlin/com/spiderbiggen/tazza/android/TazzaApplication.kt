@@ -4,6 +4,9 @@ import android.app.Application
 import android.os.Build
 import com.spiderbiggen.tazza.data.config.checkApiBaseUrl
 import com.spiderbiggen.tazza.data.dataModule
+import com.spiderbiggen.tazza.data.offline.LocalStore
+import com.spiderbiggen.tazza.data.offlineModule
+import com.spiderbiggen.tazza.data.storage.RoomLocalStore
 import com.spiderbiggen.tazza.data.storage.createAndroidTokenStore
 import com.spiderbiggen.tazza.domain.repositories.TokenStore
 import com.spiderbiggen.tazza.presentation.DeviceName
@@ -25,8 +28,10 @@ class TazzaApplication : Application() {
                     // Encrypted with a key held by the Android Keystore.
                     single<TokenStore> { createAndroidTokenStore(this@TazzaApplication) }
                     single { DeviceName(Build.MODEL) }
+                    single<LocalStore> { RoomLocalStore(this@TazzaApplication) }
                 },
                 dataModule(BuildConfig.API_BASE_URL),
+                offlineModule(BuildConfig.API_BASE_URL),
                 presentationModule,
             )
         }
