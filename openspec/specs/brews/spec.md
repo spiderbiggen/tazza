@@ -6,7 +6,7 @@ The brew log: the data that cannot be recreated, and the input to grind nudges.
 ## Requirements
 
 ### Requirement: Logging a brew
-A brew SHALL record when it was made, the bean, user grinder, method, grind setting and actual dose. It MAY also record a bag, user brewer, recipe, yield out, water in, temperature, time, a rating of `sour`, `balanced` or `bitter`, a 1-5 score, taste tags and notes. `PUT /v1/brews/{id}` creates or replaces one.
+A brew SHALL record when it was made, the bean, user grinder, method, grind setting and actual dose. It MAY also record a bag, user brewer, recipe, yield out, water in, temperature, time, a rating of `sour`, `balanced` or `bitter`, a 1-5 score, taste tags and notes. `PUT /api/v1/brews/{id}` creates or replaces one.
 
 #### Scenario: Log without a bag
 - **WHEN** a client sends a brew with no `bag_id`
@@ -25,7 +25,7 @@ A brew SHALL record when it was made, the bean, user grinder, method, grind sett
 - **THEN** one brew is stored, with the new yield
 
 ### Requirement: Filtering
-`GET /v1/brews` SHALL filter by bean, grinder, method and date range.
+`GET /api/v1/brews` SHALL filter by bean, grinder, method and date range.
 
 #### Scenario: By bean
 - **WHEN** a client filters by `bean_id`
@@ -78,7 +78,7 @@ A brew SHALL refer to an existing bean, to a built-in method or one of the calle
 - **THEN** the system responds 422, the same as for a recipe that does not exist
 
 ### Requirement: Deleting a brew
-`DELETE /v1/brews/{id}` SHALL delete one of the caller's brews. A deleted brew SHALL no longer be listed or exported, and a sync SHALL tell that it is deleted.
+`DELETE /api/v1/brews/{id}` SHALL delete one of the caller's brews. A deleted brew SHALL no longer be listed or exported, and a sync SHALL tell that it is deleted.
 
 #### Scenario: Deleted
 - **WHEN** a user deletes a brew
