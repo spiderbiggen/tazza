@@ -1,6 +1,8 @@
 package com.spiderbiggen.tazza.data.mapping
 
 import com.spiderbiggen.tazza.data.api.model.BeanOffset
+import com.spiderbiggen.tazza.data.api.model.RecipeFields
+import com.spiderbiggen.tazza.data.api.model.RestWindow
 import com.spiderbiggen.tazza.data.api.model.StepType as ApiStepType
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.BrewerModelId
@@ -15,6 +17,8 @@ import com.spiderbiggen.tazza.domain.models.RecipeStep
 import com.spiderbiggen.tazza.domain.models.StepType
 
 private typealias ApiGrindReference = com.spiderbiggen.tazza.data.api.model.GrindReference
+
+private typealias ApiGrindRange = com.spiderbiggen.tazza.data.api.model.GrindRange
 
 private typealias ApiRecipe = com.spiderbiggen.tazza.data.api.model.Recipe
 
@@ -39,6 +43,25 @@ internal fun ApiRecipe.toDomain() =
         grindRanges =
             grindRanges.orEmpty().map { GrindRange(GrinderModelId(it.grinderId), it.min, it.max) },
         notes = notes,
+        isPublic = isPublic,
+    )
+
+internal fun Recipe.toApiFields() =
+    RecipeFields(
+        doseG = doseG,
+        methodId = methodId.value,
+        name = name,
+        targetG = targetG,
+        beanId = beanId?.value,
+        brewerId = brewerId?.value,
+        grindRanges = grindRanges.map { ApiGrindRange(it.grinderId.value, it.max, it.min) },
+        isPublic = isPublic,
+        notes = notes,
+        rest = restDays?.let { RestWindow(it.first, it.last) },
+        steps = steps.map { ApiRecipeStep(it.atS, it.type.toApi(), it.note, it.toG) },
+        tempNote = tempNote,
+        timeS = timeS,
+        waterTempC = waterTempC,
     )
 
 private fun ApiRecipeStep.toDomain() =
@@ -54,6 +77,18 @@ private fun ApiStepType.toDomain() =
         ApiStepType.pre_infuse -> StepType.PreInfuse
         ApiStepType.extract -> StepType.Extract
         ApiStepType.stop -> StepType.Stop
+    }
+
+private fun StepType.toApi() =
+    when (this) {
+        StepType.Bloom -> ApiStepType.bloom
+        StepType.Pour -> ApiStepType.pour
+        StepType.Wait -> ApiStepType.wait
+        StepType.Stir -> ApiStepType.stir
+        StepType.Press -> ApiStepType.press
+        StepType.PreInfuse -> ApiStepType.pre_infuse
+        StepType.Extract -> ApiStepType.extract
+        StepType.Stop -> ApiStepType.stop
     }
 
 internal fun ApiGrindReference.toDomain() =

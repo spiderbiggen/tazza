@@ -22,6 +22,8 @@ import com.spiderbiggen.tazza.domain.usecases.GetGear
 import com.spiderbiggen.tazza.domain.usecases.GetGearFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetHome
 import com.spiderbiggen.tazza.domain.usecases.GetHomeFromRepositories
+import com.spiderbiggen.tazza.domain.usecases.GetRecipeBook
+import com.spiderbiggen.tazza.domain.usecases.GetRecipeBookFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.SaveBean
 import com.spiderbiggen.tazza.domain.usecases.SaveBeanToRepositories
 import com.spiderbiggen.tazza.presentation.account.AccountViewModel
@@ -56,7 +58,10 @@ import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GrindSettingsKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
+import com.spiderbiggen.tazza.presentation.navigation.RecipeFormKey
 import com.spiderbiggen.tazza.presentation.offline.OfflineNoticeViewModel
+import com.spiderbiggen.tazza.presentation.recipes.RecipeFormViewModel
+import com.spiderbiggen.tazza.presentation.recipes.RecipeListViewModel
 import com.spiderbiggen.tazza.presentation.timer.TimerViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -79,10 +84,9 @@ val presentationModule = module {
     factory<GetBags> { GetBagsFromRepositories(get(), get(), get()) }
     factory<GetBagDetail> { GetBagDetailFromRepositories(get(), get(), get(), get()) }
     factory<GetGear> { GetGearFromRepositories(get(), get()) }
-    factory<GetHome> {
-        val brewing = GetHomeFromRepositories.Brewing(get(), get(), get(), get())
-        GetHomeFromRepositories(brewing, get(), get(), get())
-    }
+    factory { GetHomeFromRepositories.Brewing(get(), get(), get(), get()) }
+    factory<GetHome> { GetHomeFromRepositories(get(), get(), get(), get()) }
+    factory<GetRecipeBook> { GetRecipeBookFromRepositories(get(), get(), get(), get()) }
     factory<SaveBean> { SaveBeanToRepositories(get(), get()) }
     viewModel { HomeViewModel(get(), get(), get()) }
     viewModel { CatalogViewModel(get(), get(), get(), get(), get()) }
@@ -120,6 +124,8 @@ val presentationModule = module {
     viewModel { (key: GrindSettingsKey) ->
         GrindSettingsViewModel(UserGrinderId(key.id), get(), get(), get(), get())
     }
+    viewModel { RecipeListViewModel(get()) }
+    viewModel { (key: RecipeFormKey) -> RecipeFormViewModel(key, get(), get(), get(), get()) }
     viewModel { (key: CatalogFormKey) ->
         val store =
             when (key.kind) {

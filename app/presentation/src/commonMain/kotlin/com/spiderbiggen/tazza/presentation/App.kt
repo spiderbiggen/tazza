@@ -52,6 +52,7 @@ import com.spiderbiggen.tazza.presentation.navigation.HomeKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.navigation.LoginKey
 import com.spiderbiggen.tazza.presentation.navigation.Navigator
+import com.spiderbiggen.tazza.presentation.navigation.RecipeListKey
 import com.spiderbiggen.tazza.presentation.navigation.TimerKey
 import com.spiderbiggen.tazza.presentation.navigation.TwoPaneSceneStrategy
 import com.spiderbiggen.tazza.presentation.navigation.detailPane
@@ -112,6 +113,7 @@ private fun Navigation() {
                 bagEntries(navigator)
                 brewEntries(navigator)
                 gearEntries(navigator)
+                recipeEntries(navigator)
                 loginEntries(navigator)
             },
     )
@@ -137,6 +139,8 @@ private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
                         val key = LogBrewKey(bag.beanId.value, bag.id.value, it.toPlan())
                         navigator.open(HomeKey, key)
                     },
+                    onEditRecipe = { navigator.open(HomeKey, it.toRecipeFormKey()) },
+                    onAllRecipes = { navigator.open(HomeKey, RecipeListKey) },
                     onBeanClick = { navigator.open(HomeKey, BeanDetailKey(it.value)) },
                     onChooseBean = { navigator.showMain(CatalogKey) },
                     onAddGrinder = {

@@ -36,6 +36,7 @@ class DailyUseTest {
     private val bean = nameOnlyBean.copy(id = bag.beanId, name = "Bean 0")
     private val brews = FakeBrewRepository()
     private val gear = FakeGear()
+    private val recipes = FakeRecipeRepository(sampleHome.recipes)
 
     @OptIn(DelicateCoilApi::class)
     @BeforeTest
@@ -50,7 +51,7 @@ class DailyUseTest {
                     brews = brews,
                     gear = gear,
                     bags = FakeBagRepository(listOf(bag).right()),
-                    recipes = { sampleHome.recipes },
+                    recipes = recipes,
                 ),
             )
         }
@@ -112,5 +113,24 @@ class DailyUseTest {
             onNodeWithText("232 g left of 250 g").assertExists()
             val brew = brews.saved.single()
             assertEquals("open" to "classic", brew.bagId?.value to brew.recipeId?.value)
+        }
+
+    @Test
+    fun `given a built-in recipe when it is adapted then Home recommends the copy`() =
+        runComposeUiTest {
+            setContent { App() }
+            onNodeWithText("Adapt recipe").performScrollTo().performClick()
+            onNodeWithText("Dose").performScrollTo().performTextReplacement("20")
+            onNodeWithText("Save").performClick()
+
+            onNodeWithText("Edit recipe").assertExists()
+            onNodeWithText("20 g").assertExists()
+            onNodeWithText("All recipes").performScrollTo().performClick()
+            onNodeWithText("Espresso \u00B7 20 g to 36 g", substring = true).performClick()
+            onNodeWithText("Delete recipe").performScrollTo().performClick()
+            onNodeWithText("Delete").performClick()
+
+            onNodeWithText("You have no recipes of your own yet.").assertIsDisplayed()
+            assertEquals(sampleHome.recipes, recipes.recipes)
         }
 }

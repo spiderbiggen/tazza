@@ -20,6 +20,7 @@ private suspend fun LocalTransaction.expectedRow(edit: WaitingEdit, body: String
     val now = JsonPrimitive(edit.madeAt.toString())
     val made = buildMap {
         put("created_at", now)
+        put("is_builtin", JsonPrimitive(false))
         user()?.let { put("created_by", JsonPrimitive(it.id)) }
     }
     val stored = row(edit.kind, edit.rowId)?.let { rowJson.decodeFromString<JsonObject>(it) }

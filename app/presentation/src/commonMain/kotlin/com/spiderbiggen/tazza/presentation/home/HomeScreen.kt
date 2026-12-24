@@ -10,6 +10,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -38,6 +39,7 @@ import com.spiderbiggen.tazza.presentation.preview.sampleHome
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.account_title
+import com.spiderbiggen.tazza.presentation.resources.all_recipes
 import com.spiderbiggen.tazza.presentation.resources.bags_choose_bean
 import com.spiderbiggen.tazza.presentation.resources.bags_open_empty
 import com.spiderbiggen.tazza.presentation.resources.home_logged_out
@@ -56,6 +58,8 @@ internal class HomeActions(
     val onRetry: () -> Unit = {},
     val onStartBrew: (Recommendation) -> Unit = {},
     val onLogBrew: (Recommendation) -> Unit = {},
+    val onEditRecipe: (Recommendation) -> Unit = {},
+    val onAllRecipes: () -> Unit = {},
     val onBeanClick: (BeanId) -> Unit = {},
     val onChooseBean: () -> Unit = {},
     val onAddGrinder: () -> Unit = {},
@@ -67,6 +71,8 @@ internal class HomeActions(
 internal class HomeLinks(
     val onStartBrew: (Recommendation) -> Unit,
     val onLogBrew: (Recommendation) -> Unit,
+    val onEditRecipe: (Recommendation) -> Unit,
+    val onAllRecipes: () -> Unit,
     val onBeanClick: (BeanId) -> Unit,
     val onChooseBean: () -> Unit,
     val onAddGrinder: () -> Unit,
@@ -88,6 +94,8 @@ internal fun HomeScreen(links: HomeLinks, viewModel: HomeViewModel = koinViewMod
             onRetry = viewModel::load,
             onStartBrew = links.onStartBrew,
             onLogBrew = links.onLogBrew,
+            onEditRecipe = links.onEditRecipe,
+            onAllRecipes = links.onAllRecipes,
             onBeanClick = links.onBeanClick,
             onChooseBean = links.onChooseBean,
             onAddGrinder = links.onAddGrinder,
@@ -153,6 +161,7 @@ private fun HomeContent(
                 RecipeCard(recommendation, home, actions)
             }
         }
+        TextButton(actions.onAllRecipes) { Text(stringResource(Res.string.all_recipes)) }
         if (home.recent.isNotEmpty()) {
             Column {
                 Text(

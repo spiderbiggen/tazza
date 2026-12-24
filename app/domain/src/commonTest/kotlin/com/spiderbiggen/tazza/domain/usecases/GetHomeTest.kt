@@ -18,13 +18,11 @@ import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
-import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
-import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -104,7 +102,7 @@ class GetHomeTest {
 
                     override suspend fun getOwnMethods() = listOf(moka).right()
                 },
-                RecipeRepository { emptyList<Recipe>().right() },
+                NoRecipes,
             )
         return GetHomeFromRepositories(
             brewing,
