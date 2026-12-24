@@ -33,6 +33,7 @@ pub mod catalog;
 pub mod flavor_tags;
 pub mod grind_references;
 pub mod grinders;
+pub mod images;
 pub mod methods;
 pub mod models;
 pub mod recipes;

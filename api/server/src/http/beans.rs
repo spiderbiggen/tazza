@@ -35,6 +35,9 @@ pub struct Bean {
     is_blend: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     barcode: Option<String>,
+    /// The photo, see `GET /v1/images/{id}`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    image_id: Option<Uuid>,
     created_by: Uuid,
     #[schema(value_type = String, format = DateTime)]
     created_at: Timestamp,
@@ -56,6 +59,7 @@ impl From<models::Bean> for Bean {
             flavor_tags: bean.flavor_tags,
             is_blend: bean.is_blend,
             barcode: bean.barcode,
+            image_id: bean.image_id,
             created_by: bean.created_by,
             created_at: bean.created_at.to_jiff(),
             updated_at: bean.updated_at.to_jiff(),
@@ -81,6 +85,8 @@ pub struct BeanFields {
     is_blend: bool,
     /// Not unique: several products may share a barcode.
     barcode: Option<String>,
+    /// A photo from `POST /v1/images`.
+    image_id: Option<Uuid>,
 }
 
 impl BeanFields {
@@ -96,6 +102,7 @@ impl BeanFields {
             flavor_notes: self.flavor_notes,
             is_blend: self.is_blend,
             barcode: self.barcode,
+            image_id: self.image_id,
         };
         (fields, self.flavor_tags)
     }

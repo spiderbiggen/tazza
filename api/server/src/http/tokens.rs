@@ -37,7 +37,9 @@ pub struct NewToken {
     )
 )]
 pub async fn create(
-    State(AppState { pool, passwords }): State<AppState>,
+    State(AppState {
+        pool, passwords, ..
+    }): State<AppState>,
     Json(request): Json<CreateToken>,
 ) -> Result<(StatusCode, Json<NewToken>), Error> {
     let issued = auth::login(

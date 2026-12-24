@@ -1273,6 +1273,230 @@
         }
       }
     },
+    "/v1/images": {
+      "post": {
+        "tags": [
+          "images"
+        ],
+        "summary": "Upload a photo.",
+        "description": "It is kept in two sizes, as WebP and without its metadata. Uploading the same file again gives\nthe photo that is there.",
+        "operationId": "create_image",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageUpload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The same file was uploaded before",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Image"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Image"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/images/{id}": {
+      "get": {
+        "tags": [
+          "images"
+        ],
+        "summary": "Get a photo.",
+        "description": "A photo never changes, so it can be cached forever. One that a bean or roaster refers to needs\nno token.",
+        "operationId": "get_image",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "`full` when it is left out.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "The sizes of a photo.",
+              "enum": [
+                "thumb",
+                "full"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "images"
+        ],
+        "summary": "Delete a photo.",
+        "description": "Allowed for who uploaded it and for admins, and only when no bean or roaster refers to it.",
+        "operationId": "delete_image",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Something still refers to it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/me": {
       "get": {
         "tags": [
@@ -2646,6 +2870,14 @@
             "type": "string",
             "format": "uuid"
           },
+          "image_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The photo, see `GET /v1/images/{id}`."
+          },
           "is_blend": {
             "type": "boolean"
           },
@@ -2715,6 +2947,14 @@
               "type": "string"
             },
             "description": "Slugs from `GET /v1/flavor-tags`; unknown slugs are rejected."
+          },
+          "image_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A photo from `POST /v1/images`."
           },
           "is_blend": {
             "type": "boolean"
@@ -3411,6 +3651,55 @@
           }
         }
       },
+      "Image": {
+        "type": "object",
+        "description": "A photo of a bean, or the logo of a roaster.",
+        "required": [
+          "id",
+          "width",
+          "height",
+          "created_by",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The height of the `full` size in pixels."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The width of the `full` size in pixels."
+          }
+        }
+      },
+      "ImageUpload": {
+        "type": "object",
+        "description": "The multipart form with the photo.",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "A JPEG, PNG or WebP file of at most 10 MiB."
+          }
+        }
+      },
       "Me": {
         "type": "object",
         "description": "The user a token belongs to.",
@@ -3810,6 +4099,14 @@
             "type": "string",
             "format": "uuid"
           },
+          "logo_image_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The logo, see `GET /v1/images/{id}`."
+          },
           "name": {
             "type": "string"
           },
@@ -3837,6 +4134,14 @@
               "string",
               "null"
             ]
+          },
+          "logo_image_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A picture from `POST /v1/images`."
           },
           "name": {
             "type": "string"

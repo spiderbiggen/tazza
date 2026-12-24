@@ -13,7 +13,8 @@ jiff.workspace = true
 
 anyhow = "1.0.86"
 argon2 = "0.6"
-axum = "0.8.0"
+async-trait = "0.1"
+axum = { version = "0.8.0", features = ["multipart"] }
 base64 = "0.23"
 rand = "0.10"
 rustls = "0.23.12"
@@ -25,10 +26,17 @@ tracing.workspace = true
 tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
 utoipa = { version = "6", features = ["axum_extras", "uuid"] }
 uuid.workspace = true
+# Compiles libwebp into the binary; the encoder of `image` is lossless only.
+webp = { version = "0.3", default-features = false }
+
+[dependencies.image]
+version = "0.25"
+default-features = false
+features = ["jpeg", "png", "webp"]
 
 [dependencies.tokio]
 version = "1.40.0"
-features = ["macros", "rt-multi-thread", "signal", "sync"]
+features = ["fs", "macros", "rt-multi-thread", "signal", "sync"]
 
 [dev-dependencies]
 http-body-util = "0.1.5"

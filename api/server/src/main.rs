@@ -1,5 +1,6 @@
 use std::env;
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::Context;
@@ -9,11 +10,14 @@ use tracing::{error, info};
 use utoipa::OpenApi;
 
 use crate::auth::password::Passwords;
+use crate::images::Images;
+use crate::images::store::{ImageStore, LocalStore};
 
 mod application;
 mod auth;
 mod error;
 mod http;
+mod images;
 #[cfg(test)]
 mod layering;
 #[cfg(test)]
@@ -22,17 +26,22 @@ mod tests;
 /// Password hashes allowed to run at once. Each takes about 19 MiB.
 const MAX_CONCURRENT_HASHES: usize = 4;
 
+/// Uploaded photos processed at once. Each takes up to 128 MiB, and the same again to turn it.
+const MAX_CONCURRENT_IMAGES: usize = 2;
+
 #[derive(Clone)]
 pub(crate) struct AppState {
     pool: Pool,
     passwords: Arc<Passwords>,
+    images: Arc<Images>,
 }
 
 impl AppState {
-    fn new(pool: Pool) -> anyhow::Result<Self> {
+    fn new(pool: Pool, store: Box<dyn ImageStore>) -> anyhow::Result<Self> {
         Ok(Self {
             pool,
             passwords: Arc::new(Passwords::new(MAX_CONCURRENT_HASHES)?),
+            images: Arc::new(Images::new(MAX_CONCURRENT_IMAGES, store)),
         })
     }
 }
@@ -79,7 +88,11 @@ async fn serve() -> anyhow::Result<()> {
     data::migrate(&pool)
         .await
         .context("could not apply the migrations")?;
-    let state = AppState::new(pool)?;
+    let folder = env::var_os("TAZZA_IMAGES_DIR").map_or_else(|| "images".into(), PathBuf::from);
+    let store = LocalStore::open(folder.clone())
+        .await
+        .with_context(|| format!("cannot write images to {}", folder.display()))?;
+    let state = AppState::new(pool, Box::new(store))?;
 
     if let (Ok(username), Ok(password)) = (
         env::var("TAZZA_ADMIN_USERNAME"),

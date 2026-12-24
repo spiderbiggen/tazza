@@ -1,7 +1,7 @@
 //! Guards the dependency direction of the service: `http` depends on `application`, which depends
-//! on `auth` and `data`, and never the other way around.
+//! on `auth`, `images` and `data`, and never the other way around.
 //!
-//! The application layer and the auth helpers must not know about the transport. That keeps their
+//! The application layer and the helpers it uses must not know about the transport. That keeps their
 //! errors and results independent of how a request arrives, and lets `http` decide how failures
 //! are presented.
 
@@ -18,7 +18,14 @@ const FORBIDDEN: &[&str] = &[
 ];
 
 /// The source of the layers that must stay free of the transport.
-const INNER_LAYERS: &[&str] = &["application", "application.rs", "auth", "auth.rs"];
+const INNER_LAYERS: &[&str] = &[
+    "application",
+    "application.rs",
+    "auth",
+    "auth.rs",
+    "images",
+    "images.rs",
+];
 
 fn rust_files(path: &Path, files: &mut Vec<PathBuf>) {
     if path.is_dir() {
@@ -58,7 +65,7 @@ fn inner_layers_do_not_depend_on_the_http_layer() {
     }
     assert!(
         violations.is_empty(),
-        "the application and auth layers must not depend on the http layer:\n{}",
+        "the inner layers must not depend on the http layer:\n{}",
         violations.join("\n")
     );
 }

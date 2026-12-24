@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE roaster\nSET name          = $2,\n    country       = $3,\n    website       = $4,\n    logo_image_id = $5,\n    updated_at    = NOW()\nWHERE id = $1\n  AND deleted_at IS NULL\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "94585f8ea1bfd3e268b48e39f525a66a05f08b95e7baa910c2914c787c2b46c1"
+}

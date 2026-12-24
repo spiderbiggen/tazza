@@ -1,3 +1,4 @@
+use async_trait::async_trait;
 use axum::{
     Router,
     body::Body,
@@ -6,6 +7,9 @@ use axum::{
 use data::Pool;
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::io;
+use std::sync::{Arc, Mutex};
 use tower::ServiceExt;
 use uuid::Uuid;
 
@@ -13,13 +17,47 @@ use crate::AppState;
 use crate::application::auth::create_user;
 use crate::auth::password::Passwords;
 use crate::http::router;
+use crate::images::Size;
+use crate::images::store::ImageStore;
 
 mod bags;
 mod brews;
 mod catalog;
 mod gear;
+mod images;
 mod recipes;
 mod references;
+
+type Files = HashMap<(Uuid, Size), Vec<u8>>;
+
+/// Keeps images in memory, so tests leave nothing behind.
+#[derive(Default, Clone)]
+struct MemoryStore(Arc<Mutex<Files>>);
+
+#[async_trait]
+impl ImageStore for MemoryStore {
+    async fn write(&self, id: Uuid, size: Size, file: &[u8]) -> io::Result<()> {
+        self.0.lock().unwrap().insert((id, size), file.to_vec());
+        Ok(())
+    }
+
+    async fn read(&self, id: Uuid, size: Size) -> io::Result<Vec<u8>> {
+        let files = self.0.lock().unwrap();
+        files
+            .get(&(id, size))
+            .cloned()
+            .ok_or_else(|| io::ErrorKind::NotFound.into())
+    }
+
+    async fn remove(&self, id: Uuid, size: Size) -> io::Result<()> {
+        self.0.lock().unwrap().remove(&(id, size));
+        Ok(())
+    }
+}
+
+fn state(pool: Pool) -> AppState {
+    AppState::new(pool, Box::new(MemoryStore::default())).unwrap()
+}
 
 fn passwords() -> Passwords {
     Passwords::new(2).unwrap()
@@ -88,7 +126,7 @@ async fn token_lifecycle(pool: Pool) {
     create_user(&pool, &passwords(), "stefan", "secret", false)
         .await
         .unwrap();
-    let app = router(AppState::new(pool.clone()).unwrap());
+    let app = router(state(pool.clone()));
 
     let (status, _) = call(
         &app,
@@ -149,7 +187,7 @@ async fn tokens_belong_to_their_owner(pool: Pool) {
     create_user(&pool, &passwords(), "b", "pw", false)
         .await
         .unwrap();
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let (a_id, _) = login(&app, "a", "pw").await;
     let (_, b_token) = login(&app, "b", "pw").await;
     let (status, _) = call(
@@ -169,7 +207,7 @@ async fn public_reads_and_authenticated_writes(pool: Pool) {
     create_user(&pool, &passwords(), "stefan", "secret", false)
         .await
         .unwrap();
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let (_, token) = login(&app, "stefan", "secret").await;
 
     let b = bean("Yirgacheffe");
@@ -218,7 +256,7 @@ async fn put_creates_and_then_replaces_the_whole_row(pool: Pool) {
     create_user(&pool, &passwords(), "stefan", "secret", false)
         .await
         .unwrap();
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let (_, token) = login(&app, "stefan", "secret").await;
 
     for (resource, optional) in PUT_RESOURCES {
@@ -253,7 +291,7 @@ async fn only_the_creator_or_an_admin_may_replace(pool: Pool) {
             .await
             .unwrap();
     }
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let (_, owner) = login(&app, "owner", "pw").await;
     let (_, other) = login(&app, "other", "pw").await;
     let (_, boss) = login(&app, "boss", "pw").await;
@@ -286,7 +324,7 @@ async fn a_deleted_row_is_not_revived(pool: Pool) {
     create_user(&pool, &passwords(), "boss", "pw", true)
         .await
         .unwrap();
-    let app = router(AppState::new(pool.clone()).unwrap());
+    let app = router(state(pool.clone()));
     let (_, token) = login(&app, "boss", "pw").await;
 
     let row = json!({"id": Uuid::now_v7(), "name": "A"});
@@ -313,7 +351,7 @@ async fn simultaneous_requests_with_one_id_make_one_row(pool: Pool) {
     create_user(&pool, &passwords(), "stefan", "secret", false)
         .await
         .unwrap();
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let (_, token) = login(&app, "stefan", "secret").await;
 
     for (resource, _) in PUT_RESOURCES {
@@ -350,7 +388,7 @@ async fn bootstrap_admin_only_when_empty(pool: Pool) {
 #[sqlx::test(migrations = "../data/migrations")]
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn health_is_public(pool: Pool) {
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let (status, body) = call(&app, "GET", "/v1/health", None, None).await;
     assert_eq!(
         (status, body["status"].as_str()),
@@ -364,7 +402,7 @@ async fn bean_filters(pool: Pool) {
     create_user(&pool, &passwords(), "stefan", "secret", false)
         .await
         .unwrap();
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let (_, token) = login(&app, "stefan", "secret").await;
     for (name, roast, origin, process) in [
         ("A", "light", "Ethiopia", "washed"),
@@ -402,7 +440,7 @@ async fn flavor_tags(pool: Pool) {
     create_user(&pool, &passwords(), "stefan", "secret", false)
         .await
         .unwrap();
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let (_, token) = login(&app, "stefan", "secret").await;
 
     let (status, tags) = call(&app, "GET", "/v1/flavor-tags", None, None).await;
@@ -497,7 +535,7 @@ async fn bearer_scheme_is_case_insensitive(pool: Pool) {
     create_user(&pool, &passwords(), "stefan", "secret", false)
         .await
         .unwrap();
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let (_, token) = login(&app, "stefan", "secret").await;
     let req = Request::builder()
         .method("PUT")
@@ -515,7 +553,7 @@ async fn bearer_scheme_is_case_insensitive(pool: Pool) {
 #[sqlx::test(migrations = "../data/migrations")]
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn oversized_login_body_is_rejected(pool: Pool) {
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let big = "x".repeat(100 * 1024);
     let (status, _) = call(
         &app,
