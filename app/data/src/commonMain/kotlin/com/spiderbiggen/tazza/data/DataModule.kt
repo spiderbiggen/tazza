@@ -36,6 +36,8 @@ import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.ModelRepository
+import com.spiderbiggen.tazza.domain.repositories.NoOfflineEdits
+import com.spiderbiggen.tazza.domain.repositories.OfflineEditsRepository
 import com.spiderbiggen.tazza.domain.repositories.OriginRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
@@ -63,6 +65,7 @@ fun dataModule(baseUrl: String) = module {
     // For the image loader that `:presentation` makes.
     single<ComponentRegistry> { photoComponents(baseUrl, get()) }
     single { CatalogChanges() }
+    single<OfflineEditsRepository> { NoOfflineEdits }
     single<RoasterRepository> { ApiRoasterRepository(get(), get()) }
     single<BeanRepository> { ApiBeanRepository(get(), get()) }
     single<ModelRepository> { ApiModelRepository(get(), get()) }

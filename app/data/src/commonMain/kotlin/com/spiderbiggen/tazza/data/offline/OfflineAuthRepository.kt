@@ -16,14 +16,14 @@ import kotlinx.coroutines.withContext
 internal class OfflineAuthRepository(
     private val online: AuthRepository,
     private val synchronizer: Synchronizer,
+    private val owner: StoreOwner,
 ) : AuthRepository by online {
     override suspend fun getUser(): Either<DomainError, User> =
         online
             .getUser()
             .fold(
                 ifLeft = { error ->
-                    val known =
-                        if (error is DomainError.Unavailable) synchronizer.knownUser() else null
+                    val known = if (error is DomainError.Unavailable) owner.knownUser() else null
                     known?.let { User(UserId(it.id), it.username, it.isAdmin) }?.right()
                         ?: error.left()
                 },

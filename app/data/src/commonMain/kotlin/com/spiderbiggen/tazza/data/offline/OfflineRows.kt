@@ -11,14 +11,18 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.SerializationStrategy
 
 /** The rows that the repositories read and write, which also works without the server. */
-internal class OfflineRows(private val store: LocalStore, private val synchronizer: Synchronizer) {
+internal class OfflineRows(
+    private val store: LocalStore,
+    private val synchronizer: Synchronizer,
+    private val owner: StoreOwner,
+) {
     /** The user's own rows. Without the server they are as they were after the last sync. */
     suspend fun <T> personal(kind: RowKind<T>): Either<DomainError, List<T>> =
         synchronizer
             .sync()
             .fold(
                 { error ->
-                    val isEnough = error is DomainError.Unavailable && synchronizer.hasRows()
+                    val isEnough = error is DomainError.Unavailable && owner.hasRows()
                     if (isEnough) Unit.right() else error.left()
                 },
                 { it.right() },

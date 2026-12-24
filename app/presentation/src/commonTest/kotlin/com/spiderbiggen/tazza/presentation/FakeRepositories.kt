@@ -43,6 +43,8 @@ import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.ModelRepository
+import com.spiderbiggen.tazza.domain.repositories.NoOfflineEdits
+import com.spiderbiggen.tazza.domain.repositories.OfflineEditsRepository
 import com.spiderbiggen.tazza.domain.repositories.OriginRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
@@ -336,6 +338,7 @@ internal fun fakeRepositories(
 ) = module {
     single { imports }
     single { changes }
+    single<OfflineEditsRepository> { NoOfflineEdits }
     single<ImageRepository> { FakeImageRepository() }
     // Without these, no photo can be loaded.
     single { ComponentRegistry() }
