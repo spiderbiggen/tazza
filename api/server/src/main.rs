@@ -23,6 +23,7 @@ mod images;
 #[cfg(test)]
 mod layering;
 mod shopify;
+mod telemetry;
 #[cfg(test)]
 mod tests;
 
@@ -82,13 +83,21 @@ async fn main() -> anyhow::Result<()> {
 }
 
 async fn serve() -> anyhow::Result<()> {
-    tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
-        .init();
+    // The export may use TLS.
     rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
         .expect("Failed to install rustls crypto provider");
+    let telemetry = telemetry::start()?;
+    let result = run().await;
+    if let Err(error) = &result {
+        error!("the server cannot go on: {error:#}");
+    }
+    // Sending blocks, which the runtime does not allow on its own threads.
+    tokio::task::spawn_blocking(|| telemetry.stop()).await?;
+    result
+}
 
+async fn run() -> anyhow::Result<()> {
     let pool = data::connect(env!("CARGO_PKG_NAME"))
         .await
         .context("could not connect to the database")?;

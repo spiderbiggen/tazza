@@ -32,6 +32,7 @@ mod imports;
 mod recipes;
 mod references;
 mod sync;
+mod telemetry;
 
 type Files = HashMap<(Uuid, Size), Vec<u8>>;
 
