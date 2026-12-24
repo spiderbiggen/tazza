@@ -1,17 +1,16 @@
 package com.spiderbiggen.tazza.data.offline
 
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.raise.either
 import arrow.core.right
-import com.spiderbiggen.tazza.data.api.client.AuthApi
 import com.spiderbiggen.tazza.data.api.client.SyncApi
-import com.spiderbiggen.tazza.data.api.model.Me
 import com.spiderbiggen.tazza.data.api.model.SyncChanges
 import com.spiderbiggen.tazza.data.network.apiCall
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.OfflineEdits
 import com.spiderbiggen.tazza.domain.models.TokenId
-import com.spiderbiggen.tazza.domain.repositories.TokenStore
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -19,11 +18,20 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** The parts of the API that a [Synchronizer] uses. */
-internal class SyncClient(val changes: SyncApi, val auth: AuthApi, val edits: EditSender)
+internal class SyncClient(
+    val changes: SyncApi,
+    val edits: EditSender,
+    val photos: WaitingPhotos,
+)
 
 /** The clocks that a [Synchronizer] uses, to set in tests. */
 internal class SyncTime(
@@ -39,7 +47,8 @@ internal class SyncTime(
 internal class Synchronizer(
     private val store: LocalStore,
     private val client: SyncClient,
-    private val tokens: TokenStore,
+    private val owner: StoreOwner,
+    private val later: SendLater,
     private val time: SyncTime = SyncTime(),
 ) {
     private class Attempt(
@@ -50,45 +59,37 @@ internal class Synchronizer(
 
     private val mutex = Mutex()
     private var latest: Attempt? = null
+    private val mutableEdits = MutableStateFlow(OfflineEdits())
+
+    /** How many edits wait or were refused. It is known once the store was used. */
+    val offlineEdits: StateFlow<OfflineEdits> = mutableEdits.asStateFlow()
 
     /**
      * Sends the edits that wait and fetches what changed. The reads of one screen share a sync, so
      * one that just ran is not repeated.
      */
-    suspend fun sync(): Either<DomainError, Unit> = mutex.withLock {
-        val token = tokens.get()?.id ?: return@withLock DomainError.Unauthorized.left()
+    suspend fun sync(): Either<DomainError, Unit> = exclusively {
+        val token = owner.login() ?: return@exclusively DomainError.Unauthorized.left()
         recentResult(token)
             ?: either {
-                checkUser(token).bind()
+                owner.check(token).bind()
                 sendEdits().bind()
                 fetchChanges().bind()
             }
                 .also { remember(token, it) }
     }
 
-    /** True when the store has the rows of the user who is logged in now. */
-    suspend fun hasRows(): Boolean {
-        val token = tokens.get()?.id ?: return false
-        return store.transaction { belongsTo(token) && get(StoredValue.HAS_SYNCED) != null }
-    }
-
-    /** The user who is logged in now, if this device knows them. */
-    suspend fun knownUser(): Me? {
-        val token = tokens.get()?.id ?: return null
-        return store.transaction { if (belongsTo(token)) user() else null }
-    }
-
     /**
      * Sends the edits that wait, unless the server was just unreachable. Afterwards the store is
      * that of the user who is logged in now, so what is stored next stays.
      */
-    suspend fun sendWaiting(): Either<DomainError, Unit> = mutex.withLock {
-        val token = tokens.get()?.id ?: return@withLock Unit.right()
+    suspend fun sendWaiting(): Either<DomainError, Unit> = exclusively {
+        val token = owner.login() ?: return@exclusively Unit.right()
         recentResult(token)?.onLeft {
-            return@withLock it.left()
+            return@exclusively it.left()
         }
         either {
-            checkUser(token).bind()
+            owner.check(token).bind()
             sendEdits().bind()
         }
             .onLeft { remember(token, it.left()) }
@@ -103,10 +104,10 @@ internal class Synchronizer(
         id: String,
         body: String?,
         canWait: Boolean = true,
-    ): Either<DomainError, Unit> = mutex.withLock {
+    ): Either<DomainError, Unit> = exclusively {
         either {
-            val token = tokens.get()?.id ?: raise(DomainError.Unauthorized)
-            checkUser(token).bind()
+            val token = owner.login() ?: raise(DomainError.Unauthorized)
+            owner.check(token).bind()
             val path = "${kind.path}/$id"
             val edit =
                 WaitingEdit(
@@ -118,7 +119,8 @@ internal class Synchronizer(
                     madeAt = time.clock.now(),
                 )
             sendEdits()
-                .fold({ it.left() }) { client.edits.sendNow(edit) }
+                .flatMap { client.photos.upload(edit) }
+                .flatMap { client.edits.sendNow(it) }
                 .fold(
                     ifLeft = { error ->
                         if (error is DomainError.Unavailable) remember(token, error.left())
@@ -127,6 +129,7 @@ internal class Synchronizer(
                             addEdit(edit)
                             apply(edit, server = null)
                         }
+                        later.schedule()
                     },
                     ifRight = { row ->
                         // The server can be reached again.
@@ -138,9 +141,25 @@ internal class Synchronizer(
     }
 
     /** Forgets everything, for when the user logs out. */
-    suspend fun clear() = mutex.withLock {
+    suspend fun clear() = exclusively {
         latest = null
         store.transaction { clear() }
+        client.photos.clear()
+    }
+
+    /** Stops counting the edits that were refused until now. */
+    suspend fun forgetRefused() = exclusively {
+        store.transaction { set(StoredValue.REFUSED, null) }
+    }
+
+    private suspend fun <T> exclusively(block: suspend () -> T): T = mutex.withLock {
+        try {
+            block()
+        } finally {
+            withContext(NonCancellable) {
+                mutableEdits.value = store.transaction { offlineEdits() }
+            }
+        }
     }
 
     private fun recentResult(token: TokenId): Either<DomainError, Unit>? =
@@ -150,17 +169,6 @@ internal class Synchronizer(
         latest = Attempt(token, result, time.source.markNow())
     }
 
-    /** Makes sure that the store belongs to the user of this [token]. */
-    private suspend fun checkUser(token: TokenId): Either<DomainError, Unit> = either {
-        if (store.transaction { belongsTo(token) }) return@either
-        val user = apiCall(client.auth::getMe) { it }.bind()
-        store.transaction {
-            if (user()?.id != user.id) clear()
-            set(StoredValue.USER, rowJson.encodeToString(Me.serializer(), user))
-            set(StoredValue.TOKEN, token.value)
-        }
-    }
-
     /**
      * Sends each edit until one cannot be delivered. An edit that the server refuses is dropped.
      */
@@ -168,17 +176,11 @@ internal class Synchronizer(
         store
             .transaction { edits() }
             .forEach { edit ->
-                val sent = client.edits.send(edit)
+                val sent = client.photos.upload(edit).flatMap { client.edits.send(it) }
                 val error = sent.leftOrNull()
                 if (error is DomainError.Unavailable || error is DomainError.Unauthorized)
                     raise(error)
-                store.transaction {
-                    removeEdit(edit.id)
-                    val isDeleted = edit.body == null && error is DomainError.NotFound
-                    // The device has a row that the server does not, so everything is fetched
-                    // again.
-                    if (error != null && !isDeleted) set(StoredValue.CURSOR, null)
-                }
+                store.transaction { finish(edit, sent) }
             }
     }
 
@@ -216,14 +218,10 @@ internal object StoredValue {
 
     /** Set once the store has all rows of the user. */
     const val HAS_SYNCED = "has_synced"
+
+    /** How many edits the server refused since the user last looked. */
+    const val REFUSED = "refused"
 }
-
-private suspend fun LocalTransaction.belongsTo(token: TokenId): Boolean =
-    get(StoredValue.TOKEN) == token.value
-
-/** The user that the store belongs to. */
-internal suspend fun LocalTransaction.user(): Me? =
-    get(StoredValue.USER)?.let { rowJson.decodeFromString(Me.serializer(), it) }
 
 private suspend fun LocalTransaction.replacePersonal(changes: SyncChanges) {
     replaceAll(RowKind.Bags, changes.bags)

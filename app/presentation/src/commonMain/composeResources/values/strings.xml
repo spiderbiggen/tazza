@@ -351,4 +351,14 @@
         <item quantity="other">Show %1$d other products</item>
     </plurals>
     <string name="import_other_hide">Hide other products</string>
+    <!-- Edits that were made without the server -->
+    <plurals name="offline_waiting">
+        <item quantity="one">%1$d change will be sent when the server can be reached</item>
+        <item quantity="other">%1$d changes will be sent when the server can be reached</item>
+    </plurals>
+    <plurals name="offline_refused">
+        <item quantity="one">The server did not accept %1$d earlier change</item>
+        <item quantity="other">The server did not accept %1$d earlier changes</item>
+    </plurals>
+    <string name="offline_ok">OK</string>
 </resources>

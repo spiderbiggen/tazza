@@ -4,6 +4,7 @@ import com.spiderbiggen.tazza.data.dataModule
 import com.spiderbiggen.tazza.data.network.InMemoryTokenStore
 import com.spiderbiggen.tazza.data.offlineModule
 import com.spiderbiggen.tazza.data.platformModule
+import com.spiderbiggen.tazza.data.repositories.ApiImageRepository
 import com.spiderbiggen.tazza.domain.models.AuthToken
 import com.spiderbiggen.tazza.domain.models.TokenId
 import io.ktor.client.engine.mock.MockEngine
@@ -53,13 +54,22 @@ internal class FakeServer {
 
     val sent = mutableListOf<Sent>()
     val cursors = mutableListOf<String?>()
+
+    /** What the PUT requests that succeeded had in them. */
+    val bodies = mutableListOf<String>()
     val writes
         get() = sent.filter { it.method in setOf(HttpMethod.Put, HttpMethod.Delete) }
 
     val tokens = InMemoryTokenStore()
     val store = InMemoryLocalStore()
+    val files = InMemoryPhotoFiles { now }
+    var scheduled = 0
     var now = Instant.parse("2026-12-24T08:00:00Z")
     private val timeSource = TestTimeSource()
+    private val clock =
+        object : Clock {
+            override fun now() = now
+        }
 
     val koin: Koin = koinApplication {
         modules(
@@ -68,12 +78,12 @@ internal class FakeServer {
             offlineModule("http://api.test"),
             module {
                 single<LocalStore> { store }
+                single<PhotoFiles> { files }
+                single<SendLater> { SendLater { scheduled++ } }
+                single { WaitingPhotos(get(), get(), ApiImageRepository(get()), clock) }
                 single {
-                    val clock =
-                        object : Clock {
-                            override fun now() = now
-                        }
-                    Synchronizer(get(), get(), get(), SyncTime(clock, timeSource))
+                    val time = SyncTime(clock, timeSource)
+                    Synchronizer(get(), get(), get(), get(), time)
                 }
             },
         )
@@ -118,13 +128,17 @@ internal class FakeServer {
                 refusals[path] = refusals.getValue(path).drop(1)
                 json("""{"error":"no"}""", refusal)
             }
+            path == "/v1/images" ->
+                json("""{"id":"photo${sent.size}","width":1,"height":1,"created_by":"u1",$TIMES}""")
             request.method == HttpMethod.Delete -> json("", HttpStatusCode.NoContent)
             else -> json(storedRow(request, path))
         }
     }
 
     private suspend fun storedRow(request: HttpRequestData, path: String): String {
-        val fields = Json.parseToJsonElement(request.body.toByteArray().decodeToString())
+        val body = request.body.toByteArray().decodeToString()
+        bodies += body
+        val fields = Json.parseToJsonElement(body)
         val made = """{"id":"${path.substringAfterLast('/')}","created_by":"u1",$TIMES}"""
         return JsonObject(fields.asObject() + Json.parseToJsonElement(made).asObject()).toString()
     }

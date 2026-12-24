@@ -1,6 +1,7 @@
 package com.spiderbiggen.tazza.presentation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,6 +66,7 @@ import com.spiderbiggen.tazza.presentation.navigation.Navigator
 import com.spiderbiggen.tazza.presentation.navigation.ShopImportKey
 import com.spiderbiggen.tazza.presentation.navigation.TimerKey
 import com.spiderbiggen.tazza.presentation.navigation.navConfiguration
+import com.spiderbiggen.tazza.presentation.offline.OfflineNotice
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.catalog_title
 import com.spiderbiggen.tazza.presentation.resources.main_bags
@@ -141,14 +143,17 @@ private fun Navigation() {
 private fun WithMainBar(navigator: Navigator, screen: MainScreen, content: @Composable () -> Unit) {
     Scaffold(
         bottomBar = {
-            TazzaNavigationBar {
-                MainScreen.entries.forEach {
-                    TazzaNavigationItem(
-                        selected = it == screen,
-                        onClick = { navigator.showMain(it.key) },
-                        icon = it.icon,
-                        label = stringResource(it.label),
-                    )
+            Column {
+                OfflineNotice()
+                TazzaNavigationBar {
+                    MainScreen.entries.forEach {
+                        TazzaNavigationItem(
+                            selected = it == screen,
+                            onClick = { navigator.showMain(it.key) },
+                            icon = it.icon,
+                            label = stringResource(it.label),
+                        )
+                    }
                 }
             }
         },
