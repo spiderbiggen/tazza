@@ -61,11 +61,16 @@ pub async fn changes(
         rows: shared("bean"),
         ..BeanFilter::default()
     };
-    let mut user_grinders = Vec::new();
-    for grinder in data::user_grinders::list(&mut *db, user.id, since).await? {
-        let references = data::grind_references::list(&mut *db, grinder.id).await?;
-        user_grinders.push((grinder, references));
-    }
+    let user_grinders = data::user_grinders::list(&mut *db, user.id, since).await?;
+    let ids: Vec<Uuid> = user_grinders.iter().map(|grinder| grinder.id).collect();
+    let mut references = data::grind_references::by_grinder(&mut *db, &ids).await?;
+    let user_grinders = user_grinders
+        .into_iter()
+        .map(|grinder| {
+            let references = references.remove(&grinder.id).unwrap_or_default();
+            (grinder, references)
+        })
+        .collect();
     Ok(Changes {
         cursor: data::sync::cursor(&mut *db).await?,
         bags: data::bags::list(&mut *db, user.id, None, since).await?,

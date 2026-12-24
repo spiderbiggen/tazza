@@ -94,9 +94,12 @@ pub async fn put(
         ));
     }
     if let Some(brewer_id) = fields.brewer_id {
-        let brewers = data::brewers::list(&mut *transaction, &RowFilter::default()).await?;
-        let brewer = brewers.iter().find(|brewer| brewer.id == brewer_id);
-        let brewer = brewer.ok_or(PersonalError::Invalid("brewer_id does not exist"))?;
+        let brewer = match data::brewers::get(&mut *transaction, brewer_id).await {
+            Err(data::Error::NotFound) => {
+                return Err(PersonalError::Invalid("brewer_id does not exist"));
+            }
+            brewer => brewer?,
+        };
         if brewer.temp_control == TempControl::None && fields.water_temp_c.is_some() {
             return Err(PersonalError::Invalid(
                 "water_temp_c is not known for this brewer",
@@ -104,7 +107,12 @@ pub async fn put(
         }
     }
     if !fields.grind_ranges.is_empty() {
-        let grinders = data::grinders::list(&mut *transaction, &RowFilter::default()).await?;
+        let ids = fields.grind_ranges.iter().map(|range| range.grinder_id);
+        let ranged = RowFilter {
+            ids: Some(ids.collect()),
+            ..RowFilter::default()
+        };
+        let grinders = data::grinders::list(&mut *transaction, &ranged).await?;
         check_ranges(&fields, &grinders).map_err(PersonalError::Invalid)?;
     }
     let created = data::recipes::put(&mut transaction, id, user.id, &fields).await?;

@@ -114,7 +114,7 @@ pub async fn list_references(
     user: &SessionUser,
     id: Uuid,
 ) -> Result<Vec<GrindReference>, PersonalError> {
-    data::user_grinders::model(pool, id, user.id).await?;
+    data::user_grinders::model(pool, id, user.id, false).await?;
     Ok(data::grind_references::list(pool, id).await?)
 }
 
@@ -130,7 +130,7 @@ pub async fn replace_references(
     let mut transaction = edit.begin(pool).await?;
     // Locks the grinder, so two requests cannot mix their references.
     data::user_grinders::get_for_update(&mut *transaction, id, user.id).await?;
-    let model = data::user_grinders::model(&mut *transaction, id, user.id).await?;
+    let model = data::user_grinders::model(&mut *transaction, id, user.id, false).await?;
     let mut methods = HashSet::new();
     for reference in &references {
         if !methods.insert(reference.method_id) {

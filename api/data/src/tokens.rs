@@ -20,7 +20,7 @@ where
     Ok(())
 }
 
-/// Resolves a token hash to its user and records the use. `None` when the token is unknown or
+/// Resolves a token hash to its user and records the use, to the minute. `None` when the token is unknown or
 /// revoked, or its user is gone.
 #[instrument(name = "data.tokens.authenticate", skip_all)]
 pub async fn authenticate<'e, E>(executor: E, token_hash: &[u8]) -> Result<Option<Caller>, Error>

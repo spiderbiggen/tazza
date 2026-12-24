@@ -1,4 +1,5 @@
-SELECT method_id,
+SELECT user_grinder_id,
+       method_id,
        grind_main,
        grind_fine,
        set_at AS "set_at: jiff_sqlx::Timestamp",
@@ -7,5 +8,5 @@ SELECT method_id,
         WHERE o.user_grinder_id = r.user_grinder_id
           AND o.method_id = r.method_id) AS "bean_offsets!: Json<Vec<BeanOffset>>"
 FROM grind_reference r
-WHERE user_grinder_id = $1
-ORDER BY method_id
+WHERE user_grinder_id = ANY ($1)
+ORDER BY user_grinder_id, method_id

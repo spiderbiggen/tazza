@@ -15,7 +15,7 @@ use tower::ServiceExt;
 use uuid::Uuid;
 
 use crate::AppState;
-use crate::application::auth::create_user;
+use crate::application::auth::{CreateUserError, create_user};
 use crate::auth::password::Passwords;
 use crate::http::router;
 use crate::images::Size;
@@ -449,6 +449,18 @@ async fn bootstrap_admin_only_when_empty(pool: Pool) {
             .await
             .unwrap();
     assert_eq!((n, admins), (1, 1));
+}
+
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn no_user_has_blank_credentials(pool: Pool) {
+    for (username, password) in [("", ""), ("root", ""), ("root", " "), (" ", "pw")] {
+        let created =
+            crate::application::auth::bootstrap_admin(&pool, &passwords(), username, password)
+                .await;
+        assert!(matches!(created, Err(CreateUserError::BlankCredentials)));
+    }
+    assert_eq!(data::users::count(&pool).await.unwrap(), 0);
 }
 
 #[sqlx::test(migrations = "../data/migrations")]
