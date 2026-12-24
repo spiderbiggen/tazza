@@ -16,13 +16,15 @@ pub struct Changes {
     pub cursor: Timestamp,
     pub bags: Vec<Bag>,
     pub brews: Vec<Brew>,
-    /// The user's own, and the public ones that are built in or that they brewed with.
     pub recipes: Vec<Recipe>,
-    /// The user's own and those that are built in.
     pub methods: Vec<Method>,
     /// With all their references.
     pub user_grinders: Vec<(UserGrinder, Vec<GrindReference>)>,
     pub user_brewers: Vec<UserBrewer>,
+    /// The public ones that are built in or that the user brewed with.
+    pub shared_recipes: Vec<Recipe>,
+    /// Those that are built in.
+    pub shared_methods: Vec<Method>,
     pub beans: Vec<Bean>,
     pub roasters: Vec<Roaster>,
     pub grinders: Vec<Grinder>,
@@ -59,10 +61,6 @@ pub async fn changes(
         rows: shared("bean"),
         ..BeanFilter::default()
     };
-    let mut recipes = data::recipes::list(&mut *db, Some(user.id), None, &own).await?;
-    recipes.extend(data::recipes::list(&mut *db, None, None, &shared("recipe")).await?);
-    let mut methods = data::methods::list(&mut *db, Some(user.id), since).await?;
-    methods.extend(data::methods::list(&mut *db, None, since).await?);
     let mut user_grinders = Vec::new();
     for grinder in data::user_grinders::list(&mut *db, user.id, since).await? {
         let references = data::grind_references::list(&mut *db, grinder.id).await?;
@@ -72,10 +70,12 @@ pub async fn changes(
         cursor: data::sync::cursor(&mut *db).await?,
         bags: data::bags::list(&mut *db, user.id, None, since).await?,
         brews: data::brews::list(&mut *db, user.id, &brews).await?,
-        recipes,
-        methods,
+        recipes: data::recipes::list(&mut *db, Some(user.id), None, &own).await?,
+        methods: data::methods::list(&mut *db, Some(user.id), since).await?,
         user_grinders,
         user_brewers: data::user_brewers::list(&mut *db, user.id, since).await?,
+        shared_recipes: data::recipes::list(&mut *db, None, None, &shared("recipe")).await?,
+        shared_methods: data::methods::list(&mut *db, None, since).await?,
         beans: data::beans::list(&mut *db, &beans).await?,
         roasters: data::roasters::list(&mut *db, &shared("roaster")).await?,
         grinders: data::grinders::list(&mut *db, &shared("grinder")).await?,

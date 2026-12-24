@@ -217,9 +217,10 @@ async fn the_first_sync_has_everything_of_the_user(pool: Pool) {
     assert_eq!(part(&changes, "brews"), [id("brews")]);
     assert_eq!(part(&changes, "user_grinders"), [id("me/grinders")]);
     assert_eq!(part(&changes, "user_brewers"), [id("me/brewers")]);
-    assert!(part(&changes, "recipes").contains(&id("me/recipes")));
-    assert!(part(&changes, "methods").contains(&id("me/methods")));
-    assert!(part(&changes, "methods").contains(&ESPRESSO));
+    assert_eq!(part(&changes, "recipes"), [id("me/recipes")]);
+    assert_eq!(part(&changes, "methods"), [id("me/methods")]);
+    assert!(!part(&changes, "shared_recipes").is_empty());
+    assert!(part(&changes, "shared_methods").contains(&ESPRESSO));
     assert_eq!(
         changes["grind_references"][0]["references"][0]["grind"]["main"],
         14.0
@@ -235,7 +236,7 @@ async fn the_first_sync_has_everything_of_the_user(pool: Pool) {
     for name in ["bags", "brews", "user_grinders", "beans", "grinders"] {
         assert_eq!(part(&other, name), [] as [&str; 0], "{name}");
     }
-    assert!(!part(&other, "recipes").contains(&id("me/recipes")));
+    assert_eq!(part(&other, "recipes"), [] as [&str; 0]);
     let (status, _) = call(&app, "GET", "/v1/sync", None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
@@ -274,7 +275,14 @@ async fn a_later_sync_has_only_what_changed(pool: Pool) {
     assert_eq!(part(&first, "bags"), [gone.to_string()]);
 
     let unchanged = sync(&app, &a, Some(cursor)).await;
-    for name in ["bags", "beans", "roasters", "recipes", "methods", "deleted"] {
+    for name in [
+        "bags",
+        "beans",
+        "roasters",
+        "shared_recipes",
+        "shared_methods",
+        "deleted",
+    ] {
         assert_eq!(unchanged[name], json!([]), "{name}");
     }
 
