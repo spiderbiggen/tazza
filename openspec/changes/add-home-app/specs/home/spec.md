@@ -1,0 +1,64 @@
+# Spec Delta
+
+## Purpose
+
+The screen the app starts on: what to brew now and how. What it recommends is described in `recommendation`.
+
+## ADDED Requirements
+
+### Requirement: Choosing what to brew
+Home SHALL let the user choose one of their open bags and a brew method, built in or their own. It SHALL start with the bag and method of the latest brew, or else with the first ones. The choice SHALL be kept while the app is used, on Android also when the system ends it.
+
+#### Scenario: Latest brew
+- **WHEN** the latest brew was an espresso from a bag that is still open
+- **THEN** Home starts with that bag and espresso
+
+#### Scenario: Another method
+- **WHEN** the user chooses "Pour-over"
+- **THEN** the recipe and grind setting are those for pour-over, without loading
+
+#### Scenario: No open bags
+- **WHEN** the user has no open bags
+- **THEN** Home says so and offers to choose a bean
+
+### Requirement: Recommended recipe
+Home SHALL show the recommended recipe for the choice: dose, yield for espresso or water for other methods, and temperature and time when they are known. It SHALL show the status of the bag for the rest window of that recipe. Without a recipe it SHALL say so and still show the grind setting.
+
+#### Scenario: Unknown temperature
+- **WHEN** the recipe is the one for the Bambino Plus
+- **THEN** no temperature is shown
+
+#### Scenario: Own method without a recipe
+- **WHEN** the user chooses an own method that has no recipe
+- **THEN** Home says there is no recipe for it yet
+
+### Requirement: Grind setting to start with
+Home SHALL show the setting for the user's grinder and where it comes from: the last brew and which way it was changed, the usual setting, or the recipe. A user with several grinders SHALL be able to choose another. Without a setting it SHALL say so, and without a grinder it SHALL offer to add one.
+
+#### Scenario: Sour last time
+- **WHEN** the last brew with this bean, method and grinder was sour at 14 on a grinder where lower is finer
+- **THEN** 13 is shown, with the text that it is finer than the last brew
+
+#### Scenario: Never brewed
+- **WHEN** the bean was never brewed and the recipe has a range for the grinder
+- **THEN** the middle of the range is shown as a starting point
+
+#### Scenario: No grinder
+- **WHEN** the user has no grinder
+- **THEN** Home offers to add one
+
+### Requirement: Latest brews
+Home SHALL show the three latest brews with the bean, the day, the method and the score, and open the bean of one that is chosen.
+
+#### Scenario: Open a brew
+- **WHEN** the user chooses a brew
+- **THEN** the screen of its bean is shown
+
+### Requirement: Logging from Home
+Home SHALL offer to log an espresso from the chosen bag.
+
+Status: partial. Other methods than espresso cannot be logged yet.
+
+#### Scenario: Log an espresso
+- **WHEN** the user has chosen a bag and espresso, and logs a brew
+- **THEN** the log form opens for that bag
