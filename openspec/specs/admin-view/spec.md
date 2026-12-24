@@ -1,0 +1,40 @@
+# admin-view Specification
+
+## Purpose
+
+The web page to manage the shared catalog: who can use it, and how it differs from the app. The forms are described in `catalog-editing`.
+
+## Requirements
+
+### Requirement: Only for admins
+The admin view SHALL ask for a login before it shows anything, and SHALL show the catalog only to an admin. Another user SHALL be told so and be able to log out. The API MUST NOT rely on this check.
+
+#### Scenario: Admin
+- **WHEN** an admin logs in
+- **THEN** the catalog is shown
+
+#### Scenario: Other user
+- **WHEN** a user who is not an admin logs in
+- **THEN** the page says that it is only for admins and offers to log out
+
+#### Scenario: Reload
+- **WHEN** the page is loaded again
+- **THEN** it asks for a login, because the token is only kept in memory
+
+### Requirement: Managing the catalog
+The admin view SHALL let an admin search the catalog, and add, correct and delete its beans, roasters, grinder models and brewer models, and import from a shop. Bags, brews and the user's own gear SHALL NOT be offered.
+
+#### Scenario: Correct a bean
+- **WHEN** an admin chooses a bean that someone else added
+- **THEN** its form opens, with the stored values
+
+#### Scenario: Nothing personal
+- **WHEN** the catalog is shown in the admin view
+- **THEN** it has no button to add a bag or gear
+
+### Requirement: Safe page
+The page SHALL be served with headers that allow only scripts and requests of its own host, and that keep other sites from showing it in a frame.
+
+#### Scenario: Script of another site
+- **WHEN** the page would load a script from another host
+- **THEN** the browser refuses it

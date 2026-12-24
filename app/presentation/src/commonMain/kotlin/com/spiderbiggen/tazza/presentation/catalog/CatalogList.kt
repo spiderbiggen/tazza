@@ -102,7 +102,7 @@ private fun LazyListScope.sections(
         CatalogGearRow(
             model.fullName,
             model.facts(),
-            onAdd = { actions.onAddGear(GearKind.Grinder, id) },
+            onAdd = actions.onAddGear?.let { onAdd -> { onAdd(GearKind.Grinder, id) } },
             onEdit = edit(CatalogKind.Grinder, id, model.createdBy),
         )
     }
@@ -111,7 +111,7 @@ private fun LazyListScope.sections(
         CatalogGearRow(
             model.fullName,
             model.facts(),
-            onAdd = { actions.onAddGear(GearKind.Brewer, id) },
+            onAdd = actions.onAddGear?.let { onAdd -> { onAdd(GearKind.Brewer, id) } },
             onEdit = edit(CatalogKind.Brewer, id, model.createdBy),
         )
     }
