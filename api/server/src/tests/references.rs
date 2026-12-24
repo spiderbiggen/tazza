@@ -16,7 +16,10 @@ async fn replace(app: &Router, token: Option<&str>, uri: &str, rows: Value) -> (
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn references_are_replaced_as_a_whole(pool: Pool) {
     let (app, [a, ..]) = setup(&pool).await;
-    let uri = format!("/v1/me/grinders/{}/references", add_grinder(&app, &a).await);
+    let uri = format!(
+        "/api/v1/me/grinders/{}/references",
+        add_grinder(&app, &a).await
+    );
     assert_eq!(json!(list(&app, &uri, &a).await), json!([]));
 
     let mut offsets = [
@@ -47,7 +50,10 @@ async fn references_are_replaced_as_a_whole(pool: Pool) {
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn invalid_references_change_nothing(pool: Pool) {
     let (app, [a, b, _]) = setup(&pool).await;
-    let uri = format!("/v1/me/grinders/{}/references", add_grinder(&app, &a).await);
+    let uri = format!(
+        "/api/v1/me/grinders/{}/references",
+        add_grinder(&app, &a).await
+    );
     replace(&app, Some(&a), &uri, json!([reference(12.0)])).await;
     let foreign = json!({"id": Uuid::now_v7(), "name": "Moka", "category": "other"});
     put(&app, "me/methods", Some(&b), foreign.clone()).await;
@@ -82,7 +88,7 @@ async fn invalid_references_change_nothing(pool: Pool) {
 async fn references_belong_to_the_owner_of_the_grinder(pool: Pool) {
     let (app, [a, b, boss]) = setup(&pool).await;
     let grinder = add_grinder(&app, &a).await;
-    let uri = format!("/v1/me/grinders/{grinder}/references");
+    let uri = format!("/api/v1/me/grinders/{grinder}/references");
     replace(&app, Some(&a), &uri, json!([reference(12.0)])).await;
 
     for (token, expected) in [
@@ -95,7 +101,7 @@ async fn references_belong_to_the_owner_of_the_grinder(pool: Pool) {
     }
     assert_eq!(list(&app, &uri, &a).await, [reference(12.0)]);
 
-    let path = format!("/v1/me/grinders/{grinder}");
+    let path = format!("/api/v1/me/grinders/{grinder}");
     call(&app, "DELETE", &path, Some(&a), None).await;
     let (status, _) = call(&app, "GET", &uri, Some(&a), None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);

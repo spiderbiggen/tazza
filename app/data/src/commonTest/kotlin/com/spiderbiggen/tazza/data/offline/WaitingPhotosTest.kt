@@ -57,7 +57,7 @@ class WaitingPhotosTest {
         assertEquals(ImageId("photo1").right(), images.upload(byteArrayOf(1)))
         assertEquals(Unit.right(), images.delete(ImageId("photo1")))
 
-        assertEquals("DELETE /v1/images/photo1", server.sent.last().toString())
+        assertEquals("DELETE /api/v1/images/photo1", server.sent.last().toString())
         assertTrue(server.files.files.isEmpty())
     }
 
@@ -86,7 +86,7 @@ class WaitingPhotosTest {
             assertEquals(Unit.right(), offline.send())
 
             assertEquals(
-                listOf("POST /v1/images", "PUT /v1/roasters/r1", "PUT /v1/roasters/r2"),
+                listOf("POST /api/v1/images", "PUT /api/v1/roasters/r1", "PUT /api/v1/roasters/r2"),
                 server.sent.map { it.toString() },
             )
             assertEquals(2, server.bodies.count { "\"photo1\"" in it })
@@ -98,7 +98,7 @@ class WaitingPhotosTest {
             assertEquals(Unit.right(), roasters.saveRoaster(roaster("r1", photo)))
             assertContains(server.bodies.last(), "\"photo1\"")
             assertEquals(Unit.right(), images.delete(photo))
-            assertEquals("DELETE /v1/images/photo1", server.sent.last().toString())
+            assertEquals("DELETE /api/v1/images/photo1", server.sent.last().toString())
         }
 
     @Test
@@ -106,7 +106,7 @@ class WaitingPhotosTest {
         offline()
         roasters.saveRoaster(roaster("r1", waitingPhoto()))
         backOnline()
-        server.refusals["/v1/images"] = listOf(HttpStatusCode.UnprocessableEntity)
+        server.refusals["/api/v1/images"] = listOf(HttpStatusCode.UnprocessableEntity)
 
         assertEquals(Unit.right(), offline.send())
 
@@ -121,7 +121,7 @@ class WaitingPhotosTest {
         offline()
         roasters.saveRoaster(roaster("r1", waitingPhoto()))
         backOnline()
-        server.refusals["/v1/images"] = listOf(HttpStatusCode.ServiceUnavailable)
+        server.refusals["/api/v1/images"] = listOf(HttpStatusCode.ServiceUnavailable)
 
         assertIs<DomainError.Unavailable>(offline.send().leftOrNull())
 
@@ -165,7 +165,7 @@ class WaitingPhotosTest {
             assertEquals(2, server.scheduled)
 
             backOnline()
-            server.refusals["/v1/roasters/r1"] = listOf(HttpStatusCode.Forbidden)
+            server.refusals["/api/v1/roasters/r1"] = listOf(HttpStatusCode.Forbidden)
             offline.send()
 
             assertEquals(OfflineEdits(refused = 1), offline.edits.value)
@@ -177,7 +177,7 @@ class WaitingPhotosTest {
         val photo = waitingPhoto()
         roasters.saveRoaster(roaster("r1", photo))
         backOnline()
-        server.refusals["/v1/images"] = listOf(HttpStatusCode.TooManyRequests)
+        server.refusals["/api/v1/images"] = listOf(HttpStatusCode.TooManyRequests)
 
         assertEquals(DomainError.TooManyRequests.left(), offline.send())
         assertEquals(setOf(photo.value), server.files.files.keys)

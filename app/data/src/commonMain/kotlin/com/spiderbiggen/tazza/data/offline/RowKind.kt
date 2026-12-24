@@ -34,19 +34,19 @@ internal class RowKind<T>(
     val id: (T) -> String,
 ) {
     companion object {
-        val Bags = RowKind("bag", Bag.serializer(), "/v1/bags") { it.id }
-        val Brews = RowKind("brew", Brew.serializer(), "/v1/brews") { it.id }
-        val Recipes = RowKind("recipe", Recipe.serializer(), "/v1/me/recipes") { it.id }
-        val Methods = RowKind("method", Method.serializer(), "/v1/me/methods") { it.id }
+        val Bags = RowKind("bag", Bag.serializer(), "/api/v1/bags") { it.id }
+        val Brews = RowKind("brew", Brew.serializer(), "/api/v1/brews") { it.id }
+        val Recipes = RowKind("recipe", Recipe.serializer(), "/api/v1/me/recipes") { it.id }
+        val Methods = RowKind("method", Method.serializer(), "/api/v1/me/methods") { it.id }
         val UserGrinders =
-            RowKind("user_grinder", UserGrinder.serializer(), "/v1/me/grinders") { it.id }
+            RowKind("user_grinder", UserGrinder.serializer(), "/api/v1/me/grinders") { it.id }
         val UserBrewers =
-            RowKind("user_brewer", UserBrewer.serializer(), "/v1/me/brewers") { it.id }
+            RowKind("user_brewer", UserBrewer.serializer(), "/api/v1/me/brewers") { it.id }
         val References =
             RowKind(
                 "grind_references",
                 GrinderReferences.serializer(),
-                "/v1/me/grinders",
+                "/api/v1/me/grinders",
                 "/references",
             ) {
                 it.userGrinderId
@@ -54,10 +54,10 @@ internal class RowKind<T>(
 
         val SharedRecipes = RowKind("shared_recipe", Recipe.serializer()) { it.id }
         val SharedMethods = RowKind("shared_method", Method.serializer()) { it.id }
-        val Beans = RowKind("bean", Bean.serializer(), "/v1/beans") { it.id }
-        val Roasters = RowKind("roaster", Roaster.serializer(), "/v1/roasters") { it.id }
-        val Grinders = RowKind("grinder", Grinder.serializer(), "/v1/grinders") { it.id }
-        val Brewers = RowKind("brewer", Brewer.serializer(), "/v1/brewers") { it.id }
+        val Beans = RowKind("bean", Bean.serializer(), "/api/v1/beans") { it.id }
+        val Roasters = RowKind("roaster", Roaster.serializer(), "/api/v1/roasters") { it.id }
+        val Grinders = RowKind("grinder", Grinder.serializer(), "/api/v1/grinders") { it.id }
+        val Brewers = RowKind("brewer", Brewer.serializer(), "/api/v1/brewers") { it.id }
         val FlavorTags = RowKind("flavor_tag", FlavorTag.serializer()) { it.id }
         val Origins =
             RowKind("origin", Origin.serializer()) { "${it.country}/${it.region.orEmpty()}" }

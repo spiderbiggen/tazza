@@ -28,7 +28,7 @@ pub struct NewToken {
 /// Exchange a username and password for a bearer token for one device.
 #[utoipa::path(
     post,
-    path = "/v1/auth/tokens", operation_id = "create_token", tag = "auth",
+    path = "/api/v1/auth/tokens", operation_id = "create_token", tag = "auth",
     request_body = CreateToken,
     responses(
         (status = 201, body = NewToken),
@@ -66,7 +66,7 @@ pub async fn create(
 /// Revoke one of your own tokens.
 #[utoipa::path(
     delete,
-    path = "/v1/auth/tokens/{id}", operation_id = "revoke_token", tag = "auth",
+    path = "/api/v1/auth/tokens/{id}", operation_id = "revoke_token", tag = "auth",
     params(("id" = Uuid, Path)),
     security(("bearer" = [])),
     responses(

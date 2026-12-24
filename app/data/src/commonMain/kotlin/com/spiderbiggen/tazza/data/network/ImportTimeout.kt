@@ -13,7 +13,7 @@ private const val IMPORT_TIMEOUT_MILLIS = 120_000L
 internal val importTimeoutPlugin =
     createClientPlugin("TazzaImportTimeout") {
         onRequest { request, _ ->
-            if ("/v1/imports/" in request.url.encodedPath) {
+            if ("/api/v1/imports/" in request.url.encodedPath) {
                 request.timeout { socketTimeoutMillis = IMPORT_TIMEOUT_MILLIS }
             }
         }

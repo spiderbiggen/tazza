@@ -77,7 +77,7 @@ class CatalogRepositoriesTest {
         assertEquals(RoasterId("r1"), bean?.roasterId)
         assertEquals(RoastLevel.MediumLight, bean?.roastLevel)
         assertEquals(listOf(FlavorTagId("floral")), bean?.flavorTags)
-        assertEquals("/v1/beans/b1", requests.single().url.encodedPath)
+        assertEquals("/api/v1/beans/b1", requests.single().url.encodedPath)
     }
 
     @Test

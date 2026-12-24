@@ -24,7 +24,7 @@ impl From<models::FlavorTag> for FlavorTag {
 }
 
 /// List the fixed flavour tags beans can carry.
-#[utoipa::path(get, path = "/v1/flavor-tags", operation_id = "list_flavor_tags", tag = "catalog", responses((status = 200, body = Vec<FlavorTag>)))]
+#[utoipa::path(get, path = "/api/v1/flavor-tags", operation_id = "list_flavor_tags", tag = "catalog", responses((status = 200, body = Vec<FlavorTag>)))]
 pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
 ) -> Result<Json<Vec<FlavorTag>>, Error> {

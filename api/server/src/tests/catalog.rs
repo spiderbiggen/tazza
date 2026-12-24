@@ -72,9 +72,9 @@ async fn models_are_added_and_edited(pool: Pool) {
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{kind}");
         let (status, added) = put(&app, kind, Some(&a), model.clone()).await;
         assert_eq!(status, StatusCode::CREATED, "{kind}");
-        let (_, me) = call(&app, "GET", "/v1/me", Some(&a), None).await;
+        let (_, me) = call(&app, "GET", "/api/v1/me", Some(&a), None).await;
         assert_eq!(added, with(model.clone(), json!({"created_by": me["id"]})));
-        let uri = format!("/v1/{kind}/{}", id(&model));
+        let uri = format!("/api/v1/{kind}/{}", id(&model));
         assert_eq!(
             call(&app, "GET", &uri, None, None).await,
             (StatusCode::OK, added)
@@ -175,12 +175,12 @@ async fn an_unused_row_is_deleted_by_its_creator_or_an_admin(pool: Pool) {
                 "{kind}"
             );
 
-            let uri = format!("/v1/{kind}/{id}");
+            let uri = format!("/api/v1/{kind}/{id}");
             assert_eq!(
                 call(&app, "GET", &uri, None, None).await.0,
                 StatusCode::NOT_FOUND
             );
-            let listed = list(&app, &format!("/v1/{kind}"), &a).await;
+            let listed = list(&app, &format!("/api/v1/{kind}"), &a).await;
             assert!(!ids(&listed).contains(&row["id"].as_str().unwrap()));
             assert_eq!(
                 delete(&app, Some(token), kind, id).await,
@@ -321,7 +321,7 @@ async fn beans_are_searched_by_words_and_roaster(pool: Pool) {
         (&roaster, vec!["Huila", "Sidamo"]),
         (&format!("{roaster}&q=natural"), vec!["Huila"]),
     ] {
-        let found = list(&app, &format!("/v1/beans?{query}"), &a).await;
+        let found = list(&app, &format!("/api/v1/beans?{query}"), &a).await;
         let names: Vec<&str> = found
             .iter()
             .map(|bean| bean["name"].as_str().unwrap())
@@ -335,15 +335,15 @@ async fn beans_are_searched_by_words_and_roaster(pool: Pool) {
 async fn a_user_knows_who_they_are(pool: Pool) {
     let (app, [a, _, boss]) = setup(&pool).await;
     for (token, name, is_admin) in [(&a, "a", false), (&boss, "boss", true)] {
-        let (status, me) = call(&app, "GET", "/v1/me", Some(token), None).await;
+        let (status, me) = call(&app, "GET", "/api/v1/me", Some(token), None).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(me["username"], name);
         assert_eq!(me["is_admin"], is_admin);
         let bean = add_bean(&app, token).await;
-        let (_, bean) = call(&app, "GET", &format!("/v1/beans/{bean}"), None, None).await;
+        let (_, bean) = call(&app, "GET", &format!("/api/v1/beans/{bean}"), None, None).await;
         assert_eq!(bean["created_by"], me["id"]);
     }
-    let (status, _) = call(&app, "GET", "/v1/me", None, None).await;
+    let (status, _) = call(&app, "GET", "/api/v1/me", None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
@@ -353,7 +353,7 @@ async fn a_grind_offset_counts_as_a_use_of_the_bean(pool: Pool) {
     let (app, [a, ..]) = setup(&pool).await;
     let bean = add_bean(&app, &a).await;
     let grinder = add_grinder(&app, &a).await;
-    let uri = format!("/v1/me/grinders/{grinder}/references");
+    let uri = format!("/api/v1/me/grinders/{grinder}/references");
     let set = async |references: Value| call(&app, "PUT", &uri, Some(&a), Some(references)).await.0;
     let offset = json!([{
         "method_id": ESPRESSO, "grind": {"main": 14.0}, "set_at": "2026-12-22T08:00:00Z",

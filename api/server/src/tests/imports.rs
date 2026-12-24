@@ -2,7 +2,7 @@ use super::*;
 use crate::images::variants::tests::{file, photo};
 use image::ImageFormat;
 
-const PREVIEW: &str = "/v1/imports/shopify";
+const PREVIEW: &str = "/api/v1/imports/shopify";
 
 fn products() -> Value {
     json!({"products": [
@@ -55,7 +55,7 @@ async fn commit(app: &Router, token: &str, id: &Value, body: Value) -> (StatusCo
 }
 
 async fn list(app: &Router, resource: &str) -> Vec<Value> {
-    let (_, rows) = call(app, "GET", &format!("/v1/{resource}"), None, None).await;
+    let (_, rows) = call(app, "GET", &format!("/api/v1/{resource}"), None, None).await;
     rows.as_array().unwrap().clone()
 }
 

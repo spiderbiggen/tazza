@@ -31,7 +31,7 @@ impl From<MethodFields> for models::MethodFields {
 /// List the caller's own brew methods, without the built-in ones.
 #[utoipa::path(
     get,
-    path = "/v1/me/methods", operation_id = "list_user_methods", tag = "recipes", params(ListQuery),
+    path = "/api/v1/me/methods", operation_id = "list_user_methods", tag = "recipes", params(ListQuery),
     security(("bearer" = [])),
     responses((status = 200, body = Vec<Method>), (status = 401, body = ErrorBody))
 )]
@@ -49,7 +49,7 @@ pub async fn list(
 /// A method that is built in, deleted or belongs to someone else responds 404.
 #[utoipa::path(
     put,
-    path = "/v1/me/methods/{id}", operation_id = "put_user_method", tag = "recipes",
+    path = "/api/v1/me/methods/{id}", operation_id = "put_user_method", tag = "recipes",
     params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = MethodFields,
     security(("bearer" = [])),
@@ -75,7 +75,7 @@ pub async fn put(
 /// Delete one of the caller's own brew methods. Its recipes and brews stay as they are.
 #[utoipa::path(
     delete,
-    path = "/v1/me/methods/{id}", operation_id = "delete_user_method", tag = "recipes",
+    path = "/api/v1/me/methods/{id}", operation_id = "delete_user_method", tag = "recipes",
     params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(DeleteResponses)

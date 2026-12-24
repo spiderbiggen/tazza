@@ -232,7 +232,7 @@ impl From<BrewQuery> for models::BrewFilter {
 /// List the caller's brews, newest first, optionally filtered by bean, grinder, method and date.
 #[utoipa::path(
     get,
-    path = "/v1/brews", operation_id = "list_brews", tag = "brews",
+    path = "/api/v1/brews", operation_id = "list_brews", tag = "brews",
     params(BrewQuery),
     security(("bearer" = [])),
     responses((status = 200, body = Vec<Brew>), (status = 401, body = ErrorBody))
@@ -252,7 +252,7 @@ pub async fn list(
 /// deleted or belongs to someone else responds 404.
 #[utoipa::path(
     put,
-    path = "/v1/brews/{id}", operation_id = "put_brew", tag = "brews",
+    path = "/api/v1/brews/{id}", operation_id = "put_brew", tag = "brews",
     params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = BrewFields,
     security(("bearer" = [])),
@@ -278,7 +278,7 @@ pub async fn put(
 /// Delete one of the caller's brews.
 #[utoipa::path(
     delete,
-    path = "/v1/brews/{id}", operation_id = "delete_brew", tag = "brews",
+    path = "/api/v1/brews/{id}", operation_id = "delete_brew", tag = "brews",
     params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(DeleteResponses)

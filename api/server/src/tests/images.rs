@@ -24,7 +24,7 @@ async fn upload_as(
         "--sep\r\nContent-Disposition: form-data; name=\"{field}\"; filename=\"a\"\r\n\r\n"
     );
     let body = [head.as_bytes(), file, b"\r\n--sep--\r\n"].concat();
-    let mut request = Request::post("/v1/images")
+    let mut request = Request::post("/api/v1/images")
         .header(header::CONTENT_TYPE, "multipart/form-data; boundary=sep");
     if let Some(token) = token {
         request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
@@ -74,7 +74,7 @@ async fn a_photo_is_private_until_a_bean_or_roaster_shows_it(pool: Pool) {
             (&json!(width), &json!(40))
         );
         let id = image["id"].as_str().unwrap();
-        let uri = format!("/v1/images/{id}");
+        let uri = format!("/api/v1/images/{id}");
 
         assert_eq!(get(&app, &uri, None).await.0, StatusCode::UNAUTHORIZED);
         let (status, headers, _) = get(&app, &uri, Some(&b)).await;
@@ -90,7 +90,7 @@ async fn a_photo_is_private_until_a_bean_or_roaster_shows_it(pool: Pool) {
         let (status, stored) = put(&app, resource, Some(&a), row.clone()).await;
         assert_eq!(status, StatusCode::CREATED);
         assert_eq!(stored[field], id);
-        let (_, listed) = call(&app, "GET", &format!("/v1/{resource}"), None, None).await;
+        let (_, listed) = call(&app, "GET", &format!("/api/v1/{resource}"), None, None).await;
         assert_eq!(listed[0][field], id);
 
         let (status, headers, full) = get(&app, &uri, None).await;
@@ -156,7 +156,7 @@ async fn uploads_that_are_refused(pool: Pool) {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     let (status, _) = upload(&app, &a, &vec![0; 10 * 1024 * 1024 + 1]).await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
-    let (status, _) = call(&app, "POST", "/v1/images", Some(&a), Some(json!({}))).await;
+    let (status, _) = call(&app, "POST", "/api/v1/images", Some(&a), Some(json!({}))).await;
     assert_eq!(status, StatusCode::UNSUPPORTED_MEDIA_TYPE);
 
     assert!(store.0.lock().unwrap().is_empty());
@@ -168,7 +168,7 @@ async fn only_an_unused_photo_can_be_deleted(pool: Pool) {
     let (app, store, [a, b, root]) = setup(pool).await;
     let (_, image) = upload(&app, &a, &png(50)).await;
     let id = image["id"].as_str().unwrap().to_owned();
-    let uri = format!("/v1/images/{id}");
+    let uri = format!("/api/v1/images/{id}");
     let delete = async |token: &str| call(&app, "DELETE", &uri, Some(token), None).await.0;
     let mut bean = bean("Shown");
     bean["image_id"] = json!(id);
@@ -179,7 +179,7 @@ async fn only_an_unused_photo_can_be_deleted(pool: Pool) {
     assert_eq!(delete(&root).await, StatusCode::CONFLICT);
     assert_eq!(get(&app, &uri, None).await.0, StatusCode::OK);
 
-    let bean_uri = format!("/v1/beans/{}", bean["id"].as_str().unwrap());
+    let bean_uri = format!("/api/v1/beans/{}", bean["id"].as_str().unwrap());
     call(&app, "DELETE", &bean_uri, Some(&a), None).await;
     assert_eq!(delete(&b).await, StatusCode::FORBIDDEN);
     assert_eq!(delete(&a).await, StatusCode::NO_CONTENT);

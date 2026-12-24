@@ -30,15 +30,15 @@ fn attribute(span: &SpanData, key: &str) -> Option<String> {
 async fn a_trace_has_the_route_and_the_queries_but_no_secrets(pool: Pool) {
     let app = router(state(pool));
 
-    let spans = spans(&app, "GET", "/v1/origins?q=yirga", "s3cret").await;
+    let spans = spans(&app, "GET", "/api/v1/origins?q=yirga", "s3cret").await;
 
     let request = spans
         .iter()
-        .find(|span| span.name == "GET /v1/origins")
+        .find(|span| span.name == "GET /api/v1/origins")
         .unwrap();
     assert_eq!(
         attribute(request, "http.route").as_deref(),
-        Some("/v1/origins")
+        Some("/api/v1/origins")
     );
     assert_eq!(
         attribute(request, "http.response.status_code").as_deref(),
@@ -66,11 +66,11 @@ async fn a_failure_of_the_server_is_marked(pool: Pool) {
     let app = router(state(pool.clone()));
     pool.close().await;
 
-    let spans = spans(&app, "GET", "/v1/origins", "").await;
+    let spans = spans(&app, "GET", "/api/v1/origins", "").await;
 
     let request = spans
         .iter()
-        .find(|span| span.name == "GET /v1/origins")
+        .find(|span| span.name == "GET /api/v1/origins")
         .unwrap();
     assert!(matches!(request.status, Status::Error { .. }));
 }
@@ -79,7 +79,7 @@ async fn a_failure_of_the_server_is_marked(pool: Pool) {
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn the_health_check_and_unknown_routes_are_not_recorded(pool: Pool) {
     let app = router(state(pool));
-    for uri in ["/v1/health", "/wp-login.php"] {
+    for uri in ["/api/v1/health", "/wp-login.php"] {
         assert!(spans(&app, "GET", uri, "").await.is_empty(), "{uri}");
     }
 }

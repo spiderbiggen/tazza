@@ -20,7 +20,7 @@ pub struct Roaster {
     country: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     website: Option<String>,
-    /// The logo, see `GET /v1/images/{id}`.
+    /// The logo, see `GET /api/v1/images/{id}`.
     #[serde(skip_serializing_if = "Option::is_none")]
     logo_image_id: Option<Uuid>,
     created_by: Uuid,
@@ -51,7 +51,7 @@ pub struct RoasterFields {
     name: String,
     country: Option<String>,
     website: Option<String>,
-    /// A picture from `POST /v1/images`.
+    /// A picture from `POST /api/v1/images`.
     logo_image_id: Option<Uuid>,
 }
 
@@ -67,7 +67,7 @@ impl From<RoasterFields> for models::RoasterFields {
 }
 
 /// List roasters.
-#[utoipa::path(get, path = "/v1/roasters", operation_id = "list_roasters", tag = "catalog", params(ListQuery), responses((status = 200, body = Vec<Roaster>)))]
+#[utoipa::path(get, path = "/api/v1/roasters", operation_id = "list_roasters", tag = "catalog", params(ListQuery), responses((status = 200, body = Vec<Roaster>)))]
 pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
     Query(query): Query<ListQuery>,
@@ -79,7 +79,7 @@ pub async fn list(
 /// Get one roaster.
 #[utoipa::path(
     get,
-    path = "/v1/roasters/{id}", operation_id = "get_roaster", tag = "catalog",
+    path = "/api/v1/roasters/{id}", operation_id = "get_roaster", tag = "catalog",
     params(("id" = Uuid, Path)),
     responses((status = 200, body = Roaster), (status = 404, body = ErrorBody))
 )]
@@ -96,7 +96,7 @@ pub async fn get(
 /// for admins, and for its creator until someone else uses it. The id of a deleted roaster responds 404.
 #[utoipa::path(
     put,
-    path = "/v1/roasters/{id}", operation_id = "put_roaster", tag = "catalog",
+    path = "/api/v1/roasters/{id}", operation_id = "put_roaster", tag = "catalog",
     params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = RoasterFields,
     security(("bearer" = [])),
@@ -125,7 +125,7 @@ pub async fn put(
 /// The rules for replacing it apply, and no bean may refer to it anymore.
 #[utoipa::path(
     delete,
-    path = "/v1/roasters/{id}", operation_id = "delete_roaster", tag = "catalog",
+    path = "/api/v1/roasters/{id}", operation_id = "delete_roaster", tag = "catalog",
     params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(CatalogDeleteResponses)

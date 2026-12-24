@@ -88,7 +88,7 @@ class BrewRepositoriesTest {
         val brews = koin("[$fullJson]").get<BrewRepository>().getBrews(BeanId("b1"))
 
         assertEquals(listOf(full), brews.getOrNull())
-        assertEquals("/v1/brews", requests.single().url.encodedPath)
+        assertEquals("/api/v1/brews", requests.single().url.encodedPath)
         assertEquals("b1", requests.single().url.parameters["bean_id"])
     }
 
@@ -126,7 +126,7 @@ class BrewRepositoriesTest {
             assertTrue(result.isRight())
             val request = requests.last()
             assertEquals(HttpMethod.Put, request.method)
-            assertEquals("/v1/brews/w1", request.url.encodedPath)
+            assertEquals("/api/v1/brews/w1", request.url.encodedPath)
             val sent = Json.parseToJsonElement(request.body.toByteArray().decodeToString())
             val fields =
                 Json.parseToJsonElement(fullJson.replace("sour", value)).jsonObject -
@@ -237,7 +237,7 @@ class BrewRepositoriesTest {
             ),
             grinders,
         )
-        assertEquals("/v1/me/grinders", requests.single().url.encodedPath)
+        assertEquals("/api/v1/me/grinders", requests.single().url.encodedPath)
     }
 
     @Test
@@ -246,6 +246,9 @@ class BrewRepositoriesTest {
 
         assertTrue(result.isRight())
         val request = requests.single()
-        assertEquals(HttpMethod.Delete to "/v1/brews/w1", request.method to request.url.encodedPath)
+        assertEquals(
+            HttpMethod.Delete to "/api/v1/brews/w1",
+            request.method to request.url.encodedPath,
+        )
     }
 }

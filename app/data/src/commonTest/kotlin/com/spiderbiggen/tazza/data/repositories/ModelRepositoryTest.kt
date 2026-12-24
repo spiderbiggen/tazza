@@ -105,11 +105,11 @@ class ModelRepositoryTest {
     fun `given full models when saved then every field is sent`() = runTest {
         body = stored(grinderJson, "g")
         assertEquals(Unit.right(), models.saveGrinder(grinder))
-        assertSent("/v1/grinders/g", grinderJson)
+        assertSent("/api/v1/grinders/g", grinderJson)
 
         body = stored(brewerJson, "b")
         assertEquals(Unit.right(), models.saveBrewer(brewer))
-        assertSent("/v1/brewers/b", brewerJson)
+        assertSent("/api/v1/brewers/b", brewerJson)
     }
 
     @Test
@@ -168,7 +168,7 @@ class ModelRepositoryTest {
         models.deleteGrinder(grinder.id)
         models.deleteBrewer(brewer.id)
 
-        val expected = listOf("/v1/roasters/r", "/v1/grinders/g", "/v1/brewers/b")
+        val expected = listOf("/api/v1/roasters/r", "/api/v1/grinders/g", "/api/v1/brewers/b")
         assertEquals(expected, requests.map { it.url.encodedPath })
         assertEquals(setOf(HttpMethod.Delete), requests.map { it.method }.toSet())
 

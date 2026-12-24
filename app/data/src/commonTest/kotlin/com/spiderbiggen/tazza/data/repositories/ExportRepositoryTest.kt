@@ -39,7 +39,7 @@ class ExportRepositoryTest {
         ExportKind.entries.forEach { repository.export(it) {} }
 
         assertEquals(
-            listOf("/v1/export", "/v1/export/brews.csv", "/v1/export/images.zip"),
+            listOf("/api/v1/export", "/api/v1/export/brews.csv", "/api/v1/export/images.zip"),
             paths,
         )
     }

@@ -19,7 +19,7 @@ pub struct ShopifyImport {
 /// What a shop has to import. Nothing of it is saved.
 #[derive(Serialize, ToSchema)]
 pub struct ImportPreview {
-    /// For `POST /v1/imports/shopify/{id}/commit`, within an hour and before another preview.
+    /// For `POST /api/v1/imports/shopify/{id}/commit`, within an hour and before another preview.
     id: Uuid,
     /// The best guess at the name of the roaster.
     roaster_name: String,
@@ -92,7 +92,7 @@ impl From<&imports::PreviewBean> for ImportBean {
 #[utoipa::path(
     post,
     operation_id = "preview_import",
-    path = "/v1/imports/shopify",
+    path = "/api/v1/imports/shopify",
     request_body = ShopifyImport,
     responses(
         (status = 200, body = ImportPreview),
@@ -131,7 +131,7 @@ pub struct ImportCommit {
 #[utoipa::path(
     post,
     operation_id = "commit_import",
-    path = "/v1/imports/shopify/{id}/commit",
+    path = "/api/v1/imports/shopify/{id}/commit",
     params(("id" = Uuid, Path,)),
     request_body = ImportCommit,
     responses(

@@ -15,7 +15,7 @@ async fn add_brewer(app: &Router, token: &str) -> Uuid {
 }
 
 pub(super) async fn delete(app: &Router, token: Option<&str>, path: &str, id: Uuid) -> StatusCode {
-    call(app, "DELETE", &format!("/v1/{path}/{id}"), token, None)
+    call(app, "DELETE", &format!("/api/v1/{path}/{id}"), token, None)
         .await
         .0
 }
@@ -24,7 +24,7 @@ pub(super) async fn delete(app: &Router, token: Option<&str>, path: &str, id: Uu
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn built_in_brewers_are_public(pool: Pool) {
     let app = router(state(pool));
-    let (status, brewers) = call(&app, "GET", "/v1/brewers", None, None).await;
+    let (status, brewers) = call(&app, "GET", "/api/v1/brewers", None, None).await;
     assert_eq!(status, StatusCode::OK);
     let brewers = brewers.as_array().unwrap();
     let brands: Vec<&str> = brewers
@@ -71,7 +71,7 @@ async fn a_brewer_is_added_and_replaced(pool: Pool) {
     assert_eq!(created["brewer_id"], BAMBINO_PLUS);
     assert_eq!(created["nickname"], "Kitchen");
     assert_eq!(created["notes"], "bottomless");
-    assert_eq!(list(&app, "/v1/me/brewers", &a).await, [created]);
+    assert_eq!(list(&app, "/api/v1/me/brewers", &a).await, [created]);
 
     let (status, replaced) = put(&app, "me/brewers", Some(&a), minimal.clone()).await;
     assert_eq!(status, StatusCode::OK);
@@ -86,7 +86,7 @@ async fn a_brewer_is_added_and_replaced(pool: Pool) {
     let unknown = json!({"id": Uuid::now_v7(), "brewer_id": Uuid::now_v7()});
     let (status, _) = put(&app, "me/brewers", Some(&a), unknown).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(list(&app, "/v1/me/brewers", &a).await, [replaced]);
+    assert_eq!(list(&app, "/api/v1/me/brewers", &a).await, [replaced]);
 }
 
 #[sqlx::test(migrations = "../data/migrations")]
@@ -97,7 +97,7 @@ async fn gear_is_personal(pool: Pool) {
     let brewer = add_brewer(&app, &a).await;
     let taken = json!({"id": brewer, "brewer_id": BAMBINO_PLUS, "nickname": "mine now"});
 
-    let (status, _) = call(&app, "GET", "/v1/me/brewers", None, None).await;
+    let (status, _) = call(&app, "GET", "/api/v1/me/brewers", None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     let (status, _) = put(&app, "me/brewers", None, taken.clone()).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
@@ -108,17 +108,17 @@ async fn gear_is_personal(pool: Pool) {
                 delete(&app, Some(other), path, id).await,
                 StatusCode::NOT_FOUND
             );
-            assert_eq!(list(&app, &format!("/v1/{path}"), other).await.len(), 0);
+            assert_eq!(list(&app, &format!("/api/v1/{path}"), other).await.len(), 0);
         }
     }
     for other in [&b, &boss] {
         let (status, _) = put(&app, "me/brewers", Some(other), taken.clone()).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
     }
-    let brewers = list(&app, "/v1/me/brewers", &a).await;
+    let brewers = list(&app, "/api/v1/me/brewers", &a).await;
     assert_eq!(ids(&brewers), [brewer.to_string()]);
     assert_eq!(brewers[0]["nickname"], Value::Null);
-    let grinders = list(&app, "/v1/me/grinders", &a).await;
+    let grinders = list(&app, "/api/v1/me/grinders", &a).await;
     assert_eq!(ids(&grinders), [grinder.to_string()]);
 }
 
@@ -132,7 +132,7 @@ async fn deleted_gear_is_gone_but_its_brews_stay(pool: Pool) {
     let made = with(brew(bean, grinder), json!({"user_brewer_id": brewer}));
     let (status, brewed) = put(&app, "brews", Some(&a), made.clone()).await;
     assert_eq!(status, StatusCode::CREATED);
-    let grinder_model = list(&app, "/v1/me/grinders", &a).await[0]["grinder_id"].clone();
+    let grinder_model = list(&app, "/api/v1/me/grinders", &a).await[0]["grinder_id"].clone();
 
     for (path, id, model) in [
         ("me/brewers", brewer, json!({"brewer_id": BAMBINO_PLUS})),
@@ -146,7 +146,7 @@ async fn deleted_gear_is_gone_but_its_brews_stay(pool: Pool) {
             delete(&app, Some(&a), path, id).await,
             StatusCode::NOT_FOUND
         );
-        assert_eq!(list(&app, &format!("/v1/{path}"), &a).await.len(), 0);
+        assert_eq!(list(&app, &format!("/api/v1/{path}"), &a).await.len(), 0);
         let revived = with(json!({"id": id}), model);
         let (status, _) = put(&app, path, Some(&a), revived).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
@@ -154,7 +154,7 @@ async fn deleted_gear_is_gone_but_its_brews_stay(pool: Pool) {
         let (status, _) = put(&app, "brews", Some(&a), another).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     }
-    assert_eq!(list(&app, "/v1/brews", &a).await, [brewed]);
+    assert_eq!(list(&app, "/api/v1/brews", &a).await, [brewed]);
 }
 
 #[sqlx::test(migrations = "../data/migrations")]
@@ -174,7 +174,7 @@ async fn a_brew_takes_only_an_own_brewer(pool: Pool) {
         let (status, _) = put(&app, "brews", Some(&a), brew).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     }
-    assert_eq!(list(&app, "/v1/brews", &a).await, [created]);
+    assert_eq!(list(&app, "/api/v1/brews", &a).await, [created]);
 
     let without = with(made, json!({"user_brewer_id": null}));
     let (status, replaced) = put(&app, "brews", Some(&a), without).await;

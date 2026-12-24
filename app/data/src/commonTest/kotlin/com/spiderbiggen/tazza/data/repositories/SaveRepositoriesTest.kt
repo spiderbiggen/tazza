@@ -107,7 +107,7 @@ class SaveRepositoriesTest {
              "variety":"Gesha","roast_level":"medium_light","flavor_notes":["jasmine","peach"],
              "flavor_tags":["floral"],"is_blend":true,"barcode":"871"}
             """
-        assertEquals(json(expected), sentTo("/v1/beans/b1"))
+        assertEquals(json(expected), sentTo("/api/v1/beans/b1"))
     }
 
     @Test
@@ -115,7 +115,7 @@ class SaveRepositoriesTest {
         koin(beanResponse).get<BeanRepository>().saveBean(minimalBean)
 
         val expected = """{"name":"Gesha","flavor_notes":[],"flavor_tags":[],"is_blend":false}"""
-        assertEquals(json(expected), sentTo("/v1/beans/b1"))
+        assertEquals(json(expected), sentTo("/api/v1/beans/b1"))
     }
 
     @Test
@@ -125,14 +125,14 @@ class SaveRepositoriesTest {
         koin(roasterResponse).get<RoasterRepository>().saveRoaster(roaster)
 
         val expected = """{"name":"Nordlys","country":"Norway","website":"https://nordlys.test"}"""
-        assertEquals(json(expected), sentTo("/v1/roasters/r1"))
+        assertEquals(json(expected), sentTo("/api/v1/roasters/r1"))
     }
 
     @Test
     fun `given a roaster with only a name when saved then nothing else is set`() = runTest {
         koin(roasterResponse).get<RoasterRepository>().saveRoaster(minimalRoaster)
 
-        assertEquals(json("""{"name":"Nordlys"}"""), sentTo("/v1/roasters/r1"))
+        assertEquals(json("""{"name":"Nordlys"}"""), sentTo("/api/v1/roasters/r1"))
     }
 
     @Test
@@ -151,14 +151,14 @@ class SaveRepositoriesTest {
             {"grinder_id":"m1","nickname":"Kitchen","calibrated_at":"2026-12-02T08:00:00Z",
              "notes":"Burr at 6"}
             """
-        assertEquals(json(expected), sentTo("/v1/me/grinders/g1"))
+        assertEquals(json(expected), sentTo("/api/v1/me/grinders/g1"))
     }
 
     @Test
     fun `given a grinder with only a model when saved then nothing else is set`() = runTest {
         koin(grinderResponse).get<GrinderRepository>().saveGrinder(minimalGrinder)
 
-        assertEquals(json("""{"grinder_id":"m1"}"""), sentTo("/v1/me/grinders/g1"))
+        assertEquals(json("""{"grinder_id":"m1"}"""), sentTo("/api/v1/me/grinders/g1"))
     }
 
     private suspend fun saveEach(koin: Koin): List<DomainError?> =
