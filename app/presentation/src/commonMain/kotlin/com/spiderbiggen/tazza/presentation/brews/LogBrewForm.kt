@@ -35,6 +35,7 @@ internal data class LogBrewForm(
     val isStarted: Boolean = false,
     val attempt: SaveAttempt? = null,
     val newGrinderId: String? = null,
+    val bagId: String? = null,
 )
 
 /** Identifies the brew on every attempt to save it, so that a repeat replaces the first. */
@@ -47,7 +48,7 @@ internal fun LogBrewForm.grinder(start: EspressoStart): GrinderStart? =
 /** Fills in the starting values, unless that was done before. */
 internal fun LogBrewForm.startedFrom(start: EspressoStart): LogBrewForm {
     if (isStarted) return this
-    val started = copy(isStarted = true)
+    val started = copy(bagId = start.selectedBag?.value, isStarted = true)
     val grinder = start.grinders.find { it.id == start.selectedGrinder }
     return if (grinder == null) started else started.withGrinder(grinder, previous = null)
 }
@@ -117,6 +118,7 @@ internal fun LogBrewForm.toBrew(
         score = score,
         tasteTags = tasteTags.split(',').map(String::trim).filter(String::isNotEmpty),
         notes = notes.trim().ifEmpty { null },
+        bagId = start.bags.find { it.id.value == bagId }?.id,
     )
 }
 

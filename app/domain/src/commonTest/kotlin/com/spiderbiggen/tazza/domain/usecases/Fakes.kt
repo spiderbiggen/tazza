@@ -3,6 +3,8 @@ package com.spiderbiggen.tazza.domain.usecases
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanFilter
 import com.spiderbiggen.tazza.domain.models.BeanId
@@ -11,6 +13,7 @@ import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
@@ -70,4 +73,14 @@ internal class FakeRoasters(private val result: suspend () -> Either<DomainError
 internal class FakeFlavorTags(private val result: Either<DomainError, List<FlavorTag>>) :
     FlavorTagRepository {
     override suspend fun getFlavorTags() = result
+}
+
+internal class FakeBags(private val result: Either<DomainError, List<Bag>>) : BagRepository {
+    override suspend fun getBags(beanId: BeanId?) = result.map { all ->
+        all.filter { beanId == null || it.beanId == beanId }
+    }
+
+    override suspend fun saveBag(bag: Bag) = Unit.right()
+
+    override suspend fun deleteBag(id: BagId) = Unit.right()
 }

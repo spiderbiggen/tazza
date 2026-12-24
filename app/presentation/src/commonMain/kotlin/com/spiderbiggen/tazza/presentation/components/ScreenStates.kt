@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.error_bag_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_bean_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_login_expired
 import com.spiderbiggen.tazza.presentation.resources.error_unavailable
@@ -68,6 +69,7 @@ internal fun ErrorMessage.text(): String =
         when (this) {
             ErrorMessage.Unavailable -> Res.string.error_unavailable
             ErrorMessage.BeanNotFound -> Res.string.error_bean_not_found
+            ErrorMessage.BagNotFound -> Res.string.error_bag_not_found
             ErrorMessage.LoginExpired -> Res.string.error_login_expired
             ErrorMessage.WrongCredentials -> Res.string.error_wrong_credentials
             ErrorMessage.Unknown -> Res.string.error_unknown
@@ -85,7 +87,8 @@ internal class ErrorActions(
     fun forMessage(message: ErrorMessage): Pair<String, () -> Unit> =
         when (message) {
             ErrorMessage.LoginExpired -> stringResource(Res.string.log_in) to onLogin
-            ErrorMessage.BeanNotFound -> stringResource(Res.string.go_back) to onBack
+            ErrorMessage.BeanNotFound,
+            ErrorMessage.BagNotFound -> stringResource(Res.string.go_back) to onBack
             ErrorMessage.Unavailable,
             ErrorMessage.WrongCredentials,
             ErrorMessage.Unknown -> stringResource(Res.string.retry) to onRetry

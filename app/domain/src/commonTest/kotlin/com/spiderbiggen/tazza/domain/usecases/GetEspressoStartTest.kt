@@ -3,6 +3,8 @@ package com.spiderbiggen.tazza.domain.usecases
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
@@ -28,6 +30,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 
 class GetEspressoStartTest {
     private val bean = bean("bean")
@@ -72,7 +75,11 @@ class GetEspressoStartTest {
 
     private fun at(hour: Int) = Instant.fromEpochSeconds(hour * SECONDS_PER_HOUR)
 
-    private suspend fun start(id: BeanId = bean.id) =
+    private var bags: Either<DomainError, List<Bag>> = emptyList<Bag>().right()
+    private val firstBag = Bag(BagId("first"), bean.id)
+    private val secondBag = Bag(BagId("second"), bean.id)
+
+    private suspend fun start(id: BeanId = bean.id, bagId: BagId? = null) =
         GetEspressoStartFromRepositories(
                 FakeBeans(listOf(bean).right()),
                 object : MethodRepository {
@@ -90,10 +97,12 @@ class GetEspressoStartTest {
 
                     override suspend fun saveBrew(brew: Brew) = Unit.right()
                 },
+                FakeBags(bags),
             )
-            .invoke(id)
+            .invoke(id, bagId)
 
-    private suspend fun loadedStart() = assertIs<Either.Right<EspressoStart>>(start()).value
+    private suspend fun loadedStart(bagId: BagId? = null) =
+        assertIs<Either.Right<EspressoStart>>(start(bagId = bagId)).value
 
     @Test
     fun `given an earlier espresso when started then its grind and dose are used`() = runTest {
@@ -278,6 +287,46 @@ class GetEspressoStartTest {
         assertEquals(DomainError.Unauthorized.left(), start())
         methods = listOf(pourOver).right()
         assertIs<DomainError.Unexpected>(start().leftOrNull())
+    }
+
+    @Test
+    fun `given one open bag when started then it is selected and finished ones are left out`() =
+        runTest {
+            bags =
+                listOf(
+                        firstBag.copy(finishedOn = LocalDate(2026, 12, 1)),
+                        secondBag,
+                        Bag(BagId("other"), BeanId("other")),
+                    )
+                    .right()
+
+            val start = loadedStart()
+
+            assertEquals(listOf(secondBag) to secondBag.id, start.bags to start.selectedBag)
+        }
+
+    @Test
+    fun `given two open bags when started then the last used one is selected`() = runTest {
+        bags = listOf(firstBag, secondBag).right()
+        assertNull(loadedStart().selectedBag)
+
+        brews = listOf(brew(hour = 1).copy(bagId = secondBag.id)).right()
+        assertEquals(secondBag.id, loadedStart().selectedBag)
+    }
+
+    @Test
+    fun `given a chosen bag when started then it goes before the last used one`() = runTest {
+        bags = listOf(firstBag, secondBag).right()
+        brews = listOf(brew(hour = 1).copy(bagId = secondBag.id)).right()
+
+        assertEquals(firstBag.id, loadedStart(firstBag.id).selectedBag)
+    }
+
+    @Test
+    fun `given bags that fail to load when started then the error is returned`() = runTest {
+        bags = DomainError.Unavailable().left()
+
+        assertEquals(DomainError.Unavailable().left(), start())
     }
 
     private companion object {

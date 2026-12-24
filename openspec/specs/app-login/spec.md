@@ -21,6 +21,14 @@ The app SHALL ask for a login only when the user starts something that needs one
 - **WHEN** the user goes back from the login screen
 - **THEN** the screen they came from is shown and nothing else has changed
 
+#### Scenario: Add a bag while logged out
+- **WHEN** a logged-out user chooses to add a bag of a bean and then logs in
+- **THEN** the form for a new bag of that bean opens
+
+#### Scenario: Bags while logged out
+- **WHEN** a logged-out user goes to My bags
+- **THEN** the screen says a login is needed and offers one, after which the bags are shown
+
 ### Requirement: Login screen
 The login screen SHALL ask for a username and password, hide the password as it is typed, except that the last character may show briefly when the device is set to do so, and log in with a name that identifies the device. It SHALL NOT send a login with an empty username or password, or a second one while the first is running. Password managers SHALL be able to fill in both fields.
 

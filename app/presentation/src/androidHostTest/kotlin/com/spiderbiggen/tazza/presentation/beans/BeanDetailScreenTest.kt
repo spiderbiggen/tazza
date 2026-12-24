@@ -84,8 +84,8 @@ class BeanDetailScreenTest {
             show(BeanDetailUiState.Content(BeanDetail(nameOnlyBean, null, emptyList())))
 
             onNodeWithText("Mystery Bag").assertIsDisplayed()
-            // The name and the button.
-            onAllNodesWithText("", substring = true).assertCountEquals(2)
+            // The name and the two buttons.
+            onAllNodesWithText("", substring = true).assertCountEquals(3)
             onNode(hasContentDescription("roast", substring = true)).assertDoesNotExist()
         }
 

@@ -1,6 +1,7 @@
 package com.spiderbiggen.tazza.data.repositories
 
 import com.spiderbiggen.tazza.data.testKoin
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
@@ -53,6 +54,7 @@ class BrewRepositoriesTest {
         {"id":"w1","brewed_at":"2026-12-22T08:00:00Z","bean_id":"b1","user_grinder_id":"g1",
          "method_id":"m1","grind":{"main":4.0,"fine":7.5},"dose_g":18.0,"yield_g":36.5,
          "time_s":28.0,"rating":"sour","score":3,"taste_tags":["lemon"],"notes":"fast",
+         "bag_id":"p1",
          "created_at":"2026-12-22T08:00:01Z","updated_at":"2026-12-22T08:00:01Z"}
         """
             .trimIndent()
@@ -72,6 +74,7 @@ class BrewRepositoriesTest {
             score = 3,
             tasteTags = listOf("lemon"),
             notes = "fast",
+            bagId = BagId("p1"),
         )
 
     @Test
