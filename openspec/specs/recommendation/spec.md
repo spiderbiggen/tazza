@@ -6,9 +6,7 @@ What the app recommends for a bean, grinder and method: a starting grind setting
 ## Requirements
 
 ### Requirement: Inputs and result
-The app SHALL make a recommendation for a bean, user grinder and method, and optionally a user brewer and bag. It SHALL hold a starting setting with its source and the nudge reasoning, and a recipe with its grind range when one matches. Recipes made for the user's brewer are preferred. Without a recipe the rest of the recommendation MUST still be given.
-
-Status: partial. Built, except that the user cannot choose a brewer yet; recipes for any brewer they own are preferred.
+The app SHALL make a recommendation for a bean, user grinder and method, and optionally a user brewer and bag. It SHALL hold a starting setting with its source and the nudge reasoning, and a recipe with its grind range when one matches. A recipe made for that brewer is preferred, and one for another brewer MUST NOT be used. Without a recipe the rest of the recommendation MUST still be given.
 
 #### Scenario: Brewer preference
 - **WHEN** a recipe exists for the given brewer and another is generic
@@ -17,6 +15,10 @@ Status: partial. Built, except that the user cannot choose a brewer yet; recipes
 #### Scenario: No recipe
 - **WHEN** no recipe matches and the latest brew was rated sour
 - **THEN** the recommendation holds the nudged setting and its reasoning, without a recipe
+
+#### Scenario: Recipe for another brewer
+- **WHEN** the only recipe is for a brewer that is not the given one
+- **THEN** the recommendation has no recipe
 
 ### Requirement: Setting source order
 The starting setting SHALL come from the first available of `last_brew_nudge`, `reference`, `recipe_range_midpoint`, in that order, and the recommendation names the source used. A reference from before the last calibration MUST be ignored, and the offset of the bean, if any, is added to it. The middle of a range SHALL be rounded to a step of the dial. With none available there SHALL be no starting setting.

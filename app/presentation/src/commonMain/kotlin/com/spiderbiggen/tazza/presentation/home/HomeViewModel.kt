@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.usecases.GetHome
@@ -53,8 +54,12 @@ internal class HomeViewModel(
 ) : ViewModel() {
     private val loaded = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val state: StateFlow<HomeUiState> =
-        combine(loaded, choice(BAG), choice(METHOD), choice(GRINDER)) { state, bag, method, grinder
-                ->
+        combine(loaded, choice(BAG), choice(METHOD), choice(GRINDER), choice(BREWER)) {
+                state,
+                bag,
+                method,
+                grinder,
+                brewer ->
                 if (state !is HomeUiState.Content) state
                 else
                     state.copy(
@@ -63,6 +68,7 @@ internal class HomeViewModel(
                                 bag?.let(::BagId),
                                 method?.let(::MethodId),
                                 grinder?.let(::UserGrinderId),
+                                brewer?.let(::UserBrewerId),
                             )
                     )
             }
@@ -78,6 +84,8 @@ internal class HomeViewModel(
     fun chooseMethod(id: MethodId) = savedState.set(METHOD, id.value)
 
     fun chooseGrinder(id: UserGrinderId) = savedState.set(GRINDER, id.value)
+
+    fun chooseBrewer(id: UserBrewerId) = savedState.set(BREWER, id.value)
 
     /** Loads everything. What is already shown stays until the new data is there. */
     fun load() {
@@ -101,5 +109,6 @@ internal class HomeViewModel(
         const val BAG = "bag"
         const val METHOD = "method"
         const val GRINDER = "grinder"
+        const val BREWER = "brewer"
     }
 }

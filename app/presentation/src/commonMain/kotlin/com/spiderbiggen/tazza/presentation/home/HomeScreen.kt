@@ -20,10 +20,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaAccountButton
-import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.domain.usecases.recommend
@@ -52,6 +52,7 @@ internal class HomeActions(
     val onChooseBag: (BagId) -> Unit = {},
     val onChooseMethod: (MethodId) -> Unit = {},
     val onChooseGrinder: (UserGrinderId) -> Unit = {},
+    val onChooseBrewer: (UserBrewerId) -> Unit = {},
     val onRetry: () -> Unit = {},
     val onStartBrew: (Recommendation) -> Unit = {},
     val onLogBrew: (Recommendation) -> Unit = {},
@@ -83,6 +84,7 @@ internal fun HomeScreen(links: HomeLinks, viewModel: HomeViewModel = koinViewMod
             onChooseBag = viewModel::chooseBag,
             onChooseMethod = viewModel::chooseMethod,
             onChooseGrinder = viewModel::chooseGrinder,
+            onChooseBrewer = viewModel::chooseBrewer,
             onRetry = viewModel::load,
             onStartBrew = links.onStartBrew,
             onLogBrew = links.onLogBrew,
@@ -145,18 +147,10 @@ private fun HomeContent(
         } else {
             BagCard(recommendation, home.bags, state.today) { actions.onChooseBag(it.bag.id) }
             TazzaTheme(brewAccent = recommendation.method.toBrewAccent()) {
-                ChipRow {
-                    home.methods.forEach {
-                        TazzaFilterChip(
-                            selected = it.id == recommendation.method.id,
-                            onClick = { actions.onChooseMethod(it.id) },
-                            label = it.name,
-                            accent = MaterialTheme.colorScheme.tertiary,
-                            onAccent = MaterialTheme.colorScheme.onTertiary,
-                        )
-                    }
+                AccentChips(home.methods, recommendation.method, { it.name }) {
+                    actions.onChooseMethod(it.id)
                 }
-                RecipeCard(recommendation, home.gear.grinders, actions)
+                RecipeCard(recommendation, home, actions)
             }
         }
         if (home.recent.isNotEmpty()) {
