@@ -455,6 +455,32 @@ async fn bean_filters(pool: Pool) {
 
 #[sqlx::test(migrations = "../data/migrations")]
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn origins(pool: Pool) {
+    let app = router(state(pool));
+
+    let (status, all) = call(&app, "GET", "/v1/origins", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(all[0], json!({"country": "Brazil"}));
+    assert_eq!(all[1]["country"], "Brazil");
+
+    let yirga = json!([{"country": "Ethiopia", "region": "Yirgacheffe"}]);
+    let narino = json!([{"country": "Colombia", "region": "Nariño"}]);
+    let kenya = json!([{"country": "Kenya", "region": "Meru"}]);
+    for (search, expected) in [
+        ("yirga", yirga),
+        ("narino", narino.clone()),
+        ("NARI%C3%91O", narino),
+        ("meru+kenya", kenya),
+        ("mars", json!([])),
+    ] {
+        let path = format!("/v1/origins?q={search}");
+        let (status, found) = call(&app, "GET", &path, None, None).await;
+        assert_eq!((status, found), (StatusCode::OK, expected), "{search}");
+    }
+}
+
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn flavor_tags(pool: Pool) {
     create_user(&pool, &passwords(), "stefan", "secret", false)
         .await

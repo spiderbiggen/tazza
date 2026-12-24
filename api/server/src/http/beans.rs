@@ -139,7 +139,7 @@ fn parse_tags(list: Option<&str>) -> Option<Vec<String>> {
 }
 
 /// The words in a search, or `None` when there are none, which means no filter.
-fn parse_words(text: Option<&str>) -> Option<Vec<String>> {
+pub(super) fn parse_words(text: Option<&str>) -> Option<Vec<String>> {
     let words: Vec<String> = text?.split_whitespace().map(str::to_owned).collect();
     (!words.is_empty()).then_some(words)
 }

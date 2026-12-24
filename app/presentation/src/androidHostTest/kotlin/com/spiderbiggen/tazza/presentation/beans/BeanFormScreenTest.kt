@@ -27,6 +27,7 @@ import com.spiderbiggen.tazza.presentation.photos.PhotoForm
 import com.spiderbiggen.tazza.presentation.preview.kilnRoaster
 import com.spiderbiggen.tazza.presentation.preview.sampleBeanForm
 import com.spiderbiggen.tazza.presentation.preview.sampleFlavorTags
+import com.spiderbiggen.tazza.presentation.preview.sampleOrigins
 import com.spiderbiggen.tazza.presentation.preview.sampleRoasters
 import com.spiderbiggen.tazza.presentation.scan.LocalBarcodeScanner
 import com.spiderbiggen.tazza.presentation.scan.ScanResult
@@ -78,6 +79,18 @@ class BeanFormScreenTest {
             }
         }
     }
+
+    @Test
+    fun `given a region when its suggestion is chosen then the country is filled in`() =
+        runComposeUiTest {
+            show(loaded.copy(origins = sampleOrigins))
+
+            onNodeWithText("Origin country").performScrollTo().performTextInput("yirga")
+            onNodeWithText("Yirgacheffe, Ethiopia").performScrollTo().performClick()
+
+            assertEquals("Ethiopia", state.form.origin)
+            onNodeWithText("Yirgacheffe, Ethiopia").assertDoesNotExist()
+        }
 
     @Test
     fun `given an empty form when a name is typed then it can be saved`() = runComposeUiTest {

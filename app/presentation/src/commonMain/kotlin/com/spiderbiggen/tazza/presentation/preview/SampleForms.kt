@@ -6,6 +6,7 @@ import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
+import com.spiderbiggen.tazza.domain.models.Origin
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
@@ -17,6 +18,14 @@ internal val kilnRoaster = Roaster(RoasterId("kiln"), "Kiln & Co", null, null)
 
 internal val sampleRoasters =
     persistentListOf(kilnRoaster, Roaster(RoasterId("nordlys"), "Nordlys Roasters", null, null))
+
+internal val sampleOrigins =
+    persistentListOf(
+        Origin("Colombia", null),
+        Origin("Colombia", "Nariño"),
+        Origin("Ethiopia", null),
+        Origin("Ethiopia", "Yirgacheffe"),
+    )
 
 internal val sampleFlavorTags =
     persistentListOf(

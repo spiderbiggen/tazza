@@ -23,6 +23,7 @@ mod images;
 mod imports;
 mod me;
 mod methods;
+mod origins;
 mod recipes;
 mod roasters;
 pub mod session;
@@ -118,6 +119,7 @@ impl Modify for BearerAuth {
         roasters::put,
         roasters::delete,
         flavor_tags::list,
+        origins::list,
         beans::list,
         beans::get,
         beans::put,
@@ -182,6 +184,7 @@ pub fn router(state: AppState) -> Router {
                 .delete(roasters::delete),
         )
         .route("/v1/flavor-tags", get(flavor_tags::list))
+        .route("/v1/origins", get(origins::list))
         .route("/v1/beans", get(beans::list))
         .route(
             "/v1/beans/{id}",
