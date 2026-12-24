@@ -116,7 +116,7 @@ class AppTest {
             openLogForm()
 
             logIn()
-            onNodeWithText("Log espresso").assertIsDisplayed()
+            onNodeWithText("How was it?").assertIsDisplayed()
             onNodeWithText("Bean 0").assertIsDisplayed()
 
             onNodeWithContentDescription("Go back").performClick()
@@ -239,7 +239,7 @@ class AppTest {
 
             onNodeWithText("Sage the Smart Grinder Pro").performClick()
             onNodeWithText("Save").performClick()
-            onNodeWithText("Log espresso").assertIsDisplayed()
+            onNodeWithText("How was it?").assertIsDisplayed()
             onNodeWithContentDescription("Grind").performTextInput("14")
             onNodeWithText("Save").performClick()
 
@@ -335,6 +335,29 @@ class AppTest {
             onNodeWithText("Recent brews").assertExists()
             assertEquals(BagId("open"), brews.saved.single().bagId)
         }
+
+    @Test
+    fun `given a pour-over when logged from home then the bean shows it`() = runComposeUiTest {
+        bags.bags = listOf(Bag(BagId("open"), BeanId("0"))).right()
+        setContent { App() }
+        onNodeWithText("Pour-over").performClick()
+        onNodeWithText("Log brew").performScrollTo().performClick()
+        onNodeWithContentDescription("Grind").performTextInput("40")
+        onNodeWithText("Dose").performScrollTo().performTextInput("15")
+        onNodeWithText("Water").performScrollTo().performTextInput("250")
+        onNodeWithText("Temperature").performScrollTo().performTextInput("94")
+        onNodeWithText("Time").performScrollTo().performTextInput("165")
+        onNodeWithText("Save").performClick()
+
+        onNodeWithText("Recent brews").performScrollTo()
+        onNode(hasText("Pour-over", substring = true) and hasText("Bean 0"))
+            .performScrollTo()
+            .performClick()
+        onNodeWithText(
+                "Pour-over \u00B7 Grind 40 \u00B7 15 g in \u00B7 250 g water \u00B7 94 \u00B0C \u00B7 2:45"
+            )
+            .assertExists()
+    }
 
     @Test
     fun `given a logged-out user when they log in on home then home is shown`() = runComposeUiTest {

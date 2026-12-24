@@ -15,6 +15,8 @@ import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.RecipeId
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
@@ -54,7 +56,7 @@ class BrewRepositoriesTest {
         {"id":"w1","brewed_at":"2026-12-22T08:00:00Z","bean_id":"b1","user_grinder_id":"g1",
          "method_id":"m1","grind":{"main":4.0,"fine":7.5},"dose_g":18.0,"yield_g":36.5,
          "time_s":28.0,"rating":"sour","score":3,"taste_tags":["lemon"],"notes":"fast",
-         "bag_id":"p1",
+         "bag_id":"p1","water_g":250.0,"water_temp_c":94.0,"user_brewer_id":"u1","recipe_id":"r1",
          "created_at":"2026-12-22T08:00:01Z","updated_at":"2026-12-22T08:00:01Z"}
         """
             .trimIndent()
@@ -75,6 +77,10 @@ class BrewRepositoriesTest {
             tasteTags = listOf("lemon"),
             notes = "fast",
             bagId = BagId("p1"),
+            waterG = 250.0,
+            waterTempC = 94.0,
+            brewerId = UserBrewerId("u1"),
+            recipeId = RecipeId("r1"),
         )
 
     @Test

@@ -33,10 +33,11 @@ import com.spiderbiggen.tazza.presentation.preview.nudgedStart
 import com.spiderbiggen.tazza.presentation.preview.sampleForm
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
 import com.spiderbiggen.tazza.presentation.preview.twoDialForm
+import com.spiderbiggen.tazza.presentation.preview.with
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.brew_not_saved
 import com.spiderbiggen.tazza.presentation.resources.go_back
-import com.spiderbiggen.tazza.presentation.resources.log_espresso_title
+import com.spiderbiggen.tazza.presentation.resources.log_brew_title
 import org.jetbrains.compose.resources.stringResource
 
 /** What the log form can ask for. */
@@ -50,8 +51,8 @@ internal class LogBrewActions(
 )
 
 /**
- * The espresso log form, connected to its [viewModel]. [onSaved] runs once the brew is stored, and
- * [onLogin] when the server wants a new login. [onAddGrinder] gets the id to add a grinder with.
+ * The log form, connected to its [viewModel]. [onSaved] runs once the brew is stored, and [onLogin]
+ * when the server wants a new login. [onAddGrinder] gets the id to add a grinder with.
  */
 @Composable
 internal fun LogBrewScreen(
@@ -80,7 +81,7 @@ internal fun LogBrewScreen(
     )
 }
 
-/** The espresso log form in the given [state], with [texts] in its text fields. */
+/** The log form in the given [state], with [texts] in its text fields. */
 @Composable
 internal fun LogBrewScreen(
     state: LogBrewUiState,
@@ -90,7 +91,7 @@ internal fun LogBrewScreen(
 ) {
     TazzaScreen(
         title = {
-            Text(stringResource(Res.string.log_espresso_title), Modifier.semantics { heading() })
+            Text(stringResource(Res.string.log_brew_title), Modifier.semantics { heading() })
         },
         modifier = modifier,
         navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
@@ -118,9 +119,10 @@ internal fun LogBrewScreen(
                     Text(state.start.beanName, style = MaterialTheme.typography.headlineSmall)
                     val editor = FormEditor(state.form, texts, state.canEdit, actions.onEdit)
                     BagField(state.start.bags, editor)
+                    MethodFields(state.start, editor)
                     GrinderFields(state.start, editor, actions.onAddGrinder)
                     state.grinderError?.let { GrinderError(it, actions) }
-                    AmountFields(editor)
+                    AmountFields(state.form.method(state.start), editor)
                     ResultFields(editor)
                 }
         }
@@ -166,7 +168,7 @@ private fun LogBrewTwoDialsPreview() {
 @PreviewLightDark
 @Composable
 private fun LogBrewNoGrinderPreview() {
-    val start = sampleStart.copy(grinders = emptyList(), selectedGrinder = null)
+    val start = sampleStart.with(grinders = emptyList(), selectedGrinder = null)
     val state = LogBrewUiState.Content(start, LogBrewForm())
     TazzaTheme { LogBrewScreen(state, LogBrewTexts(), LogBrewActions()) }
 }

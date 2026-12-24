@@ -9,8 +9,8 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
-import com.spiderbiggen.tazza.domain.usecases.EspressoStart
-import com.spiderbiggen.tazza.domain.usecases.GetEspressoStart
+import com.spiderbiggen.tazza.domain.usecases.BrewStart
+import com.spiderbiggen.tazza.domain.usecases.GetBrewStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.newId
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
@@ -32,7 +32,7 @@ internal sealed interface LogBrewUiState {
     data class Error(val message: ErrorMessage) : LogBrewUiState
 
     data class Content(
-        val start: EspressoStart,
+        val start: BrewStart,
         val form: LogBrewForm,
         val isSaving: Boolean = false,
         val saveError: ErrorMessage? = null,
@@ -49,11 +49,13 @@ internal sealed interface LogBrewUiState {
     }
 }
 
-/** The form to log an espresso with the bean with this [beanId], from the bag [bagId] if given. */
+/** The bean to log a brew with, and the bag it is from and the [plan] for it if they are known. */
+internal data class BrewSource(val beanId: BeanId, val bagId: BagId?, val plan: BrewPlan? = null)
+
+/** The form to log a brew from [source]. */
 internal class LogBrewViewModel(
-    private val beanId: BeanId,
-    private val bagId: BagId?,
-    private val getStart: GetEspressoStart,
+    private val source: BrewSource,
+    private val getStart: GetBrewStart,
     private val brews: BrewRepository,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
@@ -100,7 +102,7 @@ internal class LogBrewViewModel(
         mutableState.value = LogBrewUiState.Loading
         loading = viewModelScope.launch {
             mutableState.value =
-                getStart(beanId, bagId)
+                getStart(source.beanId, source.bagId)
                     .fold(
                         {
                             LogBrewUiState.Error(
@@ -108,7 +110,8 @@ internal class LogBrewViewModel(
                             )
                         },
                         {
-                            val form = storedForm().startedFrom(it).withAddedGrinder(it)
+                            val form =
+                                storedForm().startedFrom(it, source.plan).withAddedGrinder(it)
                             savedState[FORM] = Json.encodeToString(form)
                             texts.show(form)
                             LogBrewUiState.Content(it, form)
@@ -128,7 +131,7 @@ internal class LogBrewViewModel(
     private fun loadAddedGrinder() {
         updateContent { it.copy(grinderError = null) }
         loading = viewModelScope.launch {
-            getStart(beanId, bagId)
+            getStart(source.beanId, source.bagId)
                 .onLeft { error ->
                     updateContent { it.copy(grinderError = error.toPersonalErrorMessage()) }
                 }
@@ -154,7 +157,7 @@ internal class LogBrewViewModel(
         val content =
             (mutableState.value as? LogBrewUiState.Content)?.takeIf { it.canSave } ?: return
         val attempt = content.form.attempt ?: newAttempt()
-        val brew = content.form.toBrew(beanId, content.start, attempt) ?: return
+        val brew = content.form.toBrew(source.beanId, content.start, attempt) ?: return
         store(content.form.copy(attempt = attempt))
         updateContent { it.copy(isSaving = true, saveError = null) }
         viewModelScope.launch {

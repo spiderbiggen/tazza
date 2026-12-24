@@ -14,6 +14,8 @@ internal class LogBrewTexts(form: LogBrewForm = LogBrewForm()) {
     val fine = TextFieldState(form.fine)
     val dose = TextFieldState(form.dose)
     val yield = TextFieldState(form.yield)
+    val water = TextFieldState(form.water)
+    val temperature = TextFieldState(form.temperature)
     val time = TextFieldState(form.time)
     val tasteTags = TextFieldState(form.tasteTags)
     val notes = TextFieldState(form.notes)
@@ -25,6 +27,8 @@ internal class LogBrewTexts(form: LogBrewForm = LogBrewForm()) {
             fine = fine.text.toString(),
             dose = dose.text.toString(),
             yield = yield.text.toString(),
+            water = water.text.toString(),
+            temperature = temperature.text.toString(),
             time = time.text.toString(),
             tasteTags = tasteTags.text.toString(),
             notes = notes.text.toString(),
@@ -36,6 +40,8 @@ internal class LogBrewTexts(form: LogBrewForm = LogBrewForm()) {
         fine.show(form.fine)
         dose.show(form.dose)
         yield.show(form.yield)
+        water.show(form.water)
+        temperature.show(form.temperature)
         time.show(form.time)
         tasteTags.show(form.tasteTags)
         notes.show(form.notes)

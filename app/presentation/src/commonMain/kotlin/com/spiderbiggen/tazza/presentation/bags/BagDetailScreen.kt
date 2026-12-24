@@ -28,8 +28,8 @@ import com.spiderbiggen.tazza.domain.models.RestStatus
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.beans.BeanFacts
 import com.spiderbiggen.tazza.presentation.beans.RoasterTitle
-import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
 import com.spiderbiggen.tazza.presentation.brews.brewHistory
+import com.spiderbiggen.tazza.presentation.brews.toUiState
 import com.spiderbiggen.tazza.presentation.components.BottomActionBar
 import com.spiderbiggen.tazza.presentation.components.DeleteDialog
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
@@ -47,7 +47,6 @@ import com.spiderbiggen.tazza.presentation.resources.bag_delete_consequence
 import com.spiderbiggen.tazza.presentation.resources.bag_delete_question
 import com.spiderbiggen.tazza.presentation.resources.bag_not_changed
 import com.spiderbiggen.tazza.presentation.resources.go_back
-import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /** What the screen of a bag can ask for. */
@@ -157,7 +156,7 @@ private fun BagContent(
         }
         state.changeError?.let { error -> item(key = "error") { ChangeError(error, errorActions) } }
         brewHistory(
-            BrewsUiState.Content(detail.brews.brews.toImmutableList(), detail.brews.nudge),
+            detail.brews.toUiState(),
             errorActions,
         )
     }

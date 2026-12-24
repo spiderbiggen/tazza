@@ -9,21 +9,24 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.models.BrewerModel
+import com.spiderbiggen.tazza.domain.models.BrewerModelId
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FinerIs
 import com.spiderbiggen.tazza.domain.models.GrindNudge
-import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.TempControl
+import com.spiderbiggen.tazza.domain.models.UserBrewer
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
-import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,7 +36,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 
-class GetEspressoStartTest {
+class GetBrewStartTest {
     private val bean = bean("bean")
     private val espresso = Method(MethodId("espresso"), "Espresso", MethodCategory.Espresso)
     private val pourOver = Method(MethodId("pour-over"), "Pour-over", MethodCategory.Filter)
@@ -80,25 +83,25 @@ class GetEspressoStartTest {
     private val firstBag = Bag(BagId("first"), bean.id)
     private val secondBag = Bag(BagId("second"), bean.id)
 
+    private var brewers = emptyList<OwnBrewer>()
+
+    private fun brewer(id: String, category: MethodCategory) =
+        OwnBrewer(
+            UserBrewer(UserBrewerId(id), BrewerModelId(id)),
+            BrewerModel(BrewerModelId(id), "Brand", id, category, TempControl.Adjustable),
+        )
+
+    /** The part for espresso, which most tests are about. */
+    private val BrewStart.espresso
+        get() = methods.single { it.method.id == this@GetBrewStartTest.espresso.id }
+
     private suspend fun start(id: BeanId = bean.id, bagId: BagId? = null) =
-        GetEspressoStartFromRepositories(
+        GetBrewStartFromRepositories(
                 FakeBeans(listOf(bean).right()),
                 object : MethodRepository {
                     override suspend fun getMethods() = methods
 
                     override suspend fun getOwnMethods() = emptyList<Method>().right()
-                },
-                object : GrinderRepository {
-                    override suspend fun getModels() = listOf(model).right()
-
-                    override suspend fun getOwnGrinders() = grinders
-
-                    override suspend fun saveGrinder(grinder: UserGrinder) = Unit.right()
-
-                    override suspend fun deleteGrinder(id: UserGrinderId) = Unit.right()
-
-                    override suspend fun getReferences(id: UserGrinderId) =
-                        emptyList<GrindReference>().right()
                 },
                 object : BrewRepository {
                     override suspend fun getBrews(beanId: BeanId?) = brews
@@ -106,11 +109,12 @@ class GetEspressoStartTest {
                     override suspend fun saveBrew(brew: Brew) = Unit.right()
                 },
                 FakeBags(bags),
+                { grinders.map { all -> Gear(all.map { OwnGrinder(it, model) }, brewers) } },
             )
             .invoke(id, bagId)
 
     private suspend fun loadedStart(bagId: BagId? = null) =
-        assertIs<Either.Right<EspressoStart>>(start(bagId = bagId)).value
+        assertIs<Either.Right<BrewStart>>(start(bagId = bagId)).value
 
     @Test
     fun `given an earlier espresso when started then its grind and dose are used`() = runTest {
@@ -126,7 +130,18 @@ class GetEspressoStartTest {
                 doseG = 18.0,
             )
         assertEquals(
-            EspressoStart("Bean bean", espresso.id, listOf(expected), kitchen.id),
+            BrewStart(
+                "Bean bean",
+                listOf(
+                    MethodStart(
+                        pourOver,
+                        listOf(expected.copy(grind = null, doseG = null)),
+                        kitchen.id,
+                    ),
+                    MethodStart(espresso, listOf(expected), kitchen.id),
+                ),
+                espresso.id,
+            ),
             loadedStart(),
         )
     }
@@ -137,7 +152,7 @@ class GetEspressoStartTest {
             grinders = listOf(kitchen.copy(calibratedAt = at(2))).right()
             brews = listOf(brew(hour = 1)).right()
 
-            val grinder = loadedStart().grinders.single()
+            val grinder = loadedStart().espresso.grinders.single()
 
             assertNull(grinder.grind)
             assertEquals(18.0, grinder.doseG)
@@ -148,14 +163,14 @@ class GetEspressoStartTest {
         grinders = listOf(kitchen.copy(calibratedAt = at(2))).right()
         brews = listOf(brew(hour = 2)).right()
 
-        assertEquals(GrindSetting(14.0), loadedStart().grinders.single().grind)
+        assertEquals(GrindSetting(14.0), loadedStart().espresso.grinders.single().grind)
     }
 
     @Test
     fun `given no espresso yet when started then grind and dose are empty`() = runTest {
         brews = listOf(brew(hour = 1, method = pourOver)).right()
 
-        val start = loadedStart()
+        val start = loadedStart().espresso
 
         assertEquals(kitchen.id, start.selectedGrinder)
         assertNull(start.grinders.single().grind)
@@ -174,7 +189,7 @@ class GetEspressoStartTest {
                     )
                     .right()
 
-            val grinder = loadedStart().grinders.single()
+            val grinder = loadedStart().espresso.grinders.single()
 
             assertEquals(GrindSetting(12.0) to 17.0, grinder.grind to grinder.doseG)
         }
@@ -189,7 +204,7 @@ class GetEspressoStartTest {
                     )
                     .right()
 
-            val grinder = loadedStart().grinders.single()
+            val grinder = loadedStart().espresso.grinders.single()
 
             assertEquals(GrindSetting(20.0) to 18.0, grinder.grind to grinder.doseG)
         }
@@ -205,7 +220,7 @@ class GetEspressoStartTest {
                     )
                     .right()
 
-            val grinder = loadedStart().grinders.single()
+            val grinder = loadedStart().espresso.grinders.single()
 
             assertEquals(GrindSetting(9.0) to 18.0, grinder.grind to grinder.doseG)
         }
@@ -216,14 +231,14 @@ class GetEspressoStartTest {
             grinders = listOf(kitchen, office).right()
             brews = listOf(brew(hour = 1, beanId = BeanId("other"))).right()
 
-            assertNull(loadedStart().selectedGrinder)
+            assertNull(loadedStart().espresso.selectedGrinder)
         }
 
     @Test
     fun `given no grinder when started then none is selected`() = runTest {
         grinders = emptyList<UserGrinder>().right()
 
-        val start = loadedStart()
+        val start = loadedStart().espresso
 
         assertEquals(emptyList(), start.grinders)
         assertNull(start.selectedGrinder)
@@ -234,7 +249,7 @@ class GetEspressoStartTest {
         grinders = listOf(kitchen, office).right()
         brews = listOf(brew(2, office, setting = 9.0), brew(1, kitchen)).right()
 
-        val start = loadedStart()
+        val start = loadedStart().espresso
 
         assertEquals(office.id, start.selectedGrinder)
         assertEquals(listOf("Kitchen", "Sage Pro"), start.grinders.map { it.name })
@@ -259,7 +274,7 @@ class GetEspressoStartTest {
                     )
                     .right()
 
-            val (first, second) = loadedStart().grinders
+            val (first, second) = loadedStart().espresso.grinders
 
             val finer = GrindNudge(GrindSetting(14.0), BrewRating.Sour, GrindSetting(13.0))
             assertEquals(finer, first.nudge)
@@ -275,7 +290,7 @@ class GetEspressoStartTest {
             val other = BeanId("other")
             brews = listOf(brew(hour = 1, beanId = other, rating = BrewRating.Sour)).right()
 
-            val grinder = loadedStart().grinders.single()
+            val grinder = loadedStart().espresso.grinders.single()
 
             assertEquals(GrindSetting(14.0), grinder.grind)
             assertNull(grinder.nudge)
@@ -285,7 +300,7 @@ class GetEspressoStartTest {
     fun `given several unused grinders when started then none is selected`() = runTest {
         grinders = listOf(kitchen, office).right()
 
-        assertNull(loadedStart().selectedGrinder)
+        assertNull(loadedStart().espresso.selectedGrinder)
     }
 
     @Test
@@ -293,7 +308,8 @@ class GetEspressoStartTest {
         assertEquals(DomainError.NotFound.left(), start(BeanId("gone")))
         grinders = DomainError.Unauthorized.left()
         assertEquals(DomainError.Unauthorized.left(), start())
-        methods = listOf(pourOver).right()
+        grinders = listOf(kitchen).right()
+        methods = emptyList<Method>().right()
         assertIs<DomainError.Unexpected>(start().leftOrNull())
     }
 
@@ -336,6 +352,36 @@ class GetEspressoStartTest {
 
         assertEquals(DomainError.Unavailable().left(), start())
     }
+
+    @Test
+    fun `given a brewer or a brew when started then they decide the method`() = runTest {
+        assertEquals(pourOver.id, loadedStart().selectedMethod)
+
+        brewers = listOf(brewer("gaggia", MethodCategory.Espresso))
+        assertEquals(espresso.id, loadedStart().selectedMethod)
+
+        brews = listOf(brew(2, beanId = BeanId("other")), brew(1, method = pourOver)).right()
+        assertEquals(pourOver.id, loadedStart().selectedMethod)
+    }
+
+    @Test
+    fun `given brewers when started then each method has its own and the last used one`() =
+        runTest {
+            val (v60, kalita) =
+                listOf(
+                    brewer("v60", MethodCategory.Filter),
+                    brewer("kalita", MethodCategory.Filter),
+                )
+            val gaggia = brewer("gaggia", MethodCategory.Espresso)
+            brewers = listOf(v60, gaggia, kalita)
+
+            val (pour, shot) = loadedStart().methods
+            assertEquals(listOf(v60, kalita) to null, pour.brewers to pour.selectedBrewer)
+            assertEquals(listOf(gaggia) to gaggia.brewer.id, shot.brewers to shot.selectedBrewer)
+
+            brews = listOf(brew(1, method = pourOver).copy(brewerId = kalita.brewer.id)).right()
+            assertEquals(kalita.brewer.id, loadedStart().methods.first().selectedBrewer)
+        }
 
     private companion object {
         const val SECONDS_PER_HOUR = 3600L

@@ -7,7 +7,9 @@ import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.brew_dose
 import com.spiderbiggen.tazza.presentation.resources.brew_grind
+import com.spiderbiggen.tazza.presentation.resources.brew_temperature
 import com.spiderbiggen.tazza.presentation.resources.brew_time
+import com.spiderbiggen.tazza.presentation.resources.brew_water
 import com.spiderbiggen.tazza.presentation.resources.brew_yield
 import com.spiderbiggen.tazza.presentation.resources.rating_balanced
 import com.spiderbiggen.tazza.presentation.resources.rating_bitter
@@ -38,14 +40,23 @@ internal fun BrewRating.label(): String =
 internal fun GrindSetting.label(): String =
     listOfNotNull(main, fine).joinToString(" / ", transform = ::formatNumber)
 
-/** What was logged on one line, for example "Grind 14 · 18 g in · 36 g out · 28 s · Sour". */
+/**
+ * What was logged on one line, for example "Espresso · Grind 14 · 18 g in · 36 g out · 28 s ·
+ * Sour".
+ */
 @Composable
-internal fun Brew.summary(): String =
+internal fun Brew.summary(methodName: String?): String =
     listOfNotNull(
+            methodName,
             stringResource(Res.string.brew_grind, grind.label()),
             stringResource(Res.string.brew_dose, formatNumber(doseG)),
             yieldG?.let { stringResource(Res.string.brew_yield, formatNumber(it)) },
-            timeS?.let { stringResource(Res.string.brew_time, formatNumber(it)) },
+            waterG?.let { stringResource(Res.string.brew_water, formatNumber(it)) },
+            waterTempC?.let { stringResource(Res.string.brew_temperature, formatNumber(it)) },
+            timeS?.let {
+                if (it < MINUTE) stringResource(Res.string.brew_time, formatNumber(it))
+                else formatDuration(it)
+            },
             rating?.label(),
         )
         .joinToString(" \u00B7 ")

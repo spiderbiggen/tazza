@@ -101,9 +101,21 @@ class GetBeanBrewsTest {
             )
             .invoke(beanId)
 
+    /** What is loaded without the names of the methods, which most tests are not about. */
+    private suspend fun loadWithoutNames() = load().map { it.copy(methodNames = emptyMap()) }
+
+    @Test
+    fun `given methods when loaded then their names come with the brews`() = runTest {
+        val names = mapOf(pourOver.id to "Pour-over", espresso.id to "Espresso")
+        assertEquals(names, load().getOrNull()?.methodNames)
+
+        methods = DomainError.Unavailable().left()
+        assertEquals(emptyMap(), load().getOrNull()?.methodNames)
+    }
+
     @Test
     fun `given a rated espresso when loaded then its nudge comes with the brews`() = runTest {
-        assertEquals(BeanBrews(listOf(sour), nudge).right(), load())
+        assertEquals(BeanBrews(listOf(sour), nudge).right(), loadWithoutNames())
         assertEquals(listOf<BeanId?>(beanId), requested)
     }
 
@@ -121,7 +133,7 @@ class GetBeanBrewsTest {
         val filter = brew(at = 2, office, pourOver, setting = 40.0, BrewRating.Bitter)
         brews = listOf(filter, sour).right()
 
-        assertEquals(BeanBrews(listOf(filter, sour), nudge).right(), load())
+        assertEquals(BeanBrews(listOf(filter, sour), nudge).right(), loadWithoutNames())
     }
 
     @Test
@@ -131,14 +143,14 @@ class GetBeanBrewsTest {
             brews = listOf(gone, sour).right()
             grinders = listOf(kitchen).right()
 
-            assertEquals(BeanBrews(listOf(gone, sour), nudge = null).right(), load())
+            assertEquals(BeanBrews(listOf(gone, sour), nudge = null).right(), loadWithoutNames())
         }
 
     @Test
     fun `given no brews when loaded then there is no nudge`() = runTest {
         brews = emptyList<Brew>().right()
 
-        assertEquals(BeanBrews(emptyList(), nudge = null).right(), load())
+        assertEquals(BeanBrews(emptyList(), nudge = null).right(), loadWithoutNames())
     }
 
     @Test
@@ -148,13 +160,13 @@ class GetBeanBrewsTest {
             val expected = BeanBrews(listOf(sour), nudge = null).right()
 
             methods = failure
-            assertEquals(expected, load())
+            assertEquals(expected, loadWithoutNames())
             methods = listOf(espresso).right()
             models = failure
-            assertEquals(expected, load())
+            assertEquals(expected, loadWithoutNames())
             models = listOf(model).right()
             grinders = failure
-            assertEquals(expected, load())
+            assertEquals(expected, loadWithoutNames())
         }
 
     @Test

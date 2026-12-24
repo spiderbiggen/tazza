@@ -21,6 +21,8 @@ import com.spiderbiggen.tazza.design.components.RatingStars
 import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.GrindNudge
+import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.usecases.BeanBrews
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorText
@@ -29,6 +31,7 @@ import com.spiderbiggen.tazza.presentation.resources.brews_empty
 import com.spiderbiggen.tazza.presentation.resources.brews_title
 import com.spiderbiggen.tazza.presentation.resources.loading
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /** What the brew section of a bean shows. */
@@ -40,12 +43,20 @@ internal sealed interface BrewsUiState {
 
     /**
      * The user's [brews] of the bean, newest first, which may be empty, and the [nudge] for the
-     * next espresso if there is one.
+     * next espresso if there is one. [methodNames] may miss some.
      */
-    data class Content(val brews: ImmutableList<Brew>, val nudge: GrindNudge? = null) : BrewsUiState
+    data class Content(
+        val brews: ImmutableList<Brew>,
+        val nudge: GrindNudge? = null,
+        val methodNames: Map<MethodId, String> = emptyMap(),
+    ) : BrewsUiState
 
     data class Error(val message: ErrorMessage) : BrewsUiState
 }
+
+/** These brews as they are shown. */
+internal fun BeanBrews.toUiState() =
+    BrewsUiState.Content(brews.toImmutableList(), nudge, methodNames)
 
 /** The brew section as items of a list that also shows the bean. */
 internal fun LazyListScope.brewHistory(
@@ -81,7 +92,9 @@ internal fun LazyListScope.brewHistory(
                     )
                 }
             } else {
-                items(state.brews, key = { it.id.value }) { BrewCard(it) }
+                items(state.brews, key = { it.id.value }) {
+                    BrewCard(it, state.methodNames[it.methodId])
+                }
             }
     }
 }
@@ -96,7 +109,7 @@ private fun BrewsError(message: ErrorMessage, actions: ErrorActions) {
 }
 
 @Composable
-private fun BrewCard(brew: Brew) {
+private fun BrewCard(brew: Brew, methodName: String?) {
     TazzaCard(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
         Column(
             Modifier.padding(TazzaTheme.spacing.md),
@@ -111,7 +124,7 @@ private fun BrewCard(brew: Brew) {
                 brew.score?.let { RatingStars(it) }
             }
             Text(
-                brew.summary(),
+                brew.summary(methodName),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
