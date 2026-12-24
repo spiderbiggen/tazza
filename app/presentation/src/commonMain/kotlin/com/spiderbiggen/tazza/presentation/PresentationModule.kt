@@ -38,6 +38,7 @@ import com.spiderbiggen.tazza.presentation.login.LoginViewModel
 import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
+import com.spiderbiggen.tazza.presentation.timer.TimerViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -69,6 +70,7 @@ val presentationModule = module {
         val source = BrewSource(BeanId(key.beanId), key.bagId?.let(::BagId), key.plan)
         LogBrewViewModel(source, get(), get(), get(), get())
     }
+    viewModel { TimerViewModel(get()) }
     viewModel { BagListViewModel(get(), get()) }
     viewModel { (id: String) -> BagDetailViewModel(BagId(id), get(), get()) }
     viewModel { (key: BagFormKey) ->

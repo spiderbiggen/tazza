@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
 import arrow.core.left
 import arrow.core.right
@@ -357,6 +358,30 @@ class AppTest {
                 "Pour-over \u00B7 Grind 40 \u00B7 15 g in \u00B7 250 g water \u00B7 94 \u00B0C \u00B7 2:45"
             )
             .assertExists()
+    }
+
+    @Test
+    fun `given a timed brew when it is logged then home is shown again`() = runComposeUiTest {
+        bags.bags = listOf(Bag(BagId("open"), BeanId("0"))).right()
+        setContent { App() }
+        onNodeWithText("Start brew").performScrollTo().performClick()
+        onNodeWithText("Home").assertDoesNotExist()
+        onNodeWithText("Start").performClick()
+        mainClock.advanceTimeBy(1_000)
+        onNodeWithText("Pause").performClick()
+        onNodeWithText("Log this brew").performClick()
+        onNodeWithText("How was it?").assertIsDisplayed()
+
+        onNodeWithContentDescription("Go back").performClick()
+        onNodeWithText("Resume").assertIsDisplayed()
+        onNodeWithText("Log this brew").performClick()
+        onNodeWithContentDescription("Grind").performTextInput("14")
+        onNodeWithText("Dose").performScrollTo().performTextInput("18")
+        onNodeWithText("Time").performScrollTo().performTextReplacement("28")
+        onNodeWithText("Save").performClick()
+
+        onNodeWithText("Home").assertIsSelected()
+        assertEquals(28.0, brews.saved.single().timeS)
     }
 
     @Test

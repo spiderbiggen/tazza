@@ -1,11 +1,13 @@
 package com.spiderbiggen.tazza.presentation.brews
 
+import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import kotlinx.serialization.Serializable
 
 /**
  * What the user is going to brew, as Home showed it. It is part of the navigation keys, so it is
  * saved with them. [targetG] is the drink out for espresso and the water in for other methods.
+ * [timeS] is how long it took, once that is known.
  */
 @Serializable
 internal data class BrewPlan(
@@ -19,9 +21,12 @@ internal data class BrewPlan(
     val targetG: Double? = null,
     val waterTempC: Double? = null,
     val timeS: Double? = null,
-)
+) {
+    val grind: GrindSetting?
+        get() = main?.let { GrindSetting(it, fine) }
+}
 
-/** The plan to brew this. The time is left out, because it says how long it should take. */
+/** The plan to brew this. */
 internal fun Recommendation.toPlan() =
     BrewPlan(
         methodId = method.id.value,
