@@ -3,7 +3,7 @@ use crate::images::variants::tests::{file, photo};
 use axum::http::HeaderMap;
 use image::ImageFormat;
 
-fn png(width: u32) -> Vec<u8> {
+pub fn png(width: u32) -> Vec<u8> {
     file(&photo(width, 40), ImageFormat::Png)
 }
 
@@ -33,11 +33,11 @@ async fn upload_as(
     (status, serde_json::from_slice(&body).unwrap_or(Value::Null))
 }
 
-async fn upload(app: &Router, token: &str, file: &[u8]) -> (StatusCode, Value) {
+pub async fn upload(app: &Router, token: &str, file: &[u8]) -> (StatusCode, Value) {
     upload_as(app, Some(token), "file", file).await
 }
 
-async fn get(app: &Router, uri: &str, token: Option<&str>) -> (StatusCode, HeaderMap, Vec<u8>) {
+pub async fn get(app: &Router, uri: &str, token: Option<&str>) -> (StatusCode, HeaderMap, Vec<u8>) {
     let mut request = Request::get(uri);
     if let Some(token) = token {
         request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
@@ -46,7 +46,7 @@ async fn get(app: &Router, uri: &str, token: Option<&str>) -> (StatusCode, Heade
 }
 
 /// An app with the users "a" and "b" and the admin "root", with their tokens.
-async fn setup(pool: Pool) -> (Router, MemoryStore, [String; 3]) {
+pub async fn setup(pool: Pool) -> (Router, MemoryStore, [String; 3]) {
     for (name, is_admin) in [("a", false), ("b", false), ("root", true)] {
         create_user(&pool, &passwords(), name, "pw", is_admin)
             .await

@@ -1202,6 +1202,115 @@
         ]
       }
     },
+    "/v1/export": {
+      "get": {
+        "tags": [
+          "export"
+        ],
+        "summary": "Get all data of the caller, with the shared rows that it refers to.",
+        "description": "Photos are in it by id, see `/v1/export/images.zip`.",
+        "operationId": "get_export",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/export/brews.csv": {
+      "get": {
+        "tags": [
+          "export"
+        ],
+        "summary": "Get the brews of the caller for a spreadsheet, newest first.",
+        "operationId": "get_brews_csv",
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/export/images.zip": {
+      "get": {
+        "tags": [
+          "export"
+        ],
+        "summary": "Get the photos that the caller uploaded or that the beans and roasters in their export show.",
+        "description": "Each is named by its id.",
+        "operationId": "get_images_zip",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/v1/flavor-tags": {
       "get": {
         "tags": [
@@ -4233,6 +4342,27 @@
           }
         }
       },
+      "Export": {
+        "type": "object",
+        "description": "Everything of the caller.",
+        "required": [
+          "exported_at",
+          "username",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/UserRows"
+          },
+          "exported_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "username": {
+            "type": "string"
+          }
+        }
+      },
       "FinerIs": {
         "type": "string",
         "description": "Whether a lower or a higher setting is finer, on every dial of the grinder.",
@@ -5173,121 +5303,32 @@
         ]
       },
       "SyncChanges": {
-        "type": "object",
-        "description": "The rows to add to, or replace in, what a device has of the caller.",
-        "required": [
-          "cursor",
-          "bags",
-          "brews",
-          "recipes",
-          "methods",
-          "user_grinders",
-          "grind_references",
-          "user_brewers",
-          "shared_recipes",
-          "shared_methods",
-          "beans",
-          "roasters",
-          "grinders",
-          "brewers",
-          "deleted"
-        ],
-        "properties": {
-          "bags": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Bag"
-            }
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/UserRows"
           },
-          "beans": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Bean"
-            },
-            "description": "The shared rows that the caller's rows refer to."
-          },
-          "brewers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Brewer"
-            }
-          },
-          "brews": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Brew"
-            }
-          },
-          "cursor": {
-            "type": "string",
-            "format": "date-time",
-            "description": "The `since` of the next request."
-          },
-          "deleted": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DeletedRow"
-            }
-          },
-          "grind_references": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GrinderReferences"
-            },
-            "description": "The references of each of the `user_grinders`."
-          },
-          "grinders": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Grinder"
-            }
-          },
-          "methods": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Method"
-            }
-          },
-          "recipes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Recipe"
-            }
-          },
-          "roasters": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Roaster"
-            },
-            "description": "The roasters of the beans that the caller's rows refer to."
-          },
-          "shared_methods": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Method"
-            },
-            "description": "The built-in ones."
-          },
-          "shared_recipes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Recipe"
-            },
-            "description": "The public recipes of others that are built in or that the caller brewed with."
-          },
-          "user_brewers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/UserBrewer"
-            }
-          },
-          "user_grinders": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/UserGrinder"
+          {
+            "type": "object",
+            "required": [
+              "cursor",
+              "deleted"
+            ],
+            "properties": {
+              "cursor": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The `since` of the next request."
+              },
+              "deleted": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DeletedRow"
+                }
+              }
             }
           }
-        }
+        ],
+        "description": "The rows to add to, or replace in, what a device has of the caller."
       },
       "TempControl": {
         "type": "string",
@@ -5445,6 +5486,110 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "UserRows": {
+        "type": "object",
+        "description": "Rows of the caller, with the shared rows that they refer to.",
+        "required": [
+          "bags",
+          "brews",
+          "recipes",
+          "methods",
+          "user_grinders",
+          "grind_references",
+          "user_brewers",
+          "shared_recipes",
+          "shared_methods",
+          "beans",
+          "roasters",
+          "grinders",
+          "brewers"
+        ],
+        "properties": {
+          "bags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Bag"
+            }
+          },
+          "beans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Bean"
+            },
+            "description": "The shared rows that the caller's rows refer to."
+          },
+          "brewers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Brewer"
+            }
+          },
+          "brews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Brew"
+            }
+          },
+          "grind_references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrinderReferences"
+            },
+            "description": "The references of each of the `user_grinders`."
+          },
+          "grinders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Grinder"
+            }
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Method"
+            }
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recipe"
+            }
+          },
+          "roasters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Roaster"
+            },
+            "description": "The roasters of the beans that the caller's rows refer to."
+          },
+          "shared_methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Method"
+            },
+            "description": "The built-in ones."
+          },
+          "shared_recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recipe"
+            },
+            "description": "The public recipes of others that are built in or that the caller brewed with."
+          },
+          "user_brewers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserBrewer"
+            }
+          },
+          "user_grinders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserGrinder"
+            }
           }
         }
       }

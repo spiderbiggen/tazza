@@ -25,6 +25,7 @@ use crate::shopify::web::{FetchError, Web};
 mod bags;
 mod brews;
 mod catalog;
+mod export;
 mod gear;
 mod images;
 mod imports;
