@@ -50,12 +50,15 @@ import com.spiderbiggen.tazza.presentation.navigation.HomeKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
 import com.spiderbiggen.tazza.presentation.navigation.LoginKey
 import com.spiderbiggen.tazza.presentation.navigation.Navigator
+import com.spiderbiggen.tazza.presentation.navigation.TimerKey
 import com.spiderbiggen.tazza.presentation.navigation.navConfiguration
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.main_bags
 import com.spiderbiggen.tazza.presentation.resources.main_beans
 import com.spiderbiggen.tazza.presentation.resources.main_gear
 import com.spiderbiggen.tazza.presentation.resources.main_home
+import com.spiderbiggen.tazza.presentation.timer.TimerScreen
+import com.spiderbiggen.tazza.presentation.timer.toTimerSetup
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -143,6 +146,11 @@ private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
         WithMainBar(navigator, MainScreen.Home) {
             HomeScreen(
                 HomeLinks(
+                    onStartBrew = {
+                        val bag = it.bag.bag
+                        val key = TimerKey(bag.beanId.value, bag.id.value, it.toTimerSetup())
+                        navigator.open(HomeKey, key)
+                    },
                     onLogBrew = {
                         val bag = it.bag.bag
                         val key = LogBrewKey(bag.beanId.value, bag.id.value, it.toPlan())
@@ -236,7 +244,18 @@ private fun EntryProviderScope<NavKey>.brewEntries(navigator: Navigator) {
             onAddGrinder = {
                 navigator.open(key, GearFormKey(GearKind.Grinder, it.value, isNew = true))
             },
-            onSaved = { navigator.close(key) },
+            onSaved = {
+                navigator.close(key)
+                // The brew that the timer was for is done.
+                (navigator.current as? TimerKey)?.let(navigator::close)
+            },
+        )
+    }
+    entry<TimerKey> { key ->
+        TimerScreen(
+            setup = key.setup,
+            onBack = navigator::goBack,
+            onLog = { navigator.open(key, LogBrewKey(key.beanId, key.bagId, it)) },
         )
     }
 }

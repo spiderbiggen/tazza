@@ -47,6 +47,7 @@ import com.spiderbiggen.tazza.presentation.resources.home_grind_unknown
 import com.spiderbiggen.tazza.presentation.resources.home_no_grinder
 import com.spiderbiggen.tazza.presentation.resources.home_no_recipe
 import com.spiderbiggen.tazza.presentation.resources.home_recommended
+import com.spiderbiggen.tazza.presentation.resources.home_start
 import com.spiderbiggen.tazza.presentation.resources.home_temp
 import com.spiderbiggen.tazza.presentation.resources.home_time
 import com.spiderbiggen.tazza.presentation.resources.home_water
@@ -140,7 +141,7 @@ internal fun RecipeCard(
             RecipeStats(recommendation, isEspresso)
             GrindCard(recommendation, grinders, actions)
             Button(
-                { actions.onLogBrew(recommendation) },
+                { actions.onStartBrew(recommendation) },
                 Modifier.fillMaxWidth(),
                 colors =
                     ButtonDefaults.buttonColors(
@@ -148,7 +149,13 @@ internal fun RecipeCard(
                         contentColor = MaterialTheme.colorScheme.onTertiary,
                     ),
             ) {
-                Text(stringResource(Res.string.log_brew))
+                Text(stringResource(Res.string.home_start))
+            }
+            TextButton({ actions.onLogBrew(recommendation) }, Modifier.fillMaxWidth()) {
+                Text(
+                    stringResource(Res.string.log_brew),
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
             }
         }
     }

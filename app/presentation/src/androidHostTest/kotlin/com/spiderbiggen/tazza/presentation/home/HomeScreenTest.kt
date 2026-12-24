@@ -42,6 +42,7 @@ class HomeScreenTest {
                 onChooseMethod = { calls += "method ${it.value}" },
                 onChooseGrinder = { calls += "grinder ${it.value}" },
                 onRetry = { calls += "retry" },
+                onStartBrew = { calls += "start ${it.recipe?.name}" },
                 onLogBrew = { calls += "log ${it.bag.bag.id.value} ${it.recipe?.name}" },
                 onBeanClick = { calls += "bean ${it.value}" },
                 onChooseBean = { calls += "choose bean" },
@@ -132,6 +133,7 @@ class HomeScreenTest {
         onNode(hasText("House Espresso") and hasClickAction()).performClick()
         onNodeWithText("Pour-over").performClick()
         onNode(hasText("Two Dials") and hasClickAction()).performScrollTo().performClick()
+        onNodeWithText("Start brew").performScrollTo().performClick()
         onNodeWithText("Log brew").performScrollTo().performClick()
         onNode(hasText("22 Dec 2026", substring = true)).performScrollTo().performClick()
 
@@ -140,6 +142,7 @@ class HomeScreenTest {
                 "bag resting",
                 "method pour",
                 "grinder two",
+                "start Classic espresso",
                 "log open Classic espresso",
                 "bean complete",
             ),

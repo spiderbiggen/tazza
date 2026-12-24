@@ -6,8 +6,13 @@ import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.RecipeId
+import com.spiderbiggen.tazza.domain.models.RecipeStep
+import com.spiderbiggen.tazza.domain.models.StepType
 import com.spiderbiggen.tazza.domain.usecases.Home
 import com.spiderbiggen.tazza.domain.usecases.RecentBrew
+import com.spiderbiggen.tazza.domain.usecases.recommend
+import com.spiderbiggen.tazza.presentation.timer.TimerSetup
+import com.spiderbiggen.tazza.presentation.timer.toTimerSetup
 import kotlin.time.Instant
 
 internal val espressoMethod = Method(MethodId("espresso"), "Espresso", MethodCategory.Espresso)
@@ -38,6 +43,13 @@ private val pourOverRecipe =
         timeS = 165.0,
         restDays = 21..40,
         grindRanges = listOf(GrindRange(aliasedModel.id, 38.0, 46.0)),
+        steps =
+            listOf(
+                RecipeStep(StepType.Bloom, 0.0, 45.0, "Wet all grounds, swirl"),
+                RecipeStep(StepType.Pour, 40.0, 150.0, "Slow spiral from the centre out"),
+                RecipeStep(StepType.Pour, 85.0, 250.0),
+                RecipeStep(StepType.Wait, 130.0, note = "Let it drain"),
+            ),
     )
 
 /** The last brew with the first bag was a sour espresso at 14 on the kitchen grinder. */
@@ -62,3 +74,7 @@ internal val sampleHome: Home = run {
         recipes = listOf(espressoRecipe, pourOverRecipe),
     )
 }
+
+/** The timer for the pour-over of [sampleHome]. */
+internal val sampleSetup: TimerSetup =
+    checkNotNull(sampleHome.recommend(methodId = pourOverMethod.id)).toTimerSetup()
