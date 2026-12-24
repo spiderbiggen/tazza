@@ -77,3 +77,10 @@ The release workflow SHALL offer a manual run that builds the image and the sign
 #### Scenario: Manual run
 - **WHEN** the workflow is started by hand
 - **THEN** the image and the APK are built, and no image, release or deployment follows
+
+### Requirement: Published admin view
+A release SHALL publish the admin view as the image `tazza-admin` for amd64 and arm64, with the same tags as the API image.
+
+#### Scenario: Stable tag
+- **WHEN** the tag `v0.4.0` is pushed
+- **THEN** `ghcr.io/spiderbiggen/tazza-admin:0.4.0` has the admin view of that version
