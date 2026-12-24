@@ -1,10 +1,10 @@
 use crate::AppState;
 use crate::application::catalog::{self, CatalogKind};
 use crate::error::{Error, ErrorBody};
-use crate::http::session::Session;
-use crate::http::{CatalogDeleteResponses, Deleted, put_response};
+use crate::http::session::{EditedAt, Editor};
+use crate::http::{CatalogDeleteResponses, Deleted, ListQuery, put_response};
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use data::models;
 use jiff::Timestamp;
@@ -67,11 +67,12 @@ impl From<RoasterFields> for models::RoasterFields {
 }
 
 /// List roasters.
-#[utoipa::path(get, path = "/v1/roasters", operation_id = "list_roasters", tag = "catalog", responses((status = 200, body = Vec<Roaster>)))]
+#[utoipa::path(get, path = "/v1/roasters", operation_id = "list_roasters", tag = "catalog", params(ListQuery), responses((status = 200, body = Vec<Roaster>)))]
 pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
+    Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<Roaster>>, Error> {
-    let roasters = catalog::list_roasters(&pool).await?;
+    let roasters = catalog::list_roasters(&pool, &query.into()).await?;
     Ok(Json(roasters.into_iter().map(Into::into).collect()))
 }
 
@@ -96,7 +97,7 @@ pub async fn get(
 #[utoipa::path(
     put,
     path = "/v1/roasters/{id}", operation_id = "put_roaster", tag = "catalog",
-    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`.")),
+    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = RoasterFields,
     security(("bearer" = [])),
     responses(
@@ -105,16 +106,17 @@ pub async fn get(
         (status = 401, body = ErrorBody),
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, description = "A later edit is stored", body = ErrorBody),
         (status = 422, body = ErrorBody),
     )
 )]
 pub async fn put(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<RoasterFields>,
 ) -> Result<(StatusCode, Json<Roaster>), Error> {
-    let roaster = catalog::put_roaster(&pool, &user, id, request.into()).await?;
+    let roaster = catalog::put_roaster(&pool, &edit, id, request.into()).await?;
     Ok(put_response(roaster))
 }
 
@@ -124,15 +126,15 @@ pub async fn put(
 #[utoipa::path(
     delete,
     path = "/v1/roasters/{id}", operation_id = "delete_roaster", tag = "catalog",
-    params(("id" = Uuid, Path)),
+    params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(CatalogDeleteResponses)
 )]
 pub async fn delete(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<Deleted, Error> {
-    catalog::delete(&pool, &user, CatalogKind::Roaster, id).await?;
+    catalog::delete(&pool, &edit, CatalogKind::Roaster, id).await?;
     Ok(Deleted)
 }

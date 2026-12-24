@@ -28,4 +28,5 @@ WHERE owner_id = $1
   AND ($4::uuid IS NULL OR method_id = $4)
   AND ($5::timestamptz IS NULL OR brewed_at >= $5)
   AND ($6::timestamptz IS NULL OR brewed_at < $6)
+  AND ($7::timestamptz IS NULL OR changed_at > $7)
 ORDER BY brewed_at DESC, id DESC

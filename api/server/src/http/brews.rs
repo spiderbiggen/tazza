@@ -2,7 +2,7 @@ use crate::AppState;
 use crate::application::brews;
 use crate::error::{Error, ErrorBody};
 use crate::http::put_response;
-use crate::http::session::Session;
+use crate::http::session::{EditedAt, Editor, Session};
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -211,6 +211,9 @@ pub struct BrewQuery {
     /// Only brews made before this moment.
     #[param(value_type = Option<String>, format = DateTime)]
     to: Option<Timestamp>,
+    /// Only brews that were stored after this moment. It does not tell which were deleted.
+    #[param(value_type = Option<String>, format = DateTime)]
+    updated_since: Option<Timestamp>,
 }
 
 impl From<BrewQuery> for models::BrewFilter {
@@ -221,6 +224,7 @@ impl From<BrewQuery> for models::BrewFilter {
             method_id: query.method_id,
             from: query.from.map(Into::into),
             to: query.to.map(Into::into),
+            changed_since: query.updated_since.map(Into::into),
         }
     }
 }
@@ -249,7 +253,7 @@ pub async fn list(
 #[utoipa::path(
     put,
     path = "/v1/brews/{id}", operation_id = "put_brew", tag = "brews",
-    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`.")),
+    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = BrewFields,
     security(("bearer" = [])),
     responses(
@@ -257,15 +261,16 @@ pub async fn list(
         (status = 201, description = "Created", body = Brew),
         (status = 401, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, description = "A later edit is stored", body = ErrorBody),
         (status = 422, body = ErrorBody),
     )
 )]
 pub async fn put(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<BrewFields>,
 ) -> Result<(StatusCode, Json<Brew>), Error> {
-    let brew = brews::put(&pool, &user, id, request.into()).await?;
+    let brew = brews::put(&pool, &edit, id, request.into()).await?;
     Ok(put_response(brew))
 }

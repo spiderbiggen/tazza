@@ -8,9 +8,11 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
-use serde::Serialize;
+use data::models::RowFilter;
+use jiff::Timestamp;
+use serde::{Deserialize, Serialize};
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
-use utoipa::{IntoResponses, Modify, OpenApi, ToSchema};
+use utoipa::{IntoParams, IntoResponses, Modify, OpenApi, ToSchema};
 
 mod bags;
 mod beans;
@@ -27,6 +29,7 @@ mod origins;
 mod recipes;
 mod roasters;
 pub mod session;
+mod sync;
 mod tokens;
 mod user_brewers;
 mod user_grinders;
@@ -73,6 +76,8 @@ enum DeleteResponses {
     Unauthorized(ErrorBody),
     #[response(status = 404)]
     NotFound(ErrorBody),
+    #[response(status = 409, description = "A later edit is stored")]
+    Outdated(ErrorBody),
 }
 
 /// The documented responses of deleting a shared row.
@@ -87,8 +92,35 @@ enum CatalogDeleteResponses {
     Forbidden(ErrorBody),
     #[response(status = 404)]
     NotFound(ErrorBody),
-    #[response(status = 409, description = "Something still refers to it")]
+    #[response(
+        status = 409,
+        description = "Something still refers to it, or a later edit is stored"
+    )]
     InUse(ErrorBody),
+}
+
+/// What every list can be narrowed to.
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+struct ListQuery {
+    /// Only rows that were stored after this moment. It does not tell which were deleted.
+    #[param(value_type = Option<String>, format = DateTime)]
+    updated_since: Option<Timestamp>,
+}
+
+impl ListQuery {
+    fn changed_since(&self) -> Option<data::Timestamp> {
+        self.updated_since.map(Into::into)
+    }
+}
+
+impl From<ListQuery> for RowFilter {
+    fn from(query: ListQuery) -> Self {
+        Self {
+            changed_since: query.changed_since(),
+            ids: None,
+        }
+    }
 }
 
 struct BearerAuth;
@@ -159,6 +191,7 @@ impl Modify for BearerAuth {
         bags::delete,
         brews::list,
         brews::put,
+        sync::get,
     ),
     components(schemas(Health, ErrorBody)),
     modifiers(&BearerAuth)
@@ -240,5 +273,6 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/bags/{id}", put(bags::put).delete(bags::delete))
         .route("/v1/brews", get(brews::list))
         .route("/v1/brews/{id}", put(brews::put))
+        .route("/v1/sync", get(sync::get))
         .with_state(state)
 }

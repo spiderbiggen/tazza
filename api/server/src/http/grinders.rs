@@ -1,10 +1,10 @@
 use crate::AppState;
 use crate::application::catalog::{self, CatalogKind};
 use crate::error::{Error, ErrorBody};
-use crate::http::session::Session;
-use crate::http::{CatalogDeleteResponses, Deleted, put_response};
+use crate::http::session::{EditedAt, Editor};
+use crate::http::{CatalogDeleteResponses, Deleted, ListQuery, put_response};
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use data::models;
 use serde::{Deserialize, Serialize};
@@ -158,11 +158,12 @@ impl From<GrinderFields> for models::GrinderFields {
 }
 
 /// List the grinder models.
-#[utoipa::path(get, path = "/v1/grinders", operation_id = "list_grinders", tag = "catalog", responses((status = 200, body = Vec<Grinder>)))]
+#[utoipa::path(get, path = "/v1/grinders", operation_id = "list_grinders", tag = "catalog", params(ListQuery), responses((status = 200, body = Vec<Grinder>)))]
 pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
+    Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<Grinder>>, Error> {
-    let grinders = catalog::list_grinders(&pool).await?;
+    let grinders = catalog::list_grinders(&pool, &query.into()).await?;
     Ok(Json(grinders.into_iter().map(Into::into).collect()))
 }
 
@@ -188,7 +189,7 @@ pub async fn get(
 #[utoipa::path(
     put,
     path = "/v1/grinders/{id}", operation_id = "put_grinder", tag = "catalog",
-    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`.")),
+    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = GrinderFields,
     security(("bearer" = [])),
     responses(
@@ -197,16 +198,17 @@ pub async fn get(
         (status = 401, body = ErrorBody),
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, description = "A later edit is stored", body = ErrorBody),
         (status = 422, body = ErrorBody),
     )
 )]
 pub async fn put(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<GrinderFields>,
 ) -> Result<(StatusCode, Json<Grinder>), Error> {
-    let grinder = catalog::put_grinder(&pool, &user, id, request.into()).await?;
+    let grinder = catalog::put_grinder(&pool, &edit, id, request.into()).await?;
     Ok(put_response(grinder))
 }
 
@@ -216,15 +218,15 @@ pub async fn put(
 #[utoipa::path(
     delete,
     path = "/v1/grinders/{id}", operation_id = "delete_grinder", tag = "catalog",
-    params(("id" = Uuid, Path)),
+    params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(CatalogDeleteResponses)
 )]
 pub async fn delete(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<Deleted, Error> {
-    catalog::delete(&pool, &user, CatalogKind::Grinder, id).await?;
+    catalog::delete(&pool, &edit, CatalogKind::Grinder, id).await?;
     Ok(Deleted)
 }

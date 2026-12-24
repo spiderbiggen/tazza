@@ -1,9 +1,9 @@
 //! The bags of beans a user bought.
 
-use crate::application::{PersonalError, Put};
+use crate::application::{Edit, PersonalError, Put};
 use crate::auth::SessionUser;
 use data::models::{Bag, BagFields};
-use data::{Pool, Uuid};
+use data::{Pool, Timestamp, Uuid};
 use tracing::instrument;
 
 #[instrument(name = "application.bags.list", skip_all, fields(user_id = %user.id))]
@@ -11,21 +11,23 @@ pub async fn list(
     pool: &Pool,
     user: &SessionUser,
     bean_id: Option<Uuid>,
+    changed_since: Option<Timestamp>,
 ) -> Result<Vec<Bag>, PersonalError> {
-    Ok(data::bags::list(pool, user.id, bean_id).await?)
+    Ok(data::bags::list(pool, user.id, bean_id, changed_since).await?)
 }
 
 /// Adds a bag, or replaces its fields when the id exists. The bean of an existing bag cannot
 /// change, because its brews are of that bean.
-#[instrument(name = "application.bags.put", skip_all, fields(bag_id = %id, user_id = %user.id))]
+#[instrument(name = "application.bags.put", skip_all, fields(bag_id = %id, user_id = %edit.user.id))]
 pub async fn put(
     pool: &Pool,
-    user: &SessionUser,
+    edit: &Edit,
     id: Uuid,
     fields: BagFields,
 ) -> Result<Put<Bag>, PersonalError> {
+    let user = &edit.user;
     check(&fields).map_err(PersonalError::Invalid)?;
-    let mut transaction = data::begin(pool).await?;
+    let mut transaction = edit.begin(pool).await?;
     // Inserting first leaves no gap in which a simultaneous request can take the id.
     let created = data::bags::insert(&mut *transaction, id, user.id, &fields).await?;
     if !created {
@@ -47,9 +49,12 @@ pub async fn put(
 }
 
 /// Deletes a bag. Its brews stay as they are.
-#[instrument(name = "application.bags.delete", skip_all, fields(bag_id = %id, user_id = %user.id))]
-pub async fn delete(pool: &Pool, user: &SessionUser, id: Uuid) -> Result<(), PersonalError> {
-    Ok(data::bags::delete(pool, id, user.id).await?)
+#[instrument(name = "application.bags.delete", skip_all, fields(bag_id = %id, user_id = %edit.user.id))]
+pub async fn delete(pool: &Pool, edit: &Edit, id: Uuid) -> Result<(), PersonalError> {
+    let user = &edit.user;
+    let mut transaction = edit.begin(pool).await?;
+    data::bags::delete(&mut *transaction, id, user.id).await?;
+    Ok(data::commit(transaction).await?)
 }
 
 fn check(fields: &BagFields) -> Result<(), &'static str> {

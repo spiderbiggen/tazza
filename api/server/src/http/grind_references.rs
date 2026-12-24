@@ -2,7 +2,7 @@ use crate::AppState;
 use crate::application::gear;
 use crate::error::{Error, ErrorBody};
 use crate::http::brews::GrindSetting;
-use crate::http::session::Session;
+use crate::http::session::{EditedAt, Editor, Session};
 use axum::Json;
 use axum::extract::{Path, State};
 use data::models;
@@ -91,23 +91,24 @@ pub async fn list(
 #[utoipa::path(
     put,
     path = "/v1/me/grinders/{id}/references", operation_id = "put_grind_references", tag = "gear",
-    params(("id" = Uuid, Path)),
+    params(("id" = Uuid, Path), EditedAt),
     request_body = Vec<GrindReference>,
     security(("bearer" = [])),
     responses(
         (status = 200, body = Vec<GrindReference>),
         (status = 401, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, description = "A later edit is stored", body = ErrorBody),
         (status = 422, body = ErrorBody),
     )
 )]
 pub async fn put(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<Vec<GrindReference>>,
 ) -> Result<Json<Vec<GrindReference>>, Error> {
     let references = request.into_iter().map(Into::into).collect();
-    let stored = gear::replace_references(&pool, &user, id, references).await?;
+    let stored = gear::replace_references(&pool, &edit, id, references).await?;
     Ok(Json(stored.into_iter().map(Into::into).collect()))
 }

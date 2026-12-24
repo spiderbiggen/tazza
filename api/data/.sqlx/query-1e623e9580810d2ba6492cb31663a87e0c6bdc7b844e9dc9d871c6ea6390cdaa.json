@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- The built-in methods when $1 is NULL, or else the methods of that owner.\nSELECT id, name, category AS \"category: MethodCategory\"\nFROM method\nWHERE owner_id IS NOT DISTINCT FROM $1\n  AND deleted_at IS NULL\nORDER BY name, id\n",
+  "query": "-- The built-in methods when $1 is NULL, or else the methods of that owner.\nSELECT id, name, category AS \"category: MethodCategory\"\nFROM method\nWHERE owner_id IS NOT DISTINCT FROM $1\n  AND deleted_at IS NULL\n  AND ($2::timestamptz IS NULL OR changed_at > $2)\nORDER BY name, id\n",
   "describe": {
     "columns": [
       {
@@ -39,7 +39,8 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Timestamptz"
       ]
     },
     "nullable": [
@@ -48,5 +49,5 @@
       false
     ]
   },
-  "hash": "9722a3f73b6269d6237611ef21d62ab1366f66000423a8bcd123af00706c6cb8"
+  "hash": "1e623e9580810d2ba6492cb31663a87e0c6bdc7b844e9dc9d871c6ea6390cdaa"
 }

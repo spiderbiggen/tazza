@@ -1,20 +1,27 @@
-use crate::Error;
 use crate::models::{Bag, BagFields};
+use crate::{Error, Timestamp};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
 
-/// The owner's bags, optionally of one bean, the latest roast date first and bags without one last.
+/// The owner's bags, optionally of one bean or stored after `changed_since`, the latest roast date first and bags without one last.
 #[instrument(name = "data.bags.list", skip_all)]
 pub async fn list<'e, E>(
     executor: E,
     owner_id: Uuid,
     bean_id: Option<Uuid>,
+    changed_since: Option<Timestamp>,
 ) -> Result<Vec<Bag>, Error>
 where
     E: Executor<'e, Database = Postgres>,
 {
-    let query = sqlx::query_file_as!(Bag, "queries/bags/list.sql", owner_id, bean_id);
+    let query = sqlx::query_file_as!(
+        Bag,
+        "queries/bags/list.sql",
+        owner_id,
+        bean_id,
+        changed_since as _
+    );
     Ok(query.fetch_all(executor).await?)
 }
 

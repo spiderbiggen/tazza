@@ -2,10 +2,10 @@ use crate::AppState;
 use crate::application::catalog::{self, CatalogKind};
 use crate::error::{Error, ErrorBody};
 use crate::http::methods::MethodCategory;
-use crate::http::session::Session;
-use crate::http::{CatalogDeleteResponses, Deleted, put_response};
+use crate::http::session::{EditedAt, Editor};
+use crate::http::{CatalogDeleteResponses, Deleted, ListQuery, put_response};
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use data::models;
 use serde::{Deserialize, Serialize};
@@ -103,11 +103,12 @@ impl From<BrewerFields> for models::BrewerFields {
 }
 
 /// List the brewer models.
-#[utoipa::path(get, path = "/v1/brewers", operation_id = "list_brewers", tag = "catalog", responses((status = 200, body = Vec<Brewer>)))]
+#[utoipa::path(get, path = "/v1/brewers", operation_id = "list_brewers", tag = "catalog", params(ListQuery), responses((status = 200, body = Vec<Brewer>)))]
 pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
+    Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<Brewer>>, Error> {
-    let brewers = catalog::list_brewers(&pool).await?;
+    let brewers = catalog::list_brewers(&pool, &query.into()).await?;
     Ok(Json(brewers.into_iter().map(Into::into).collect()))
 }
 
@@ -133,7 +134,7 @@ pub async fn get(
 #[utoipa::path(
     put,
     path = "/v1/brewers/{id}", operation_id = "put_brewer", tag = "catalog",
-    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`.")),
+    params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = BrewerFields,
     security(("bearer" = [])),
     responses(
@@ -142,16 +143,17 @@ pub async fn get(
         (status = 401, body = ErrorBody),
         (status = 403, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 409, description = "A later edit is stored", body = ErrorBody),
         (status = 422, body = ErrorBody),
     )
 )]
 pub async fn put(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
     Json(request): Json<BrewerFields>,
 ) -> Result<(StatusCode, Json<Brewer>), Error> {
-    let brewer = catalog::put_brewer(&pool, &user, id, request.into()).await?;
+    let brewer = catalog::put_brewer(&pool, &edit, id, request.into()).await?;
     Ok(put_response(brewer))
 }
 
@@ -161,15 +163,15 @@ pub async fn put(
 #[utoipa::path(
     delete,
     path = "/v1/brewers/{id}", operation_id = "delete_brewer", tag = "catalog",
-    params(("id" = Uuid, Path)),
+    params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(CatalogDeleteResponses)
 )]
 pub async fn delete(
-    Session(user): Session,
+    Editor(edit): Editor,
     State(AppState { pool, .. }): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<Deleted, Error> {
-    catalog::delete(&pool, &user, CatalogKind::Brewer, id).await?;
+    catalog::delete(&pool, &edit, CatalogKind::Brewer, id).await?;
     Ok(Deleted)
 }

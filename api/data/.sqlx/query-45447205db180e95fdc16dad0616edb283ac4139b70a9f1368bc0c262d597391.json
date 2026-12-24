@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,\n       grinder_id,\n       nickname,\n       calibrated_at AS \"calibrated_at: jiff_sqlx::Timestamp\",\n       notes,\n       created_at AS \"created_at: jiff_sqlx::Timestamp\",\n       updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM user_grinder\nWHERE owner_id = $1\n  AND deleted_at IS NULL\nORDER BY created_at, id\n",
+  "query": "SELECT id, name, country, website, logo_image_id, created_by, created_at AS \"created_at: jiff_sqlx::Timestamp\", updated_at AS \"updated_at: jiff_sqlx::Timestamp\"\nFROM roaster\nWHERE deleted_at IS NULL\n  AND ($1::timestamptz IS NULL OR changed_at > $1)\n  AND ($2::uuid[] IS NULL OR id = ANY ($2))\nORDER BY name, id\n",
   "describe": {
     "columns": [
       {
@@ -9,73 +9,84 @@
         "type_info": "Uuid",
         "origin": {
           "Table": {
-            "table": "user_grinder",
+            "table": "roaster",
             "name": "id"
           }
         }
       },
       {
         "ordinal": 1,
-        "name": "grinder_id",
-        "type_info": "Uuid",
+        "name": "name",
+        "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "user_grinder",
-            "name": "grinder_id"
+            "table": "roaster",
+            "name": "name"
           }
         }
       },
       {
         "ordinal": 2,
-        "name": "nickname",
+        "name": "country",
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "user_grinder",
-            "name": "nickname"
+            "table": "roaster",
+            "name": "country"
           }
         }
       },
       {
         "ordinal": 3,
-        "name": "calibrated_at: jiff_sqlx::Timestamp",
-        "type_info": "Timestamptz",
+        "name": "website",
+        "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "user_grinder",
-            "name": "calibrated_at"
+            "table": "roaster",
+            "name": "website"
           }
         }
       },
       {
         "ordinal": 4,
-        "name": "notes",
-        "type_info": "Text",
+        "name": "logo_image_id",
+        "type_info": "Uuid",
         "origin": {
           "Table": {
-            "table": "user_grinder",
-            "name": "notes"
+            "table": "roaster",
+            "name": "logo_image_id"
           }
         }
       },
       {
         "ordinal": 5,
-        "name": "created_at: jiff_sqlx::Timestamp",
-        "type_info": "Timestamptz",
+        "name": "created_by",
+        "type_info": "Uuid",
         "origin": {
           "Table": {
-            "table": "user_grinder",
-            "name": "created_at"
+            "table": "roaster",
+            "name": "created_by"
           }
         }
       },
       {
         "ordinal": 6,
+        "name": "created_at: jiff_sqlx::Timestamp",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "roaster",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
         "name": "updated_at: jiff_sqlx::Timestamp",
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
-            "table": "user_grinder",
+            "table": "roaster",
             "name": "updated_at"
           }
         }
@@ -83,7 +94,8 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Timestamptz",
+        "UuidArray"
       ]
     },
     "nullable": [
@@ -93,8 +105,9 @@
       true,
       true,
       false,
+      false,
       false
     ]
   },
-  "hash": "5971b209dbb8246bf7d842325b8576ff08fc548ff7ef569f2476f435ee665584"
+  "hash": "45447205db180e95fdc16dad0616edb283ac4139b70a9f1368bc0c262d597391"
 }

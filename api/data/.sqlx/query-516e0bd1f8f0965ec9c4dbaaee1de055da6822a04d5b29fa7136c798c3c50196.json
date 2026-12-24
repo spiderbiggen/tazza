@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,\n       brand,\n       name,\n       aliases,\n       category AS \"category: MethodCategory\",\n       temp_control AS \"temp_control: TempControl\",\n       notes,\n       created_by\nFROM brewer\nWHERE deleted_at IS NULL\nORDER BY brand, name, id\n",
+  "query": "SELECT id,\n       brand,\n       name,\n       aliases,\n       category AS \"category: MethodCategory\",\n       temp_control AS \"temp_control: TempControl\",\n       notes,\n       created_by\nFROM brewer\nWHERE deleted_at IS NULL\n  AND ($1::timestamptz IS NULL OR changed_at > $1)\n  AND ($2::uuid[] IS NULL OR id = ANY ($2))\nORDER BY brand, name, id\n",
   "describe": {
     "columns": [
       {
@@ -93,7 +93,10 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Timestamptz",
+        "UuidArray"
+      ]
     },
     "nullable": [
       false,
@@ -106,5 +109,5 @@
       true
     ]
   },
-  "hash": "e2070815644fef69ce69bd2081e7a31ecec4fa4cbb9f06821951f68dfb68fa37"
+  "hash": "516e0bd1f8f0965ec9c4dbaaee1de055da6822a04d5b29fa7136c798c3c50196"
 }

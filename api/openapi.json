@@ -125,6 +125,19 @@
               ],
               "format": "uuid"
             }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only bags that were stored after this moment. It does not tell which were deleted.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "responses": {
@@ -174,6 +187,19 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
             }
           }
         ],
@@ -226,6 +252,16 @@
               }
             }
           },
+          "409": {
+            "description": "A later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "content": {
               "application/json": {
@@ -257,6 +293,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "responses": {
@@ -273,6 +322,16 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A later edit is stored",
             "content": {
               "application/json": {
                 "schema": {
@@ -381,6 +440,19 @@
                 "null"
               ]
             }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only beans that were stored after this moment. It does not tell which were deleted.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "responses": {
@@ -455,6 +527,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "requestBody": {
@@ -515,6 +600,16 @@
               }
             }
           },
+          "409": {
+            "description": "A later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "content": {
               "application/json": {
@@ -546,6 +641,19 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
             }
           }
         ],
@@ -581,7 +689,7 @@
             }
           },
           "409": {
-            "description": "Something still refers to it",
+            "description": "Something still refers to it, or a later edit is stored",
             "content": {
               "application/json": {
                 "schema": {
@@ -605,6 +713,18 @@
         ],
         "summary": "List the brewer models.",
         "operationId": "list_brewers",
+        "parameters": [
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only rows that were stored after this moment. It does not tell which were deleted.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -677,6 +797,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "requestBody": {
@@ -737,6 +870,16 @@
               }
             }
           },
+          "409": {
+            "description": "A later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "content": {
               "application/json": {
@@ -768,6 +911,19 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
             }
           }
         ],
@@ -803,7 +959,7 @@
             }
           },
           "409": {
-            "description": "Something still refers to it",
+            "description": "Something still refers to it, or a later edit is stored",
             "content": {
               "application/json": {
                 "schema": {
@@ -892,6 +1048,19 @@
               ],
               "format": "date-time"
             }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only brews that were stored after this moment. It does not tell which were deleted.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "responses": {
@@ -942,6 +1111,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "requestBody": {
@@ -985,6 +1167,16 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A later edit is stored",
             "content": {
               "application/json": {
                 "schema": {
@@ -1040,6 +1232,18 @@
         ],
         "summary": "List the grinder models.",
         "operationId": "list_grinders",
+        "parameters": [
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only rows that were stored after this moment. It does not tell which were deleted.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -1112,6 +1316,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "requestBody": {
@@ -1172,6 +1389,16 @@
               }
             }
           },
+          "409": {
+            "description": "A later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "content": {
               "application/json": {
@@ -1203,6 +1430,19 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
             }
           }
         ],
@@ -1238,7 +1478,7 @@
             }
           },
           "409": {
-            "description": "Something still refers to it",
+            "description": "Something still refers to it, or a later edit is stored",
             "content": {
               "application/json": {
                 "schema": {
@@ -1480,7 +1720,7 @@
             }
           },
           "409": {
-            "description": "Something still refers to it",
+            "description": "Something still refers to it, or a later edit is stored",
             "content": {
               "application/json": {
                 "schema": {
@@ -1680,6 +1920,18 @@
         ],
         "summary": "List the caller's brewers.",
         "operationId": "list_user_brewers",
+        "parameters": [
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only rows that were stored after this moment. It does not tell which were deleted.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -1727,6 +1979,19 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
             }
           }
         ],
@@ -1779,6 +2044,16 @@
               }
             }
           },
+          "409": {
+            "description": "A later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "content": {
               "application/json": {
@@ -1810,6 +2085,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "responses": {
@@ -1833,6 +2121,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "A later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1849,6 +2147,18 @@
         ],
         "summary": "List the caller's grinders.",
         "operationId": "list_user_grinders",
+        "parameters": [
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only rows that were stored after this moment. It does not tell which were deleted.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -1896,6 +2206,19 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
             }
           }
         ],
@@ -1948,6 +2271,16 @@
               }
             }
           },
+          "409": {
+            "description": "A later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "content": {
               "application/json": {
@@ -1979,6 +2312,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "responses": {
@@ -1995,6 +2341,16 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A later edit is stored",
             "content": {
               "application/json": {
                 "schema": {
@@ -2083,6 +2439,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "requestBody": {
@@ -2129,6 +2498,16 @@
               }
             }
           },
+          "409": {
+            "description": "A later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2153,6 +2532,18 @@
         ],
         "summary": "List the caller's own brew methods, without the built-in ones.",
         "operationId": "list_user_methods",
+        "parameters": [
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only rows that were stored after this moment. It does not tell which were deleted.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -2200,6 +2591,19 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
             }
           }
         ],
@@ -2252,6 +2656,16 @@
               }
             }
           },
+          "409": {
+            "description": "A later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2283,6 +2697,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "responses": {
@@ -2299,6 +2726,16 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A later edit is stored",
             "content": {
               "application/json": {
                 "schema": {
@@ -2334,6 +2771,19 @@
                 "null"
               ],
               "format": "uuid"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only recipes that were stored after this moment. It does not tell which were deleted.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
             }
           }
         ],
@@ -2384,6 +2834,19 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
             }
           }
         ],
@@ -2436,6 +2899,16 @@
               }
             }
           },
+          "409": {
+            "description": "A later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2467,6 +2940,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "responses": {
@@ -2490,6 +2976,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "A later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2506,6 +3002,18 @@
         ],
         "summary": "List the built-in brew methods.",
         "operationId": "list_methods",
+        "parameters": [
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only rows that were stored after this moment. It does not tell which were deleted.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -2577,6 +3085,19 @@
               ],
               "format": "uuid"
             }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only recipes that were stored after this moment. It does not tell which were deleted.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "responses": {
@@ -2642,6 +3163,18 @@
         ],
         "summary": "List roasters.",
         "operationId": "list_roasters",
+        "parameters": [
+          {
+            "name": "updated_since",
+            "in": "query",
+            "description": "Only rows that were stored after this moment. It does not tell which were deleted.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -2714,6 +3247,19 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
           }
         ],
         "requestBody": {
@@ -2774,6 +3320,16 @@
               }
             }
           },
+          "409": {
+            "description": "A later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2805,6 +3361,19 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "Edited-At",
+            "in": "header",
+            "description": "When the user made this edit, if that was earlier. Responds 409 when a later edit is stored.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
             }
           }
         ],
@@ -2840,7 +3409,54 @@
             }
           },
           "409": {
-            "description": "Something still refers to it",
+            "description": "Something still refers to it, or a later edit is stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/v1/sync": {
+      "get": {
+        "tags": [
+          "sync"
+        ],
+        "summary": "Get what changed in the caller's rows, with the shared rows that they refer to.",
+        "description": "A row may be returned again when it did not change.",
+        "operationId": "get_changes",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "description": "The `cursor` of the previous response. Without it everything is returned.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncChanges"
+                }
+              }
+            }
+          },
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3564,6 +4180,24 @@
           }
         }
       },
+      "DeletedRow": {
+        "type": "object",
+        "description": "A row of the caller that was deleted.",
+        "required": [
+          "kind",
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "description": "What it was: `bag`, `brew`, `recipe`, `method`, `user_grinder` or `user_brewer`."
+          }
+        }
+      },
       "DialRange": {
         "type": "object",
         "description": "The settings a dial has.",
@@ -3814,6 +4448,26 @@
           },
           "setting_type": {
             "$ref": "#/components/schemas/SettingType"
+          }
+        }
+      },
+      "GrinderReferences": {
+        "type": "object",
+        "description": "All references of one grinder.",
+        "required": [
+          "user_grinder_id",
+          "references"
+        ],
+        "properties": {
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrindReference"
+            }
+          },
+          "user_grinder_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -4517,6 +5171,109 @@
           "extract",
           "stop"
         ]
+      },
+      "SyncChanges": {
+        "type": "object",
+        "description": "The rows to add to, or replace in, what a device has of the caller.",
+        "required": [
+          "cursor",
+          "bags",
+          "brews",
+          "recipes",
+          "methods",
+          "user_grinders",
+          "grind_references",
+          "user_brewers",
+          "beans",
+          "roasters",
+          "grinders",
+          "brewers",
+          "deleted"
+        ],
+        "properties": {
+          "bags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Bag"
+            }
+          },
+          "beans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Bean"
+            },
+            "description": "The shared rows that the caller's rows refer to."
+          },
+          "brewers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Brewer"
+            }
+          },
+          "brews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Brew"
+            }
+          },
+          "cursor": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The `since` of the next request."
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeletedRow"
+            }
+          },
+          "grind_references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrinderReferences"
+            },
+            "description": "The references of each of the `user_grinders`."
+          },
+          "grinders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Grinder"
+            }
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Method"
+            },
+            "description": "The caller's own and the built-in ones."
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recipe"
+            },
+            "description": "The caller's own, and the public ones that are built in or that they brewed with."
+          },
+          "roasters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Roaster"
+            },
+            "description": "The roasters of the beans that the caller's rows refer to."
+          },
+          "user_brewers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserBrewer"
+            }
+          },
+          "user_grinders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserGrinder"
+            }
+          }
+        }
       },
       "TempControl": {
         "type": "string",

@@ -39,6 +39,7 @@ pub mod models;
 pub mod origins;
 pub mod recipes;
 pub mod roasters;
+pub mod sync;
 pub mod tokens;
 pub mod user_brewers;
 pub mod user_grinders;
@@ -57,6 +58,9 @@ pub enum Error {
     ForeignKeyViolation(#[source] Box<PgDatabaseError>),
     #[error("Not null violation: {}", .0.message())]
     NotNullViolation(#[source] Box<PgDatabaseError>),
+    /// The edit was made before the one that is stored, see [`begin_edit`].
+    #[error("Outdated: {}", .0.message())]
+    Outdated(#[source] Box<PgDatabaseError>),
     #[error("Check violation: {}", .0.message())]
     CheckViolation(#[source] Box<PgDatabaseError>),
     #[error("Internal database error: {}", .0.message())]
@@ -65,6 +69,9 @@ pub enum Error {
     Sqlx(#[source] sqlx::Error),
 }
 
+/// What the trigger `stamp_edit` fails with.
+const OUTDATED: &str = "TZ001";
+
 impl From<sqlx::Error> for Error {
     fn from(value: sqlx::Error) -> Self {
         match value {
@@ -72,6 +79,7 @@ impl From<sqlx::Error> for Error {
             sqlx::Error::Database(db_err) => {
                 let pg_err = db_err.downcast::<PgDatabaseError>();
                 match pg_err.kind() {
+                    _ if pg_err.code() == OUTDATED => Self::Outdated(pg_err),
                     ErrorKind::UniqueViolation => Self::UniqueViolation(pg_err),
                     ErrorKind::ForeignKeyViolation => Self::ForeignKeyViolation(pg_err),
                     ErrorKind::NotNullViolation => Self::NotNullViolation(pg_err),
@@ -112,6 +120,26 @@ pub fn connect_lazy(name: &str) -> Pool {
 /// Starts a transaction on `pool`.
 pub async fn begin(pool: &Pool) -> Result<PgTransaction<'static>, Error> {
     Ok(pool.begin().await?)
+}
+
+/// Starts a transaction for an edit that the user made at `edited_at`, or now. Writing to a row with
+/// a later edit fails with [`Error::Outdated`], after which nothing of the transaction is stored.
+pub async fn begin_edit(
+    pool: &Pool,
+    edited_at: Option<Timestamp>,
+) -> Result<PgTransaction<'static>, Error> {
+    let mut transaction = begin(pool).await?;
+    if let Some(edited_at) = edited_at {
+        let query = sqlx::query_file!("queries/sync/set_edited_at.sql", edited_at as _);
+        query.fetch_one(&mut *transaction).await?;
+    }
+    Ok(transaction)
+}
+
+/// Starts a transaction in which every query sees the database as it is now.
+pub async fn begin_snapshot(pool: &Pool) -> Result<PgTransaction<'static>, Error> {
+    let statement = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY";
+    Ok(pool.begin_with(statement).await?)
 }
 
 /// Commits `transaction`.

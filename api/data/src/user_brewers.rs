@@ -1,16 +1,25 @@
-use crate::Error;
 use crate::models::{UserBrewer, UserBrewerFields};
+use crate::{Error, Timestamp};
 use sqlx::{Executor, Postgres};
 use tracing::instrument;
 use uuid::Uuid;
 
 /// The owner's brewers, oldest first.
 #[instrument(name = "data.user_brewers.list", skip_all)]
-pub async fn list<'e, E>(executor: E, owner_id: Uuid) -> Result<Vec<UserBrewer>, Error>
+pub async fn list<'e, E>(
+    executor: E,
+    owner_id: Uuid,
+    changed_since: Option<Timestamp>,
+) -> Result<Vec<UserBrewer>, Error>
 where
     E: Executor<'e, Database = Postgres>,
 {
-    let query = sqlx::query_file_as!(UserBrewer, "queries/user_brewers/list.sql", owner_id);
+    let query = sqlx::query_file_as!(
+        UserBrewer,
+        "queries/user_brewers/list.sql",
+        owner_id,
+        changed_since as _
+    );
     Ok(query.fetch_all(executor).await?)
 }
 

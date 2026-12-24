@@ -1,14 +1,14 @@
 //! The shared catalog: roasters, beans, flavour tags, brew methods, and grinder and brewer models.
 
-use crate::application::Put;
+use crate::application::{Edit, Put};
 use crate::auth::SessionUser;
-use data::Pool;
 use data::Uuid;
 pub use data::catalog::CatalogKind;
 use data::models::{
     Bean, BeanFields, BeanFilter, Brewer, BrewerFields, FlavorTag, Grinder, GrinderFields, Method,
-    Origin, Roaster, RoasterFields, SettingType,
+    Origin, Roaster, RoasterFields, RowFilter, SettingType,
 };
+use data::{Pool, Timestamp};
 use tracing::instrument;
 
 #[derive(thiserror::Error, Debug)]
@@ -65,14 +65,15 @@ async fn require_editor(
 }
 
 /// Deletes a shared row by the rules for editing it, and only when nothing refers to it anymore.
-#[instrument(name = "application.catalog.delete", skip_all, fields(?kind, %id, user_id = %user.id))]
+#[instrument(name = "application.catalog.delete", skip_all, fields(?kind, %id, user_id = %edit.user.id))]
 pub async fn delete(
     pool: &Pool,
-    user: &SessionUser,
+    edit: &Edit,
     kind: CatalogKind,
     id: Uuid,
 ) -> Result<(), CatalogError> {
-    let mut transaction = data::begin(pool).await?;
+    let user = &edit.user;
+    let mut transaction = edit.begin(pool).await?;
     require_editor(&mut transaction, user, kind, id).await?;
     if data::catalog::is_used(&mut *transaction, kind, id, None).await? {
         return Err(CatalogError::InUse);
@@ -96,23 +97,26 @@ pub async fn list_origins(
 }
 
 #[instrument(name = "application.catalog.list_methods", skip_all)]
-pub async fn list_methods(pool: &Pool) -> Result<Vec<Method>, CatalogError> {
-    Ok(data::methods::list(pool, None).await?)
+pub async fn list_methods(
+    pool: &Pool,
+    changed_since: Option<Timestamp>,
+) -> Result<Vec<Method>, CatalogError> {
+    Ok(data::methods::list(pool, None, changed_since).await?)
 }
 
 #[instrument(name = "application.catalog.list_grinders", skip_all)]
-pub async fn list_grinders(pool: &Pool) -> Result<Vec<Grinder>, CatalogError> {
-    Ok(data::grinders::list(pool).await?)
+pub async fn list_grinders(pool: &Pool, rows: &RowFilter) -> Result<Vec<Grinder>, CatalogError> {
+    Ok(data::grinders::list(pool, rows).await?)
 }
 
 #[instrument(name = "application.catalog.list_brewers", skip_all)]
-pub async fn list_brewers(pool: &Pool) -> Result<Vec<Brewer>, CatalogError> {
-    Ok(data::brewers::list(pool).await?)
+pub async fn list_brewers(pool: &Pool, rows: &RowFilter) -> Result<Vec<Brewer>, CatalogError> {
+    Ok(data::brewers::list(pool, rows).await?)
 }
 
 #[instrument(name = "application.catalog.list_roasters", skip_all)]
-pub async fn list_roasters(pool: &Pool) -> Result<Vec<Roaster>, CatalogError> {
-    Ok(data::roasters::list(pool).await?)
+pub async fn list_roasters(pool: &Pool, rows: &RowFilter) -> Result<Vec<Roaster>, CatalogError> {
+    Ok(data::roasters::list(pool, rows).await?)
 }
 
 #[instrument(name = "application.catalog.get_roaster", skip_all, fields(roaster_id = %id))]
@@ -122,15 +126,16 @@ pub async fn get_roaster(pool: &Pool, id: Uuid) -> Result<Roaster, CatalogError>
 
 /// Adds a roaster, or replaces its fields when the id exists, see [`require_editor`]. A deleted
 /// roaster is not found.
-#[instrument(name = "application.catalog.put_roaster", skip_all, fields(roaster_id = %id, user_id = %user.id))]
+#[instrument(name = "application.catalog.put_roaster", skip_all, fields(roaster_id = %id, user_id = %edit.user.id))]
 pub async fn put_roaster(
     pool: &Pool,
-    user: &SessionUser,
+    edit: &Edit,
     id: Uuid,
     fields: RoasterFields,
 ) -> Result<Put<Roaster>, CatalogError> {
+    let user = &edit.user;
     require_name(&fields.name)?;
-    let mut transaction = data::begin(pool).await?;
+    let mut transaction = edit.begin(pool).await?;
     // Inserting first leaves no gap in which a simultaneous request can take the id.
     let created = data::roasters::insert(&mut *transaction, id, user.id, &fields).await?;
     if !created {
@@ -158,16 +163,17 @@ pub async fn get_bean(pool: &Pool, id: Uuid) -> Result<Bean, CatalogError> {
 
 /// Adds a bean with its flavour tags, or replaces both when the id exists, see [`require_editor`].
 /// A deleted bean is not found. Unknown tags are rejected and nothing is saved.
-#[instrument(name = "application.catalog.put_bean", skip_all, fields(bean_id = %id, user_id = %user.id))]
+#[instrument(name = "application.catalog.put_bean", skip_all, fields(bean_id = %id, user_id = %edit.user.id))]
 pub async fn put_bean(
     pool: &Pool,
-    user: &SessionUser,
+    edit: &Edit,
     id: Uuid,
     fields: BeanFields,
     flavor_tags: &[String],
 ) -> Result<Put<Bean>, CatalogError> {
+    let user = &edit.user;
     require_name(&fields.name)?;
-    let mut transaction = data::begin(pool).await?;
+    let mut transaction = edit.begin(pool).await?;
     // Inserting first leaves no gap in which a simultaneous request can take the id.
     let created = data::beans::insert(&mut *transaction, id, user.id, &fields).await?;
     if !created {
@@ -191,17 +197,18 @@ pub async fn get_grinder(pool: &Pool, id: Uuid) -> Result<Grinder, CatalogError>
 
 /// Adds a grinder model, or replaces its fields when the id exists, see [`require_editor`]. A deleted
 /// one is not found.
-#[instrument(name = "application.catalog.put_grinder", skip_all, fields(grinder_id = %id, user_id = %user.id))]
+#[instrument(name = "application.catalog.put_grinder", skip_all, fields(grinder_id = %id, user_id = %edit.user.id))]
 pub async fn put_grinder(
     pool: &Pool,
-    user: &SessionUser,
+    edit: &Edit,
     id: Uuid,
     fields: GrinderFields,
 ) -> Result<Put<Grinder>, CatalogError> {
+    let user = &edit.user;
     require_name(&fields.brand)?;
     require_name(&fields.name)?;
     check_dials(&fields).map_err(CatalogError::Invalid)?;
-    let mut transaction = data::begin(pool).await?;
+    let mut transaction = edit.begin(pool).await?;
     let created = data::grinders::insert(&mut *transaction, id, user.id, &fields).await?;
     if !created {
         require_editor(&mut transaction, user, CatalogKind::Grinder, id).await?;
@@ -245,16 +252,17 @@ pub async fn get_brewer(pool: &Pool, id: Uuid) -> Result<Brewer, CatalogError> {
 
 /// Adds a brewer model, or replaces its fields when the id exists, see [`require_editor`]. A deleted
 /// one is not found.
-#[instrument(name = "application.catalog.put_brewer", skip_all, fields(brewer_id = %id, user_id = %user.id))]
+#[instrument(name = "application.catalog.put_brewer", skip_all, fields(brewer_id = %id, user_id = %edit.user.id))]
 pub async fn put_brewer(
     pool: &Pool,
-    user: &SessionUser,
+    edit: &Edit,
     id: Uuid,
     fields: BrewerFields,
 ) -> Result<Put<Brewer>, CatalogError> {
+    let user = &edit.user;
     require_name(&fields.brand)?;
     require_name(&fields.name)?;
-    let mut transaction = data::begin(pool).await?;
+    let mut transaction = edit.begin(pool).await?;
     let created = data::brewers::insert(&mut *transaction, id, user.id, &fields).await?;
     if !created {
         require_editor(&mut transaction, user, CatalogKind::Brewer, id).await?;
