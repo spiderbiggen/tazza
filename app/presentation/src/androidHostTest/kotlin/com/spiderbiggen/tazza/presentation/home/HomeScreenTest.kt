@@ -14,6 +14,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.usecases.Gear
 import com.spiderbiggen.tazza.domain.usecases.GrindSource
 import com.spiderbiggen.tazza.domain.usecases.Home
@@ -23,6 +24,7 @@ import com.spiderbiggen.tazza.domain.usecases.recommend
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.preview.finerNudge
 import com.spiderbiggen.tazza.presentation.preview.pourOverMethod
+import com.spiderbiggen.tazza.presentation.preview.sampleGear
 import com.spiderbiggen.tazza.presentation.preview.sampleHome
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import kotlin.test.Test
@@ -41,6 +43,7 @@ class HomeScreenTest {
                 onChooseBag = { calls += "bag ${it.value}" },
                 onChooseMethod = { calls += "method ${it.value}" },
                 onChooseGrinder = { calls += "grinder ${it.value}" },
+                onChooseBrewer = { calls += "brewer ${it.value}" },
                 onRetry = { calls += "retry" },
                 onStartBrew = { calls += "start ${it.recipe?.name}" },
                 onLogBrew = { calls += "log ${it.bag.bag.id.value} ${it.recipe?.name}" },
@@ -95,6 +98,19 @@ class HomeScreenTest {
 
         onNodeWithText("There is no recipe for this method yet.").assertExists()
         onNodeWithText("No setting known yet").assertExists()
+    }
+
+    @Test
+    fun `given two brewers for a method when one is tapped then it is chosen`() = runComposeUiTest {
+        val bambino = sampleGear.brewers.first()
+        val spare =
+            bambino.copy(brewer = bambino.brewer.copy(UserBrewerId("spare"), nickname = "Spare"))
+        show(content(sampleHome.copy(gear = Gear(emptyList(), listOf(bambino, spare)))))
+        onNode(hasText(bambino.name) and hasClickAction()).assertIsSelected()
+
+        onNodeWithText("Spare").performScrollTo().performClick()
+
+        assertEquals(listOf("brewer spare"), calls)
     }
 
     @Test

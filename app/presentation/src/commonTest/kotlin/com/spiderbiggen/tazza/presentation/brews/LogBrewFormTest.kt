@@ -5,6 +5,7 @@ import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.usecases.MethodStart
 import com.spiderbiggen.tazza.presentation.preview.completeBean
 import com.spiderbiggen.tazza.presentation.preview.espressoMethod
@@ -264,6 +265,28 @@ class LogBrewFormTest {
         )
         val brew = form.toBrew(completeBean.id, brewed, attempt)
         assertEquals("everyday", brew?.recipeId?.value)
+    }
+
+    @Test
+    fun `given a plan with a brewer when started then that one is chosen instead of the last`() {
+        val other = ownBambino.copy(brewer = ownBambino.brewer.copy(id = UserBrewerId("other")))
+        val start =
+            brewed.copy(
+                methods =
+                    brewed.methods.map {
+                        it.copy(
+                            brewers = listOf(ownBambino, other),
+                            selectedBrewer = ownBambino.brewer.id,
+                        )
+                    }
+            )
+
+        assertEquals(
+            listOf("other", ownBambino.brewer.id.value),
+            listOf("other", "gone").map {
+                LogBrewForm().startedFrom(start, plan.copy(brewerId = it)).brewerId
+            },
+        )
     }
 
     @Test
