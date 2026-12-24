@@ -56,8 +56,9 @@ internal fun LogBrewForm.withPlan(plan: BrewPlan, start: BrewStart): LogBrewForm
     val planned = copy(methodId = plan.methodId)
     val method = planned.method(start)
     val grinder = method.grinders.find { it.id.value == plan.grinderId }
+    val brewer = method.brewers.find { it.brewer.id.value == plan.brewerId }?.brewer?.id
     return planned.copy(
-        brewerId = method.selectedBrewer?.value,
+        brewerId = (brewer ?: method.selectedBrewer)?.value,
         grinderId = grinder?.id?.value,
         main = plan.main.takeIf { grinder != null }.toText(),
         fine = plan.fine.takeIf { grinder != null }.toText(),

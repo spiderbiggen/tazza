@@ -24,9 +24,11 @@ import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.usecases.BagOverview
+import com.spiderbiggen.tazza.domain.usecases.Home
 import com.spiderbiggen.tazza.domain.usecases.OwnGrinder
 import com.spiderbiggen.tazza.domain.usecases.RecentBrew
 import com.spiderbiggen.tazza.domain.usecases.Recommendation
+import com.spiderbiggen.tazza.domain.usecases.brewersFor
 import com.spiderbiggen.tazza.presentation.bags.RestStatusPill
 import com.spiderbiggen.tazza.presentation.bags.roastText
 import com.spiderbiggen.tazza.presentation.brews.formatDuration
@@ -113,11 +115,32 @@ internal fun ChipRow(modifier: Modifier = Modifier, content: @Composable () -> U
     }
 }
 
+/** The [items] to choose one from, in the accent of the method. */
+@Composable
+internal fun <T> AccentChips(
+    items: List<T>,
+    chosen: T?,
+    label: (T) -> String,
+    onChoose: (T) -> Unit,
+) {
+    ChipRow {
+        items.forEach {
+            TazzaFilterChip(
+                selected = it == chosen,
+                onClick = { onChoose(it) },
+                label = label(it),
+                accent = MaterialTheme.colorScheme.tertiary,
+                onAccent = MaterialTheme.colorScheme.onTertiary,
+            )
+        }
+    }
+}
+
 /** The recipe and grind setting for the choice, in the accent of its method. */
 @Composable
 internal fun RecipeCard(
     recommendation: Recommendation,
-    grinders: List<OwnGrinder>,
+    home: Home,
     actions: HomeActions,
 ) {
     val isEspresso = recommendation.method.category == MethodCategory.Espresso
@@ -137,8 +160,14 @@ internal fun RecipeCard(
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
+            val brewers = home.brewersFor(recommendation.method)
+            if (brewers.size > 1) {
+                AccentChips(brewers, recommendation.brewer, { it.name }) {
+                    actions.onChooseBrewer(it.brewer.id)
+                }
+            }
             RecipeStats(recommendation, isEspresso)
-            GrindCard(recommendation, grinders, actions)
+            GrindCard(recommendation, home.gear.grinders, actions)
             Button(
                 { actions.onStartBrew(recommendation) },
                 Modifier.fillMaxWidth(),
@@ -225,16 +254,8 @@ private fun GrindCard(
                 }
             }
             if (grinders.size > 1) {
-                ChipRow {
-                    grinders.forEach {
-                        TazzaFilterChip(
-                            selected = it == grinder,
-                            onClick = { actions.onChooseGrinder(it.grinder.id) },
-                            label = it.name,
-                            accent = MaterialTheme.colorScheme.tertiary,
-                            onAccent = MaterialTheme.colorScheme.onTertiary,
-                        )
-                    }
+                AccentChips(grinders, grinder, { it.name }) {
+                    actions.onChooseGrinder(it.grinder.id)
                 }
             }
         }

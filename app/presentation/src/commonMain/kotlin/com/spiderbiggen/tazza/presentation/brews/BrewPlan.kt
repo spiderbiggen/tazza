@@ -21,6 +21,7 @@ internal data class BrewPlan(
     val targetG: Double? = null,
     val waterTempC: Double? = null,
     val timeS: Double? = null,
+    val brewerId: String? = null,
 ) {
     val grind: GrindSetting?
         get() = main?.let { GrindSetting(it, fine) }
@@ -38,4 +39,5 @@ internal fun Recommendation.toPlan() =
         doseG = recipe?.doseG,
         targetG = recipe?.targetG,
         waterTempC = waterTempC,
+        brewerId = brewer?.brewer?.id?.value,
     )

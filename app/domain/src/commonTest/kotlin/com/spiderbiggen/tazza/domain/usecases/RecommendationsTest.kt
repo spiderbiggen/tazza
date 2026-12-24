@@ -171,14 +171,14 @@ class RecommendationsTest {
     }
 
     @Test
-    fun `given brewers when recommended then the temperature shows if one of them has it`() {
+    fun `given a brewer when recommended then the temperature shows if it has one`() {
         val none = brewer("bambino", TempControl.None)
         val fixed = brewer("gaggia", TempControl.Fixed)
         for ((brewers, expected) in
             listOf(
                 emptyList<OwnBrewer>() to 93.0,
                 listOf(none) to null,
-                listOf(none, fixed) to 93.0,
+                listOf(fixed, none) to 93.0,
             )) {
             val found =
                 home
@@ -186,6 +186,33 @@ class RecommendationsTest {
                     .recommend(methodId = espresso.id)
             assertEquals(expected, found?.waterTempC)
         }
+    }
+
+    @Test
+    fun `given two brewers when recommended then the recipe is for the chosen or latest one`() {
+        val bambino = brewer("bambino", TempControl.None)
+        val gaggia = brewer("gaggia", TempControl.Fixed)
+        val owner =
+            home.copy(
+                gear = Gear(emptyList(), listOf(bambino, gaggia)),
+                recipes =
+                    listOf(
+                        recipe("any"),
+                        recipe("for bambino").copy(brewerId = bambino.model.id),
+                    ),
+            )
+        fun found(chosen: OwnBrewer? = null, vararg brews: Brew) =
+            owner
+                .copy(brews = brews.toList())
+                .recommend(methodId = espresso.id, brewerId = chosen?.brewer?.id)
+                .let { it?.brewer to it?.recipe?.name }
+
+        assertEquals(bambino to "for bambino", found())
+        assertEquals(gaggia to "any", found(gaggia))
+        val latest = brew(2).copy(brewerId = gaggia.brewer.id)
+        assertEquals(gaggia to "any", found(null, latest))
+        assertEquals(bambino to "for bambino", found(bambino, latest))
+        assertNull(owner.recommend(methodId = pour.id)?.brewer)
     }
 
     private val reference =

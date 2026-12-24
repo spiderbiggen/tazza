@@ -6,9 +6,12 @@ import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.usecases.Home
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
+import com.spiderbiggen.tazza.presentation.brews.toPlan
+import com.spiderbiggen.tazza.presentation.preview.espressoMethod
 import com.spiderbiggen.tazza.presentation.preview.pourOverMethod
 import com.spiderbiggen.tazza.presentation.preview.sampleGear
 import com.spiderbiggen.tazza.presentation.preview.sampleHome
@@ -89,6 +92,22 @@ class HomeViewModelTest {
                 assertEquals(grinder, found?.grinder)
             }
         }
+
+    @Test
+    fun `given two brewers when one is chosen then the plan has it`() = runTest {
+        val first = sampleGear.brewers.first()
+        val second = first.copy(brewer = first.brewer.copy(id = UserBrewerId("second")))
+        home = sampleHome.copy(gear = sampleGear.copy(brewers = listOf(first, second))).right()
+        val viewModel = viewModel()
+        show(viewModel.state)
+        advanceUntilIdle()
+        viewModel.chooseMethod(espressoMethod.id)
+
+        viewModel.chooseBrewer(second.brewer.id)
+        advanceUntilIdle()
+
+        assertEquals("second", viewModel.recommendation()?.toPlan()?.brewerId)
+    }
 
     @Test
     fun `given a chosen bag when it is gone on return then another one is shown`() = runTest {

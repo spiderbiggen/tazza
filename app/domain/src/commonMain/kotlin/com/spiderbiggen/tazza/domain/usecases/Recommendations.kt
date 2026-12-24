@@ -7,13 +7,14 @@ import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.RestStatus
 import com.spiderbiggen.tazza.domain.models.TempControl
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import kotlinx.datetime.LocalDate
 
 /**
- * How to brew the coffee from [bag] with [method]. [grinder] is null when the user has none, and
- * [grind] when nothing is known to start from. [waterTempC] is null when the recipe has none or the
- * user's brewers do not tell theirs.
+ * How to brew the coffee from [bag] with [method]. [grinder] and [brewer] are null when the user
+ * has none, and [grind] when nothing is known to start from. [waterTempC] is null when the recipe
+ * has none or the brewer does not tell its own.
  */
 data class Recommendation(
     val bag: BagOverview,
@@ -22,6 +23,7 @@ data class Recommendation(
     val waterTempC: Double?,
     val grinder: OwnGrinder?,
     val grind: StartingGrind?,
+    val brewer: OwnBrewer? = null,
 ) {
     /** How the coffee is [today] for the recipe, when the roast date is known. */
     fun freshness(today: LocalDate): RestStatus? =
@@ -31,14 +33,15 @@ data class Recommendation(
 }
 
 /**
- * The recommendation for a bag, method and grinder. One that is null or no longer there is chosen
- * from the latest brew that says something about it, or else it is the first. Null without an open
- * bag.
+ * The recommendation for a bag, method, grinder and brewer. One that is null or no longer there is
+ * chosen from the latest brew that says something about it, or else it is the first. Null without
+ * an open bag.
  */
 fun Home.recommend(
     bagId: BagId? = null,
     methodId: MethodId? = null,
     grinderId: UserGrinderId? = null,
+    brewerId: UserBrewerId? = null,
 ): Recommendation? {
     val bag = probableBag(bagId)
     val method = bag?.let {
@@ -46,8 +49,19 @@ fun Home.recommend(
             ?: probableMethod(methods, gear.brewers, brews, it.bean.bean.id)
     }
     return if (method == null) null
-    else recommend(bag, method, probableGrinder(bag.bean.bean.id, method, grinderId))
+    else {
+        recommend(
+            bag,
+            method,
+            probableGrinder(bag.bean.bean.id, method, grinderId),
+            probableBrewer(method, brewerId),
+        )
+    }
 }
+
+/** The user's brewers that go with [method]. */
+fun Home.brewersFor(method: Method): List<OwnBrewer> =
+    gear.brewers.filter { it.model.category == method.category }
 
 private fun Home.probableBag(chosen: BagId?): BagOverview? =
     bags.find { it.bag.id == chosen }
@@ -66,16 +80,24 @@ private fun Home.probableGrinder(
             .firstNotNullOfOrNull { brew -> gear.grinders.find { it.grinder.id == brew.grinderId } }
         ?: gear.grinders.firstOrNull()
 
+private fun Home.probableBrewer(method: Method, chosen: UserBrewerId?): OwnBrewer? {
+    val brewers = brewersFor(method)
+    return brewers.find { it.brewer.id == chosen }
+        ?: brews
+            .filter { it.methodId == method.id }
+            .firstNotNullOfOrNull { brew -> brewers.find { it.brewer.id == brew.brewerId } }
+        ?: brewers.firstOrNull()
+}
+
 private fun Home.recommend(
     bag: BagOverview,
     method: Method,
     grinder: OwnGrinder?,
+    brewer: OwnBrewer?,
 ): Recommendation {
     val beanId = bag.bean.bean.id
-    val recipe = recipeFor(beanId, method)
-    val brewers = gear.brewers.filter { it.model.category == method.category }
-    val isTempUnknown =
-        brewers.isNotEmpty() && brewers.all { it.model.tempControl == TempControl.None }
+    val recipe = recipeFor(beanId, method, brewer)
+    val isTempUnknown = brewer?.model?.tempControl == TempControl.None
     return Recommendation(
         bag = bag,
         method = method,
@@ -83,15 +105,15 @@ private fun Home.recommend(
         waterTempC = recipe?.waterTempC?.takeUnless { isTempUnknown },
         grinder = grinder,
         grind = grinder?.let { startingGrind(it, beanId, method.id, recipe) },
+        brewer = brewer,
     )
 }
 
-private fun Home.recipeFor(beanId: BeanId, method: Method): Recipe? {
-    val ownedModels = gear.brewers.map { it.model.id }.toSet()
-    return recipes
+private fun Home.recipeFor(beanId: BeanId, method: Method, brewer: OwnBrewer?): Recipe? =
+    recipes
         .filter { it.methodId == method.id }
         .filter { it.beanId == null || it.beanId == beanId }
-        .filter { it.brewerId == null || it.brewerId in ownedModels }
+        .filter { it.brewerId == null || it.brewerId == brewer?.model?.id }
         .maxWithOrNull(
             compareBy(
                 { it.beanId != null },
@@ -100,4 +122,3 @@ private fun Home.recipeFor(beanId: BeanId, method: Method): Recipe? {
                 { it.updatedAt },
             )
         )
-}
