@@ -1,0 +1,44 @@
+# Spec Delta
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: Bottom bar`
+- TO: `### Requirement: Bar or rail`
+
+## MODIFIED Requirements
+
+### Requirement: Bar or rail
+The app SHALL show a bar at the bottom of its main screens, with an icon and a name for each and the current one marked. In a window of 600 dp or wider it SHALL be a rail at the side. It SHALL NOT be shown on forms, on the login, and on detail screens that cover the main screen.
+
+#### Scenario: Go to the bags
+- **WHEN** the user chooses "Bags" in the catalog
+- **THEN** My bags is shown and "Bags" is marked as current
+
+#### Scenario: Open a detail screen
+- **WHEN** the user opens a bean from the catalog in a window narrower than 840 dp
+- **THEN** the bar is not shown
+
+#### Scenario: Current screen chosen again
+- **WHEN** the user chooses the screen that is already shown
+- **THEN** nothing changes
+
+#### Scenario: Tablet
+- **WHEN** a main screen is shown in a window of 700 dp wide
+- **THEN** the rail is at the side and there is no bar at the bottom
+
+## ADDED Requirements
+
+### Requirement: List and detail side by side
+In a window of 840 dp or wider, My bags and the catalog SHALL show the chosen bag or bean next to their list, with its row marked, and until one is chosen a hint. Both sides SHALL stay usable. A change of the size of the window SHALL keep what was chosen.
+
+#### Scenario: Another bean
+- **WHEN** the user chooses a second bean in the list
+- **THEN** it takes the place of the first, and going back leads to the list without a chosen bean
+
+#### Scenario: Form from the list
+- **WHEN** the user opens a form from the list and closes it
+- **THEN** the list and the bean that was chosen are shown again
+
+#### Scenario: Smaller window
+- **WHEN** a bean is shown next to the list and the window becomes narrower than 840 dp
+- **THEN** the bean is shown alone, and going back leads to the list
