@@ -1,7 +1,7 @@
 # Operations Specification
 
 ## Purpose
-Contract and runtime requirements: OpenAPI, observability, export, backups, deployment.
+Contract and runtime requirements: OpenAPI, observability, export, deployment.
 
 ## Requirements
 
@@ -50,21 +50,16 @@ The API SHALL emit OpenTelemetry traces, metrics and logs over OTLP. Export MUST
 - **WHEN** a user requests an export
 - **THEN** it has no bags, brews, gear, recipes or methods of other users, except shared recipes they brewed with
 
-### Requirement: Backups
-A nightly encrypted copy of the Postgres dump and the images directory SHALL go off the home server, and a restore MUST be tested once before it is relied on. This comes before other hosting work.
-
-Status: planned.
-
-#### Scenario: Restore test
-- **WHEN** the backup is first set up
-- **THEN** a restore is performed and verified
-
 ### Requirement: Deployment
-The API SHALL ship as one distroless, non-root container with a read-only filesystem, behind Traefik and a Cloudflare Tunnel. It MUST provide a `healthcheck` subcommand and run migrations at startup, and SHOULD use only pure-Rust or statically linked native dependencies.
+The API SHALL ship as one distroless, non-root container that works with a read-only filesystem and behind a reverse proxy. It MUST provide a `healthcheck` subcommand and run migrations at startup, and SHOULD use only pure-Rust or statically linked native dependencies.
 
 #### Scenario: Healthcheck
 - **WHEN** the container healthcheck runs
 - **THEN** the binary checks itself without a shell
+
+#### Scenario: Read-only filesystem
+- **WHEN** the container runs with a read-only filesystem and a volume for the photos
+- **THEN** the API starts and serves requests
 
 ### Requirement: Health route
 The API SHALL expose `GET /v1/health` without a token, returning `{"status":"ok"}` while the service is running.
