@@ -2,6 +2,7 @@
 //! OTLP when an endpoint is configured.
 
 use std::env;
+use std::thread;
 
 use anyhow::Context;
 use opentelemetry::global;
@@ -117,7 +118,8 @@ pub fn start() -> anyhow::Result<Telemetry> {
 }
 
 impl Telemetry {
-    /// Sends what is left. It blocks until that is done or takes too long.
+    /// Sends what is left. It blocks until that is done or takes too long. All at the same time,
+    /// because Docker does not wait for three time limits in a row.
     pub fn stop(self) {
         let Some(Providers {
             traces,
@@ -127,9 +129,16 @@ impl Telemetry {
         else {
             return;
         };
-        for result in [traces.shutdown(), metrics.shutdown(), logs.shutdown()] {
-            if let Err(error) = result {
-                warn!("the last telemetry may be lost: {error}");
+        let results = thread::scope(|scope| {
+            let traces = scope.spawn(|| traces.shutdown());
+            let metrics = scope.spawn(|| metrics.shutdown());
+            [traces.join(), metrics.join(), Ok(logs.shutdown())]
+        });
+        for result in results {
+            match result {
+                Ok(Ok(())) => {}
+                Ok(Err(error)) => warn!("the last telemetry may be lost: {error}"),
+                Err(_) => warn!("the last telemetry may be lost: the export panicked"),
             }
         }
     }
@@ -144,6 +153,7 @@ mod tests {
     use opentelemetry::metrics::MeterProvider;
     use std::collections::BTreeMap;
     use std::sync::{Arc, Mutex};
+    use tokio::sync::Barrier;
     use tracing::subscriber::with_default;
     use tracing::{Level, info, info_span};
 
@@ -152,11 +162,14 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn a_collector_gets_everything_before_the_end() {
+    async fn a_collector_gets_everything_at_once_before_the_end() {
+        // It answers when traces, metrics and logs are all there, so sending them in turn fails.
+        let all = Arc::new(Barrier::new(3));
         let received = Arc::new(Mutex::new(BTreeMap::new()));
         let collector = {
             let received = received.clone();
             Router::new().fallback(async move |uri: Uri, body: Bytes| {
+                all.wait().await;
                 received.lock().unwrap().insert(uri.to_string(), body);
             })
         };

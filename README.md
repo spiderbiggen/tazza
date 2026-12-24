@@ -75,7 +75,17 @@ The API reads its configuration from environment variables; a `.env` file works 
 | RUST_LOG               | `error`                        | Tracing filter for the log on the console                                |
 | OTEL_EXPORTER_OTLP_ENDPOINT |                           | Where to send traces, metrics and logs, for example `http://collector:4318`. Nothing is sent without it |
 
-The other [standard variables](https://opentelemetry.io/docs/languages/sdk-configuration/) of OpenTelemetry work too, such as `OTEL_EXPORTER_OTLP_HEADERS` for the login of a hosted backend, `OTEL_SERVICE_NAME` and `OTEL_TRACES_SAMPLER`. The API speaks OTLP over HTTP with protobuf, not gRPC.
+The API speaks OTLP over HTTP with protobuf, not gRPC, so use the HTTP port of the collector (usually 4318, not 4317). The other [standard variables](https://opentelemetry.io/docs/languages/sdk-configuration/) of OpenTelemetry work too. A collector with a login, and a name for the environment:
+
+```sh
+OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.com
+OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer%20<token>
+OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=production
+```
+
+- Both lists are `name=value`, with commas between the items. In a value, write a space as `%20` and a comma as `%2C`. For a login with a name and password, use `Authorization=Basic%20<base64 of name:password>`.
+- `OTEL_SERVICE_NAME` replaces the name `tazza-api`.
+- A request with a `traceparent` header, for example from a proxy that records traces too, continues that trace. The caller then also decides whether it is recorded. Set `OTEL_TRACES_SAMPLER=always_on` to record every request anyway.
 
 ### Adding and correcting data by hand
 
