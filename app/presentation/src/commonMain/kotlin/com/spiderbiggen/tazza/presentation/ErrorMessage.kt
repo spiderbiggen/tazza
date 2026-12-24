@@ -8,6 +8,12 @@ internal enum class ErrorMessage {
     BeanNotFound,
     BagNotFound,
     GearNotFound,
+    /** A shared row that no longer exists. */
+    NotInCatalog,
+    /** A shared row that the user may not change any more. */
+    UsedByOthers,
+    /** Something that cannot be deleted because it is used. */
+    InUse,
     LoginExpired,
     WrongCredentials,
     Unknown,
@@ -25,6 +31,7 @@ internal fun DomainError.toErrorMessage(
         DomainError.NotFound -> notFound
         DomainError.Unauthorized,
         DomainError.Forbidden,
+        DomainError.InUse,
         is DomainError.Invalid,
         is DomainError.Unexpected -> ErrorMessage.Unknown
     }

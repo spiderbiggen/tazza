@@ -21,9 +21,12 @@ import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.error_bag_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_bean_not_found
 import com.spiderbiggen.tazza.presentation.resources.error_gear_not_found
+import com.spiderbiggen.tazza.presentation.resources.error_in_use
 import com.spiderbiggen.tazza.presentation.resources.error_login_expired
+import com.spiderbiggen.tazza.presentation.resources.error_not_in_catalog
 import com.spiderbiggen.tazza.presentation.resources.error_unavailable
 import com.spiderbiggen.tazza.presentation.resources.error_unknown
+import com.spiderbiggen.tazza.presentation.resources.error_used_by_others
 import com.spiderbiggen.tazza.presentation.resources.error_wrong_credentials
 import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.loading
@@ -72,6 +75,9 @@ internal fun ErrorMessage.text(): String =
             ErrorMessage.BeanNotFound -> Res.string.error_bean_not_found
             ErrorMessage.BagNotFound -> Res.string.error_bag_not_found
             ErrorMessage.GearNotFound -> Res.string.error_gear_not_found
+            ErrorMessage.NotInCatalog -> Res.string.error_not_in_catalog
+            ErrorMessage.UsedByOthers -> Res.string.error_used_by_others
+            ErrorMessage.InUse -> Res.string.error_in_use
             ErrorMessage.LoginExpired -> Res.string.error_login_expired
             ErrorMessage.WrongCredentials -> Res.string.error_wrong_credentials
             ErrorMessage.Unknown -> Res.string.error_unknown
@@ -91,7 +97,10 @@ internal class ErrorActions(
             ErrorMessage.LoginExpired -> stringResource(Res.string.log_in) to onLogin
             ErrorMessage.BeanNotFound,
             ErrorMessage.BagNotFound,
-            ErrorMessage.GearNotFound -> stringResource(Res.string.go_back) to onBack
+            ErrorMessage.GearNotFound,
+            ErrorMessage.NotInCatalog,
+            ErrorMessage.UsedByOthers,
+            ErrorMessage.InUse -> stringResource(Res.string.go_back) to onBack
             ErrorMessage.Unavailable,
             ErrorMessage.WrongCredentials,
             ErrorMessage.Unknown -> stringResource(Res.string.retry) to onRetry

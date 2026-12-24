@@ -9,6 +9,7 @@ import arrow.core.raise.either
 import arrow.core.raise.ensureNotNull
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
+import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.components.toChoices
@@ -32,6 +33,7 @@ internal class GearFormViewModel(
     private val key: GearFormKey,
     private val store: GearStore,
     private val auth: AuthRepository,
+    private val changes: CatalogChanges,
     private val savedState: SavedStateHandle,
     private val now: () -> Instant = Clock.System::now,
 ) : ViewModel() {
@@ -44,6 +46,8 @@ internal class GearFormViewModel(
     init {
         load()
         viewModelScope.launch { auth.logins.collect { onLogin() } }
+        // The user can add a model that is not listed.
+        if (key.isNew) viewModelScope.launch { changes.changes.collect { load() } }
         viewModelScope.launch {
             snapshotFlow { texts.copyInto(GearForm()) }.collect { copyTexts() }
         }

@@ -23,12 +23,13 @@ import androidx.compose.ui.semantics.semantics
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaClearButton
 import com.spiderbiggen.tazza.design.components.TazzaTextField
+import com.spiderbiggen.tazza.domain.models.UserId
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowDivider
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.gear.facts
 import com.spiderbiggen.tazza.presentation.resources.Res
-import com.spiderbiggen.tazza.presentation.resources.add_bean
+import com.spiderbiggen.tazza.presentation.resources.add_to_catalog
 import com.spiderbiggen.tazza.presentation.resources.beans_empty
 import com.spiderbiggen.tazza.presentation.resources.catalog_incomplete
 import com.spiderbiggen.tazza.presentation.resources.catalog_no_filter_match
@@ -65,34 +66,48 @@ internal fun CatalogList(
         }
         if (content.isIncomplete) item(key = "incomplete") { Incomplete(actions.onRetry) }
         if (content.matches.isEmpty) {
-            item(key = "nothing") { NothingFound(selection, actions.onAddBean) }
+            item(key = "nothing") { NothingFound(selection, actions.onAdd) }
         }
-        sections(content.matches, selection.type == CatalogType.All, actions)
+        sections(content, selection.type == CatalogType.All, actions)
     }
 }
 
 private fun LazyListScope.sections(
-    matches: CatalogMatches,
+    content: CatalogContent.Loaded,
     hasHeadings: Boolean,
     actions: CatalogActions,
 ) {
+    val matches = content.matches
+    // Opens the form for a row, or null when the user may not change it.
+    fun edit(kind: CatalogKind, id: String, creator: UserId?): (() -> Unit)? =
+        if (content.user?.mayChange(creator) == true) ({ actions.onEdit(kind, id) }) else null
     section(CatalogType.Beans, matches.beans, hasHeadings, { it.item.bean.id.value }) {
         CatalogBeanRow(it, actions)
     }
     section(CatalogType.Roasters, matches.roasters, hasHeadings, { it.id.value }) { roaster ->
-        CatalogRoasterRow(roaster) {
-            actions.onSelect { CatalogSelection(roaster.name, CatalogType.Beans) }
-        }
+        CatalogRoasterRow(
+            roaster,
+            onClick = { actions.onSelect { CatalogSelection(roaster.name, CatalogType.Beans) } },
+            onEdit = edit(CatalogKind.Roaster, roaster.id.value, roaster.createdBy),
+        )
     }
     section(CatalogType.Grinders, matches.grinders, hasHeadings, { it.id.value }) { model ->
-        CatalogGearRow(model.fullName, model.facts()) {
-            actions.onAddGear(GearKind.Grinder, model.id.value)
-        }
+        val id = model.id.value
+        CatalogGearRow(
+            model.fullName,
+            model.facts(),
+            onAdd = { actions.onAddGear(GearKind.Grinder, id) },
+            onEdit = edit(CatalogKind.Grinder, id, model.createdBy),
+        )
     }
     section(CatalogType.Brewers, matches.brewers, hasHeadings, { it.id.value }) { model ->
-        CatalogGearRow(model.fullName, model.facts()) {
-            actions.onAddGear(GearKind.Brewer, model.id.value)
-        }
+        val id = model.id.value
+        CatalogGearRow(
+            model.fullName,
+            model.facts(),
+            onAdd = { actions.onAddGear(GearKind.Brewer, id) },
+            onEdit = edit(CatalogKind.Brewer, id, model.createdBy),
+        )
     }
 }
 
@@ -140,7 +155,7 @@ private fun Incomplete(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun NothingFound(selection: CatalogSelection, onAddBean: () -> Unit) {
+private fun NothingFound(selection: CatalogSelection, onAdd: () -> Unit) {
     val query = selection.query.trim()
     Column(
         Modifier.fillMaxWidth().padding(TazzaTheme.spacing.lg),
@@ -156,8 +171,6 @@ private fun NothingFound(selection: CatalogSelection, onAddBean: () -> Unit) {
                 else -> stringResource(Res.string.catalog_nothing)
             }
         )
-        if (selection.type == CatalogType.All || selection.type == CatalogType.Beans) {
-            Button(onAddBean) { Text(stringResource(Res.string.add_bean)) }
-        }
+        Button(onAdd) { Text(stringResource(Res.string.add_to_catalog)) }
     }
 }

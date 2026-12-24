@@ -11,14 +11,12 @@ import com.spiderbiggen.tazza.domain.models.BeanFilter
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 
-internal class ApiBeanRepository(private val api: CatalogApi) : BeanRepository {
-    private val mutableSaves = MutableSharedFlow<Unit>()
-    override val saves: SharedFlow<Unit> = mutableSaves.asSharedFlow()
-
+internal class ApiBeanRepository(
+    private val api: CatalogApi,
+    private val changes: CatalogChanges,
+) : BeanRepository {
     override suspend fun getBeans(filter: BeanFilter): Either<DomainError, List<Bean>> =
         apiCall({
             api.listBeans(
@@ -38,5 +36,5 @@ internal class ApiBeanRepository(private val api: CatalogApi) : BeanRepository {
 
     override suspend fun saveBean(bean: Bean): Either<DomainError, Unit> =
         apiCall({ api.putBean(bean.id.value, bean.toApiFields()) }) {}
-            .onRight { mutableSaves.emit(Unit) }
+            .onRight { changes.announce() }
 }

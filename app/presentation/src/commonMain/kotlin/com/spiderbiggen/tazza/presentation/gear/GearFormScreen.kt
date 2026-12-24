@@ -3,17 +3,11 @@ package com.spiderbiggen.tazza.presentation.gear
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -27,7 +21,7 @@ import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.Choices
-import com.spiderbiggen.tazza.presentation.components.DeleteDialog
+import com.spiderbiggen.tazza.presentation.components.DeleteButton
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.FormColumn
@@ -66,11 +60,12 @@ internal class GearFormActions(
     val onRetry: () -> Unit = {},
     val onLogin: () -> Unit = {},
     val onBack: () -> Unit = {},
+    val onAddModel: () -> Unit = {},
 )
 
 /**
  * The form for own gear, connected to its [viewModel]. [onDone] runs once it is stored or deleted,
- * and [onLogin] when the server wants a new login.
+ * [onLogin] when the server wants a new login, and [onAddModel] for a model that is not listed.
  */
 @Composable
 internal fun GearFormScreen(
@@ -78,6 +73,7 @@ internal fun GearFormScreen(
     onBack: () -> Unit,
     onLogin: () -> Unit,
     onDone: () -> Unit,
+    onAddModel: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnDone by rememberUpdatedState(onDone)
@@ -93,6 +89,7 @@ internal fun GearFormScreen(
                 onRetry = viewModel::load,
                 onLogin = onLogin,
                 onBack = onBack,
+                onAddModel = onAddModel,
             ),
     )
 }
@@ -164,29 +161,15 @@ private fun GearFields(
         )
         if (!state.isNew) {
             if (state.kind == GearKind.Grinder) BurrsField(state, actions)
-            DeleteButton(GearLabels.of(state), state.canEdit, actions.onDelete)
+            val labels = GearLabels.of(state)
+            DeleteButton(
+                label = stringResource(labels.delete),
+                question = stringResource(labels.deleteQuestion),
+                consequence = stringResource(Res.string.gear_delete_consequence),
+                enabled = state.canEdit,
+                onDelete = actions.onDelete,
+            )
         }
-    }
-}
-
-/** Deletes the gear after the user confirms it. */
-@Composable
-private fun DeleteButton(labels: GearLabels, enabled: Boolean, onDelete: () -> Unit) {
-    var asks by rememberSaveable { mutableStateOf(false) }
-    if (asks) {
-        DeleteDialog(
-            question = stringResource(labels.deleteQuestion),
-            consequence = stringResource(Res.string.gear_delete_consequence),
-            onDelete = onDelete,
-            onDismiss = { asks = false },
-        )
-    }
-    TextButton(
-        onClick = { asks = true },
-        enabled = enabled,
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-    ) {
-        Text(stringResource(labels.delete))
     }
 }
 

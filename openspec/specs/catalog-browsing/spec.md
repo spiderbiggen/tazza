@@ -34,7 +34,7 @@ The catalog SHALL be narrowed while the user types to the rows that contain ever
 
 #### Scenario: Nothing found
 - **WHEN** nothing contains the search
-- **THEN** the screen says so and offers to add a bean
+- **THEN** the screen says so and offers to add something to the catalog
 
 ### Requirement: Bean filters
 With "Beans" chosen, the user SHALL be able to filter by roast (light, medium or dark), origin, process and flavour tags. The filters SHALL offer the values in the catalog. A bean SHALL match every filter that is set, and any one of the chosen flavour tags. The filters SHALL be cleared in one action and SHALL NOT narrow the other kinds.

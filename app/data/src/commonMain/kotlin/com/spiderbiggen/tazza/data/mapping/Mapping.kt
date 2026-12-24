@@ -12,9 +12,16 @@ import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.domain.models.UserId
 
 internal fun ApiRoaster.toDomain() =
-    Roaster(id = RoasterId(id), name = name, country = country, website = website)
+    Roaster(
+        id = RoasterId(id),
+        name = name,
+        country = country,
+        website = website,
+        createdBy = UserId(createdBy),
+    )
 
 internal fun ApiBean.toDomain() =
     Bean(

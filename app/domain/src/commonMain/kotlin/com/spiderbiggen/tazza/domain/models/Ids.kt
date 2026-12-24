@@ -2,6 +2,9 @@ package com.spiderbiggen.tazza.domain.models
 
 import kotlin.jvm.JvmInline
 
+/** Identifier of a [User]. */
+@JvmInline value class UserId(val value: String)
+
 /** Identifier of a [Roaster]. */
 @JvmInline value class RoasterId(val value: String)
 

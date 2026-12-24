@@ -27,9 +27,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Instant
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -190,33 +187,5 @@ class SaveRepositoriesTest {
         saveEach(testKoin(MockEngine { error("connection refused") })).forEach {
             assertIs<DomainError.Unavailable>(it)
         }
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    @Test
-    fun `given a bean when saved then it is announced only after a success`() = runTest {
-        var status = HttpStatusCode.InternalServerError
-        val beans =
-            testKoin(
-                    MockEngine {
-                        respond(
-                            beanResponse,
-                            status,
-                            headersOf(HttpHeaders.ContentType, "application/json"),
-                        )
-                    }
-                )
-                .get<BeanRepository>()
-        var announced = 0
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            beans.saves.collect { announced++ }
-        }
-
-        beans.saveBean(minimalBean)
-        assertEquals(0, announced)
-
-        status = HttpStatusCode.OK
-        beans.saveBean(minimalBean)
-        assertEquals(1, announced)
     }
 }

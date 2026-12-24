@@ -69,6 +69,7 @@ class GearRepositoriesTest {
                     MethodCategory.Espresso,
                     TempControl.None,
                     listOf("Breville Bambino"),
+                    "54 mm",
                 ),
                 BrewerModel(
                     BrewerModelId("2"),

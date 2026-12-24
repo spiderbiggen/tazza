@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.presentation.navigation
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.spiderbiggen.tazza.presentation.brews.BrewPlan
+import com.spiderbiggen.tazza.presentation.catalog.CatalogKind
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.timer.TimerSetup
 import kotlinx.serialization.Serializable
@@ -43,6 +44,14 @@ internal data class TimerKey(val beanId: String, val bagId: String, val setup: T
 /** The form for a new bag of the bean with this [beanId], or to correct the one with [bagId]. */
 @Serializable internal data class BagFormKey(val beanId: String, val bagId: String? = null) : NavKey
 
+/** The choice of what to add to the shared catalog. */
+@Serializable internal data object AddToCatalogKey : NavKey
+
+/** The form for the shared row of this [kind] with this [id], which [isNew] or exists. */
+@Serializable
+internal data class CatalogFormKey(val kind: CatalogKind, val id: String, val isNew: Boolean) :
+    NavKey
+
 /** The form to add a bean. */
 @Serializable internal data object AddBeanKey : NavKey
 
@@ -82,6 +91,8 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(BagListKey::class)
             subclass(BagDetailKey::class)
             subclass(BagFormKey::class)
+            subclass(AddToCatalogKey::class)
+            subclass(CatalogFormKey::class)
             subclass(AddBeanKey::class)
             subclass(GearKey::class)
             subclass(GearFormKey::class)

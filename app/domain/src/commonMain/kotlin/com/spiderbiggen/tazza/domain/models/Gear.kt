@@ -26,9 +26,17 @@ enum class FinerIs {
     Higher,
 }
 
+/** How a grinder is set: one numbered dial, clicks, or a coarse and a fine dial. */
+enum class GrinderScale {
+    Single,
+    Clicks,
+    CoarseFine,
+}
+
 /**
- * A grinder model in the shared catalog. [fine] is set when it has a second, fine dial. [finerIs]
- * goes for both dials. [aliases] are other names the same machine is sold under.
+ * A grinder model in the shared catalog. [fine] is set when it has a second, fine dial, so when its
+ * [scale] is [GrinderScale.CoarseFine]. [finerIs] goes for both dials. [aliases] are other names
+ * the same machine is sold under. [createdBy] is null for a built-in model.
  */
 data class GrinderModel(
     val id: GrinderModelId,
@@ -38,6 +46,9 @@ data class GrinderModel(
     val main: DialRange,
     val fine: DialRange?,
     val aliases: List<String> = emptyList(),
+    val scale: GrinderScale = if (fine == null) GrinderScale.Single else GrinderScale.CoarseFine,
+    val burrTag: String? = null,
+    val createdBy: UserId? = null,
 ) {
     val fullName: String
         get() = "$brand $name"
@@ -75,6 +86,8 @@ data class BrewerModel(
     val category: MethodCategory,
     val tempControl: TempControl,
     val aliases: List<String> = emptyList(),
+    val notes: String? = null,
+    val createdBy: UserId? = null,
 ) {
     val fullName: String
         get() = "$brand $name"

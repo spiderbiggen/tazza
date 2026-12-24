@@ -88,11 +88,11 @@ A failure to load roasters or flavour tags SHALL NOT stop beans from being shown
 - **THEN** the detail screen shows the bean without flavour tags
 
 ### Requirement: Adding from the list
-The catalog screen SHALL offer to add a bean, also when the catalog is empty. Once a bean is added, the list SHALL include it without a restart and without a loading state in place of the beans already shown. When that update fails, the list SHALL keep its beans and update again the next time it is shown.
+The catalog screen SHALL offer to add something, also when the catalog is empty. Once a bean, roaster or model is added, changed or deleted, the list SHALL show that without a restart and without a loading state in place of the beans already shown. When that update fails, the list SHALL keep its beans and update again the next time it is shown.
 
 #### Scenario: Empty catalog
 - **WHEN** the catalog has no beans
-- **THEN** the catalog screen offers to add one
+- **THEN** the catalog screen offers to add something
 
 #### Scenario: New bean in the list
 - **WHEN** the user adds a bean and goes back to the list

@@ -1,7 +1,6 @@
 package com.spiderbiggen.tazza.data.mapping
 
 import com.spiderbiggen.tazza.data.api.model.BrewFields
-import com.spiderbiggen.tazza.data.api.model.FinerIs as ApiFinerIs
 import com.spiderbiggen.tazza.data.api.model.MethodCategory as ApiMethodCategory
 import com.spiderbiggen.tazza.data.api.model.Rating as ApiRating
 import com.spiderbiggen.tazza.data.api.model.UserGrinderFields
@@ -10,10 +9,7 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
-import com.spiderbiggen.tazza.domain.models.DialRange
-import com.spiderbiggen.tazza.domain.models.FinerIs
 import com.spiderbiggen.tazza.domain.models.GrindSetting
-import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
@@ -25,11 +21,7 @@ import com.spiderbiggen.tazza.domain.models.UserGrinderId
 
 private typealias ApiBrew = com.spiderbiggen.tazza.data.api.model.Brew
 
-private typealias ApiDialRange = com.spiderbiggen.tazza.data.api.model.DialRange
-
 private typealias ApiGrindSetting = com.spiderbiggen.tazza.data.api.model.GrindSetting
-
-private typealias ApiGrinder = com.spiderbiggen.tazza.data.api.model.Grinder
 
 private typealias ApiMethod = com.spiderbiggen.tazza.data.api.model.Method
 
@@ -49,23 +41,6 @@ internal fun ApiMethodCategory.toDomain() =
         ApiMethodCategory.immersion -> MethodCategory.Immersion
         ApiMethodCategory.other -> MethodCategory.Other
     }
-
-internal fun ApiGrinder.toDomain() =
-    GrinderModel(
-        id = GrinderModelId(id),
-        brand = brand,
-        name = name,
-        finerIs =
-            when (finerIs) {
-                ApiFinerIs.lower -> FinerIs.Lower
-                ApiFinerIs.higher -> FinerIs.Higher
-            },
-        main = main.toDomain(),
-        fine = fine?.toDomain(),
-        aliases = aliases.orEmpty(),
-    )
-
-private fun ApiDialRange.toDomain() = DialRange(min = min, max = max, step = step)
 
 internal fun ApiUserGrinder.toDomain() =
     UserGrinder(

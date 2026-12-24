@@ -15,6 +15,7 @@ import com.spiderbiggen.tazza.data.repositories.ApiBrewerRepository
 import com.spiderbiggen.tazza.data.repositories.ApiFlavorTagRepository
 import com.spiderbiggen.tazza.data.repositories.ApiGrinderRepository
 import com.spiderbiggen.tazza.data.repositories.ApiMethodRepository
+import com.spiderbiggen.tazza.data.repositories.ApiModelRepository
 import com.spiderbiggen.tazza.data.repositories.ApiRecipeRepository
 import com.spiderbiggen.tazza.data.repositories.ApiRoasterRepository
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
@@ -22,9 +23,11 @@ import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
+import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
+import com.spiderbiggen.tazza.domain.repositories.ModelRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import io.ktor.client.HttpClient
@@ -45,8 +48,10 @@ fun dataModule(baseUrl: String) = module {
     single { BagsApi(baseUrl, get<HttpClient>()) }
     single { BrewsApi(baseUrl, get<HttpClient>()) }
     single { RecipesApi(baseUrl, get<HttpClient>()) }
-    single<RoasterRepository> { ApiRoasterRepository(get()) }
-    single<BeanRepository> { ApiBeanRepository(get()) }
+    single { CatalogChanges() }
+    single<RoasterRepository> { ApiRoasterRepository(get(), get()) }
+    single<BeanRepository> { ApiBeanRepository(get(), get()) }
+    single<ModelRepository> { ApiModelRepository(get(), get()) }
     single<FlavorTagRepository> { ApiFlavorTagRepository(get()) }
     single<MethodRepository> { ApiMethodRepository(get(), get()) }
     single<RecipeRepository> { ApiRecipeRepository(get()) }
