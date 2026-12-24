@@ -13,6 +13,7 @@ private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_FORBIDDEN = 403
 private const val HTTP_NOT_FOUND = 404
 private const val HTTP_CONFLICT = 409
+private const val HTTP_TOO_MANY_REQUESTS = 429
 private const val HTTP_CLIENT_ERROR = 400
 private const val HTTP_SERVER_ERROR = 500
 
@@ -63,6 +64,7 @@ internal fun Int.toError(): DomainError =
         HTTP_FORBIDDEN -> DomainError.Forbidden
         HTTP_NOT_FOUND -> DomainError.NotFound
         HTTP_CONFLICT -> DomainError.InUse
+        HTTP_TOO_MANY_REQUESTS -> DomainError.TooManyRequests
         in HTTP_CLIENT_ERROR until HTTP_SERVER_ERROR -> DomainError.Invalid("HTTP $this")
         else -> DomainError.Unavailable()
     }

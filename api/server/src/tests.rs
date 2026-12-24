@@ -217,6 +217,35 @@ async fn token_lifecycle(pool: Pool) {
 
 #[sqlx::test(migrations = "../data/migrations")]
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
+async fn passwords_cannot_be_guessed(pool: Pool) {
+    create_user(&pool, &passwords(), "a", "pw", false)
+        .await
+        .unwrap();
+    let app = router(state(pool));
+    let attempt = async |password: &str| {
+        let body = json!({"username": "a", "password": password, "device_name": "t"});
+        let request = Request::post("/v1/auth/tokens")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        app.clone().oneshot(request).await.unwrap()
+    };
+    for _ in 0..10 {
+        assert_eq!(attempt("wrong").await.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    let refused = attempt("pw").await;
+
+    assert_eq!(refused.status(), StatusCode::TOO_MANY_REQUESTS);
+    let seconds = refused.headers()[header::RETRY_AFTER].to_str().unwrap();
+    assert!((1..=6).contains(&seconds.parse::<u64>().unwrap()));
+    // Other routes go on.
+    let (status, _) = call(&app, "GET", "/v1/beans", None, None).await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[sqlx::test(migrations = "../data/migrations")]
+#[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn tokens_belong_to_their_owner(pool: Pool) {
     create_user(&pool, &passwords(), "a", "pw", false)
         .await

@@ -78,6 +78,7 @@ internal class ErrorActions(
             ErrorMessage.InUse -> stringResource(Res.string.go_back) to onBack
             ErrorMessage.Unavailable,
             ErrorMessage.WrongCredentials,
+            ErrorMessage.TooManyAttempts,
             ErrorMessage.PhotoUnusable,
             ErrorMessage.NotAShop,
             ErrorMessage.ShopUnavailable,

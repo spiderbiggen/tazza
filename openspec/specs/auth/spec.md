@@ -20,13 +20,19 @@ Each user SHALL have role `admin` or `user`. No finer roles exist.
 - **THEN** the edit succeeds
 
 ### Requirement: Public surface
-Without a token, only catalog reads, public recipes, public images and the health check SHALL be reachable. Token endpoints MUST have stricter rate limits; uploads MUST have a size limit.
-
-Status: partial. Rate limits on token endpoints are not built.
+Without a token, only catalog reads, public recipes, public images and the health check SHALL be reachable. Token endpoints MUST have stricter rate limits, per client address; above them the API responds 429 with a `Retry-After` header. The address SHALL come from a header only when that header is configured. Uploads MUST have a size limit.
 
 #### Scenario: Personal read
 - **WHEN** an anonymous client requests `GET /v1/brews`
 - **THEN** the system responds 401
+
+#### Scenario: Guessing passwords
+- **WHEN** a client sends its eleventh login within a few seconds
+- **THEN** the system responds 429 without checking the password, and a client with another address can still log in
+
+#### Scenario: Made-up address
+- **WHEN** no header is configured and a client sends a different `CF-Connecting-IP` with each login
+- **THEN** all of them count for the address of its connection
 
 ### Requirement: Password login
 `POST /v1/auth/tokens` SHALL accept a username, password and device name and, when the credentials match an active user, respond 201 with the token, shown once. Wrong credentials MUST respond 401 without revealing whether the username exists. The first admin SHALL be created at startup from `TAZZA_ADMIN_USERNAME` and `TAZZA_ADMIN_PASSWORD` when no users exist.

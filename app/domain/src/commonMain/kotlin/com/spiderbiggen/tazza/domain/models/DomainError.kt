@@ -14,6 +14,9 @@ sealed interface DomainError {
     /** Something else still depends on what the request would remove (HTTP 409). */
     data object InUse : DomainError
 
+    /** The server got too many of these requests and wants the user to wait (HTTP 429). */
+    data object TooManyRequests : DomainError
+
     /** The server rejected the request as invalid (other HTTP 4xx); [message] is for developers. */
     data class Invalid(val message: String) : DomainError
 

@@ -34,6 +34,7 @@ pub struct NewToken {
         (status = 201, body = NewToken),
         (status = 401, description = "Wrong username or password", body = ErrorBody),
         (status = 422, description = "Missing device name", body = ErrorBody),
+        (status = 429, description = "Too many requests, see `Retry-After`", body = ErrorBody),
     )
 )]
 pub async fn create(
@@ -72,6 +73,7 @@ pub async fn create(
         (status = 204),
         (status = 401, body = ErrorBody),
         (status = 404, body = ErrorBody),
+        (status = 429, description = "Too many requests, see `Retry-After`", body = ErrorBody),
     )
 )]
 pub async fn revoke(
