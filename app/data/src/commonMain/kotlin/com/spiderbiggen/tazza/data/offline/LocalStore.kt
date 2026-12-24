@@ -9,37 +9,37 @@ import kotlin.time.Instant
  */
 interface LocalStore {
     /** Runs [block], whose changes are stored together or not at all. Only one runs at a time. */
-    suspend fun <T> transaction(block: LocalTransaction.() -> T): T
+    suspend fun <T> transaction(block: suspend LocalTransaction.() -> T): T
 }
 
 /** What can be done with a [LocalStore]. A row is JSON, and belongs to a kind such as "bag". */
 interface LocalTransaction {
     /** The rows of this [kind], in the order in which they were stored. */
-    fun rows(kind: String): List<String>
+    suspend fun rows(kind: String): List<String>
 
-    fun row(kind: String, id: String): String?
+    suspend fun row(kind: String, id: String): String?
 
     /** Stores a row, or replaces the one with this [id]. */
-    fun putRow(kind: String, id: String, json: String)
+    suspend fun putRow(kind: String, id: String, json: String)
 
-    fun removeRow(kind: String, id: String)
+    suspend fun removeRow(kind: String, id: String)
 
-    fun removeRows(kind: String)
+    suspend fun removeRows(kind: String)
 
     /** The edits that wait, the oldest first. */
-    fun edits(): List<WaitingEdit>
+    suspend fun edits(): List<WaitingEdit>
 
-    fun addEdit(edit: WaitingEdit)
+    suspend fun addEdit(edit: WaitingEdit)
 
-    fun removeEdit(id: String)
+    suspend fun removeEdit(id: String)
 
-    operator fun get(key: String): String?
+    suspend operator fun get(key: String): String?
 
     /** Stores a [value], or removes it when that is null. */
-    operator fun set(key: String, value: String?)
+    suspend operator fun set(key: String, value: String?)
 
     /** Removes everything. */
-    fun clear()
+    suspend fun clear()
 }
 
 /**

@@ -10,7 +10,7 @@ Everything that is derived from the user's data is computed in `domain`, from wh
 
 The store has a table with a kind, an id and the row as JSON, a table with the edits that wait, and a few values such as the cursor. It is small, needs no mapping of its own, and a new field in the API needs no migration. A user has a few thousand rows at most, so filtering and sorting in memory is fast enough. When an app version cannot read a row, it fetches everything again.
 
-It uses SQLite of Android itself. A library with generated queries would bring a compiler plugin for three tables.
+It uses Room 3 with the SQLite of Android itself. Room checks the queries when the app is built, and keeps the schemas that later migrations are tested with.
 
 ### The user's own rows are read from the device
 

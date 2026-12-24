@@ -4,12 +4,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** Stores the row as the [server] has it, or as it will be once the [edit] is sent. */
-internal fun LocalTransaction.apply(edit: WaitingEdit, server: JsonObject?) {
+internal suspend fun LocalTransaction.apply(edit: WaitingEdit, server: JsonObject?) {
     if (edit.body == null) removeRow(edit.kind, edit.rowId)
     else putRow(edit.kind, edit.rowId, (server ?: expectedRow(edit, edit.body)).toString())
 }
 
-private fun LocalTransaction.expectedRow(edit: WaitingEdit, body: String): JsonObject {
+private suspend fun LocalTransaction.expectedRow(edit: WaitingEdit, body: String): JsonObject {
     val now = JsonPrimitive(edit.madeAt.toString())
     val made = buildMap {
         put("created_at", now)

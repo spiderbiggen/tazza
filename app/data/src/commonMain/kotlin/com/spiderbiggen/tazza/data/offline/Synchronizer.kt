@@ -218,14 +218,14 @@ internal object StoredValue {
     const val HAS_SYNCED = "has_synced"
 }
 
-private fun LocalTransaction.belongsTo(token: TokenId): Boolean =
+private suspend fun LocalTransaction.belongsTo(token: TokenId): Boolean =
     get(StoredValue.TOKEN) == token.value
 
 /** The user that the store belongs to. */
-internal fun LocalTransaction.user(): Me? =
+internal suspend fun LocalTransaction.user(): Me? =
     get(StoredValue.USER)?.let { rowJson.decodeFromString(Me.serializer(), it) }
 
-private fun LocalTransaction.replacePersonal(changes: SyncChanges) {
+private suspend fun LocalTransaction.replacePersonal(changes: SyncChanges) {
     replaceAll(RowKind.Bags, changes.bags)
     replaceAll(RowKind.Brews, changes.brews)
     replaceAll(RowKind.Recipes, changes.recipes)
@@ -235,7 +235,7 @@ private fun LocalTransaction.replacePersonal(changes: SyncChanges) {
     replaceAll(RowKind.References, changes.grindReferences)
 }
 
-private fun LocalTransaction.storePersonal(changes: SyncChanges) {
+private suspend fun LocalTransaction.storePersonal(changes: SyncChanges) {
     store(RowKind.Bags, changes.bags)
     store(RowKind.Brews, changes.brews)
     store(RowKind.Recipes, changes.recipes)
