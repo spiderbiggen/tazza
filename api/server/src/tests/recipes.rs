@@ -39,7 +39,7 @@ fn untimed(mut row: Value) -> Value {
 #[sqlx::test(migrations = "../data/migrations")]
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn every_built_in_method_has_a_public_recipe(pool: Pool) {
-    let app = router(AppState::new(pool).unwrap());
+    let app = router(state(pool));
     let (_, methods) = call(&app, "GET", "/v1/methods", None, None).await;
     let (_, grinders) = call(&app, "GET", "/v1/grinders", None, None).await;
     let grinders = grinders.as_array().unwrap();

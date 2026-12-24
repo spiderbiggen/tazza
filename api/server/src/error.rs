@@ -1,7 +1,9 @@
 use crate::application::PersonalError;
 use crate::application::auth::{CreateUserError, LoginError, RevokeError};
 use crate::application::catalog::CatalogError;
+use crate::application::images::ImageError;
 use crate::auth::password::PasswordError;
+use crate::images::ProcessError;
 use axum::Json;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -22,6 +24,12 @@ pub enum Error {
     Conflict(&'static str),
     #[error("{0}")]
     Invalid(&'static str),
+    #[error("Too large")]
+    TooLarge,
+    #[error("{0}")]
+    Unsupported(&'static str),
+    #[error(transparent)]
+    Image(ImageError),
     #[error(transparent)]
     Data(#[from] data::Error),
     #[error(transparent)]
@@ -76,6 +84,23 @@ impl From<CatalogError> for Error {
     }
 }
 
+impl From<ImageError> for Error {
+    fn from(error: ImageError) -> Self {
+        match error {
+            ImageError::NotFound => Error::NotFound,
+            ImageError::Process(ProcessError::Unsupported) => {
+                Error::Unsupported("Only JPEG, PNG and WebP images are accepted")
+            }
+            ImageError::Process(ProcessError::Broken) => Error::Invalid("the image cannot be read"),
+            ImageError::Process(ProcessError::TooManyPixels) => {
+                Error::Invalid("the image has too many pixels")
+            }
+            ImageError::Data(error) => error.into(),
+            error => Error::Image(error),
+        }
+    }
+}
+
 impl From<PersonalError> for Error {
     fn from(error: PersonalError) -> Self {
         match error {
@@ -94,7 +119,11 @@ impl IntoResponse for Error {
             Error::NotFound => StatusCode::NOT_FOUND,
             Error::Conflict(_) => StatusCode::CONFLICT,
             Error::Invalid(_) => StatusCode::UNPROCESSABLE_ENTITY,
-            Error::Data(_) | Error::Password(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Error::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+            Error::Unsupported(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Error::Image(_) | Error::Data(_) | Error::Password(_) => {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
         };
         // Internal errors are logged in full and shown to the client without details.
         let message = if status == StatusCode::INTERNAL_SERVER_ERROR {

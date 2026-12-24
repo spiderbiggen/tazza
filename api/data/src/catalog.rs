@@ -12,6 +12,7 @@ pub enum CatalogKind {
     Bean,
     Grinder,
     Brewer,
+    Image,
 }
 
 impl CatalogKind {
@@ -22,6 +23,7 @@ impl CatalogKind {
             Self::Bean => "bean",
             Self::Grinder => "grinder",
             Self::Brewer => "brewer",
+            Self::Image => "image",
         }
     }
 }
@@ -59,6 +61,11 @@ where
                 .fetch_one(executor)
                 .await
         }
+        CatalogKind::Image => {
+            sqlx::query_file_scalar!("queries/catalog/creator_image.sql", id)
+                .fetch_one(executor)
+                .await
+        }
     };
     Ok(creator?)
 }
@@ -91,6 +98,7 @@ where
         CatalogKind::Bean => sqlx::query_file!("queries/catalog/delete_bean.sql", id),
         CatalogKind::Grinder => sqlx::query_file!("queries/catalog/delete_grinder.sql", id),
         CatalogKind::Brewer => sqlx::query_file!("queries/catalog/delete_brewer.sql", id),
+        CatalogKind::Image => sqlx::query_file!("queries/catalog/delete_image.sql", id),
     };
     if query.execute(executor).await?.rows_affected() == 0 {
         return Err(Error::NotFound);

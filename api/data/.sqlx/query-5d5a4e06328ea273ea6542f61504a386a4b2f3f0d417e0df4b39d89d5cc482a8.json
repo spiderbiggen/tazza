@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Inserts nothing when a photo with the same file is there.\nINSERT INTO image (id, sha256, width, height, created_by)\nVALUES ($1, $2, $3, $4, $5)\nON CONFLICT (sha256) WHERE deleted_at IS NULL DO NOTHING\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Int4",
+        "Int4",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5d5a4e06328ea273ea6542f61504a386a4b2f3f0d417e0df4b39d89d5cc482a8"
+}

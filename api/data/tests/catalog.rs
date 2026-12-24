@@ -15,6 +15,7 @@ fn fields(name: &str) -> BeanFields {
         flavor_notes: vec!["blueberry".to_owned()],
         is_blend: false,
         barcode: None,
+        image_id: None,
     }
 }
 
@@ -23,6 +24,7 @@ fn roaster(name: &str) -> RoasterFields {
         name: name.to_owned(),
         country: None,
         website: None,
+        logo_image_id: None,
     }
 }
 

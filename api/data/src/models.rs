@@ -43,6 +43,7 @@ pub struct Roaster {
     pub name: String,
     pub country: Option<String>,
     pub website: Option<String>,
+    pub logo_image_id: Option<Uuid>,
     pub created_by: Uuid,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -54,6 +55,7 @@ pub struct RoasterFields {
     pub name: String,
     pub country: Option<String>,
     pub website: Option<String>,
+    pub logo_image_id: Option<Uuid>,
 }
 
 /// A slug and name from the fixed flavour vocabulary.
@@ -78,6 +80,7 @@ pub struct Bean {
     pub flavor_tags: Vec<String>,
     pub is_blend: bool,
     pub barcode: Option<String>,
+    pub image_id: Option<Uuid>,
     pub created_by: Uuid,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -95,6 +98,27 @@ pub struct BeanFields {
     pub flavor_notes: Vec<String>,
     pub is_blend: bool,
     pub barcode: Option<String>,
+    pub image_id: Option<Uuid>,
+}
+
+/// A photo. Its files are stored elsewhere, under its id.
+#[derive(Debug, Clone)]
+pub struct Image {
+    pub id: Uuid,
+    /// The size of the largest variant.
+    pub width: i32,
+    pub height: i32,
+    pub created_by: Uuid,
+    pub created_at: Timestamp,
+}
+
+/// What is stored of a new photo.
+#[derive(Debug, Clone)]
+pub struct ImageFields {
+    /// Of the uploaded file.
+    pub sha256: [u8; 32],
+    pub width: i32,
+    pub height: i32,
 }
 
 /// Filters for listing beans; `None` means no filter.

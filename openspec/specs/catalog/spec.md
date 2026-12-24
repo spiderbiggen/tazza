@@ -8,7 +8,7 @@ The shared catalog of roasters, beans, and grinder and brewer models that every 
 ### Requirement: Public catalog reads
 The system SHALL let anyone read roasters, beans, grinder models, brewer models, origins, built-in methods and the public images attached to them without a token. All catalog writes MUST require a token.
 
-Status: partial. Roasters, beans, grinder and brewer models and built-in methods are built; origins and images are not.
+Status: partial. Origins are not built.
 
 #### Scenario: Anonymous bean lookup
 - **WHEN** a client without a token requests `GET /v1/beans/{id}`
@@ -27,11 +27,19 @@ Status: partial. Roasters, beans, grinder and brewer models and built-in methods
 - **THEN** the system returns the brewer models
 
 ### Requirement: Bean model
-A Bean SHALL describe a coffee as a product: `origin_country`, process, variety, roast level, optional roaster, free-text `flavor_notes`, `flavor_tags` from the fixed flavour list, an `is_blend` flag and an optional non-unique `barcode`. Beans are entered manually.
+A Bean SHALL describe a coffee as a product: `origin_country`, process, variety, roast level, optional roaster, free-text `flavor_notes`, `flavor_tags` from the fixed flavour list, an `is_blend` flag, an optional non-unique `barcode` and an optional photo, `image_id`. A Roaster MAY have a `logo_image_id`. Beans are entered manually.
 
 #### Scenario: Barcode lookup
 - **WHEN** a client requests `GET /v1/beans?barcode=<code>`
 - **THEN** the system returns every bean with that barcode, which may be several or none
+
+#### Scenario: Photo of a bean
+- **WHEN** a user adds a bean with the `image_id` of an uploaded photo
+- **THEN** reading the bean gives that `image_id`
+
+#### Scenario: Photo that does not exist
+- **WHEN** a user adds a bean with the `image_id` of a photo that is unknown or deleted
+- **THEN** the system responds 422 and the bean is not stored
 
 ### Requirement: Catalog ownership and roles
 Catalog rows SHALL carry `created_by`. A user with role `admin` MAY edit any shared row, also a built-in one. A user with role `user` MAY add rows and edit or delete their own until another user references them. A row that anything still refers to MUST NOT be deleted, and nothing can refer to a deleted row.

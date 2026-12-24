@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Whether anyone may see the photo: a bean or roaster refers to it.\nSELECT EXISTS (SELECT 1 FROM bean b WHERE b.image_id = image.id AND b.deleted_at IS NULL)\n           OR EXISTS (SELECT 1 FROM roaster r WHERE r.logo_image_id = image.id AND r.deleted_at IS NULL) AS \"is_public!\"\nFROM image\nWHERE id = $1\n  AND deleted_at IS NULL\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_public!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "4fdc2ffa367deaa8ad46930ed2668aea804a85995f18fabf10008e0a2e7825a5"
+}

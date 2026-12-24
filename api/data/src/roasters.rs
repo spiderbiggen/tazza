@@ -41,7 +41,8 @@ where
         &fields.name,
         fields.country.as_ref(),
         fields.website.as_ref(),
-        created_by
+        created_by,
+        fields.logo_image_id
     );
     let done = query.execute(executor).await?;
     Ok(done.rows_affected() == 1)
@@ -58,7 +59,8 @@ where
         id,
         &fields.name,
         fields.country.as_ref(),
-        fields.website.as_ref()
+        fields.website.as_ref(),
+        fields.logo_image_id
     );
     let done = query.execute(executor).await?;
     if done.rows_affected() == 0 {
