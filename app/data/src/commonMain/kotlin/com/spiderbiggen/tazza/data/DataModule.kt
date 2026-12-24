@@ -16,6 +16,7 @@ import com.spiderbiggen.tazza.data.repositories.ApiBagRepository
 import com.spiderbiggen.tazza.data.repositories.ApiBeanRepository
 import com.spiderbiggen.tazza.data.repositories.ApiBrewRepository
 import com.spiderbiggen.tazza.data.repositories.ApiBrewerRepository
+import com.spiderbiggen.tazza.data.repositories.ApiExportRepository
 import com.spiderbiggen.tazza.data.repositories.ApiFlavorTagRepository
 import com.spiderbiggen.tazza.data.repositories.ApiGrinderRepository
 import com.spiderbiggen.tazza.data.repositories.ApiImageRepository
@@ -31,6 +32,7 @@ import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
 import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
+import com.spiderbiggen.tazza.domain.repositories.ExportRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.ImageRepository
@@ -79,5 +81,6 @@ fun dataModule(baseUrl: String) = module {
     single<ShopImportRepository> { ApiShopImportRepository(get(), get()) }
     single<BagRepository> { ApiBagRepository(get()) }
     single<BrewRepository> { ApiBrewRepository(get()) }
+    single<ExportRepository> { ApiExportRepository(baseUrl, get()) }
     single<AuthRepository> { ApiAuthRepository(get(), get()) }
 }

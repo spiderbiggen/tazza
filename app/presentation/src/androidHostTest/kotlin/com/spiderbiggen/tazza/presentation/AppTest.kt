@@ -89,6 +89,19 @@ class AppTest {
     @AfterTest fun tearDown() = stopKoin()
 
     @Test
+    fun `given a login when logged out then Home asks for one`() = runComposeUiTest {
+        setContent { App() }
+        onNodeWithContentDescription("Account").performClick()
+        onNodeWithText("Logged in as barista").assertIsDisplayed()
+
+        onNodeWithText("Log out").performScrollTo().performClick()
+        onNode(hasText("Log out") and hasAnyAncestor(isDialog())).performClick()
+
+        onNodeWithText("Log in").assertIsDisplayed()
+        onNodeWithContentDescription("Account").assertDoesNotExist()
+    }
+
+    @Test
     fun `given a scrolled list when a bean is opened and closed then the list is as it was`() =
         runComposeUiTest {
             showCatalog()

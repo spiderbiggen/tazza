@@ -361,4 +361,26 @@
         <item quantity="other">The server did not accept %1$d earlier changes</item>
     </plurals>
     <string name="offline_ok">OK</string>
+    <!-- Account -->
+    <string name="account_title">Account</string>
+    <string name="account_logged_in_as">Logged in as %1$s</string>
+    <string name="account_export">Take your data along</string>
+    <string name="account_export_hint">Save a copy that does not need this app.</string>
+    <string name="account_export_everything">Everything</string>
+    <string name="account_export_everything_hint">Bags, brews, gear, recipes and methods, as JSON</string>
+    <string name="account_export_brews">Brew log</string>
+    <string name="account_export_brews_hint">For a spreadsheet, as CSV</string>
+    <string name="account_export_photos">Photos</string>
+    <string name="account_export_photos_hint">Of your beans and their roasters, as a zip</string>
+    <string name="account_exporting">Saving the file</string>
+    <string name="account_saved">Saved: %1$s</string>
+    <string name="error_file_not_saved">The file could not be saved. Is there enough space?</string>
+    <string name="log_out">Log out</string>
+    <string name="log_out_question">Log out?</string>
+    <string name="log_out_hint">Your data stays on the server. You need your password to see it here again.</string>
+    <plurals name="account_unsent">
+        <item quantity="one">%1$d change was not sent yet. It is lost if the server cannot be reached now.</item>
+        <item quantity="other">%1$d changes were not sent yet. They are lost if the server cannot be reached now.</item>
+    </plurals>
+    <string name="account_only_here">You are logged out on this device. The server could not be reached, so it does not know that yet.</string>
 </resources>

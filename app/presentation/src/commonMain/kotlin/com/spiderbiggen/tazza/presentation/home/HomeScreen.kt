@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.components.TazzaAccountButton
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
@@ -36,6 +37,7 @@ import com.spiderbiggen.tazza.presentation.mapping.toBrewAccent
 import com.spiderbiggen.tazza.presentation.preview.sampleHome
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.account_title
 import com.spiderbiggen.tazza.presentation.resources.bags_choose_bean
 import com.spiderbiggen.tazza.presentation.resources.bags_open_empty
 import com.spiderbiggen.tazza.presentation.resources.home_logged_out
@@ -57,6 +59,7 @@ internal class HomeActions(
     val onChooseBean: () -> Unit = {},
     val onAddGrinder: () -> Unit = {},
     val onLogin: () -> Unit = {},
+    val onAccount: () -> Unit = {},
 )
 
 /** Where Home leads to. */
@@ -67,6 +70,7 @@ internal class HomeLinks(
     val onChooseBean: () -> Unit,
     val onAddGrinder: () -> Unit,
     val onLogin: () -> Unit,
+    val onAccount: () -> Unit,
 )
 
 /** What to brew now and how, connected to its [viewModel]. */
@@ -86,6 +90,7 @@ internal fun HomeScreen(links: HomeLinks, viewModel: HomeViewModel = koinViewMod
             onChooseBean = links.onChooseBean,
             onAddGrinder = links.onAddGrinder,
             onLogin = links.onLogin,
+            onAccount = links.onAccount,
         ),
     )
 }
@@ -96,6 +101,11 @@ internal fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modi
     TazzaScreen(
         title = { Text(stringResource(Res.string.home_title), Modifier.semantics { heading() }) },
         modifier = modifier,
+        actions = {
+            if (state != HomeUiState.LoggedOut) {
+                TazzaAccountButton(actions.onAccount, stringResource(Res.string.account_title))
+            }
+        },
     ) { padding ->
         when (state) {
             HomeUiState.Loading -> LoadingState(Modifier.padding(padding))

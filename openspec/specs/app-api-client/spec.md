@@ -42,8 +42,6 @@ The app SHALL log in with username, password and a device name through `POST /v1
 ### Requirement: Logout and token hygiene
 Logout SHALL revoke the token with `DELETE /v1/auth/tokens/{id}` and clear the store, even when the server cannot be reached; a token the server no longer knows (401 or 404) counts as revoked. Tokens MUST NOT be logged, including in error causes.
 
-Status: partial. Built in `data`; no screen offers a logout yet.
-
 #### Scenario: Logout while the server is unreachable
 - **WHEN** the revoke request fails
 - **THEN** the stored token is cleared anyway and the failure is returned to the caller

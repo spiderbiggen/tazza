@@ -44,6 +44,9 @@ internal data class TimerKey(val beanId: String, val bagId: String, val setup: T
 /** The form for a new bag of the bean with this [beanId], or to correct the one with [bagId]. */
 @Serializable internal data class BagFormKey(val beanId: String, val bagId: String? = null) : NavKey
 
+/** The login of the user, with the export and the logout. */
+@Serializable internal data object AccountKey : NavKey
+
 /** The choice of what to add to the shared catalog. */
 @Serializable internal data object AddToCatalogKey : NavKey
 
@@ -104,6 +107,7 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(BeanFormKey::class)
             subclass(GearKey::class)
             subclass(GearFormKey::class)
+            subclass(AccountKey::class)
             subclass(LoginKey::class)
         }
     }

@@ -28,6 +28,7 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.NavigationIcon
 import com.spiderbiggen.tazza.design.components.TazzaNavigationBar
 import com.spiderbiggen.tazza.design.components.TazzaNavigationItem
+import com.spiderbiggen.tazza.presentation.account.AccountScreen
 import com.spiderbiggen.tazza.presentation.bags.BagDetailScreen
 import com.spiderbiggen.tazza.presentation.bags.BagFormScreen
 import com.spiderbiggen.tazza.presentation.bags.BagListActions
@@ -49,6 +50,7 @@ import com.spiderbiggen.tazza.presentation.home.HomeLinks
 import com.spiderbiggen.tazza.presentation.home.HomeScreen
 import com.spiderbiggen.tazza.presentation.imports.ShopImportScreen
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
+import com.spiderbiggen.tazza.presentation.navigation.AccountKey
 import com.spiderbiggen.tazza.presentation.navigation.AddToCatalogKey
 import com.spiderbiggen.tazza.presentation.navigation.BagDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
@@ -130,7 +132,7 @@ private fun Navigation() {
                 bagEntries(navigator)
                 brewEntries(navigator)
                 gearEntries(navigator)
-                loginEntry(navigator)
+                loginEntries(navigator)
             },
     )
 }
@@ -192,6 +194,7 @@ private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
                         )
                     },
                     onLogin = { navigator.open(HomeKey, LoginKey()) },
+                    onAccount = { navigator.open(HomeKey, AccountKey) },
                 )
             )
         }
@@ -385,7 +388,14 @@ private fun EntryProviderScope<NavKey>.gearEntries(navigator: Navigator) {
     }
 }
 
-private fun EntryProviderScope<NavKey>.loginEntry(navigator: Navigator) {
+private fun EntryProviderScope<NavKey>.loginEntries(navigator: Navigator) {
+    entry<AccountKey> {
+        AccountScreen(
+            onBack = navigator::goBack,
+            onLogin = { navigator.open(AccountKey, LoginKey()) },
+            onLoggedOut = { navigator.close(AccountKey) },
+        )
+    }
     entry<LoginKey> { key ->
         LoginScreen(
             onBack = navigator::goBack,
