@@ -84,6 +84,9 @@ impl From<RevokeError> for Error {
 impl From<CreateUserError> for Error {
     fn from(error: CreateUserError) -> Self {
         match error {
+            CreateUserError::BlankCredentials => {
+                Error::Invalid("The username and password must not be blank")
+            }
             CreateUserError::UsernameTaken => Error::Conflict("That username is taken"),
             CreateUserError::Password(error) => error.into(),
             CreateUserError::Data(error) => error.into(),

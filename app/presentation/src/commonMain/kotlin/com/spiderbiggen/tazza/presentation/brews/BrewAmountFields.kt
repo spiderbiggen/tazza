@@ -21,6 +21,8 @@ import com.spiderbiggen.tazza.presentation.components.Labelled
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.brew_recipe
+import com.spiderbiggen.tazza.presentation.resources.deleted_brewer
+import com.spiderbiggen.tazza.presentation.resources.deleted_method
 import com.spiderbiggen.tazza.presentation.resources.label_brewer
 import com.spiderbiggen.tazza.presentation.resources.label_dose
 import com.spiderbiggen.tazza.presentation.resources.label_method
@@ -44,7 +46,10 @@ internal fun MethodFields(start: BrewStart, editor: FormEditor) {
                 TazzaFilterChip(
                     selected = method.method.id == chosen.method.id,
                     onClick = { editor.onEdit { it.withMethod(method, start) } },
-                    label = method.method.name,
+                    label =
+                        if (method.method.id == start.deleted.method)
+                            stringResource(Res.string.deleted_method)
+                        else method.method.name,
                     enabled = editor.enabled,
                 )
             }
@@ -62,7 +67,10 @@ internal fun MethodFields(start: BrewStart, editor: FormEditor) {
                     onClick = {
                         editor.onEdit { it.copy(brewerId = if (isChosen) null else id) }
                     },
-                    label = brewer.name,
+                    label =
+                        if (brewer.brewer.id == start.deleted.brewer)
+                            stringResource(Res.string.deleted_brewer)
+                        else brewer.name,
                     enabled = editor.enabled,
                 )
             }

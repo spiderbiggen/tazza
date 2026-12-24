@@ -43,14 +43,25 @@ where
     Ok(query.fetch_one(executor).await?)
 }
 
-/// The model of one of the owner's grinders. [`Error::NotFound`] if the grinder does not exist, is
-/// deleted or belongs to someone else.
+/// The model of one of the owner's grinders. [`Error::NotFound`] if the grinder does not exist,
+/// belongs to someone else, or is deleted, unless `or_deleted`.
 #[instrument(name = "data.user_grinders.model", skip_all, fields(user_grinder_id = %id))]
-pub async fn model<'e, E>(executor: E, id: Uuid, owner_id: Uuid) -> Result<Grinder, Error>
+pub async fn model<'e, E>(
+    executor: E,
+    id: Uuid,
+    owner_id: Uuid,
+    or_deleted: bool,
+) -> Result<Grinder, Error>
 where
     E: Executor<'e, Database = Postgres>,
 {
-    let query = sqlx::query_file_as!(Grinder, "queries/user_grinders/model.sql", id, owner_id);
+    let query = sqlx::query_file_as!(
+        Grinder,
+        "queries/user_grinders/model.sql",
+        id,
+        owner_id,
+        or_deleted
+    );
     Ok(query.fetch_one(executor).await?)
 }
 

@@ -28,7 +28,8 @@ import kotlinx.coroutines.coroutineScope
  * What logging a brew starts from, for each of the [methods]. [selectedMethod] is the one of the
  * latest brew with the bean, or else one the user has a brewer for. [bags] are the open bags of the
  * bean, and [selectedBag] the one the coffee probably comes from. [brews] are those with the bean,
- * newest first, and [finishedBags] its other bags, for [toCorrect].
+ * newest first, [finishedBags] its other bags and [brewers] all of the user, for [toCorrect], which
+ * also fills in [deleted].
  */
 data class BrewStart(
     val beanName: String,
@@ -38,20 +39,9 @@ data class BrewStart(
     val selectedBag: BagId? = null,
     val brews: List<Brew> = emptyList(),
     val finishedBags: List<Bag> = emptyList(),
-) {
-    /**
-     * What correcting [brew] starts from. Its bag can be chosen even when it is finished, and there
-     * is no suggestion, because that is for the next brew.
-     */
-    fun toCorrect(brew: Brew): BrewStart =
-        copy(
-            methods =
-                methods.map { method ->
-                    method.copy(grinders = method.grinders.map { it.copy(nudge = null) })
-                },
-            bags = bags + finishedBags.filter { it.id == brew.bagId },
-        )
-}
+    val brewers: List<OwnBrewer> = emptyList(),
+    val deleted: DeletedReferences = DeletedReferences(),
+)
 
 /**
  * What a brew with one [method] starts from. [selectedGrinder] is the grinder of the latest such
@@ -129,6 +119,7 @@ class GetBrewStartFromRepositories(
                     openBags.probable(bagId, brewed.firstOrNull { it.beanId == beanId }?.bagId),
                 brews = brewed.filter { it.beanId == beanId },
                 finishedBags = finishedBags,
+                brewers = ownGear.brewers,
             )
         }
     }

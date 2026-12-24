@@ -18,6 +18,7 @@ axum = { version = "0.8.0", features = ["multipart"] }
 base64 = "0.23"
 csv = "1.4"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
+ipnet = "2"
 opentelemetry = { version = "0.33", default-features = false, features = ["trace", "metrics", "logs", "internal-logs"] }
 opentelemetry-appender-tracing = { version = "0.33", default-features = false }
 rand = "0.10"

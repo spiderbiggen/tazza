@@ -23,7 +23,7 @@ internal class OfflineAuthRepository(
             .getUser()
             .fold(
                 ifLeft = { error ->
-                    val known = if (error is DomainError.Unavailable) owner.knownUser() else null
+                    val known = if (error.isTemporary) owner.knownUser() else null
                     known?.let { User(UserId(it.id), it.username, it.isAdmin) }?.right()
                         ?: error.left()
                 },

@@ -22,7 +22,7 @@ internal class OfflineRows(
             .sync()
             .fold(
                 { error ->
-                    val isEnough = error is DomainError.Unavailable && owner.hasRows()
+                    val isEnough = error.isTemporary && owner.hasRows()
                     if (isEnough) Unit.right() else error.left()
                 },
                 { it.right() },
@@ -40,7 +40,7 @@ internal class OfflineRows(
         return fetch(load)
             .fold(
                 { error ->
-                    if (error !is DomainError.Unavailable) error.left()
+                    if (!error.isTemporary) error.left()
                     else stored(kind).flatMap { if (it.isEmpty()) error.left() else it.right() }
                 },
                 { rows ->
@@ -59,7 +59,7 @@ internal class OfflineRows(
         val loaded = fetch(load)
         loaded.onRight { row -> store.transaction { store(kind, listOf(row)) } }
         val error = loaded.leftOrNull()
-        return if (error != null && error !is DomainError.Unavailable) error.left()
+        return if (error != null && !error.isTemporary) error.left()
         else
             stored(kind).flatMap { rows ->
                 rows.find { kind.id(it) == id }?.right() ?: (error ?: DomainError.NotFound).left()
@@ -91,7 +91,7 @@ internal class OfflineRows(
         call: suspend () -> HttpResponse<T>
     ): Either<DomainError, T> {
         val error = synchronizer.sendWaiting().leftOrNull()
-        return if (error is DomainError.Unavailable) error.left() else apiCall(call) { it }
+        return if (error?.isTemporary == true) error.left() else apiCall(call) { it }
     }
 
     private suspend fun <T> stored(kind: RowKind<T>): Either<DomainError, List<T>> =

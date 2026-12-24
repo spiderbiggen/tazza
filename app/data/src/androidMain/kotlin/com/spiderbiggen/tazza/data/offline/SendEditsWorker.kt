@@ -8,7 +8,6 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.OfflineEditsRepository
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
@@ -24,7 +23,7 @@ class SendEditsWorker(context: Context, parameters: WorkerParameters) :
             .fold(
                 // Other errors, such as an expired login, need the user.
                 ifLeft = {
-                    if (it is DomainError.Unavailable) Result.retry() else Result.success()
+                    if (it.isTemporary) Result.retry() else Result.success()
                 },
                 ifRight = { Result.success() },
             )

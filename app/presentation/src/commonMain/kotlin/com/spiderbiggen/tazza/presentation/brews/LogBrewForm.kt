@@ -112,13 +112,17 @@ private const val BOILING = 100.0
 /** Whether an optional amount is left out or valid. */
 internal fun isOptionalAmount(text: String): Boolean = text.isBlank() || parseAmount(text) != null
 
-private fun LogBrewForm.grind(grinder: GrinderStart): GrindSetting? = nullable {
+/**
+ * The setting that was typed. That of a deleted grinder is fixed, because its dials are unknown.
+ */
+private fun LogBrewForm.grind(start: BrewStart, grinder: GrinderStart): GrindSetting? = nullable {
+    if (grinder.id == start.deleted.grinder) return@nullable grinder.grind.bind()
     val main = parseSetting(main, grinder.main).bind()
     GrindSetting(main, grinder.fine?.let { parseSetting(fine, it).bind() })
 }
 
 internal fun LogBrewForm.canSave(start: BrewStart): Boolean =
-    grinder(start)?.let(::grind) != null &&
+    grinder(start)?.let { grind(start, it) } != null &&
         parseAmount(dose) != null &&
         (if (method(start).isEspresso) isOptionalAmount(yield) else isOptionalAmount(water)) &&
         (!hasTemperature(method(start)) || isOptionalTemperature(temperature)) &&
@@ -139,7 +143,7 @@ internal fun LogBrewForm.toBrew(
         beanId = beanId,
         grinderId = grinder.id,
         methodId = method.method.id,
-        grind = grind(grinder).bind(),
+        grind = grind(start, grinder).bind(),
         doseG = parseAmount(dose).bind(),
         yieldG = parseAmount(yield).takeIf { method.isEspresso },
         timeS = parseAmount(time),
