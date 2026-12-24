@@ -83,6 +83,11 @@ class GetHomeTest {
                 override suspend fun deleteGrinder(id: UserGrinderId) = Unit.right()
 
                 override suspend fun getReferences(id: UserGrinderId) = references
+
+                override suspend fun saveReferences(
+                    id: UserGrinderId,
+                    references: List<GrindReference>,
+                ) = Unit.right()
             }
         val brewing =
             GetHomeFromRepositories.Brewing(

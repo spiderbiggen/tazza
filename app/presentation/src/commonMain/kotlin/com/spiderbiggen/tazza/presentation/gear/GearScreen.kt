@@ -16,12 +16,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.usecases.Gear
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
@@ -39,6 +41,7 @@ import com.spiderbiggen.tazza.presentation.resources.brewers_empty
 import com.spiderbiggen.tazza.presentation.resources.brewers_title
 import com.spiderbiggen.tazza.presentation.resources.gear_logged_out
 import com.spiderbiggen.tazza.presentation.resources.gear_title
+import com.spiderbiggen.tazza.presentation.resources.grind_settings
 import com.spiderbiggen.tazza.presentation.resources.grinders_empty
 import com.spiderbiggen.tazza.presentation.resources.grinders_title
 import com.spiderbiggen.tazza.presentation.resources.log_in
@@ -50,6 +53,7 @@ import org.koin.compose.viewmodel.koinViewModel
 internal class GearActions(
     val onAdd: (GearKind) -> Unit = {},
     val onOpen: (GearKind, String) -> Unit = { _, _ -> },
+    val onSettings: (UserGrinderId) -> Unit = {},
     val onLogin: () -> Unit = {},
 )
 
@@ -92,12 +96,21 @@ internal fun GearScreen(
     }
 }
 
-/** A row of the list. */
-private class GearRow(val id: String, val name: String, val facts: @Composable () -> List<String>)
+/** A row of the list. Only a grinder has [onSettings]. */
+private class GearRow(
+    val id: String,
+    val name: String,
+    val onSettings: (() -> Unit)? = null,
+    val facts: @Composable () -> List<String>,
+)
 
 @Composable
 private fun GearList(gear: Gear, actions: GearActions, modifier: Modifier = Modifier) {
-    val grinders = gear.grinders.map { GearRow(it.grinder.id.value, it.name) { it.facts() } }
+    val grinders =
+        gear.grinders.map {
+            val id = it.grinder.id
+            GearRow(id.value, it.name, { actions.onSettings(id) }) { it.facts() }
+        }
     val brewers = gear.brewers.map { GearRow(it.brewer.id.value, it.name) { it.facts() } }
     LazyColumn(modifier.fillMaxSize()) {
         section(
@@ -148,6 +161,17 @@ private fun LazyListScope.section(
         ) {
             RowTitle(row.name)
             row.facts().forEach { Muted(it) }
+        }
+        row.onSettings?.let { onSettings ->
+            val label = stringResource(Res.string.grind_settings)
+            TextButton(
+                onSettings,
+                Modifier.padding(horizontal = TazzaTheme.spacing.xs).semantics {
+                    contentDescription = "$label, ${row.name}"
+                },
+            ) {
+                Text(label)
+            }
         }
     }
     item(key = "$kind add") {

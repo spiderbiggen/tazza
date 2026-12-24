@@ -13,6 +13,7 @@ import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FinerIs
 import com.spiderbiggen.tazza.domain.models.FlavorTagId
+import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
@@ -68,6 +69,38 @@ class OfflineRepositoriesTest {
     private fun recipe(id: String, name: String, isBuiltIn: Boolean) =
         """{"id":"$id","name":"$name","method_id":"m1","dose_g":15.0,"target_g":250.0,
             "is_builtin":$isBuiltIn,"is_public":$isBuiltIn,$TIMES}"""
+
+    @Test
+    fun `given usual settings when changed without the server then they are sent later`() =
+        runTest {
+            val grinders = koin.get<GrinderRepository>()
+            val id = UserGrinderId("g1")
+            fun usual(main: Double) =
+                listOf(
+                    GrindReference(
+                        MethodId("m1"),
+                        GrindSetting(main),
+                        Instant.parse("2026-12-24T08:00:00Z"),
+                        mapOf(BeanId("b1") to -1.0),
+                    )
+                )
+            server.login()
+            assertEquals(emptyList<GrindReference>().right(), grinders.getReferences(id))
+            assertEquals(Unit.right(), grinders.saveReferences(id, usual(12.0)))
+            assertEquals(usual(12.0).right(), grinders.getReferences(id))
+            goOffline()
+
+            assertEquals(Unit.right(), grinders.saveReferences(id, usual(11.0)))
+            assertEquals(usual(11.0).right(), grinders.getReferences(id))
+
+            server.isDown = false
+            server.later()
+            assertEquals(usual(11.0).right(), grinders.getReferences(id))
+            assertEquals(
+                List(2) { "PUT /v1/me/grinders/g1/references" },
+                server.writes.map { it.toString() },
+            )
+        }
 
     @Test
     fun `given bags when read then the latest roast is first and one without a date last`() =

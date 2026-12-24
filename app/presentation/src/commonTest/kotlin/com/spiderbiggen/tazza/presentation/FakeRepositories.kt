@@ -268,6 +268,7 @@ internal class FakeGear(
         listOf(UserGrinder(UserGrinderId("own"), aliasedModel.id, null, null))
 ) : MethodRepository, GrinderRepository {
     var models: Either<DomainError, List<GrinderModel>> = listOf(aliasedModel).right()
+    var references = emptyList<GrindReference>()
     var saveResult: Either<DomainError, Unit> = Unit.right()
 
     /** Every attempt to save, also the failed ones. */
@@ -277,7 +278,12 @@ internal class FakeGear(
 
     override suspend fun getOwnMethods() = emptyList<Method>().right()
 
-    override suspend fun getReferences(id: UserGrinderId) = emptyList<GrindReference>().right()
+    override suspend fun getReferences(id: UserGrinderId) = references.right()
+
+    override suspend fun saveReferences(id: UserGrinderId, references: List<GrindReference>) =
+        saveResult.onRight {
+            this.references = references
+        }
 
     override suspend fun getModels() = models
 

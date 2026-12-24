@@ -21,7 +21,7 @@ import com.spiderbiggen.tazza.domain.models.UserGrinderId
 
 private typealias ApiBrew = com.spiderbiggen.tazza.data.api.model.Brew
 
-private typealias ApiGrindSetting = com.spiderbiggen.tazza.data.api.model.GrindSetting
+internal typealias ApiGrindSetting = com.spiderbiggen.tazza.data.api.model.GrindSetting
 
 private typealias ApiMethod = com.spiderbiggen.tazza.data.api.model.Method
 

@@ -78,7 +78,7 @@ private fun Recipe.middleFor(own: OwnGrinder): StartingGrind? {
 }
 
 /** Whether a setting from [time] still means the same on this grinder. */
-private fun UserGrinder.countsSince(time: Instant): Boolean = calibratedAt.let {
+internal fun UserGrinder.countsSince(time: Instant): Boolean = calibratedAt.let {
     it == null || time >= it
 }
 

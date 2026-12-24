@@ -97,6 +97,11 @@ class GetBeanBrewsTest {
 
                     override suspend fun getReferences(id: UserGrinderId) =
                         emptyList<GrindReference>().right()
+
+                    override suspend fun saveReferences(
+                        id: UserGrinderId,
+                        references: List<GrindReference>,
+                    ) = Unit.right()
                 },
             )
             .invoke(beanId)

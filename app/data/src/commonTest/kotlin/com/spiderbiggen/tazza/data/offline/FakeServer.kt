@@ -23,6 +23,7 @@ import kotlin.time.Instant
 import kotlin.time.TestTimeSource
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import org.koin.core.Koin
@@ -139,6 +140,7 @@ internal class FakeServer {
         val body = request.body.toByteArray().decodeToString()
         bodies += body
         val fields = Json.parseToJsonElement(body)
+        if (fields is JsonArray) return body
         val made = """{"id":"${path.substringAfterLast('/')}","created_by":"u1",$TIMES}"""
         return JsonObject(fields.asObject() + Json.parseToJsonElement(made).asObject()).toString()
     }
