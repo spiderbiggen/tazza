@@ -17,6 +17,7 @@ import com.spiderbiggen.tazza.presentation.preview.sampleGear
 import com.spiderbiggen.tazza.presentation.preview.sampleHome
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.timer.toTimerSetup
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -91,6 +92,42 @@ class HomeViewModelTest {
                 assertEquals(pourOverMethod, found?.method)
                 assertEquals(grinder, found?.grinder)
             }
+        }
+
+    @Test
+    fun `given another dose when chosen then the brew has it until the recipe is changed`() =
+        runTest {
+            val viewModel = viewModel()
+            val shown = show(viewModel.state)
+            advanceUntilIdle()
+            viewModel.chooseMethod(pourOverMethod.id)
+            advanceUntilIdle()
+            viewModel.chooseDose(16.5)
+            advanceUntilIdle()
+            viewModel.chooseDose(18.0)
+            advanceUntilIdle()
+
+            val restored = viewModel()
+            show(restored.state)
+            advanceUntilIdle()
+            listOf(viewModel, restored).forEach {
+                val setup = it.recommendation()?.toTimerSetup()
+                assertEquals(18.0 to 300.0, setup?.plan?.doseG to setup?.plan?.targetG)
+                assertEquals(listOf(54.0, 180.0, 300.0, null), setup?.steps?.map { it.toG })
+            }
+
+            viewModel.chooseMethod(espressoMethod.id)
+            advanceUntilIdle()
+            assertEquals(36.0, viewModel.recommendation()?.recipe?.targetG)
+
+            shown.cancel()
+            advanceUntilIdle()
+            viewModel.chooseMethod(pourOverMethod.id)
+            val recipes = sampleHome.recipes.map { it.copy(doseG = 20.0) }
+            home = sampleHome.copy(recipes = recipes).right()
+            show(viewModel.state)
+            advanceUntilIdle()
+            assertEquals(20.0, viewModel.recommendation()?.recipe?.doseG)
         }
 
     @Test

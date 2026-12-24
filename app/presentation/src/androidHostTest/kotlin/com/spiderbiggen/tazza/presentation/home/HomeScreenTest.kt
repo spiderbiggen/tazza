@@ -44,6 +44,7 @@ class HomeScreenTest {
                 onChooseMethod = { calls += "method ${it.value}" },
                 onChooseGrinder = { calls += "grinder ${it.value}" },
                 onChooseBrewer = { calls += "brewer ${it.value}" },
+                onChooseDose = { calls += "dose $it" },
                 onRetry = { calls += "retry" },
                 onStartBrew = { calls += "start ${it.recipe?.name}" },
                 onLogBrew = { calls += "log ${it.bag.bag.id.value} ${it.recipe?.name}" },
@@ -91,6 +92,15 @@ class HomeScreenTest {
             onNodeWithText("Resting \u00B7 ready in 7 d").assertIsDisplayed()
             onNodeWithText("Log brew").assertExists()
         }
+
+    @Test
+    fun `given a recipe when more or less coffee is asked then it is a gram`() = runComposeUiTest {
+        show(content())
+        onNodeWithText("More coffee").performScrollTo().performClick()
+        onNodeWithText("Less coffee").performClick()
+
+        assertEquals(listOf("dose 19.0", "dose 17.0"), calls)
+    }
 
     @Test
     fun `given a method without a recipe when shown then that is said`() = runComposeUiTest {
