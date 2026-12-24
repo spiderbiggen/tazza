@@ -17,8 +17,11 @@ import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.afterLogin
 import com.spiderbiggen.tazza.presentation.components.show
+import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.newId
+import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
 import kotlinx.coroutines.Job
@@ -30,7 +33,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import kotlinx.serialization.json.Json
 
 /** What the bag form shows. */
 internal sealed interface BagFormUiState {
@@ -137,7 +139,7 @@ internal class BagFormViewModel(
         }
         val bean = getBeanDetail(beanId).bind()
         val form = storedForm().startedFrom(stored, ::newId)
-        savedState[FORM] = Json.encodeToString(form)
+        savedState.store(FORM, form)
         texts.show(form)
         BagFormUiState.Content(bean, stored, currentDay(), form)
     }
@@ -147,7 +149,7 @@ internal class BagFormViewModel(
         val content = mutableState.value as? BagFormUiState.Content
         if (content?.canEdit != true) return
         val form = change(texts.copyTo(content.form))
-        savedState[FORM] = Json.encodeToString(form)
+        savedState.store(FORM, form)
         texts.show(form)
         updateContent { it.copy(form = form) }
     }
@@ -179,11 +181,10 @@ internal class BagFormViewModel(
     }
 
     private fun clearLoginError() = updateContent {
-        if (it.saveError == ErrorMessage.LoginExpired) it.copy(saveError = null) else it
+        it.copy(saveError = it.saveError.afterLogin())
     }
 
-    private fun storedForm(): BagForm =
-        savedState.get<String>(FORM)?.let { Json.decodeFromString(it) } ?: BagForm()
+    private fun storedForm(): BagForm = savedState.load(FORM) ?: BagForm()
 
     private fun updateContent(change: (BagFormUiState.Content) -> BagFormUiState.Content) =
         mutableState.update {

@@ -18,8 +18,17 @@ internal fun createHttpClient(engine: HttpClientEngine, tokenStore: TokenStore):
         install(ContentNegotiation) { json(apiJson) }
         install(bearerTokenPlugin(tokenStore))
         install(HttpTimeout) { connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS }
-        install(importTimeoutPlugin)
     }
+
+/**
+ * The same client with more time for the server to answer, for an import: it then reads a shop and
+ * downloads photos.
+ */
+internal fun HttpClient.withImportTimeout(): HttpClient = config {
+    install(HttpTimeout) { socketTimeoutMillis = IMPORT_TIMEOUT_MILLIS }
+}
+
+private const val IMPORT_TIMEOUT_MILLIS = 120_000L
 
 /** Short, because the app goes on without the server when it cannot be reached. */
 private const val CONNECT_TIMEOUT_MILLIS = 5_000L

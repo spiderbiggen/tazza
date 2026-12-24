@@ -14,6 +14,7 @@ import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.domain.usecases.recommend
 import com.spiderbiggen.tazza.domain.usecases.scaledTo
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
 import kotlinx.coroutines.Job
@@ -110,7 +111,7 @@ internal class HomeViewModel(
         val content = state.value as? HomeUiState.Content
         val id = content?.recommendation?.recipe?.id
         val recipe = content?.home?.recipes?.find { it.id == id } ?: return
-        savedState[DOSE] = Json.encodeToString(ChosenDose(recipe.id.value, recipe.doseG, doseG))
+        savedState.store(DOSE, ChosenDose(recipe.id.value, recipe.doseG, doseG))
     }
 
     /** Loads everything. What is already shown stays until the new data is there. */
@@ -126,7 +127,7 @@ internal class HomeViewModel(
                 getHome()
                     .fold(
                         { HomeUiState.Error(it.toPersonalErrorMessage()) },
-                        { HomeUiState.Content(it, it.recommend(), currentDay()) },
+                        { HomeUiState.Content(it, recommendation = null, currentDay()) },
                     )
         }
     }

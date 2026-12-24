@@ -33,6 +33,7 @@ import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.MessageState
 import com.spiderbiggen.tazza.presentation.components.Muted
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.mapping.toBrewAccent
 import com.spiderbiggen.tazza.presentation.preview.sampleHome
@@ -111,7 +112,7 @@ internal fun HomeScreen(links: HomeLinks, viewModel: HomeViewModel = koinViewMod
 @Composable
 internal fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Modifier) {
     TazzaScreen(
-        title = { Text(stringResource(Res.string.home_title), Modifier.semantics { heading() }) },
+        title = { ScreenTitle(Res.string.home_title) },
         modifier = modifier,
         actions = {
             if (state != HomeUiState.LoggedOut) {

@@ -9,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,22 +16,20 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.semantics.contentType
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaPasswordField
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.ErrorText
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.SubmitButton
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.resources.Res
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.log_in
 import com.spiderbiggen.tazza.presentation.resources.login_title
 import com.spiderbiggen.tazza.presentation.resources.password
@@ -74,12 +71,10 @@ internal fun LoginScreen(
 ) {
     TazzaScreen(
         title = {
-            Text(stringResource(Res.string.login_title), Modifier.semantics { heading() })
+            ScreenTitle(Res.string.login_title)
         },
         modifier = modifier,
-        navigationIcon = {
-            onBack?.let { TazzaBackButton(it, stringResource(Res.string.go_back)) }
-        },
+        onBack = onBack,
     ) { padding ->
         Column(
             Modifier.fillMaxSize()

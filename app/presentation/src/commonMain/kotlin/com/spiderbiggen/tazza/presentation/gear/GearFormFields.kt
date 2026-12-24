@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -78,11 +77,7 @@ private fun ModelRow(
         Column(Modifier.padding(start = TazzaTheme.spacing.md)) {
             Text(model.name)
             if (model.aliases.isNotEmpty()) {
-                Text(
-                    model.aliases.joinToString(", "),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                Muted(model.aliases.joinToString(", "))
             }
         }
     }

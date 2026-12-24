@@ -15,12 +15,15 @@ import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.OriginRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.afterLogin
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.components.toChoices
+import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.newId
 import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
 import com.spiderbiggen.tazza.presentation.photos.PhotoUploader
+import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toCatalogErrorMessage
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -30,7 +33,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 /**
  * What the bean form shows. [loadError] is why the values of an existing bean are not there.
@@ -195,7 +197,7 @@ internal class BeanFormViewModel(
     }
 
     private fun keep(form: BeanForm) {
-        savedState[FORM] = Json.encodeToString(form)
+        savedState.store(FORM, form)
         texts.show(form)
         mutableState.update { it.copy(form = form) }
     }
@@ -206,13 +208,11 @@ internal class BeanFormViewModel(
     }
 
     private fun clearLoginError() = mutableState.update {
-        val sendError = it.sendError.takeIf { error -> error != ErrorMessage.LoginExpired }
-        it.copy(sendError = sendError, photo = it.photo.afterLogin())
+        it.copy(sendError = it.sendError.afterLogin(), photo = it.photo.afterLogin())
     }
 
     private fun storedForm(): BeanForm =
-        savedState.get<String>(FORM)?.let { Json.decodeFromString(it) }
-            ?: BeanForm(barcode = key.barcode.orEmpty())
+        savedState.load(FORM) ?: BeanForm(barcode = key.barcode.orEmpty())
 
     private companion object {
         const val FORM = "form"

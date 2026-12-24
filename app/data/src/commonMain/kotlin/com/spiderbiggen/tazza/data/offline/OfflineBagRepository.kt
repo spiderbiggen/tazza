@@ -25,5 +25,5 @@ internal class OfflineBagRepository(private val rows: OfflineRows) : BagReposito
         rows.put(RowKind.Bags, bag.id.value, BagFields.serializer(), bag.toApiFields())
 
     override suspend fun deleteBag(id: BagId): Either<DomainError, Unit> =
-        rows.deletePersonal(RowKind.Bags, id.value)
+        rows.delete(RowKind.Bags, id.value)
 }

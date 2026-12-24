@@ -9,6 +9,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,14 @@ internal fun MessageState(
             style = MaterialTheme.typography.bodyLarge,
         )
         action()
+    }
+}
+
+/** A button to log in, when that helps with [error]. */
+@Composable
+internal fun LoginButton(error: ErrorMessage, onLogin: () -> Unit) {
+    if (error == ErrorMessage.LoginExpired) {
+        TextButton(onLogin) { Text(stringResource(Res.string.log_in)) }
     }
 }
 

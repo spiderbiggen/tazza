@@ -11,6 +11,7 @@ import com.spiderbiggen.tazza.domain.models.ShopImport
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.ShopImportRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.afterLogin
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,8 +119,8 @@ internal class ShopImportViewModel(
 
     private fun clearLoginErrors() = mutableState.update {
         it.copy(
-            readError = it.readError.unlessLogin(),
-            addError = it.addError.unlessLogin(),
+            readError = it.readError.afterLogin(),
+            addError = it.addError.afterLogin(),
         )
     }
 
@@ -127,8 +128,6 @@ internal class ShopImportViewModel(
         const val ADDRESS = "address"
     }
 }
-
-private fun ErrorMessage?.unlessLogin() = takeIf { it != ErrorMessage.LoginExpired }
 
 private fun DomainError.toReadMessage(): ErrorMessage =
     when {

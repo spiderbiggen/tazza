@@ -13,14 +13,12 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.resources.Res
-import com.spiderbiggen.tazza.presentation.resources.log_in
 import com.spiderbiggen.tazza.presentation.resources.save
 import org.jetbrains.compose.resources.stringResource
 
@@ -77,9 +75,7 @@ internal fun SaveBar(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (error == ErrorMessage.LoginExpired) {
-                    TextButton(onLogin) { Text(stringResource(Res.string.log_in)) }
-                }
+                LoginButton(error, onLogin)
             }
         }
         SubmitButton(

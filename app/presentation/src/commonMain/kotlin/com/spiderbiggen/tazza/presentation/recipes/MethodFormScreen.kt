@@ -3,19 +3,15 @@ package com.spiderbiggen.tazza.presentation.recipes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.presentation.components.DeleteButton
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
@@ -23,9 +19,11 @@ import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.FormColumn
 import com.spiderbiggen.tazza.presentation.components.Labelled
 import com.spiderbiggen.tazza.presentation.components.LoadingState
+import com.spiderbiggen.tazza.presentation.components.Options
 import com.spiderbiggen.tazza.presentation.components.SaveBar
-import com.spiderbiggen.tazza.presentation.components.SaveStatus
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
+import com.spiderbiggen.tazza.presentation.components.WordsField
 import com.spiderbiggen.tazza.presentation.gear.label
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_method
@@ -33,7 +31,6 @@ import com.spiderbiggen.tazza.presentation.resources.delete_method
 import com.spiderbiggen.tazza.presentation.resources.delete_method_consequence
 import com.spiderbiggen.tazza.presentation.resources.delete_method_question
 import com.spiderbiggen.tazza.presentation.resources.edit_method
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.label_name
 import com.spiderbiggen.tazza.presentation.resources.label_type
 import com.spiderbiggen.tazza.presentation.resources.method_not_saved
@@ -85,19 +82,15 @@ internal fun MethodFormScreen(
     TazzaScreen(
         title = {
             val title = if (state.isNew) Res.string.add_method else Res.string.edit_method
-            Text(stringResource(title), Modifier.semantics { heading() })
+            ScreenTitle(title)
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
         bottomBar = {
             if (state.isLoaded) {
                 val isComplete = name.text.isNotBlank() && state.category != null
                 SaveBar(
-                    SaveStatus(
-                        state.canEdit && isComplete,
-                        state.status == SendStatus.Sending,
-                        (state.status as? SendStatus.Failed)?.message,
-                    ),
+                    state.status.toSaveStatus(state.canEdit && isComplete),
                     notSaved = stringResource(Res.string.method_not_saved),
                     onSave = actions.onSave,
                     onLogin = actions.onLogin,

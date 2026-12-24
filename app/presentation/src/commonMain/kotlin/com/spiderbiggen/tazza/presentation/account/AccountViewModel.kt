@@ -10,6 +10,7 @@ import com.spiderbiggen.tazza.domain.repositories.ExportKind
 import com.spiderbiggen.tazza.domain.repositories.ExportRepository
 import com.spiderbiggen.tazza.domain.repositories.OfflineEditsRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.afterLogin
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
 import kotlinx.coroutines.CancellationException
@@ -66,8 +67,7 @@ internal class AccountViewModel(
         viewModelScope.launch {
             auth.logins.collect {
                 mutableState.update {
-                    if (it.exportError == ErrorMessage.LoginExpired) it.copy(exportError = null)
-                    else it
+                    it.copy(exportError = it.exportError.afterLogin())
                 }
             }
         }

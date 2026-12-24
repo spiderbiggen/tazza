@@ -28,9 +28,6 @@ internal interface CatalogStore {
     /** The values of the row with this [id], or [DomainError.NotFound]. */
     suspend fun load(id: String): Either<DomainError, CatalogForm>
 
-    /** True when the [form] can be stored. */
-    fun isComplete(form: CatalogForm): Boolean
-
     /** Stores a complete [form] under this [id]. */
     suspend fun save(id: String, form: CatalogForm): Either<DomainError, Unit>
 
@@ -45,8 +42,6 @@ internal class RoasterStore(
     override val newForm = CatalogForm()
 
     override suspend fun load(id: String) = roasters.getRoaster(RoasterId(id)).map { it.toForm() }
-
-    override fun isComplete(form: CatalogForm) = form.toRoaster("") != null
 
     override suspend fun save(id: String, form: CatalogForm) =
         form
@@ -81,8 +76,6 @@ internal class GrinderModelStore(
             all.find { it.id.value == id }?.toForm()?.right() ?: DomainError.NotFound.left()
         }
 
-    override fun isComplete(form: CatalogForm) = form.toGrinder("") != null
-
     override suspend fun save(id: String, form: CatalogForm) =
         form.toGrinder(id).orIncomplete().flatMap { models.saveGrinder(it) }
 
@@ -101,14 +94,20 @@ internal class BrewerModelStore(
             all.find { it.id.value == id }?.toForm()?.right() ?: DomainError.NotFound.left()
         }
 
-    override fun isComplete(form: CatalogForm) = form.toBrewer("") != null
-
     override suspend fun save(id: String, form: CatalogForm) =
         form.toBrewer(id).orIncomplete().flatMap { models.saveBrewer(it) }
 
     override suspend fun delete(id: String, form: CatalogForm) =
         models.deleteBrewer(BrewerModelId(id))
 }
+
+/** True when the form can be stored as a row of this [kind]. */
+internal fun CatalogForm.isComplete(kind: CatalogKind): Boolean =
+    when (kind) {
+        CatalogKind.Roaster -> toRoaster("")
+        CatalogKind.Grinder -> toGrinder("")
+        CatalogKind.Brewer -> toBrewer("")
+    } != null
 
 private fun <T : Any> T?.orIncomplete(): Either<DomainError, T> =
     this?.right() ?: DomainError.Invalid("The form is not complete").left()

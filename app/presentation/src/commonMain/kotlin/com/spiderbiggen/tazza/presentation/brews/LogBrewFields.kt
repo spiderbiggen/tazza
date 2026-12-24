@@ -1,7 +1,5 @@
 package com.spiderbiggen.tazza.presentation.brews
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,8 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.RatingStarsInput
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.design.components.TazzaTextField
@@ -21,7 +17,9 @@ import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.GrinderStart
+import com.spiderbiggen.tazza.presentation.components.ChipRow
 import com.spiderbiggen.tazza.presentation.components.Labelled
+import com.spiderbiggen.tazza.presentation.components.WordsField
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_grinder
 import com.spiderbiggen.tazza.presentation.resources.deleted_grinder
@@ -66,7 +64,7 @@ internal fun GrinderFields(
         if (grinders.size == 1 && chosen != null) {
             Text(chosen.label(start))
         } else {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
+            ChipRow {
                 grinders.forEach { grinder ->
                     TazzaFilterChip(
                         selected = grinder.id == chosen?.id,
@@ -140,7 +138,7 @@ private fun SuggestedGrind(grind: GrindSetting, enabled: Boolean, onUse: () -> U
 internal fun ResultFields(editor: FormEditor) {
     // Tapping the chosen rating or score again takes it back, since both are optional.
     Labelled(stringResource(Res.string.label_taste)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
+        ChipRow {
             BrewRating.entries.forEach { rating ->
                 TazzaFilterChip(
                     selected = editor.form.rating == rating,
@@ -172,11 +170,5 @@ internal fun ResultFields(editor: FormEditor) {
         placeholder = stringResource(Res.string.taste_tags_hint),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
     )
-    TazzaTextField(
-        state = editor.texts.notes,
-        label = stringResource(Res.string.label_notes),
-        enabled = editor.enabled,
-        singleLine = false,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-    )
+    WordsField(editor.texts.notes, Res.string.label_notes, editor.enabled, isSingleLine = false)
 }

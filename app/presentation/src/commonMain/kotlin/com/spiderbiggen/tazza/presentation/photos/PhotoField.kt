@@ -13,7 +13,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,9 +37,9 @@ import com.spiderbiggen.tazza.domain.models.Photo
 import com.spiderbiggen.tazza.domain.models.PhotoSize
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.ErrorText
+import com.spiderbiggen.tazza.presentation.components.LoginButton
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.resources.Res
-import com.spiderbiggen.tazza.presentation.resources.log_in
 import com.spiderbiggen.tazza.presentation.resources.logo_add
 import com.spiderbiggen.tazza.presentation.resources.logo_description
 import com.spiderbiggen.tazza.presentation.resources.logo_hint
@@ -139,9 +138,7 @@ internal fun PhotoField(
 private fun PhotoError(message: ErrorMessage, onLogin: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         ErrorText(message, Modifier.weight(1f))
-        if (message == ErrorMessage.LoginExpired) {
-            TextButton(onLogin) { Text(stringResource(Res.string.log_in)) }
-        }
+        LoginButton(message, onLogin)
     }
 }
 

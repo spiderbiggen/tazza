@@ -5,19 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
@@ -30,6 +26,7 @@ import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowTitle
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.photos.BeanPicture
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
@@ -38,7 +35,6 @@ import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_bag
 import com.spiderbiggen.tazza.presentation.resources.bag_not_saved
 import com.spiderbiggen.tazza.presentation.resources.edit_bag_title
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import org.jetbrains.compose.resources.stringResource
 
 /** What the bag form can ask for. */
@@ -88,10 +84,10 @@ internal fun BagFormScreen(
     val title = if (content?.stored == null) Res.string.add_bag else Res.string.edit_bag_title
     TazzaScreen(
         title = {
-            if (content != null) Text(stringResource(title), Modifier.semantics { heading() })
+            if (content != null) ScreenTitle(title)
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
         bottomBar = {
             if (content != null) {
                 SaveBar(

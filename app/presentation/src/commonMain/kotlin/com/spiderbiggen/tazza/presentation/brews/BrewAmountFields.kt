@@ -1,24 +1,17 @@
 package com.spiderbiggen.tazza.presentation.brews
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.StatValue
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
-import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.MethodStart
+import com.spiderbiggen.tazza.presentation.components.ChipRow
+import com.spiderbiggen.tazza.presentation.components.Halves
 import com.spiderbiggen.tazza.presentation.components.Labelled
 import com.spiderbiggen.tazza.presentation.components.Muted
+import com.spiderbiggen.tazza.presentation.components.NumberField
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.brew_recipe
 import com.spiderbiggen.tazza.presentation.resources.deleted_brewer
@@ -41,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun MethodFields(start: BrewStart, editor: FormEditor) {
     val chosen = editor.form.method(start)
     Labelled(stringResource(Res.string.label_method)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
+        ChipRow {
             start.methods.forEach { method ->
                 TazzaFilterChip(
                     selected = method.method.id == chosen.method.id,
@@ -58,7 +51,7 @@ internal fun MethodFields(start: BrewStart, editor: FormEditor) {
     }
     if (chosen.brewers.isEmpty()) return
     Labelled(stringResource(Res.string.label_brewer)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
+        ChipRow {
             chosen.brewers.forEach { brewer ->
                 val id = brewer.brewer.id.value
                 val isChosen = id == editor.form.brewerId
@@ -86,12 +79,12 @@ internal fun AmountFields(method: MethodStart, editor: FormEditor) {
     val texts = editor.texts
     val out = if (method.isEspresso) texts.yield else texts.water
     val outLabel = if (method.isEspresso) Res.string.label_yield else Res.string.label_water
-    FieldRow {
-        AmountField(texts.dose, stringResource(Res.string.label_dose), gram, editor, it)
-        AmountField(out, stringResource(outLabel), gram, editor, it)
+    Halves(Alignment.CenterVertically) {
+        NumberField(texts.dose, Res.string.label_dose, gram, editor.enabled, it)
+        NumberField(out, outLabel, gram, editor.enabled, it)
     }
-    FieldRow {
-        AmountField(texts.time, stringResource(Res.string.label_time), second, editor, it)
+    Halves(Alignment.CenterVertically) {
+        NumberField(texts.time, Res.string.label_time, second, editor.enabled, it)
         val dose = parseAmount(editor.form.dose)
         val result = parseAmount(if (method.isEspresso) editor.form.yield else editor.form.water)
         Column(it) {
@@ -101,48 +94,16 @@ internal fun AmountFields(method: MethodStart, editor: FormEditor) {
         }
     }
     if (editor.form.hasTemperature(method)) {
-        FieldRow {
-            AmountField(
+        Halves(Alignment.CenterVertically) {
+            NumberField(
                 texts.temperature,
-                stringResource(Res.string.label_temperature),
+                Res.string.label_temperature,
                 stringResource(Res.string.unit_celsius),
-                editor,
+                editor.enabled,
                 it,
-                isValid = ::isOptionalTemperature,
+                isValid = isOptionalTemperature(editor.texts.temperature.text.toString()),
             )
             Column(it) {}
         }
     }
-}
-
-/** Two halves next to each other. */
-@Composable
-private fun FieldRow(content: @Composable (Modifier) -> Unit) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        content(Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun AmountField(
-    state: TextFieldState,
-    label: String,
-    unit: String,
-    editor: FormEditor,
-    modifier: Modifier,
-    isValid: (String) -> Boolean = ::isOptionalAmount,
-) {
-    TazzaTextField(
-        state = state,
-        label = label,
-        modifier = modifier,
-        suffix = unit,
-        isError = !isValid(state.text.toString()),
-        enabled = editor.enabled,
-        keyboardOptions =
-            KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-    )
 }

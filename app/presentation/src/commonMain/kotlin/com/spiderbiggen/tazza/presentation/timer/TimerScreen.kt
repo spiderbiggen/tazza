@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.BrewAccent
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TimerRing
 import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.presentation.brews.BrewPlan
@@ -43,7 +42,6 @@ import com.spiderbiggen.tazza.presentation.preview.sampleSetup
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.bag_size
 import com.spiderbiggen.tazza.presentation.resources.brew_grind
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.timer_log
 import com.spiderbiggen.tazza.presentation.resources.timer_of
 import com.spiderbiggen.tazza.presentation.resources.timer_pause
@@ -116,9 +114,7 @@ internal fun TimerScreen(
         TazzaScreen(
             title = { TimerTitle(setup) },
             modifier = modifier.keepScreenOn(),
-            navigationIcon = {
-                TazzaBackButton(actions.onBack, stringResource(Res.string.go_back))
-            },
+            onBack = actions.onBack,
             bottomBar = { TimerControls(setup, state, actions) },
         ) { padding ->
             Column(

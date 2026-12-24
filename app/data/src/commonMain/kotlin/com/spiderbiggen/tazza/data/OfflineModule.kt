@@ -56,7 +56,7 @@ fun offlineModule(baseUrl: String) = module {
     single { WaitingPhotos(get(), get(), ApiImageRepository(get())) }
     single { SyncClient(get(), EditSender(baseUrl, get()), get()) }
     single { Synchronizer(get(), get(), get(), get()) }
-    single { OfflineRows(get(), get(), get()) }
+    single { OfflineRows(get(), get(), get(), get()) }
     single<OfflineEditsRepository> { SynchronizedEdits(get()) }
     single<ImageRepository> { OfflineImageRepository(ApiImageRepository(get()), get(), get()) }
     single<ComponentRegistry> { photoComponents(baseUrl, get(), get<PhotoFiles>()) }
@@ -67,9 +67,9 @@ fun offlineModule(baseUrl: String) = module {
     single<BrewerRepository> { OfflineBrewerRepository(get(), get()) }
     single<MethodRepository> { OfflineMethodRepository(get(), get()) }
     single<RecipeRepository> { OfflineRecipeRepository(get(), get()) }
-    single<BeanRepository> { OfflineBeanRepository(get(), get(), get()) }
-    single<RoasterRepository> { OfflineRoasterRepository(get(), get(), get()) }
-    single<ModelRepository> { OfflineModelRepository(get(), get()) }
+    single<BeanRepository> { OfflineBeanRepository(get(), get()) }
+    single<RoasterRepository> { OfflineRoasterRepository(get(), get()) }
+    single<ModelRepository> { OfflineModelRepository(get()) }
     single<FlavorTagRepository> { OfflineFlavorTagRepository(get(), get()) }
     single<OriginRepository> { OfflineOriginRepository(get(), get()) }
 }

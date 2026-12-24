@@ -25,7 +25,7 @@ internal fun grindNudge(
 ): GrindNudge? = nullable {
     val latest = brews.firstOrNull { it.beanId == beanId && it.grinderId == grinder.id }.bind()
     val rating = latest.rating.bind()
-    ensure(grinder.calibratedAt == null || latest.brewedAt >= grinder.calibratedAt)
+    ensure(grinder.countsSince(latest.brewedAt))
     GrindNudge(latest.grind, rating, latest.grind.nudged(rating, model))
 }
 

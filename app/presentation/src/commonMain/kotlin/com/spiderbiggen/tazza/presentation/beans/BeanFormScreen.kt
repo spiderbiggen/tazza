@@ -2,20 +2,16 @@ package com.spiderbiggen.tazza.presentation.beans
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaBackButton
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.domain.models.BeanId
@@ -31,6 +27,7 @@ import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.photos.PhotoActions
 import com.spiderbiggen.tazza.presentation.photos.PhotoField
@@ -49,7 +46,6 @@ import com.spiderbiggen.tazza.presentation.resources.catalog_delete_consequence
 import com.spiderbiggen.tazza.presentation.resources.delete_bean
 import com.spiderbiggen.tazza.presentation.resources.delete_named
 import com.spiderbiggen.tazza.presentation.resources.edit_bean_title
-import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.label_barcode
 import com.spiderbiggen.tazza.presentation.resources.label_bean_name
 import com.spiderbiggen.tazza.presentation.resources.label_process
@@ -122,10 +118,10 @@ internal fun BeanFormScreen(
     TazzaScreen(
         title = {
             val title = if (state.isNew) Res.string.add_bean_title else Res.string.edit_bean_title
-            Text(stringResource(title), Modifier.semantics { heading() })
+            ScreenTitle(title)
         },
         modifier = modifier,
-        navigationIcon = { TazzaBackButton(actions.onBack, stringResource(Res.string.go_back)) },
+        onBack = actions.onBack,
         bottomBar = {
             if (state.hasForm) {
                 SaveBar(

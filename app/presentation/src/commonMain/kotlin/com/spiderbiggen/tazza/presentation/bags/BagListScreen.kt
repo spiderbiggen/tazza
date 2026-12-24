@@ -1,8 +1,6 @@
 package com.spiderbiggen.tazza.presentation.bags
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -12,8 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,10 +19,12 @@ import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.usecases.Bags
+import com.spiderbiggen.tazza.presentation.components.ChipRow
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.MessageState
+import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.preview.sampleBags
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
@@ -70,7 +68,7 @@ internal fun BagListScreen(
 ) {
     TazzaScreen(
         title = {
-            Text(stringResource(Res.string.bags_title), Modifier.semantics { heading() })
+            ScreenTitle(Res.string.bags_title)
         },
         modifier = modifier,
         actions = {
@@ -109,10 +107,7 @@ private fun BagTabs(
     val bags = state.bags
     var showsFinished by rememberSaveable { mutableStateOf(false) }
     Column(modifier) {
-        FlowRow(
-            Modifier.padding(horizontal = TazzaTheme.spacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm),
-        ) {
+        ChipRow(Modifier.padding(horizontal = TazzaTheme.spacing.lg)) {
             TazzaFilterChip(
                 selected = !showsFinished,
                 onClick = { showsFinished = false },

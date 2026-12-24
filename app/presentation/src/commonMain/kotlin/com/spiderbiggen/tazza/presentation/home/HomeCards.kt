@@ -35,6 +35,7 @@ import com.spiderbiggen.tazza.presentation.brews.formatDuration
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.brews.label
 import com.spiderbiggen.tazza.presentation.brews.toDateText
+import com.spiderbiggen.tazza.presentation.components.ChipRow
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowTitle
 import com.spiderbiggen.tazza.presentation.photos.BeanPicture
@@ -111,13 +112,6 @@ private fun List<BagOverview>.chipLabel(item: BagOverview): String {
     val name = item.bean.bean.name
     val isOnly = count { it.bean.bean.name == name } == 1
     return if (isOnly) name else "$name \u00B7 ${item.bag.roastText()}"
-}
-
-@Composable
-internal fun ChipRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
-        content()
-    }
 }
 
 /** The [items] to choose one from, in the accent of the method. */

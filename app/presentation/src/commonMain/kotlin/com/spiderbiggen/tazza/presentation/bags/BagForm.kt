@@ -6,6 +6,7 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.brews.parseAmount
 import com.spiderbiggen.tazza.presentation.brews.parseNumber
+import com.spiderbiggen.tazza.presentation.components.trimmedOrNull
 import kotlin.math.roundToLong
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -82,6 +83,6 @@ internal fun BagForm.toBag(beanId: BeanId, stored: Bag?): Bag? =
                 weightG = if (isOtherSize) parseAmount(otherSize) else size,
                 priceCents = priceCents,
                 openedOn = openedOn,
-                notes = notes.trim().ifEmpty { null },
+                notes = notes.trimmedOrNull(),
             )
         }

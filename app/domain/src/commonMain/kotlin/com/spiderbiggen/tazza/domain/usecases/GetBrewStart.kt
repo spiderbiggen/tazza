@@ -181,8 +181,7 @@ private fun grinderStart(
     ofMethod: List<Brew>,
 ): GrinderStart {
     val candidates = ofMethod.newestFor(beanId)
-    val calibratedAt = grinder.calibratedAt
-    val comparable = candidates.firstOrNull { calibratedAt == null || it.brewedAt >= calibratedAt }
+    val comparable = candidates.firstOrNull { grinder.countsSince(it.brewedAt) }
     return GrinderStart(
         id = grinder.id,
         name = OwnGrinder(grinder, model).name,

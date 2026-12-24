@@ -44,13 +44,12 @@ interface LocalTransaction {
 
 /**
  * An edit of the row [rowId] that the user made at [madeAt] and the server does not have. The
- * [body] is the request to replace the row at [path], or null to delete it. The [id] is its own.
+ * [body] is the request to replace the row, or null to delete it. The [id] is its own.
  */
 data class WaitingEdit(
     val id: String,
     val kind: String,
     val rowId: String,
-    val path: String,
     val body: String?,
     val madeAt: Instant,
 )

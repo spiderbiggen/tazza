@@ -2,7 +2,6 @@ package com.spiderbiggen.tazza.presentation.catalog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -20,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.domain.models.FlavorTag
+import com.spiderbiggen.tazza.presentation.components.ChipRow
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.catalog_any
@@ -90,7 +90,7 @@ private fun <T : Any> OneOf(
     label: @Composable (T) -> String,
     onChoose: (T?) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
+    ChipRow {
         TazzaFilterChip(
             selected == null,
             { onChoose(null) },
@@ -103,7 +103,7 @@ private fun <T : Any> OneOf(
 @Composable
 private fun Flavours(tags: List<FlavorTag>, selected: Set<String>, onSelect: OnSelect) {
     Muted(stringResource(Res.string.catalog_any_flavour))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
+    ChipRow {
         tags.forEach { tag ->
             val id = tag.id.value
             TazzaFilterChip(
