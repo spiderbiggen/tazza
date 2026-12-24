@@ -12,7 +12,14 @@ abstract class LocalStoreTest {
     protected abstract val store: LocalStore
 
     protected fun edit(id: String, body: String? = "{}") =
-        WaitingEdit(id, "bag", "p1", "/v1/bags/p1", body, Instant.parse("2026-12-24T08:00:00.5Z"))
+        WaitingEdit(
+            id,
+            "bag",
+            "p1",
+            "/api/v1/bags/p1",
+            body,
+            Instant.parse("2026-12-24T08:00:00.5Z"),
+        )
 
     @Test
     fun `given rows of two kinds when read then each kind has its own in order`() = runTest {

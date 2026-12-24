@@ -51,7 +51,7 @@ class ShopImportRepositoryTest {
     fun `given a shop when read then its products are beans to add`() = runTest {
         val shop = assertNotNull(imports.readShop("kiln.example").getOrNull())
 
-        assertEquals("/v1/imports/shopify", requests.single().url.encodedPath)
+        assertEquals("/api/v1/imports/shopify", requests.single().url.encodedPath)
         assertContains(sent(), "kiln.example")
         assertEquals(ShopImportId("i"), shop.id)
         assertTrue(shop.hasRoaster && !shop.isComplete)
@@ -93,7 +93,7 @@ class ShopImportRepositoryTest {
         waiting.join()
 
         assertTrue(added.isRight() && isChanged)
-        assertEquals("/v1/imports/shopify/i/commit", requests.single().url.encodedPath)
+        assertEquals("/api/v1/imports/shopify/i/commit", requests.single().url.encodedPath)
         assertContains(sent(), "Kiln")
         assertContains(sent(), "\"a\"")
     }

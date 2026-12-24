@@ -137,7 +137,7 @@ pub struct SyncQuery {
 /// A row may be returned again when it did not change.
 #[utoipa::path(
     get,
-    path = "/v1/sync", operation_id = "get_changes", tag = "sync",
+    path = "/api/v1/sync", operation_id = "get_changes", tag = "sync",
     params(SyncQuery),
     security(("bearer" = [])),
     responses((status = 200, body = SyncChanges), (status = 401, body = ErrorBody))

@@ -29,10 +29,10 @@ fn attachment(name: &str) -> (header::HeaderName, String) {
 
 /// Get all data of the caller, with the shared rows that it refers to.
 ///
-/// Photos are in it by id, see `/v1/export/images.zip`.
+/// Photos are in it by id, see `/api/v1/export/images.zip`.
 #[utoipa::path(
     get,
-    path = "/v1/export", operation_id = "get_export", tag = "export",
+    path = "/api/v1/export", operation_id = "get_export", tag = "export",
     security(("bearer" = [])),
     responses((status = 200, body = Export), (status = 401, body = ErrorBody))
 )]
@@ -51,7 +51,7 @@ pub async fn get(
 /// Get the brews of the caller for a spreadsheet, newest first.
 #[utoipa::path(
     get,
-    path = "/v1/export/brews.csv", operation_id = "get_brews_csv", tag = "export",
+    path = "/api/v1/export/brews.csv", operation_id = "get_brews_csv", tag = "export",
     security(("bearer" = [])),
     responses(
         (status = 200, body = String, content_type = "text/csv"),
@@ -72,7 +72,7 @@ pub async fn brews(
 /// Each is named by its id.
 #[utoipa::path(
     get,
-    path = "/v1/export/images.zip", operation_id = "get_images_zip", tag = "export",
+    path = "/api/v1/export/images.zip", operation_id = "get_images_zip", tag = "export",
     security(("bearer" = [])),
     responses(
         (status = 200, body = [u8], content_type = "application/zip"),

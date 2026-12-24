@@ -51,7 +51,7 @@ class ImageRepositoryTest {
 
         val request = requests.single()
         assertEquals(HttpMethod.Post, request.method)
-        assertEquals("/v1/images", request.url.encodedPath)
+        assertEquals("/api/v1/images", request.url.encodedPath)
         assertEquals("multipart", request.body.contentType?.contentType)
         val form = request.body.toByteArray().decodeToString()
         assertContains(form, "name=\"file\"")
@@ -74,7 +74,7 @@ class ImageRepositoryTest {
         status = HttpStatusCode.Conflict
         assertEquals(DomainError.InUse.left(), images.delete(ImageId("p")))
 
-        assertEquals("/v1/images/p", requests.first().url.encodedPath)
+        assertEquals("/api/v1/images/p", requests.first().url.encodedPath)
         assertEquals(HttpMethod.Delete, requests.first().method)
     }
 
@@ -82,7 +82,7 @@ class ImageRepositoryTest {
     fun `given a stored photo when loaded then each size has its own address`() {
         val urls = PhotoSize.entries.map { Photo(ImageId("p"), it).url("http://api.test/") }
 
-        val address = "http://api.test/v1/images/p?size="
+        val address = "http://api.test/api/v1/images/p?size="
         assertEquals(listOf("${address}thumb", "${address}full"), urls)
     }
 

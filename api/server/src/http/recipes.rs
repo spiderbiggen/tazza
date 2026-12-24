@@ -95,7 +95,7 @@ impl From<RecipeStep> for models::RecipeStep {
 /// The settings to start in on a grinder model, both inside the range of its main dial.
 #[derive(Deserialize, Serialize, ToSchema)]
 pub struct GrindRange {
-    /// The model, from `GET /v1/grinders`. At most one range per model.
+    /// The model, from `GET /api/v1/grinders`. At most one range per model.
     grinder_id: Uuid,
     min: f64,
     max: f64,
@@ -207,7 +207,7 @@ pub struct RecipeFields {
     method_id: Uuid,
     /// The bean it is for. Left out for a recipe for any bean.
     bean_id: Option<Uuid>,
-    /// The brewer model it is for, from `GET /v1/brewers`. Left out for a recipe for any brewer.
+    /// The brewer model it is for, from `GET /api/v1/brewers`. Left out for a recipe for any brewer.
     brewer_id: Option<Uuid>,
     /// Coffee in, in grams.
     dose_g: f64,
@@ -272,7 +272,7 @@ impl RecipeQuery {
 /// List the built-in recipes and those their owners share, optionally of one method.
 #[utoipa::path(
     get,
-    path = "/v1/recipes", operation_id = "list_recipes", tag = "recipes",
+    path = "/api/v1/recipes", operation_id = "list_recipes", tag = "recipes",
     params(RecipeQuery),
     responses((status = 200, body = Vec<Recipe>))
 )]
@@ -287,7 +287,7 @@ pub async fn list(
 /// Get a built-in or shared recipe.
 #[utoipa::path(
     get,
-    path = "/v1/recipes/{id}", operation_id = "get_recipe", tag = "recipes",
+    path = "/api/v1/recipes/{id}", operation_id = "get_recipe", tag = "recipes",
     params(("id" = Uuid, Path)),
     responses((status = 200, body = Recipe), (status = 404, body = ErrorBody))
 )]
@@ -301,7 +301,7 @@ pub async fn get(
 /// List the caller's own recipes, optionally of one method.
 #[utoipa::path(
     get,
-    path = "/v1/me/recipes", operation_id = "list_user_recipes", tag = "recipes",
+    path = "/api/v1/me/recipes", operation_id = "list_user_recipes", tag = "recipes",
     params(RecipeQuery),
     security(("bearer" = [])),
     responses((status = 200, body = Vec<Recipe>), (status = 401, body = ErrorBody))
@@ -321,7 +321,7 @@ pub async fn list_own(
 /// out is cleared. A recipe that is built in, deleted or belongs to someone else responds 404.
 #[utoipa::path(
     put,
-    path = "/v1/me/recipes/{id}", operation_id = "put_user_recipe", tag = "recipes",
+    path = "/api/v1/me/recipes/{id}", operation_id = "put_user_recipe", tag = "recipes",
     params(("id" = Uuid, Path, description = "Client-generated `UUIDv7`."), EditedAt),
     request_body = RecipeFields,
     security(("bearer" = [])),
@@ -347,7 +347,7 @@ pub async fn put(
 /// Delete one of the caller's own recipes. Its brews stay as they are.
 #[utoipa::path(
     delete,
-    path = "/v1/me/recipes/{id}", operation_id = "delete_user_recipe", tag = "recipes",
+    path = "/api/v1/me/recipes/{id}", operation_id = "delete_user_recipe", tag = "recipes",
     params(("id" = Uuid, Path), EditedAt),
     security(("bearer" = [])),
     responses(DeleteResponses)

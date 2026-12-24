@@ -71,7 +71,7 @@ pub(super) fn ids(rows: &[Value]) -> Vec<&str> {
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn built_in_methods_and_grinders_are_public(pool: Pool) {
     let app = router(state(pool));
-    let (status, methods) = call(&app, "GET", "/v1/methods", None, None).await;
+    let (status, methods) = call(&app, "GET", "/api/v1/methods", None, None).await;
     assert_eq!(status, StatusCode::OK);
     let methods: Vec<(&str, &str)> = methods
         .as_array()
@@ -94,7 +94,7 @@ async fn built_in_methods_and_grinders_are_public(pool: Pool) {
         ]
     );
 
-    let (status, grinders) = call(&app, "GET", "/v1/grinders", None, None).await;
+    let (status, grinders) = call(&app, "GET", "/api/v1/grinders", None, None).await;
     assert_eq!(status, StatusCode::OK);
     let grinders = grinders.as_array().unwrap();
     let brands: Vec<&str> = grinders
@@ -126,7 +126,7 @@ async fn own_grinders_are_added_and_edited(pool: Pool) {
 
     let (status, _) = put(&app, "me/grinders", None, grinder.clone()).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let (status, _) = call(&app, "GET", "/v1/me/grinders", None, None).await;
+    let (status, _) = call(&app, "GET", "/api/v1/me/grinders", None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     let unknown = with(grinder.clone(), json!({"grinder_id": Uuid::now_v7()}));
     let (status, _) = put(&app, "me/grinders", Some(&a), unknown.clone()).await;
@@ -135,9 +135,12 @@ async fn own_grinders_are_added_and_edited(pool: Pool) {
     let (status, created) = put(&app, "me/grinders", Some(&a), grinder.clone()).await;
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(created["nickname"], "Kitchen");
-    assert_eq!(list(&app, "/v1/me/grinders", &a).await, [created]);
-    assert_eq!(ids(&list(&app, "/v1/me/grinders", &b).await), [""; 0]);
-    assert_eq!(ids(&list(&app, "/v1/me/grinders", &boss).await), [""; 0]);
+    assert_eq!(list(&app, "/api/v1/me/grinders", &a).await, [created]);
+    assert_eq!(ids(&list(&app, "/api/v1/me/grinders", &b).await), [""; 0]);
+    assert_eq!(
+        ids(&list(&app, "/api/v1/me/grinders", &boss).await),
+        [""; 0]
+    );
 
     let calibrated = with(
         grinder.clone(),
@@ -155,7 +158,7 @@ async fn own_grinders_are_added_and_edited(pool: Pool) {
     }
     let (status, _) = put(&app, "me/grinders", Some(&a), unknown).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-    let stored = list(&app, "/v1/me/grinders", &a).await;
+    let stored = list(&app, "/api/v1/me/grinders", &a).await;
     assert_eq!(stored.len(), 1);
     assert_eq!(stored[0]["notes"], "upper burr at 5");
     assert_eq!(stored[0]["grinder_id"], SMART_GRINDER_PRO);
@@ -196,7 +199,7 @@ async fn a_brew_is_logged_and_replaced(pool: Pool) {
     let (status, _) = put(&app, "brews", Some(&a), another_yield.clone()).await;
     assert_eq!(status, StatusCode::OK);
 
-    let stored = list(&app, "/v1/brews", &a).await;
+    let stored = list(&app, "/api/v1/brews", &a).await;
     assert_eq!(stored.len(), 1);
     assert_eq!(stored[0]["yield_g"], 40.0);
     assert_eq!(stored[0].get("rating"), None, "a field left out is cleared");
@@ -207,7 +210,7 @@ async fn a_brew_is_logged_and_replaced(pool: Pool) {
         let (status, _) = put(&app, "brews", Some(token), stolen).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
     }
-    assert_eq!(list(&app, "/v1/brews", &a).await, stored);
+    assert_eq!(list(&app, "/api/v1/brews", &a).await, stored);
 
     sqlx::query("update brew set deleted_at = now()")
         .execute(&pool)
@@ -219,7 +222,7 @@ async fn a_brew_is_logged_and_replaced(pool: Pool) {
         StatusCode::NOT_FOUND,
         "a deleted brew stays deleted"
     );
-    assert_eq!(ids(&list(&app, "/v1/brews", &a).await), [""; 0]);
+    assert_eq!(ids(&list(&app, "/api/v1/brews", &a).await), [""; 0]);
 }
 
 #[sqlx::test(migrations = "../data/migrations")]
@@ -231,7 +234,7 @@ async fn invalid_brews_are_rejected(pool: Pool) {
 
     let (status, _) = put(&app, "brews", None, valid.clone()).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let (status, _) = call(&app, "GET", "/v1/brews", None, None).await;
+    let (status, _) = call(&app, "GET", "/api/v1/brews", None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 
     for changes in [
@@ -268,7 +271,7 @@ async fn invalid_brews_are_rejected(pool: Pool) {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(foreign, unknown, "ids of other users cannot be probed");
 
-    assert_eq!(ids(&list(&app, "/v1/brews", &a).await), [""; 0]);
+    assert_eq!(ids(&list(&app, "/api/v1/brews", &a).await), [""; 0]);
 }
 
 #[sqlx::test(migrations = "../data/migrations")]
@@ -298,7 +301,7 @@ async fn a_two_dial_grinder_needs_both_settings(pool: Pool) {
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(created["grind"], both);
 
-    let (_, grinders) = call(&app, "GET", "/v1/grinders", None, None).await;
+    let (_, grinders) = call(&app, "GET", "/api/v1/grinders", None, None).await;
     let two = grinders.as_array().unwrap().last().unwrap();
     assert_eq!(two["fine"], json!({"min": 0.0, "max": 9.0, "step": 1.0}));
 }
@@ -352,15 +355,15 @@ async fn brews_are_filtered_newest_first_and_personal(pool: Pool) {
         ),
         (format!("bean_id={}", Uuid::now_v7()), &[]),
     ] {
-        let found = list(&app, &format!("/v1/brews?{query}"), &a).await;
+        let found = list(&app, &format!("/api/v1/brews?{query}"), &a).await;
         assert_eq!(ids(&found), of_days(days), "{query}");
     }
 
     let own = brew(bean, add_grinder(&app, &boss).await);
     put(&app, "brews", Some(&boss), own.clone()).await;
     let own_id = own["id"].as_str().unwrap();
-    assert_eq!(ids(&list(&app, "/v1/brews", &boss).await), [own_id]);
-    assert_eq!(ids(&list(&app, "/v1/brews", &b).await), [""; 0]);
+    assert_eq!(ids(&list(&app, "/api/v1/brews", &boss).await), [own_id]);
+    assert_eq!(ids(&list(&app, "/api/v1/brews", &b).await), [""; 0]);
 }
 
 #[sqlx::test(migrations = "../data/migrations")]
@@ -369,7 +372,7 @@ async fn a_brew_is_deleted_by_its_owner_only(pool: Pool) {
     let (app, [a, b, _]) = setup(&pool).await;
     let brewed = brew(add_bean(&app, &a).await, add_grinder(&app, &a).await);
     put(&app, "brews", Some(&a), brewed.clone()).await;
-    let uri = format!("/v1/brews/{}", brewed["id"].as_str().unwrap());
+    let uri = format!("/api/v1/brews/{}", brewed["id"].as_str().unwrap());
 
     for (token, expected) in [
         (None, StatusCode::UNAUTHORIZED),
@@ -382,7 +385,7 @@ async fn a_brew_is_deleted_by_its_owner_only(pool: Pool) {
         assert_eq!(status, expected);
     }
 
-    assert_eq!(list(&app, "/v1/brews", &a).await, [Value::Null; 0]);
+    assert_eq!(list(&app, "/api/v1/brews", &a).await, [Value::Null; 0]);
     let (status, _) = put(&app, "brews", Some(&a), brewed).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
@@ -400,7 +403,7 @@ async fn a_corrected_brew_keeps_a_recipe_that_is_gone(pool: Pool) {
     let plain = brew(add_bean(&app, &a).await, add_grinder(&app, &a).await);
     let followed = with(plain.clone(), json!({"recipe_id": recipe}));
     put(&app, "brews", Some(&a), followed.clone()).await;
-    let uri = format!("/v1/me/recipes/{recipe}");
+    let uri = format!("/api/v1/me/recipes/{recipe}");
     call(&app, "DELETE", &uri, Some(&a), None).await;
 
     let corrected = with(followed.clone(), json!({"score": 4}));
@@ -419,7 +422,7 @@ async fn a_corrected_brew_keeps_gear_that_is_gone(pool: Pool) {
     let (app, [a, ..]) = setup(&pool).await;
     let (bean, grinder) = (add_bean(&app, &a).await, add_grinder(&app, &a).await);
     let [bag, brewer, method] = [(); 3].map(|()| Uuid::now_v7());
-    let (_, models) = call(&app, "GET", "/v1/brewers", None, None).await;
+    let (_, models) = call(&app, "GET", "/api/v1/brewers", None, None).await;
     for (resource, row) in [
         ("bags", json!({"id": bag, "bean_id": bean})),
         (
@@ -445,7 +448,7 @@ async fn a_corrected_brew_keeps_gear_that_is_gone(pool: Pool) {
         ("me/methods", "method_id", method),
     ];
     for (resource, _, id) in gear {
-        let uri = format!("/v1/{resource}/{id}");
+        let uri = format!("/api/v1/{resource}/{id}");
         let (status, _) = call(&app, "DELETE", &uri, Some(&a), None).await;
         assert_eq!(status, StatusCode::NO_CONTENT, "{resource}");
     }

@@ -74,7 +74,7 @@ class AuthRepositoryTest {
             assertTrue(result.isRight())
             assertEquals(AuthToken(TokenId("t1"), "s3cret-token"), store.get())
             assertEquals("Bearer s3cret-token", requests.last().headers[HttpHeaders.Authorization])
-            assertEquals("/v1/auth/tokens", requests.first().url.encodedPath)
+            assertEquals("/api/v1/auth/tokens", requests.first().url.encodedPath)
         }
 
     @Test
@@ -131,7 +131,7 @@ class AuthRepositoryTest {
             assertTrue(result.isRight())
             val request = requests.single()
             assertEquals(HttpMethod.Delete, request.method)
-            assertEquals("/v1/auth/tokens/t1", request.url.encodedPath)
+            assertEquals("/api/v1/auth/tokens/t1", request.url.encodedPath)
             assertEquals("Bearer s3cret-token", request.headers[HttpHeaders.Authorization])
             assertNull(store.get())
         }
@@ -209,6 +209,6 @@ class AuthRepositoryTest {
             val user = koin.get<AuthRepository>().getUser()
 
             assertEquals(User(UserId("u1"), "barista", isAdmin = true), user.getOrNull())
-            assertEquals("/v1/me", requests.single().url.encodedPath)
+            assertEquals("/api/v1/me", requests.single().url.encodedPath)
         }
 }

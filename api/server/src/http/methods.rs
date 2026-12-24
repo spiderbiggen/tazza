@@ -60,7 +60,7 @@ impl From<models::Method> for Method {
 }
 
 /// List the built-in brew methods.
-#[utoipa::path(get, path = "/v1/methods", operation_id = "list_methods", tag = "catalog", params(ListQuery), responses((status = 200, body = Vec<Method>)))]
+#[utoipa::path(get, path = "/api/v1/methods", operation_id = "list_methods", tag = "catalog", params(ListQuery), responses((status = 200, body = Vec<Method>)))]
 pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
     Query(query): Query<ListQuery>,

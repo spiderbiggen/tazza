@@ -63,7 +63,7 @@ class BagRepositoryTest {
         val body = """[{"id":"p1",$fullFields,$times},{"id":"p2","bean_id":"b1",$times}]"""
 
         assertEquals(listOf(full, minimal).right(), bags(body).getBags())
-        assertEquals("/v1/bags", requests.single().url.encodedPath)
+        assertEquals("/api/v1/bags", requests.single().url.encodedPath)
         assertEquals(emptySet(), requests.single().url.parameters.names())
     }
 
@@ -84,7 +84,7 @@ class BagRepositoryTest {
 
                 val request = requests.last()
                 assertEquals(HttpMethod.Put, request.method)
-                assertEquals("/v1/bags/${bag.id.value}", request.url.encodedPath)
+                assertEquals("/api/v1/bags/${bag.id.value}", request.url.encodedPath)
                 val sent = Json.parseToJsonElement(request.body.toByteArray().decodeToString())
                 assertEquals(
                     Json.parseToJsonElement(fields).jsonObject.toMap(),
@@ -98,7 +98,7 @@ class BagRepositoryTest {
         assertEquals(Unit.right(), bags("", HttpStatusCode.NoContent).deleteBag(full.id))
 
         assertEquals(HttpMethod.Delete, requests.single().method)
-        assertEquals("/v1/bags/p1", requests.single().url.encodedPath)
+        assertEquals("/api/v1/bags/p1", requests.single().url.encodedPath)
     }
 
     @Test

@@ -8,7 +8,7 @@ use std::io::{Cursor, Read};
 
 /// The lines of the brews as CSV, the header included.
 async fn csv(app: &Router, token: &str) -> Vec<csv::StringRecord> {
-    let (status, headers, body) = get(app, "/v1/export/brews.csv", Some(token)).await;
+    let (status, headers, body) = get(app, "/api/v1/export/brews.csv", Some(token)).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers[header::CONTENT_TYPE], "text/csv; charset=utf-8");
     let text = String::from_utf8(body).unwrap();
@@ -26,7 +26,7 @@ async fn csv(app: &Router, token: &str) -> Vec<csv::StringRecord> {
 async fn an_export_needs_a_login(pool: Pool) {
     let (app, ..) = setup(pool).await;
     for path in ["", "/brews.csv", "/images.zip"] {
-        let (status, ..) = get(&app, &format!("/v1/export{path}"), None).await;
+        let (status, ..) = get(&app, &format!("/api/v1/export{path}"), None).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED, "{path}");
     }
 }
@@ -37,7 +37,7 @@ async fn the_document_has_all_rows_of_the_user_only(pool: Pool) {
     let (app, _, [a, b, _]) = setup(pool).await;
     add_all(&app, &a).await;
 
-    let (status, export) = call(&app, "GET", "/v1/export", Some(&a), None).await;
+    let (status, export) = call(&app, "GET", "/api/v1/export", Some(&a), None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(export["username"], "a");
     let personal = [
@@ -53,7 +53,7 @@ async fn the_document_has_all_rows_of_the_user_only(pool: Pool) {
     }
     assert_eq!(export["data"]["beans"][0]["name"], "A");
 
-    let (_, export) = call(&app, "GET", "/v1/export", Some(&b), None).await;
+    let (_, export) = call(&app, "GET", "/api/v1/export", Some(&b), None).await;
     for part in personal {
         assert_eq!(export["data"][part], json!([]), "{part}");
     }
@@ -74,7 +74,7 @@ async fn the_brew_log_has_names_that_are_no_formulas(pool: Pool) {
         put(&app, "brews", Some(&a), kept).await.0,
         StatusCode::CREATED
     );
-    let uri = format!("/v1/me/grinders/{grinder}");
+    let uri = format!("/api/v1/me/grinders/{grinder}");
     let (status, _) = call(&app, "DELETE", &uri, Some(&a), None).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 
@@ -121,7 +121,7 @@ async fn the_zip_has_the_photos_that_belong_to_the_export(pool: Pool) {
     );
     store.remove(lost, Size::Full).await.unwrap();
 
-    let (status, headers, body) = get(&app, "/v1/export/images.zip", Some(&a)).await;
+    let (status, headers, body) = get(&app, "/api/v1/export/images.zip", Some(&a)).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(headers[header::CONTENT_TYPE], "application/zip");

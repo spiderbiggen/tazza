@@ -40,11 +40,14 @@ fn untimed(mut row: Value) -> Value {
 #[ignore = "needs a PostgreSQL server (DATABASE_URL), see README"]
 async fn every_built_in_method_has_a_public_recipe(pool: Pool) {
     let app = router(state(pool));
-    let (_, methods) = call(&app, "GET", "/v1/methods", None, None).await;
-    let (_, grinders) = call(&app, "GET", "/v1/grinders", None, None).await;
+    let (_, methods) = call(&app, "GET", "/api/v1/methods", None, None).await;
+    let (_, grinders) = call(&app, "GET", "/api/v1/grinders", None, None).await;
     let grinders = grinders.as_array().unwrap();
     for method in methods.as_array().unwrap() {
-        let uri = format!("/v1/recipes?method_id={}", method["id"].as_str().unwrap());
+        let uri = format!(
+            "/api/v1/recipes?method_id={}",
+            method["id"].as_str().unwrap()
+        );
         let (status, recipes) = call(&app, "GET", &uri, None, None).await;
         assert_eq!(status, StatusCode::OK);
         let recipes = recipes.as_array().unwrap();
@@ -61,7 +64,7 @@ async fn every_built_in_method_has_a_public_recipe(pool: Pool) {
         }
     }
 
-    let uri = format!("/v1/recipes/{BUILT_IN_POUR_OVER}");
+    let uri = format!("/api/v1/recipes/{BUILT_IN_POUR_OVER}");
     let (status, pour_over) = call(&app, "GET", &uri, None, None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(pour_over["rest"], json!({"from_day": 7, "to_day": 28}));
@@ -77,7 +80,7 @@ async fn every_built_in_method_has_a_public_recipe(pool: Pool) {
             .contains(&comandante)
     );
 
-    let (_, recipes) = call(&app, "GET", "/v1/recipes", None, None).await;
+    let (_, recipes) = call(&app, "GET", "/api/v1/recipes", None, None).await;
     let mut recipes = recipes.as_array().unwrap().iter();
     let bambino = recipes
         .find(|row| row["brewer_id"] == BAMBINO_PLUS)
@@ -119,7 +122,7 @@ async fn a_recipe_is_added_replaced_and_deleted(pool: Pool) {
     let (status, replaced) = put(&app, "me/recipes", Some(&a), full.clone()).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(untimed(replaced.clone()), with(full, defaults.clone()));
-    let of_method = |method| format!("/v1/me/recipes?method_id={method}");
+    let of_method = |method| format!("/api/v1/me/recipes?method_id={method}");
     assert_eq!(list(&app, &of_method(POUR_OVER), &a).await, [replaced]);
     assert_eq!(ids(&list(&app, &of_method(ESPRESSO), &a).await), [""; 0]);
 
@@ -128,7 +131,7 @@ async fn a_recipe_is_added_replaced_and_deleted(pool: Pool) {
 
     let status = delete(&app, Some(&a), "me/recipes", id(&minimal)).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    assert_eq!(ids(&list(&app, "/v1/me/recipes", &a).await), [""; 0]);
+    assert_eq!(ids(&list(&app, "/api/v1/me/recipes", &a).await), [""; 0]);
     let status = delete(&app, Some(&a), "me/recipes", id(&minimal)).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     let (status, _) = put(&app, "me/recipes", Some(&a), minimal).await;
@@ -171,7 +174,7 @@ async fn invalid_recipes_are_rejected(pool: Pool) {
         let (status, _) = put(&app, "me/recipes", Some(&a), changed).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{changes}");
     }
-    assert_eq!(ids(&list(&app, "/v1/me/recipes", &a).await), [""; 0]);
+    assert_eq!(ids(&list(&app, "/api/v1/me/recipes", &a).await), [""; 0]);
 }
 
 #[sqlx::test(migrations = "../data/migrations")]
@@ -179,11 +182,11 @@ async fn invalid_recipes_are_rejected(pool: Pool) {
 async fn a_recipe_is_private_until_it_is_shared(pool: Pool) {
     let (app, [a, b, boss]) = setup(&pool).await;
     let mine = recipe(POUR_OVER);
-    let uri = format!("/v1/recipes/{}", id(&mine));
+    let uri = format!("/api/v1/recipes/{}", id(&mine));
     put(&app, "me/recipes", Some(&a), mine.clone()).await;
     let (status, _) = call(&app, "GET", &uri, None, None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    let (_, public) = call(&app, "GET", "/v1/recipes", None, None).await;
+    let (_, public) = call(&app, "GET", "/api/v1/recipes", None, None).await;
     assert!(!ids(public.as_array().unwrap()).contains(&mine["id"].as_str().unwrap()));
 
     let shared = with(mine.clone(), json!({"is_public": true}));
@@ -201,7 +204,7 @@ async fn a_recipe_is_private_until_it_is_shared(pool: Pool) {
     }
     let (status, _) = put(&app, "me/recipes", None, shared.clone()).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let (status, _) = call(&app, "GET", "/v1/me/recipes", None, None).await;
+    let (status, _) = call(&app, "GET", "/api/v1/me/recipes", None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     let status = delete(&app, None, "me/recipes", id(&mine)).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
@@ -238,11 +241,11 @@ async fn own_methods_are_personal(pool: Pool) {
     }
     let (status, _) = put(&app, "me/methods", None, moka.clone()).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let (status, _) = call(&app, "GET", "/v1/me/methods", None, None).await;
+    let (status, _) = call(&app, "GET", "/api/v1/me/methods", None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    assert_eq!(list(&app, "/v1/me/methods", &a).await, [renamed]);
-    assert_eq!(ids(&list(&app, "/v1/me/methods", &b).await), [""; 0]);
-    let (_, public) = call(&app, "GET", "/v1/methods", None, None).await;
+    assert_eq!(list(&app, "/api/v1/me/methods", &a).await, [renamed]);
+    assert_eq!(ids(&list(&app, "/api/v1/me/methods", &b).await), [""; 0]);
+    let (_, public) = call(&app, "GET", "/api/v1/methods", None, None).await;
     assert_eq!(public.as_array().unwrap().len(), 4);
 
     let mine = recipe(moka["id"].as_str().unwrap());
@@ -250,8 +253,8 @@ async fn own_methods_are_personal(pool: Pool) {
     assert_eq!(status, StatusCode::CREATED);
     let status = delete(&app, Some(&a), "me/methods", id(&moka)).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    assert_eq!(ids(&list(&app, "/v1/me/methods", &a).await), [""; 0]);
-    assert_eq!(list(&app, "/v1/me/recipes", &a).await.len(), 1);
+    assert_eq!(ids(&list(&app, "/api/v1/me/methods", &a).await), [""; 0]);
+    assert_eq!(list(&app, "/api/v1/me/recipes", &a).await.len(), 1);
     let (status, _) = put(&app, "me/recipes", Some(&a), mine).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
@@ -284,7 +287,7 @@ async fn a_brew_refers_to_a_recipe_and_method_the_user_can_see(pool: Pool) {
     }
     let status = delete(&app, Some(&a), "me/recipes", id(&mine)).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let logged = list(&app, "/v1/brews", &a).await;
+    let logged = list(&app, "/api/v1/brews", &a).await;
     assert_eq!(
         logged[0]["recipe_id"], mine["id"],
         "the log does not change"
@@ -306,5 +309,5 @@ async fn a_brew_refers_to_a_recipe_and_method_the_user_can_see(pool: Pool) {
     }
     assert_eq!(errors[0], errors[2], "ids of other users cannot be probed");
     assert_eq!(errors[3], errors[4]);
-    assert_eq!(list(&app, "/v1/brews", &a).await, logged);
+    assert_eq!(list(&app, "/api/v1/brews", &a).await, logged);
 }

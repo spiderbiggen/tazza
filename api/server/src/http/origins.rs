@@ -37,7 +37,7 @@ pub struct OriginQuery {
 /// List the known origins of coffee, by country, optionally only those that match a search.
 ///
 /// They help to enter a bean, which may also have an origin that is not listed.
-#[utoipa::path(get, path = "/v1/origins", operation_id = "list_origins", tag = "catalog", params(OriginQuery), responses((status = 200, body = Vec<Origin>)))]
+#[utoipa::path(get, path = "/api/v1/origins", operation_id = "list_origins", tag = "catalog", params(OriginQuery), responses((status = 200, body = Vec<Origin>)))]
 pub async fn list(
     State(AppState { pool, .. }): State<AppState>,
     Query(query): Query<OriginQuery>,

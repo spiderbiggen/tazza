@@ -9,7 +9,7 @@
     "version": "0.3.0"
   },
   "paths": {
-    "/v1/auth/tokens": {
+    "/api/v1/auth/tokens": {
       "post": {
         "tags": [
           "auth"
@@ -69,7 +69,7 @@
         }
       }
     },
-    "/v1/auth/tokens/{id}": {
+    "/api/v1/auth/tokens/{id}": {
       "delete": {
         "tags": [
           "auth"
@@ -125,7 +125,7 @@
         ]
       }
     },
-    "/v1/bags": {
+    "/api/v1/bags": {
       "get": {
         "tags": [
           "bags"
@@ -190,7 +190,7 @@
         ]
       }
     },
-    "/v1/bags/{id}": {
+    "/api/v1/bags/{id}": {
       "put": {
         "tags": [
           "bags"
@@ -368,7 +368,7 @@
         ]
       }
     },
-    "/v1/beans": {
+    "/api/v1/beans": {
       "get": {
         "tags": [
           "catalog"
@@ -491,7 +491,7 @@
         }
       }
     },
-    "/v1/beans/{id}": {
+    "/api/v1/beans/{id}": {
       "get": {
         "tags": [
           "catalog"
@@ -726,7 +726,7 @@
         ]
       }
     },
-    "/v1/brewers": {
+    "/api/v1/brewers": {
       "get": {
         "tags": [
           "catalog"
@@ -761,7 +761,7 @@
         }
       }
     },
-    "/v1/brewers/{id}": {
+    "/api/v1/brewers/{id}": {
       "get": {
         "tags": [
           "catalog"
@@ -996,7 +996,7 @@
         ]
       }
     },
-    "/v1/brews": {
+    "/api/v1/brews": {
       "get": {
         "tags": [
           "brews"
@@ -1113,7 +1113,7 @@
         ]
       }
     },
-    "/v1/brews/{id}": {
+    "/api/v1/brews/{id}": {
       "put": {
         "tags": [
           "brews"
@@ -1291,13 +1291,13 @@
         ]
       }
     },
-    "/v1/export": {
+    "/api/v1/export": {
       "get": {
         "tags": [
           "export"
         ],
         "summary": "Get all data of the caller, with the shared rows that it refers to.",
-        "description": "Photos are in it by id, see `/v1/export/images.zip`.",
+        "description": "Photos are in it by id, see `/api/v1/export/images.zip`.",
         "operationId": "get_export",
         "responses": {
           "200": {
@@ -1326,7 +1326,7 @@
         ]
       }
     },
-    "/v1/export/brews.csv": {
+    "/api/v1/export/brews.csv": {
       "get": {
         "tags": [
           "export"
@@ -1360,7 +1360,7 @@
         ]
       }
     },
-    "/v1/export/images.zip": {
+    "/api/v1/export/images.zip": {
       "get": {
         "tags": [
           "export"
@@ -1400,7 +1400,7 @@
         ]
       }
     },
-    "/v1/flavor-tags": {
+    "/api/v1/flavor-tags": {
       "get": {
         "tags": [
           "catalog"
@@ -1423,7 +1423,7 @@
         }
       }
     },
-    "/v1/grinders": {
+    "/api/v1/grinders": {
       "get": {
         "tags": [
           "catalog"
@@ -1458,7 +1458,7 @@
         }
       }
     },
-    "/v1/grinders/{id}": {
+    "/api/v1/grinders/{id}": {
       "get": {
         "tags": [
           "catalog"
@@ -1693,7 +1693,7 @@
         ]
       }
     },
-    "/v1/health": {
+    "/api/v1/health": {
       "get": {
         "tags": [],
         "summary": "Liveness check. Also the target of the `healthcheck` subcommand.",
@@ -1711,7 +1711,7 @@
         }
       }
     },
-    "/v1/images": {
+    "/api/v1/images": {
       "post": {
         "tags": [
           "images"
@@ -1794,7 +1794,7 @@
         ]
       }
     },
-    "/v1/images/{id}": {
+    "/api/v1/images/{id}": {
       "get": {
         "tags": [
           "images"
@@ -1935,7 +1935,7 @@
         ]
       }
     },
-    "/v1/imports/shopify": {
+    "/api/v1/imports/shopify": {
       "post": {
         "tags": [
           "imports"
@@ -1999,7 +1999,7 @@
         ]
       }
     },
-    "/v1/imports/shopify/{id}/commit": {
+    "/api/v1/imports/shopify/{id}/commit": {
       "post": {
         "tags": [
           "imports"
@@ -2077,7 +2077,7 @@
         ]
       }
     },
-    "/v1/me": {
+    "/api/v1/me": {
       "get": {
         "tags": [
           "auth"
@@ -2111,7 +2111,7 @@
         ]
       }
     },
-    "/v1/me/brewers": {
+    "/api/v1/me/brewers": {
       "get": {
         "tags": [
           "gear"
@@ -2160,7 +2160,7 @@
         ]
       }
     },
-    "/v1/me/brewers/{id}": {
+    "/api/v1/me/brewers/{id}": {
       "put": {
         "tags": [
           "gear"
@@ -2338,7 +2338,7 @@
         ]
       }
     },
-    "/v1/me/grinders": {
+    "/api/v1/me/grinders": {
       "get": {
         "tags": [
           "gear"
@@ -2387,7 +2387,7 @@
         ]
       }
     },
-    "/v1/me/grinders/{id}": {
+    "/api/v1/me/grinders/{id}": {
       "put": {
         "tags": [
           "gear"
@@ -2565,7 +2565,7 @@
         ]
       }
     },
-    "/v1/me/grinders/{id}/references": {
+    "/api/v1/me/grinders/{id}/references": {
       "get": {
         "tags": [
           "gear"
@@ -2723,7 +2723,7 @@
         ]
       }
     },
-    "/v1/me/methods": {
+    "/api/v1/me/methods": {
       "get": {
         "tags": [
           "recipes"
@@ -2772,7 +2772,7 @@
         ]
       }
     },
-    "/v1/me/methods/{id}": {
+    "/api/v1/me/methods/{id}": {
       "put": {
         "tags": [
           "recipes"
@@ -2950,7 +2950,7 @@
         ]
       }
     },
-    "/v1/me/recipes": {
+    "/api/v1/me/recipes": {
       "get": {
         "tags": [
           "recipes"
@@ -3015,7 +3015,7 @@
         ]
       }
     },
-    "/v1/me/recipes/{id}": {
+    "/api/v1/me/recipes/{id}": {
       "put": {
         "tags": [
           "recipes"
@@ -3193,7 +3193,7 @@
         ]
       }
     },
-    "/v1/methods": {
+    "/api/v1/methods": {
       "get": {
         "tags": [
           "catalog"
@@ -3228,7 +3228,7 @@
         }
       }
     },
-    "/v1/origins": {
+    "/api/v1/origins": {
       "get": {
         "tags": [
           "catalog"
@@ -3263,7 +3263,7 @@
         }
       }
     },
-    "/v1/recipes": {
+    "/api/v1/recipes": {
       "get": {
         "tags": [
           "recipes"
@@ -3314,7 +3314,7 @@
         }
       }
     },
-    "/v1/recipes/{id}": {
+    "/api/v1/recipes/{id}": {
       "get": {
         "tags": [
           "recipes"
@@ -3354,7 +3354,7 @@
         }
       }
     },
-    "/v1/roasters": {
+    "/api/v1/roasters": {
       "get": {
         "tags": [
           "catalog"
@@ -3389,7 +3389,7 @@
         }
       }
     },
-    "/v1/roasters/{id}": {
+    "/api/v1/roasters/{id}": {
       "get": {
         "tags": [
           "catalog"
@@ -3624,7 +3624,7 @@
         ]
       }
     },
-    "/v1/sync": {
+    "/api/v1/sync": {
       "get": {
         "tags": [
           "sync"
@@ -3855,7 +3855,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Slugs from `GET /v1/flavor-tags`."
+            "description": "Slugs from `GET /api/v1/flavor-tags`."
           },
           "id": {
             "type": "string",
@@ -3867,7 +3867,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The photo, see `GET /v1/images/{id}`."
+            "description": "The photo, see `GET /api/v1/images/{id}`."
           },
           "is_blend": {
             "type": "boolean"
@@ -3937,7 +3937,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Slugs from `GET /v1/flavor-tags`; unknown slugs are rejected."
+            "description": "Slugs from `GET /api/v1/flavor-tags`; unknown slugs are rejected."
           },
           "image_id": {
             "type": [
@@ -3945,7 +3945,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "A photo from `POST /v1/images`."
+            "description": "A photo from `POST /api/v1/images`."
           },
           "is_blend": {
             "type": "boolean"
@@ -4488,7 +4488,7 @@
           "grinder_id": {
             "type": "string",
             "format": "uuid",
-            "description": "The model, from `GET /v1/grinders`. At most one range per model."
+            "description": "The model, from `GET /api/v1/grinders`. At most one range per model."
           },
           "max": {
             "type": "number",
@@ -4863,7 +4863,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "For `POST /v1/imports/shopify/{id}/commit`, within an hour and before another preview."
+            "description": "For `POST /api/v1/imports/shopify/{id}/commit`, within an hour and before another preview."
           },
           "is_complete": {
             "type": "boolean",
@@ -5145,7 +5145,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The brewer model it is for, from `GET /v1/brewers`. Left out for a recipe for any brewer."
+            "description": "The brewer model it is for, from `GET /api/v1/brewers`. Left out for a recipe for any brewer."
           },
           "dose_g": {
             "type": "number",
@@ -5307,7 +5307,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "The logo, see `GET /v1/images/{id}`."
+            "description": "The logo, see `GET /api/v1/images/{id}`."
           },
           "name": {
             "type": "string"
@@ -5343,7 +5343,7 @@
               "null"
             ],
             "format": "uuid",
-            "description": "A picture from `POST /v1/images`."
+            "description": "A picture from `POST /api/v1/images`."
           },
           "name": {
             "type": "string"
@@ -5441,7 +5441,7 @@
           "brewer_id": {
             "type": "string",
             "format": "uuid",
-            "description": "The model, from `GET /v1/brewers`."
+            "description": "The model, from `GET /api/v1/brewers`."
           },
           "created_at": {
             "type": "string",
@@ -5479,7 +5479,7 @@
           "brewer_id": {
             "type": "string",
             "format": "uuid",
-            "description": "The model, from `GET /v1/brewers`. It cannot change once the brewer exists."
+            "description": "The model, from `GET /api/v1/brewers`. It cannot change once the brewer exists."
           },
           "nickname": {
             "type": [
@@ -5520,7 +5520,7 @@
           "grinder_id": {
             "type": "string",
             "format": "uuid",
-            "description": "The model, from `GET /v1/grinders`."
+            "description": "The model, from `GET /api/v1/grinders`."
           },
           "id": {
             "type": "string",
@@ -5562,7 +5562,7 @@
           "grinder_id": {
             "type": "string",
             "format": "uuid",
-            "description": "The model, from `GET /v1/grinders`. It cannot change once the grinder exists."
+            "description": "The model, from `GET /api/v1/grinders`. It cannot change once the grinder exists."
           },
           "nickname": {
             "type": [
