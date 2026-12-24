@@ -67,6 +67,7 @@ class HomeScreenTest {
             onNode(hasText("18 g") and hasText("dose")).assertExists()
             onNode(hasText("36 g") and hasText("yield")).assertExists()
             onNode(hasText("0:28") and hasText("time")).assertExists()
+            onNodeWithText("Just off the boil").assertDoesNotExist()
             // The only brewer does not tell its temperature.
             onNodeWithText("temp").assertDoesNotExist()
             onNode(
@@ -100,6 +101,18 @@ class HomeScreenTest {
         onNodeWithText("Less coffee").performClick()
 
         assertEquals(listOf("dose 19.0", "dose 17.0"), calls)
+    }
+
+    @Test
+    fun `given a recipe with words when shown then they are there`() = runComposeUiTest {
+        val recipes =
+            sampleHome.recipes.map {
+                it.copy(tempNote = "Just off the boil", notes = "Rinse the paper")
+            }
+        show(content(sampleHome.copy(recipes = recipes)))
+
+        onNodeWithText("Just off the boil").assertExists()
+        onNodeWithText("Rinse the paper").assertExists()
     }
 
     @Test
