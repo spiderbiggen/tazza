@@ -9,7 +9,7 @@ import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
-import com.spiderbiggen.tazza.presentation.beans.AddBeanForm
+import com.spiderbiggen.tazza.presentation.beans.BeanForm
 import com.spiderbiggen.tazza.presentation.beans.RoasterChoice
 import kotlinx.collections.immutable.persistentListOf
 
@@ -26,7 +26,7 @@ internal val sampleFlavorTags =
 
 /** A bean form with every field filled in, and an existing roaster. */
 internal val sampleBeanForm =
-    AddBeanForm(
+    BeanForm(
         name = "Pink Bourbon",
         roaster = kilnRoaster.name,
         lastChoice = RoasterChoice(kilnRoaster.name, kilnRoaster.id.value),

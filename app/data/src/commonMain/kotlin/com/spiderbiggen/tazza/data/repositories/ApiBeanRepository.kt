@@ -37,4 +37,7 @@ internal class ApiBeanRepository(
     override suspend fun saveBean(bean: Bean): Either<DomainError, Unit> =
         apiCall({ api.putBean(bean.id.value, bean.toApiFields()) }) {}
             .onRight { changes.announce() }
+
+    override suspend fun deleteBean(id: BeanId): Either<DomainError, Unit> =
+        apiCall({ api.deleteBean(id.value) }) {}.onRight { changes.announce() }
 }

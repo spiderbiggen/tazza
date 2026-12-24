@@ -21,16 +21,16 @@ class NavigatorTest {
         navigator.open(CatalogKey, bean)
 
         navigator.open(CatalogKey, bean)
-        navigator.close(AddBeanKey)
-        navigator.replace(AddBeanKey, BagListKey)
+        navigator.close(BeanFormKey())
+        navigator.replace(BeanFormKey(), BagListKey)
 
         assertEquals(listOf(CatalogKey, bean), backStack)
     }
 
     @Test
     fun `given a form when it is replaced then going back skips it`() {
-        navigator.open(CatalogKey, AddBeanKey)
-        navigator.replace(AddBeanKey, bean)
+        navigator.open(CatalogKey, BeanFormKey())
+        navigator.replace(BeanFormKey(), bean)
 
         assertEquals(listOf(CatalogKey, bean), backStack)
         navigator.close(bean)

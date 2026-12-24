@@ -6,6 +6,9 @@ import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindNudge
+import com.spiderbiggen.tazza.domain.models.User
+import com.spiderbiggen.tazza.domain.models.UserId
+import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.usecases.BeanBrews
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
@@ -22,6 +25,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
@@ -40,6 +46,7 @@ class BeanDetailViewModelTest {
     private val auth = FakeAuthRepository()
     private val brewLog = FakeBrewRepository()
     private var nudge: GrindNudge? = null
+    private val changes = CatalogChanges()
 
     private fun viewModel() =
         BeanDetailViewModel(
@@ -50,6 +57,7 @@ class BeanDetailViewModelTest {
             },
             auth,
             { id -> brewLog.getBrews(id).map { BeanBrews(it, nudge) } },
+            changes,
         )
 
     @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
@@ -219,5 +227,58 @@ class BeanDetailViewModelTest {
             advanceUntilIdle()
 
             assertEquals(1, brewLog.loads)
+        }
+
+    @Test
+    fun `given a change in the catalog when it is announced then the bean loads in place`() =
+        runTest {
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            val corrected = completeDetail.copy(bean = completeDetail.bean.copy(process = "Honey"))
+            result = corrected.right()
+
+            changes.announce()
+            runCurrent()
+            assertTrue(viewModel.state.value is BeanDetailUiState.Content)
+            advanceUntilIdle()
+
+            assertEquals(BeanDetailUiState.Content(corrected), viewModel.state.value)
+        }
+
+    @Test
+    fun `given each user when shown then only the creator and an admin may change the bean`() =
+        runTest {
+            val bean = completeDetail.bean.copy(createdBy = UserId("me"))
+            result = completeDetail.copy(bean = bean).right()
+            val creator = User(UserId("me"), "barista")
+            val other = User(UserId("other"), "ben")
+            val expected =
+                mapOf(creator to true, other to false, other.copy(isAdmin = true) to true)
+            expected.forEach { (user, canChange) ->
+                auth.user = user
+                val viewModel = viewModel()
+                show(viewModel.canChange)
+                advanceUntilIdle()
+                assertEquals(canChange, viewModel.canChange.value, "$user")
+            }
+        }
+
+    @Test
+    fun `given a login while shown when it is the creator then the bean may be changed`() =
+        runTest {
+            auth.isLoggedIn = false
+            result =
+                completeDetail
+                    .copy(bean = completeDetail.bean.copy(createdBy = auth.user.id))
+                    .right()
+            val viewModel = viewModel()
+            show(viewModel.canChange)
+            advanceUntilIdle()
+            assertFalse(viewModel.canChange.value)
+
+            auth.login("barista", "pw", "Pixel")
+            advanceUntilIdle()
+
+            assertTrue(viewModel.canChange.value)
         }
 }

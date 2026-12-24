@@ -4,18 +4,19 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
-import com.spiderbiggen.tazza.domain.usecases.SaveBean
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.components.toChoices
 import com.spiderbiggen.tazza.presentation.newId
-import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
+import com.spiderbiggen.tazza.presentation.toCatalogErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,44 +24,71 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
-/** What the bean form shows. [savedBean] is set once the bean is stored. */
-internal data class AddBeanUiState(
-    val form: AddBeanForm = AddBeanForm(),
+/**
+ * What the bean form shows. [loadError] is why the values of an existing bean are not there.
+ * [savedBean] is set once the bean is stored.
+ */
+internal data class BeanFormUiState(
+    val form: BeanForm = BeanForm(),
     val roasters: Choices<Roaster> = Choices.Loading,
     val flavorTags: Choices<FlavorTag> = Choices.Loading,
-    val isSaving: Boolean = false,
-    val saveError: ErrorMessage? = null,
+    val isNew: Boolean = true,
+    val loadError: ErrorMessage? = null,
+    val isSending: Boolean = false,
+    val sendError: ErrorMessage? = null,
     val savedBean: BeanId? = null,
+    val isDeleted: Boolean = false,
 ) {
+    /** False while the values of an existing bean are not there. */
+    val hasForm: Boolean
+        get() = isNew || form.isStarted
+
     /** False from the moment the bean is sent, so what is stored is what the user sees. */
     val canEdit: Boolean
-        get() = !isSaving && savedBean == null
+        get() = hasForm && !isSending && savedBean == null && !isDeleted
 
     val canSave: Boolean
         get() = canEdit && form.canSave
 }
 
-/** The form to add a bean to the shared catalog, with a new roaster if needed. */
-internal class AddBeanViewModel(
-    private val saveBean: SaveBean,
+/**
+ * The form for the bean in the shared catalog with this [id], or a new one when that is null, with
+ * a new roaster if needed.
+ */
+internal class BeanFormViewModel(
+    private val id: BeanId?,
+    private val store: BeanStore,
     private val roasters: RoasterRepository,
     private val flavorTags: FlavorTagRepository,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
-    private val newIds: () -> NewBeanIds = { NewBeanIds(bean = newId(), roaster = newId()) },
+    private val newIds: () -> NewBeanIds = { NewBeanIds(id?.value ?: newId(), newId()) },
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(AddBeanUiState(storedForm()))
-    val state: StateFlow<AddBeanUiState> = mutableState.asStateFlow()
+    private val mutableState = MutableStateFlow(BeanFormUiState(storedForm(), isNew = id == null))
+    val state: StateFlow<BeanFormUiState> = mutableState.asStateFlow()
 
     /** What is in the text fields. Typing in them changes the form in [state]. */
-    val texts = AddBeanTexts(state.value.form)
+    val texts = BeanFormTexts(state.value.form)
 
     init {
+        load()
         loadRoasters()
         loadFlavorTags()
         viewModelScope.launch { auth.logins.collect { clearLoginError() } }
         viewModelScope.launch {
-            snapshotFlow { texts.copyInto(AddBeanForm()) }.collect { copyTexts() }
+            snapshotFlow { texts.copyInto(BeanForm()) }.collect { copyTexts() }
+        }
+    }
+
+    /** Loads the values of an existing bean, unless they were filled in before. */
+    fun load() {
+        if (id == null || state.value.hasForm) return
+        mutableState.update { it.copy(loadError = null) }
+        viewModelScope.launch {
+            store
+                .load(id)
+                .onLeft { error -> mutableState.update { it.copy(loadError = error.toMessage()) } }
+                .onRight(::keep)
         }
     }
 
@@ -83,8 +111,8 @@ internal class AddBeanViewModel(
     }
 
     /** Applies [change] to what the user entered, unless that is being saved. */
-    fun edit(change: (AddBeanForm) -> AddBeanForm) {
-        if (state.value.canEdit) store(change(texts.copyInto(state.value.form)))
+    fun edit(change: (BeanForm) -> BeanForm) {
+        if (state.value.canEdit) keep(change(texts.copyInto(state.value.form)))
     }
 
     /**
@@ -96,23 +124,36 @@ internal class AddBeanViewModel(
         if (!state.value.canSave) return
         val ids = state.value.form.ids ?: newIds()
         val form = state.value.form.copy(ids = ids)
-        store(form)
-        mutableState.update { it.copy(isSaving = true, saveError = null) }
+        keep(form)
+        send({ store.save(form, ids) }) { it.copy(savedBean = BeanId(ids.bean)) }
+    }
+
+    /** Deletes the existing bean. */
+    fun delete() {
+        if (id != null && state.value.canEdit) {
+            send({ store.delete(id) }) { it.copy(isDeleted = true) }
+        }
+    }
+
+    private fun send(
+        request: suspend () -> Either<DomainError, Unit>,
+        onSuccess: (BeanFormUiState) -> BeanFormUiState,
+    ) {
+        mutableState.update { it.copy(isSending = true, sendError = null) }
         viewModelScope.launch {
-            val bean = form.toBean(ids)
-            val result = saveBean(bean, form.toNewRoaster(ids))
+            val result = request()
             mutableState.update { current ->
                 result
                     .fold(
-                        { current.copy(saveError = it.toPersonalErrorMessage()) },
-                        { current.copy(savedBean = bean.id) },
+                        { current.copy(sendError = it.toMessage()) },
+                        { onSuccess(current) },
                     )
-                    .copy(isSaving = false)
+                    .copy(isSending = false)
             }
         }
     }
 
-    private fun store(form: AddBeanForm) {
+    private fun keep(form: BeanForm) {
         savedState[FORM] = Json.encodeToString(form)
         texts.show(form)
         mutableState.update { it.copy(form = form) }
@@ -124,13 +165,15 @@ internal class AddBeanViewModel(
     }
 
     private fun clearLoginError() = mutableState.update {
-        if (it.saveError == ErrorMessage.LoginExpired) it.copy(saveError = null) else it
+        if (it.sendError == ErrorMessage.LoginExpired) it.copy(sendError = null) else it
     }
 
-    private fun storedForm(): AddBeanForm =
-        savedState.get<String>(FORM)?.let { Json.decodeFromString(it) } ?: AddBeanForm()
+    private fun storedForm(): BeanForm =
+        savedState.get<String>(FORM)?.let { Json.decodeFromString(it) } ?: BeanForm()
 
     private companion object {
         const val FORM = "form"
     }
 }
+
+private fun DomainError.toMessage() = toCatalogErrorMessage(notFound = ErrorMessage.BeanNotFound)

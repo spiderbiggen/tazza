@@ -49,6 +49,8 @@ internal class FakeBeans(private val result: Either<DomainError, List<Bean>>) : 
         }
 
     override suspend fun saveBean(bean: Bean) = saveResult.also { saved += bean }
+
+    override suspend fun deleteBean(id: BeanId) = Unit.right()
 }
 
 internal class FakeRoasters(private val result: suspend () -> Either<DomainError, List<Roaster>>) :
