@@ -51,6 +51,7 @@ import com.spiderbiggen.tazza.presentation.resources.account_export_photos
 import com.spiderbiggen.tazza.presentation.resources.account_export_photos_hint
 import com.spiderbiggen.tazza.presentation.resources.account_exporting
 import com.spiderbiggen.tazza.presentation.resources.account_logged_in_as
+import com.spiderbiggen.tazza.presentation.resources.account_not_logged_out
 import com.spiderbiggen.tazza.presentation.resources.account_only_here
 import com.spiderbiggen.tazza.presentation.resources.account_saved
 import com.spiderbiggen.tazza.presentation.resources.account_title
@@ -124,6 +125,13 @@ internal fun AccountScreen(
                 }
                 Exports(state, actions)
                 LogoutButton(state, actions.onLogout)
+                if (state.logout == Logout.Failed) {
+                    Text(
+                        stringResource(Res.string.account_not_logged_out),
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         }
     }

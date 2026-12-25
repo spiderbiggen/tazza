@@ -425,6 +425,7 @@
         <item quantity="other">%1$d changes were not sent yet. They are lost if the server cannot be reached now.</item>
     </plurals>
     <string name="account_only_here">You are logged out on this device. The server could not be reached, so it does not know that yet.</string>
+    <string name="account_not_logged_out">You are still logged in. The server could not be reached, try again later.</string>
     <string name="recipes_title">Recipes</string>
     <string name="recipes_own">Your recipes</string>
     <string name="recipes_builtin">Built-in recipes</string>

@@ -53,7 +53,8 @@ import org.koin.dsl.module
  * Koin module that binds the `:domain` repository interfaces to the API at [baseUrl].
  *
  * The caller must also provide two platform specific bindings: a [HttpClientEngine] (OkHttp on
- * Android, Js on Wasm) and a `TokenStore` backed by secure storage.
+ * Android, Js on Wasm) and a `TokenStore` backed by secure storage. A page in a browser loads
+ * [browserModule] for the latter.
  */
 fun dataModule(baseUrl: String) = module {
     single<HttpClient> { createHttpClient(get(), get()) }

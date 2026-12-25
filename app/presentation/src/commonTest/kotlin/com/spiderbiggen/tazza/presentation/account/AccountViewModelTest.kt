@@ -163,6 +163,23 @@ class AccountViewModelTest {
         }
     }
 
+    @Test
+    fun `given a browser that cannot reach the server when logging out then it can try again`() =
+        runTest {
+            auth.needsServerToLogOut = true
+            auth.logoutResult = DomainError.Unavailable().left()
+            val viewModel = viewModel()
+
+            viewModel.logout()
+            advanceUntilIdle()
+            assertEquals(Logout.Failed, viewModel.state.value.logout)
+
+            auth.logoutResult = Unit.right()
+            viewModel.logout()
+            advanceUntilIdle()
+            assertEquals(Logout.Done, viewModel.state.value.logout)
+        }
+
     private class FakeOfflineEdits : OfflineEditsRepository {
         override val edits = MutableStateFlow(OfflineEdits())
         var sendResult: Either<DomainError, Unit> = Unit.right()

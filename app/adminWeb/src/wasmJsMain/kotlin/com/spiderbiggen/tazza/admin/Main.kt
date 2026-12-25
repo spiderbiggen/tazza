@@ -2,10 +2,9 @@ package com.spiderbiggen.tazza.admin
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
+import com.spiderbiggen.tazza.data.browserModule
 import com.spiderbiggen.tazza.data.config.resolveWebApiBaseUrl
 import com.spiderbiggen.tazza.data.dataModule
-import com.spiderbiggen.tazza.data.network.InMemoryTokenStore
-import com.spiderbiggen.tazza.domain.repositories.TokenStore
 import com.spiderbiggen.tazza.presentation.DeviceName
 import com.spiderbiggen.tazza.presentation.admin.AdminApp
 import com.spiderbiggen.tazza.presentation.presentationModule
@@ -21,8 +20,6 @@ fun main() {
         modules(
             module {
                 single<HttpClientEngine> { Js.create() }
-                // In memory on purpose: browser storage is readable by any script on the page.
-                single<TokenStore> { InMemoryTokenStore() }
                 single { DeviceName("Admin view") }
             },
             dataModule(
@@ -32,6 +29,7 @@ fun main() {
                     search = window.location.search,
                 )
             ),
+            browserModule(),
             presentationModule,
         )
     }
