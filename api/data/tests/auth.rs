@@ -25,6 +25,7 @@ async fn tokens_authenticate_until_revoked_and_only_by_their_owner(pool: Pool) {
         owner_id: owner,
         name: "phone".to_owned(),
         token_hash: vec![1, 2, 3],
+        lifetime: None,
     };
     data::tokens::insert(&pool, &token).await.unwrap();
     let caller = data::tokens::authenticate(&pool, &[1, 2, 3]).await.unwrap();
@@ -73,6 +74,7 @@ async fn the_use_of_a_token_is_stored_once_a_minute(pool: Pool) {
         owner_id: user(&pool, "owner").await,
         name: "phone".to_owned(),
         token_hash: vec![1, 2, 3],
+        lifetime: None,
     };
     data::tokens::insert(&pool, &token).await.unwrap();
     // How long ago it was used before the request, and whether the request is stored.

@@ -211,7 +211,12 @@ internal class FakeAuthRepository(var isLoggedIn: Boolean = true) : AuthReposito
 
     var logoutResult: Either<DomainError, Unit> = Unit.right()
 
-    override suspend fun logout() = logoutResult.also { isLoggedIn = false }
+    /** Like a browser, where only the server can end the login. */
+    var needsServerToLogOut = false
+
+    override suspend fun logout() = logoutResult.also {
+        if (it.isRight() || !needsServerToLogOut) isLoggedIn = false
+    }
 }
 
 /** Gives the parts of [file], and then [result]. */

@@ -17,6 +17,16 @@ pub struct CreateToken {
     device_name: String,
 }
 
+impl From<CreateToken> for LoginRequest {
+    fn from(request: CreateToken) -> Self {
+        Self {
+            username: request.username,
+            password: request.password,
+            device_name: request.device_name,
+        }
+    }
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct NewToken {
     id: Uuid,
@@ -43,16 +53,7 @@ pub async fn create(
     }): State<AppState>,
     Json(request): Json<CreateToken>,
 ) -> Result<(StatusCode, Json<NewToken>), Error> {
-    let issued = auth::login(
-        &pool,
-        &passwords,
-        LoginRequest {
-            username: request.username,
-            password: request.password,
-            device_name: request.device_name,
-        },
-    )
-    .await?;
+    let issued = auth::login(&pool, &passwords, request.into(), None).await?;
     Ok((
         StatusCode::CREATED,
         Json(NewToken {

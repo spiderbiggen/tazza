@@ -1,9 +1,10 @@
 use crate::auth::SessionUser;
 use crate::auth::password::{PasswordError, Passwords};
-use crate::auth::token;
+use crate::auth::token::{self, BROWSER_LIFETIME};
 use data::Pool;
 use data::Uuid;
 use data::models::{NewToken, NewUser, Profile};
+use std::time::Duration;
 use tracing::{info, instrument};
 
 #[derive(Debug)]
@@ -72,13 +73,14 @@ impl From<data::Error> for CreateUserError {
     }
 }
 
-/// Exchanges a username and password for a token for one device. Whether the username exists is
-/// not revealed.
+/// Exchanges a username and password for a token for one device, which ends after `lifetime` if that
+/// is given. Whether the username exists is not revealed.
 #[instrument(name = "application.auth.login", skip_all)]
 pub async fn login(
     pool: &Pool,
     passwords: &Passwords,
     request: LoginRequest,
+    lifetime: Option<Duration>,
 ) -> Result<IssuedToken, LoginError> {
     if request.device_name.trim().is_empty() {
         return Err(LoginError::MissingDeviceName);
@@ -98,6 +100,7 @@ pub async fn login(
         owner_id,
         name: request.device_name.clone(),
         token_hash: token::hash(&token),
+        lifetime,
     };
     data::tokens::insert(pool, &new_token).await?;
     Ok(IssuedToken {
@@ -117,11 +120,23 @@ pub async fn revoke_token(
     Ok(data::tokens::revoke(pool, token_id, user.id).await?)
 }
 
-/// The user a bearer token belongs to, or `None` when it is unknown or revoked.
+/// The user a bearer token belongs to, or `None` when it is unknown, ended or revoked.
 #[instrument(name = "application.auth.authenticate", skip_all)]
 pub async fn authenticate(pool: &Pool, bearer: &str) -> Result<Option<SessionUser>, data::Error> {
     let caller = data::tokens::authenticate(pool, &token::hash(bearer)).await?;
     Ok(caller.map(SessionUser::from))
+}
+
+/// Makes the login of a browser last as long as a new one.
+#[instrument(name = "application.auth.extend_login", skip_all)]
+pub async fn extend_login(pool: &Pool, token: &str) -> Result<(), data::Error> {
+    data::tokens::extend(pool, &token::hash(token), BROWSER_LIFETIME).await
+}
+
+/// Revokes `token`, which may already have ended.
+#[instrument(name = "application.auth.end_login", skip_all)]
+pub async fn end_login(pool: &Pool, token: &str) -> Result<(), data::Error> {
+    data::tokens::revoke_by_hash(pool, &token::hash(token)).await
 }
 
 /// Adds a user, whose name and password must not be blank. There is no signup yet; this is for the

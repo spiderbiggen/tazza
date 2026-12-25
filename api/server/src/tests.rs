@@ -32,6 +32,7 @@ mod images;
 mod imports;
 mod recipes;
 mod references;
+mod session;
 mod sync;
 mod telemetry;
 

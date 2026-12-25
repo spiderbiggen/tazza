@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE api_token\nSET deleted_at = NOW(),\n    updated_at = NOW()\nWHERE token_hash = $1\n  AND deleted_at IS NULL\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1629a7364f85f9619a5c2afda1a262ea9f8ef4a8bad6b2aab92ceb825b1825a0"
+}

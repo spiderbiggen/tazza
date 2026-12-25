@@ -32,6 +32,8 @@ internal enum class Logout {
     Done,
     /** The device is logged out, but the server could not be told. */
     OnlyHere,
+    /** The server could not be told, and the device cannot log out without it. */
+    Failed,
 }
 
 internal data class AccountUiState(
@@ -47,7 +49,7 @@ internal data class AccountUiState(
     val logout: Logout? = null,
 ) {
     val isIdle: Boolean
-        get() = exporting == null && logout == null
+        get() = exporting == null && (logout == null || logout == Logout.Failed)
 }
 
 /** Saves exports and logs out. */
@@ -122,9 +124,14 @@ internal class AccountViewModel(
         if (!mutableState.value.isIdle) return
         mutableState.update { it.copy(logout = Logout.Running) }
         viewModelScope.launch {
-            val result = auth.logout()
+            val outcome =
+                when {
+                    auth.logout().isRight() -> Logout.Done
+                    auth.isLoggedIn() -> Logout.Failed
+                    else -> Logout.OnlyHere
+                }
             mutableState.update {
-                it.copy(logout = if (result.isRight()) Logout.Done else Logout.OnlyHere)
+                it.copy(logout = outcome)
             }
         }
     }

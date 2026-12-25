@@ -1,6 +1,7 @@
 use crate::Error;
 use crate::models::{Caller, NewToken};
 use sqlx::{Executor, Postgres};
+use std::time::Duration;
 use tracing::instrument;
 use uuid::Uuid;
 
@@ -14,14 +15,15 @@ where
         token.id,
         token.owner_id,
         &token.name,
-        &token.token_hash
+        &token.token_hash,
+        token.lifetime.map(|lifetime| lifetime.as_secs_f64())
     );
     query.execute(executor).await?;
     Ok(())
 }
 
-/// Resolves a token hash to its user and records the use, to the minute. `None` when the token is unknown or
-/// revoked, or its user is gone.
+/// Resolves a token hash to its user and records the use, to the minute. `None` when the token is
+/// unknown, ended or revoked, or its user is gone.
 #[instrument(name = "data.tokens.authenticate", skip_all)]
 pub async fn authenticate<'e, E>(executor: E, token_hash: &[u8]) -> Result<Option<Caller>, Error>
 where
@@ -39,5 +41,31 @@ where
 {
     let query = sqlx::query_file!("queries/tokens/revoke.sql", id, owner_id);
     query.fetch_one(executor).await?;
+    Ok(())
+}
+
+/// Makes a token that ends, and has not yet, last for `lifetime` from now.
+#[instrument(name = "data.tokens.extend", skip_all)]
+pub async fn extend<'e, E>(executor: E, token_hash: &[u8], lifetime: Duration) -> Result<(), Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file!(
+        "queries/tokens/extend.sql",
+        token_hash,
+        lifetime.as_secs_f64()
+    );
+    query.execute(executor).await?;
+    Ok(())
+}
+
+/// Revokes the token with this hash, if there is one.
+#[instrument(name = "data.tokens.revoke_by_hash", skip_all)]
+pub async fn revoke_by_hash<'e, E>(executor: E, token_hash: &[u8]) -> Result<(), Error>
+where
+    E: Executor<'e, Database = Postgres>,
+{
+    let query = sqlx::query_file!("queries/tokens/revoke_by_hash.sql", token_hash);
+    query.execute(executor).await?;
     Ok(())
 }

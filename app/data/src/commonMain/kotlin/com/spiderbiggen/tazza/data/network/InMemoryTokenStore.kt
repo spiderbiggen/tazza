@@ -5,9 +5,8 @@ import com.spiderbiggen.tazza.domain.repositories.TokenStore
 import kotlin.concurrent.Volatile
 
 /**
- * Keeps the token in memory only, so it is gone when the app or page closes. This is what the Wasm
- * admin view uses for now (browser storage is readable by any script on the page), and it backs
- * tests.
+ * Keeps the token in memory only, so it is gone when the app closes. It backs tests, and stays
+ * empty in a browser, where the login is a cookie.
  */
 class InMemoryTokenStore : TokenStore {
     @Volatile private var token: AuthToken? = null

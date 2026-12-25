@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE api_token\nSET expires_at = NOW() + MAKE_INTERVAL(secs => $2),\n    updated_at = NOW()\nWHERE token_hash = $1\n  AND deleted_at IS NULL\n  AND expires_at > NOW()\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "da706ed2333acc699f2e4497e96a4eca839e9c675eee6f40d00a53d5ec9689da"
+}

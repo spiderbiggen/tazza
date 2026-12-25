@@ -10,3 +10,4 @@ FROM api_token t
          JOIN app_user u ON u.id = t.owner_id AND u.deleted_at IS NULL
 WHERE t.token_hash = $1
   AND t.deleted_at IS NULL
+  AND (t.expires_at IS NULL OR t.expires_at > NOW())

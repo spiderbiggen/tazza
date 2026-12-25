@@ -7,7 +7,7 @@ The web page to manage the shared catalog: who can use it, and how it differs fr
 ## Requirements
 
 ### Requirement: Only for admins
-The admin view SHALL ask for a login before it shows anything, and SHALL show the catalog only to an admin. Another user SHALL be told so and be able to log out. The API MUST NOT rely on this check.
+The admin view SHALL ask for a login before it shows anything, unless the browser is still logged in, and SHALL show the catalog only to an admin. Another user SHALL be told so and be able to log out. The API MUST NOT rely on this check.
 
 #### Scenario: Admin
 - **WHEN** an admin logs in
@@ -18,8 +18,12 @@ The admin view SHALL ask for a login before it shows anything, and SHALL show th
 - **THEN** the page says that it is only for admins and offers to log out
 
 #### Scenario: Reload
-- **WHEN** the page is loaded again
-- **THEN** it asks for a login, because the token is only kept in memory
+- **WHEN** an admin loads the page again within 30 days
+- **THEN** the catalog is shown without a login
+
+#### Scenario: Logout without the server
+- **WHEN** an admin logs out while the server cannot be reached
+- **THEN** the page says that they are still logged in
 
 ### Requirement: Managing the catalog
 The admin view SHALL let an admin search the catalog, and add, correct and delete its beans, roasters, grinder models and brewer models, and import from a shop. Bags, brews and the user's own gear SHALL NOT be offered.

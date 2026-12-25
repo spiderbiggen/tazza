@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.presentation.account
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -90,5 +91,15 @@ class AccountScreenTest {
         onNodeWithText("OK").performClick()
 
         assertEquals(listOf("logged out"), calls)
+    }
+
+    @Test
+    fun `given a logout that failed then the user is told and can try again`() = runComposeUiTest {
+        show(AccountUiState(logout = Logout.Failed))
+
+        onNodeWithText("You are still logged in", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+        onNodeWithText("Log out").assertIsEnabled()
     }
 }
