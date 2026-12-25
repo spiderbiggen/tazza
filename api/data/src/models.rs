@@ -1,5 +1,7 @@
 //! Rows read from and written to the database.
 
+use std::time::Duration;
+
 use jiff_sqlx::{Date, Timestamp};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Json;
@@ -28,6 +30,8 @@ pub struct NewToken {
     pub owner_id: Uuid,
     pub name: String,
     pub token_hash: Vec<u8>,
+    /// How long it works from now, or `None` when it does not end.
+    pub lifetime: Option<Duration>,
 }
 
 /// The user a valid token belongs to.

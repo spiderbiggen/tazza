@@ -19,6 +19,7 @@ mod bags;
 mod beans;
 mod brewers;
 mod brews;
+mod browser;
 mod export;
 mod flavor_tags;
 mod grind_references;
@@ -39,7 +40,7 @@ mod user_brewers;
 mod user_grinders;
 mod user_methods;
 
-/// The largest body the unauthenticated token endpoint reads.
+/// The largest body the unauthenticated login endpoints read.
 const TOKEN_BODY_LIMIT: usize = 64 * 1024;
 
 #[derive(Serialize, ToSchema)]
@@ -149,6 +150,8 @@ impl Modify for BearerAuth {
         health,
         tokens::create,
         tokens::revoke,
+        browser::create,
+        browser::delete,
         me::get,
         roasters::list,
         roasters::get,
@@ -207,7 +210,7 @@ impl Modify for BearerAuth {
 pub struct ApiDoc;
 
 /// Routes whose handler takes a [`session::Session`] need a valid token; all others are public
-/// and ignore the `Authorization` header.
+/// and ignore the `Authorization` header and the cookie.
 pub fn router(state: AppState) -> Router {
     let token_limit = middleware::from_fn_with_state(state.clone(), rate_limit::limit);
     Router::new()
@@ -216,6 +219,12 @@ pub fn router(state: AppState) -> Router {
             post(tokens::create).layer(DefaultBodyLimit::max(TOKEN_BODY_LIMIT)),
         )
         .route("/api/v1/auth/tokens/{id}", delete(tokens::revoke))
+        .route(
+            "/api/v1/auth/session",
+            post(browser::create)
+                .delete(browser::delete)
+                .layer(DefaultBodyLimit::max(TOKEN_BODY_LIMIT)),
+        )
         // Only for the routes above.
         .route_layer(token_limit)
         .route("/api/v1/me", get(me::get))

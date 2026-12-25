@@ -4,9 +4,13 @@
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use sha2::{Digest, Sha256};
+use std::time::Duration;
 
 /// Marks a token as one of ours, which helps secret scanners and humans.
 const PREFIX: &str = "tzz_";
+
+/// How long the login of a browser lasts after the last visit.
+pub const BROWSER_LIFETIME: Duration = Duration::from_hours(30 * 24);
 
 /// Makes a new random token.
 #[must_use]
