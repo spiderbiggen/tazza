@@ -2416,7 +2416,7 @@ dependencies = [
 
 [[package]]
 name = "tazza-api"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "anyhow",
  "argon2",
