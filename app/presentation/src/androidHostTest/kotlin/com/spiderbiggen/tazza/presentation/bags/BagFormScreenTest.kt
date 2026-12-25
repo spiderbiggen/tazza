@@ -50,6 +50,7 @@ class BagFormScreenTest {
                 BagFormActions(
                     onEdit = { form = it(form) },
                     onSave = { calls += "save" },
+                    onDelete = { calls += "delete" },
                     onLogin = { calls += "login" },
                 )
             TazzaTheme { BagFormScreen(state, remember { BagFormTexts() }, actions) }
@@ -149,9 +150,39 @@ class BagFormScreenTest {
             show(stored = openBag, saveError = ErrorMessage.LoginExpired)
 
             onNodeWithText("Edit bag").assertIsDisplayed()
-            onNodeWithText("Your bag is not saved yet.").assertIsDisplayed()
+            onNodeWithText("Your bag is not changed.").assertIsDisplayed()
             onNodeWithText("Log in").performClick()
 
             assertEquals(listOf("login"), calls)
+        }
+
+    @Test
+    fun `given a new bag when shown then it cannot be deleted`() = runComposeUiTest {
+        show()
+
+        onNodeWithText("Delete bag").assertDoesNotExist()
+    }
+
+    @Test
+    fun `given a stored bag when deleting is cancelled and confirmed then only the last counts`() =
+        runComposeUiTest {
+            show(stored = finishedBag)
+            onNodeWithText("Delete bag").performScrollTo().performClick()
+            onNodeWithText("Its brews stay in the history of the bean.").assertIsDisplayed()
+            onNodeWithText("Cancel").performClick()
+            assertEquals(emptyList(), calls)
+
+            onNodeWithText("Delete bag").performClick()
+            onNodeWithText("Delete").performClick()
+
+            assertEquals(listOf("delete"), calls)
+        }
+
+    @Test
+    fun `given a stored bag that could not be changed when shown then that is said`() =
+        runComposeUiTest {
+            show(stored = finishedBag, saveError = ErrorMessage.BagNotFound)
+
+            onNodeWithText("Your bag is not changed.").assertIsDisplayed()
         }
 }

@@ -10,19 +10,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.usecases.Gear
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
@@ -33,6 +31,7 @@ import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowDivider
 import com.spiderbiggen.tazza.presentation.components.RowTitle
 import com.spiderbiggen.tazza.presentation.components.ScreenTitle
+import com.spiderbiggen.tazza.presentation.components.SectionTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.preview.sampleGear
 import com.spiderbiggen.tazza.presentation.resources.Res
@@ -139,12 +138,15 @@ private fun LazyListScope.section(
     actions: GearActions,
 ) {
     item(key = "$kind title") {
-        Text(
+        val addLabel =
+            when (kind) {
+                GearKind.Grinder -> Res.string.add_grinder
+                GearKind.Brewer -> Res.string.add_brewer
+            }
+        SectionTitle(
             stringResource(title),
-            Modifier.padding(horizontal = TazzaTheme.spacing.lg)
-                .padding(top = TazzaTheme.spacing.lg)
-                .semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
+            addLabel = stringResource(addLabel),
+            onAdd = { actions.onAdd(kind) },
         )
     }
     if (rows.isEmpty()) {
@@ -165,25 +167,12 @@ private fun LazyListScope.section(
         }
         row.onSettings?.let { onSettings ->
             val label = stringResource(Res.string.grind_settings)
-            TextButton(
+            TazzaTonalButton(
+                label,
                 onSettings,
-                Modifier.padding(horizontal = TazzaTheme.spacing.xs).semantics {
-                    contentDescription = "$label, ${row.name}"
-                },
-            ) {
-                Text(label)
-            }
-        }
-    }
-    item(key = "$kind add") {
-        TextButton({ actions.onAdd(kind) }, Modifier.padding(horizontal = TazzaTheme.spacing.xs)) {
-            Text(
-                stringResource(
-                    when (kind) {
-                        GearKind.Grinder -> Res.string.add_grinder
-                        GearKind.Brewer -> Res.string.add_brewer
-                    }
-                )
+                Modifier.padding(horizontal = TazzaTheme.spacing.lg)
+                    .padding(bottom = TazzaTheme.spacing.sm)
+                    .semantics { contentDescription = "$label, ${row.name}" },
             )
         }
     }

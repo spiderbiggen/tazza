@@ -4,12 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.components.TazzaAddRow
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.domain.models.RoastLevel
@@ -77,9 +76,11 @@ private fun RoasterOptions(
     }
     if (suggestions.canAdd) {
         val name = form.roaster.trim()
-        TextButton({ onChoose(RoasterChoice(name, id = null)) }, enabled = enabled) {
-            Text(stringResource(Res.string.roaster_add, name))
-        }
+        TazzaAddRow(
+            stringResource(Res.string.roaster_add, name),
+            { onChoose(RoasterChoice(name, id = null)) },
+            enabled = enabled,
+        )
     }
 }
 

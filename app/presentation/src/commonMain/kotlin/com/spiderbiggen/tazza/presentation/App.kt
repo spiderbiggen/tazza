@@ -263,6 +263,10 @@ private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
                 if (key.bagId != null) navigator.close(key)
                 else if (navigator.current == key) navigator.showMain(BagListKey)
             },
+            onDeleted = {
+                navigator.close(key)
+                key.bagId?.let { navigator.close(BagDetailKey(it)) }
+            },
         )
     }
 }

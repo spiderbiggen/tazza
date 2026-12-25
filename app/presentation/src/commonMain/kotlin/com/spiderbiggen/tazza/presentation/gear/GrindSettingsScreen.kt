@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +22,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaCard
+import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.usecases.grindSettings
@@ -177,13 +177,12 @@ private fun SetButton(field: UsualGrindField, method: String, enabled: Boolean) 
         if (field.isSet) Res.string.usual_remove to Res.string.usual_remove_for
         else Res.string.usual_set to Res.string.usual_set_for
     val spoken = stringResource(description, method)
-    TextButton(
+    TazzaTonalButton(
+        stringResource(label),
         onClick = { if (field.isSet) field.remove() else field.set() },
         Modifier.semantics { contentDescription = spoken },
         enabled = enabled,
-    ) {
-        Text(stringResource(label))
-    }
+    )
 }
 
 @Composable

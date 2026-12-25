@@ -3,12 +3,12 @@ package com.spiderbiggen.tazza.presentation.bags
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaCard
+import com.spiderbiggen.tazza.design.components.TazzaEditButton
+import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.usecases.BagDetail
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
@@ -23,7 +25,6 @@ import com.spiderbiggen.tazza.presentation.brews.toDateText
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.bag_bought
-import com.spiderbiggen.tazza.presentation.resources.bag_edit
 import com.spiderbiggen.tazza.presentation.resources.bag_finish
 import com.spiderbiggen.tazza.presentation.resources.bag_finished
 import com.spiderbiggen.tazza.presentation.resources.bag_grams_left_of
@@ -33,7 +34,7 @@ import com.spiderbiggen.tazza.presentation.resources.bag_reopen
 import com.spiderbiggen.tazza.presentation.resources.bag_this
 import com.spiderbiggen.tazza.presentation.resources.brews_left
 import com.spiderbiggen.tazza.presentation.resources.day_count
-import com.spiderbiggen.tazza.presentation.resources.delete
+import com.spiderbiggen.tazza.presentation.resources.edit_bag_title
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import org.jetbrains.compose.resources.pluralStringResource
@@ -48,7 +49,6 @@ internal fun BagCard(
     today: LocalDate,
     enabled: Boolean,
     actions: BagDetailActions,
-    onAskToDelete: () -> Unit,
 ) {
     val bag = detail.bag
     TazzaCard(Modifier.fillMaxWidth()) {
@@ -56,40 +56,36 @@ internal fun BagCard(
             Modifier.padding(TazzaTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm),
         ) {
-            FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                Text(
-                    stringResource(Res.string.bag_this),
-                    Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
+            Row(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md)) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(Res.string.bag_this),
+                        Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    val days =
+                        bag.roastedOn
+                            ?.daysUntil(today)
+                            ?.takeIf { it >= 0 && !bag.isFinished }
+                            ?.let { pluralStringResource(Res.plurals.day_count, it, it) }
+                    Muted(listOfNotNull(bag.roastText(), days).joinToString(" \u00B7 "))
+                }
+                TazzaEditButton(
+                    { actions.onEdit(bag) },
+                    stringResource(Res.string.edit_bag_title),
+                    enabled = enabled,
                 )
-                val days =
-                    bag.roastedOn
-                        ?.daysUntil(today)
-                        ?.takeIf { it >= 0 && !bag.isFinished }
-                        ?.let { pluralStringResource(Res.plurals.day_count, it, it) }
-                Muted(listOfNotNull(bag.roastText(), days).joinToString(" \u00B7 "))
             }
             bag.finishedOn?.let { Muted(stringResource(Res.string.bag_finished, it.toDateText())) }
             PurchaseFacts(bag)
             GramsLeft(detail)
-            FlowRow {
-                TextButton({ actions.onEdit(bag) }, enabled = enabled) {
-                    Text(stringResource(Res.string.bag_edit))
-                }
-                TextButton(actions.onToggleFinished, enabled = enabled) {
-                    Text(
-                        stringResource(
-                            if (bag.isFinished) Res.string.bag_reopen else Res.string.bag_finish
-                        )
-                    )
-                }
-                TextButton(onAskToDelete, enabled = enabled) {
-                    Text(
-                        stringResource(Res.string.delete),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
+            TazzaTonalButton(
+                stringResource(
+                    if (bag.isFinished) Res.string.bag_reopen else Res.string.bag_finish
+                ),
+                actions.onToggleFinished,
+                enabled = enabled,
+            )
         }
     }
 }

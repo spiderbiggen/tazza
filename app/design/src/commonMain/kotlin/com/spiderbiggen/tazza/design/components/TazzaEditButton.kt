@@ -18,8 +18,9 @@ fun TazzaEditButton(
     onClick: () -> Unit,
     contentDescription: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
-    IconButton(onClick, modifier) {
+    IconButton(onClick, modifier, enabled) {
         Icon(painterResource(Res.drawable.ic_edit), contentDescription)
     }
 }

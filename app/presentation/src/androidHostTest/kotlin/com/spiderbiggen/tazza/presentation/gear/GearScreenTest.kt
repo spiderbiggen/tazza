@@ -54,8 +54,8 @@ class GearScreenTest {
         onNodeWithText("You have no grinders yet").assertIsDisplayed()
         onNodeWithText("You have no brewers yet").assertIsDisplayed()
 
-        onNodeWithText("Add grinder").performClick()
-        onNodeWithText("Add brewer").performClick()
+        onNodeWithContentDescription("Add grinder").performClick()
+        onNodeWithContentDescription("Add brewer").performClick()
 
         assertEquals(listOf("add Grinder", "add Brewer"), calls)
     }

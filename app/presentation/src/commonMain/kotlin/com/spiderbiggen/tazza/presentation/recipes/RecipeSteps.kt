@@ -7,14 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaCard
+import com.spiderbiggen.tazza.design.components.TazzaClearButton
+import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.domain.models.StepType
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.brews.parseNumber
@@ -33,7 +32,6 @@ import com.spiderbiggen.tazza.presentation.resources.recipe_step
 import com.spiderbiggen.tazza.presentation.resources.recipe_step_add
 import com.spiderbiggen.tazza.presentation.resources.recipe_step_at
 import com.spiderbiggen.tazza.presentation.resources.recipe_step_note
-import com.spiderbiggen.tazza.presentation.resources.recipe_step_remove
 import com.spiderbiggen.tazza.presentation.resources.recipe_step_remove_n
 import com.spiderbiggen.tazza.presentation.resources.recipe_step_to
 import com.spiderbiggen.tazza.presentation.resources.recipe_steps
@@ -50,9 +48,13 @@ internal fun StepList(form: RecipeForm, enabled: Boolean) {
             form.steps.forEachIndexed { index, step ->
                 StepCard(step, index + 1, enabled) { form.steps -= step }
             }
-            TextButton({ form.addStep() }, enabled = enabled) {
-                Text(stringResource(Res.string.recipe_step_add))
-            }
+            TazzaTonalButton(
+                stringResource(Res.string.recipe_step_add),
+                { form.addStep() },
+                Modifier.fillMaxWidth(),
+                enabled = enabled,
+                hasPlus = true,
+            )
         }
     }
 }
@@ -70,14 +72,11 @@ private fun StepCard(step: StepFields, number: Int, enabled: Boolean, onRemove: 
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                val spoken = stringResource(Res.string.recipe_step_remove_n, "$number")
-                TextButton(
+                TazzaClearButton(
                     onRemove,
-                    Modifier.semantics { contentDescription = spoken },
+                    stringResource(Res.string.recipe_step_remove_n, "$number"),
                     enabled = enabled,
-                ) {
-                    Text(stringResource(Res.string.recipe_step_remove))
-                }
+                )
             }
             Options(StepType.entries, step.type, { it.label() }, enabled) { step.type = it }
             Halves { half ->

@@ -124,11 +124,11 @@ class DailyUseTest {
     fun `given a built-in recipe when it is adapted then Home recommends the copy`() =
         runComposeUiTest {
             setContent { App() }
-            onNodeWithText("Adapt recipe").performScrollTo().performClick()
+            onNodeWithContentDescription("Adapt recipe").performScrollTo().performClick()
             onNodeWithText("Dose").performScrollTo().performTextReplacement("20")
             onNodeWithText("Save").performClick()
 
-            onNodeWithText("Edit recipe").assertExists()
+            onNodeWithContentDescription("Edit recipe").assertExists()
             onNodeWithText("20 g").assertExists()
             onNodeWithText("All recipes").performScrollTo().performClick()
             onNodeWithText("Espresso \u00B7 20 g to 36 g", substring = true).performClick()
@@ -144,7 +144,7 @@ class DailyUseTest {
         runComposeUiTest {
             setContent { App() }
             onNodeWithText("All recipes").performScrollTo().performClick()
-            onNodeWithText("Add method").performScrollTo().performClick()
+            onNodeWithContentDescription("Add method").performScrollTo().performClick()
             onNodeWithText("Name").performTextInput("Moka pot")
             onNodeWithText("Other").performClick()
             onNodeWithText("Save").performClick()

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -64,7 +65,8 @@ class HomeScreenTest {
         runComposeUiTest {
             show(content())
             onNodeWithText("Classic espresso").assertIsDisplayed()
-            onNode(hasText("18 g") and hasText("dose")).assertExists()
+            onNodeWithText("Dose").assertExists()
+            onNodeWithText("18 g").assertExists()
             onNode(hasText("36 g") and hasText("yield")).assertExists()
             onNode(hasText("0:28") and hasText("time")).assertExists()
             onNodeWithText("Just off the boil").assertDoesNotExist()
@@ -97,8 +99,8 @@ class HomeScreenTest {
     @Test
     fun `given a recipe when more or less coffee is asked then it is a gram`() = runComposeUiTest {
         show(content())
-        onNodeWithText("More coffee").performScrollTo().performClick()
-        onNodeWithText("Less coffee").performClick()
+        onNodeWithContentDescription("More coffee").performScrollTo().performClick()
+        onNodeWithContentDescription("Less coffee").performClick()
 
         assertEquals(listOf("dose 19.0", "dose 17.0"), calls)
     }

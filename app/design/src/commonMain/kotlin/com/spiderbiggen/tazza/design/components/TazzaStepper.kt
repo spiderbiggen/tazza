@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -59,6 +61,68 @@ fun TazzaStepper(
             isError -> MaterialTheme.colorScheme.error
             else -> MaterialTheme.colorScheme.onSurface
         }
+    StepperPill(modifier) {
+        StepButton("\u2212", decreaseDescription, enabled && canDecrease, onDecrease)
+        BasicTextField(
+            state = state,
+            modifier = Modifier.width(84.dp).semantics { contentDescription = valueDescription },
+            enabled = enabled,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            textStyle =
+                Tabular.merge(MaterialTheme.typography.titleMedium)
+                    .copy(color = color, textAlign = TextAlign.Center),
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Next,
+                ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            decorator = { field ->
+                // Its own background, so an empty value still looks like something to fill in.
+                Box(
+                    Modifier.background(
+                            MaterialTheme.colorScheme.surface,
+                            MaterialTheme.shapes.small,
+                        )
+                        .heightIn(min = 40.dp)
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    field()
+                }
+            },
+        )
+        StepButton("+", increaseDescription, enabled && canIncrease, onIncrease)
+    }
+}
+
+/** Minus and plus around a [value] that cannot be typed, such as an amount with its unit. */
+@Composable
+fun TazzaStepper(
+    value: String,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+    decreaseDescription: String,
+    increaseDescription: String,
+    modifier: Modifier = Modifier,
+    canDecrease: Boolean = true,
+    canIncrease: Boolean = true,
+) {
+    StepperPill(modifier) {
+        StepButton("\u2212", decreaseDescription, canDecrease, onDecrease)
+        Text(
+            value,
+            // So the buttons stay in place when a digit is added.
+            Modifier.widthIn(min = 48.dp),
+            textAlign = TextAlign.Center,
+            style = Tabular.merge(MaterialTheme.typography.titleMedium),
+        )
+        StepButton("+", increaseDescription, canIncrease, onIncrease)
+    }
+}
+
+@Composable
+private fun StepperPill(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
     Surface(
         modifier,
         shape = RoundedCornerShape(percent = 50),
@@ -68,40 +132,8 @@ fun TazzaStepper(
             Modifier.padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            StepButton("\u2212", decreaseDescription, enabled && canDecrease, onDecrease)
-            BasicTextField(
-                state = state,
-                modifier =
-                    Modifier.width(84.dp).semantics { contentDescription = valueDescription },
-                enabled = enabled,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                textStyle =
-                    Tabular.merge(MaterialTheme.typography.titleMedium)
-                        .copy(color = color, textAlign = TextAlign.Center),
-                keyboardOptions =
-                    KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Next,
-                    ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                decorator = { field ->
-                    // Its own background, so an empty value still looks like something to fill in.
-                    Box(
-                        Modifier.background(
-                                MaterialTheme.colorScheme.surface,
-                                MaterialTheme.shapes.small,
-                            )
-                            .heightIn(min = 40.dp)
-                            .padding(horizontal = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        field()
-                    }
-                },
-            )
-            StepButton("+", increaseDescription, enabled && canIncrease, onIncrease)
-        }
+            content = content,
+        )
     }
 }
 
@@ -142,6 +174,7 @@ private fun TazzaStepperPreview() {
             )
             TazzaStepper(TextFieldState("61"), {}, {}, "Grind", "Finer", "Coarser", isError = true)
             TazzaStepper(TextFieldState("24"), {}, {}, "Grind", "Finer", "Coarser", enabled = false)
+            TazzaStepper("18 g", {}, {}, "Less coffee", "More coffee")
         }
     }
 }

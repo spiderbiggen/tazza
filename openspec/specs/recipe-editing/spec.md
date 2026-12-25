@@ -7,7 +7,7 @@ How the user sees, adds and changes brew recipes in the app. What a recipe holds
 ## Requirements
 
 ### Requirement: Recipe list
-The app SHALL have a screen with the user's own recipes and the built-in ones under a heading each. Each recipe SHALL show its method and amounts, and the bean or brewer it is for. The screen SHALL offer to add a recipe.
+The app SHALL have a screen with the user's own recipes and the built-in ones under a heading each. Each recipe SHALL show its method and amounts, and the bean or brewer it is for. The screen SHALL offer to add a recipe beside the heading of the own ones.
 
 #### Scenario: Recipe for a brewer
 - **WHEN** the list has the recipe for the Bambino Plus

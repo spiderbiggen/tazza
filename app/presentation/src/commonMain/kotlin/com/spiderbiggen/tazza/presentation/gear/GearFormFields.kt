@@ -9,12 +9,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.components.TazzaAddRow
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.presentation.brews.toDateText
 import com.spiderbiggen.tazza.presentation.components.Choices
@@ -48,9 +48,11 @@ internal fun ModelField(state: GearFormUiState, actions: GearFormActions) {
                                 onClick = { actions.onEdit { it.copy(modelId = model.id) } },
                             )
                         }
-                        TextButton(actions.onAddModel, enabled = state.canEdit) {
-                            Text(stringResource(Res.string.gear_not_listed))
-                        }
+                        TazzaAddRow(
+                            stringResource(Res.string.gear_not_listed),
+                            actions.onAddModel,
+                            enabled = state.canEdit,
+                        )
                     }
                 } else {
                     models.items.forEach { Text(it.name) }

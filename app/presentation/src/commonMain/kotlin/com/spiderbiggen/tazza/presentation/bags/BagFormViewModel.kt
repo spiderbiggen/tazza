@@ -48,11 +48,13 @@ internal sealed interface BagFormUiState {
         val form: BagForm,
         val isSaving: Boolean = false,
         val saveError: ErrorMessage? = null,
-        val isSaved: Boolean = false,
+        /** Whether the bag is stored or deleted. */
+        val isDone: Boolean = false,
+        val isDeleted: Boolean = false,
     ) : BagFormUiState {
         /** False from the moment the bag is sent, so what is stored is what the user sees. */
         val canEdit: Boolean
-            get() = !isSaving && !isSaved
+            get() = !isSaving && !isDone
 
         val canSave: Boolean
             get() = canEdit && form.canSave
@@ -160,14 +162,31 @@ internal class BagFormViewModel(
         val content =
             (mutableState.value as? BagFormUiState.Content)?.takeIf { it.canSave } ?: return
         val bag = content.form.toBag(beanId, content.stored) ?: return
+        send { bags.saveBag(bag) }
+    }
+
+    /** Deletes the bag that is corrected. */
+    fun delete() {
+        val content = mutableState.value as? BagFormUiState.Content
+        val id = content?.takeIf { it.canEdit }?.stored?.id
+        if (id != null) send(isDeletion = true) { bags.deleteBag(id) }
+    }
+
+    private fun send(
+        isDeletion: Boolean = false,
+        request: suspend () -> Either<DomainError, Unit>,
+    ) {
         updateContent { it.copy(isSaving = true, saveError = null) }
         viewModelScope.launch {
-            val result = bags.saveBag(bag)
+            val result = request()
             updateContent { current ->
                 result
                     .fold(
-                        { current.copy(saveError = it.toPersonalErrorMessage()) },
-                        { current.copy(isSaved = true) },
+                        {
+                            val message = it.toPersonalErrorMessage(ErrorMessage.BagNotFound)
+                            current.copy(saveError = message)
+                        },
+                        { current.copy(isDone = true, isDeleted = isDeletion) },
                     )
                     .copy(isSaving = false)
             }
