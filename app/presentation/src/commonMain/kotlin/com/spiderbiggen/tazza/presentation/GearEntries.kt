@@ -14,12 +14,13 @@ import com.spiderbiggen.tazza.presentation.navigation.GearKey
 import com.spiderbiggen.tazza.presentation.navigation.GrindSettingsKey
 import com.spiderbiggen.tazza.presentation.navigation.LoginKey
 import com.spiderbiggen.tazza.presentation.navigation.Navigator
+import com.spiderbiggen.tazza.presentation.navigation.mainScreen
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** The screens about the user's own gear. */
 internal fun EntryProviderScope<NavKey>.gearEntries(navigator: Navigator) {
-    entry<GearKey> {
+    entry<GearKey>(metadata = mainScreen()) {
         WithMainBar(navigator, MainScreen.Gear) {
             GearScreen(
                 GearActions(

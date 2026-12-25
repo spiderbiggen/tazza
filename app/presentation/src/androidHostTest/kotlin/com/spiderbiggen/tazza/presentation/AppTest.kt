@@ -481,7 +481,7 @@ class AppTest {
             onNodeWithText("Log in").performClick()
             logIn()
 
-            onNodeWithText("You have no open bags. Choose a bean to add one.").assertIsDisplayed()
+            onNodeWithText("You have no open bags. Add one to brew from it.").assertIsDisplayed()
         }
 
     @Test
@@ -516,27 +516,29 @@ class AppTest {
         }
 
     @Test
-    fun `given a pour-over when logged from home then the bean shows it`() = runComposeUiTest {
-        bags.bags = listOf(Bag(BagId("open"), BeanId("0"))).right()
-        setContent { App() }
-        onNodeWithText("Pour-over").performClick()
-        onNodeWithText("Log brew").performScrollTo().performClick()
-        onNodeWithContentDescription("Grind").performTextInput("40")
-        onNodeWithText("Dose").performScrollTo().performTextInput("15")
-        onNodeWithText("Water").performScrollTo().performTextInput("250")
-        onNodeWithText("Temperature").performScrollTo().performTextInput("94")
-        onNodeWithText("Time").performScrollTo().performTextInput("165")
-        onNodeWithText("Save").performClick()
+    fun `given a pour-over when logged from home then it opens from the latest brews`() =
+        runComposeUiTest {
+            bags.bags = listOf(Bag(BagId("open"), BeanId("0"))).right()
+            setContent { App() }
+            onNodeWithText("Pour-over").performClick()
+            onNodeWithText("Log brew").performScrollTo().performClick()
+            onNodeWithContentDescription("Grind").performTextInput("40")
+            onNodeWithText("Dose").performScrollTo().performTextInput("15")
+            onNodeWithText("Water").performScrollTo().performTextInput("250")
+            onNodeWithText("Temperature").performScrollTo().performTextInput("94")
+            onNodeWithText("Time").performScrollTo().performTextInput("165")
+            onNodeWithText("Save").performClick()
 
-        onNodeWithText("Recent brews").performScrollTo()
-        onNode(hasText("Pour-over", substring = true) and hasText("Bean 0"))
-            .performScrollTo()
-            .performClick()
-        onNodeWithText(
-                "Pour-over \u00B7 Grind 40 \u00B7 15 g in \u00B7 250 g water \u00B7 94 \u00B0C \u00B7 2:45"
-            )
-            .assertExists()
-    }
+            onNodeWithText("Recent brews").performScrollTo()
+            onNode(hasText("Pour-over", substring = true) and hasText("Bean 0"))
+                .performScrollTo()
+                .performClick()
+            onNodeWithText("Edit brew").assertIsDisplayed()
+            onNodeWithContentDescription("Grind").assertTextEquals("40")
+
+            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithText("Home").assertIsSelected()
+        }
 
     @Test
     fun `given a timed brew when it is logged then home is shown again`() = runComposeUiTest {
@@ -569,9 +571,7 @@ class AppTest {
         onNodeWithText("Log in").performClick()
         logIn()
 
-        onNodeWithText("Choose a bean").performClick()
-
-        onNode(hasText("Catalog") and isHeading()).assertIsDisplayed()
+        onNodeWithText("Add bag").assertIsDisplayed()
     }
 
     @Test

@@ -32,7 +32,7 @@ class BagListScreenTest {
         val actions =
             BagListActions(
                 onBagClick = { calls += it.value },
-                onChooseBean = { calls += "choose" },
+                onAddBag = { calls += "choose" },
                 onBuyAgain = { calls += "buy ${it.value}" },
                 onLogin = { calls += "login" },
             )
@@ -103,7 +103,7 @@ class BagListScreenTest {
     @Test
     fun `given no bags when shown then both lists say so`() = runComposeUiTest {
         showBags(Bags(emptyList(), emptyList()))
-        onNodeWithText("Choose a bean").performClick()
+        onNodeWithText("Add bag").performClick()
 
         onNodeWithText("Finished \u00B7 0").performClick()
 

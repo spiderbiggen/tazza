@@ -36,8 +36,12 @@ private object ListPane : NavMetadataKey<StringResource>
 
 private object DetailPane : NavMetadataKey<NavKey>
 
-/** For a list that has its details next to it. [placeholder] is there until one is chosen. */
-internal fun listPane(placeholder: StringResource) = metadata { put(ListPane, placeholder) }
+/**
+ * For a main screen with a list that has its details next to it. [placeholder] is there until one
+ * is chosen.
+ */
+internal fun listPane(placeholder: StringResource) =
+    mainScreen() + metadata { put(ListPane, placeholder) }
 
 /** For the screen with this [key], the detail of what is chosen in the list below it. */
 internal fun detailPane(key: NavKey) = metadata { put(DetailPane, key) }
@@ -72,6 +76,9 @@ private data class TwoPaneScene(
     override val key: Any = list.contentKey
 
     override val entries = listOfNotNull(list, detail)
+
+    /** Of the main screen, which this is, and not of the detail. */
+    override val metadata = list.metadata
 
     override val content: @Composable () -> Unit = {
         val insets = ScaffoldDefaults.contentWindowInsets

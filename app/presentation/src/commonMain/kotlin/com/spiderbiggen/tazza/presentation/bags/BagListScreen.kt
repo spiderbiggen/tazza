@@ -30,7 +30,6 @@ import com.spiderbiggen.tazza.presentation.preview.sampleBags
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_bag
-import com.spiderbiggen.tazza.presentation.resources.bags_choose_bean
 import com.spiderbiggen.tazza.presentation.resources.bags_finished
 import com.spiderbiggen.tazza.presentation.resources.bags_logged_out
 import com.spiderbiggen.tazza.presentation.resources.bags_open
@@ -43,7 +42,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /** What My bags can ask for. */
 internal class BagListActions(
     val onBagClick: (BagId) -> Unit = {},
-    val onChooseBean: () -> Unit = {},
+    val onAddBag: () -> Unit = {},
     val onBuyAgain: (BeanId) -> Unit = {},
     val onLogin: () -> Unit = {},
 )
@@ -73,7 +72,7 @@ internal fun BagListScreen(
         modifier = modifier,
         actions = {
             if (state is BagListUiState.Content) {
-                TazzaAddButton(actions.onChooseBean, stringResource(Res.string.add_bag))
+                TazzaAddButton(actions.onAddBag, stringResource(Res.string.add_bag))
             }
         },
     ) { padding ->
@@ -124,8 +123,8 @@ private fun BagTabs(
             showsFinished -> FinishedBags(bags.finished, actions)
             bags.open.isEmpty() ->
                 MessageState(stringResource(Res.string.bags_open_empty)) {
-                    Button(actions.onChooseBean) {
-                        Text(stringResource(Res.string.bags_choose_bean))
+                    Button(actions.onAddBag) {
+                        Text(stringResource(Res.string.add_bag))
                     }
                 }
             else -> OpenBags(bags.open, state.today, actions.onBagClick)

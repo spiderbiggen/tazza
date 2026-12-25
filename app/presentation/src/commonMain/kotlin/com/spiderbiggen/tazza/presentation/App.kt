@@ -27,6 +27,7 @@ import com.spiderbiggen.tazza.presentation.bags.BagDetailScreen
 import com.spiderbiggen.tazza.presentation.bags.BagFormScreen
 import com.spiderbiggen.tazza.presentation.bags.BagListActions
 import com.spiderbiggen.tazza.presentation.bags.BagListScreen
+import com.spiderbiggen.tazza.presentation.bags.ChooseBeanScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailScreen
 import com.spiderbiggen.tazza.presentation.brews.LogBrewScreen
 import com.spiderbiggen.tazza.presentation.brews.toPlan
@@ -48,6 +49,7 @@ import com.spiderbiggen.tazza.presentation.navigation.BeanDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogKey
+import com.spiderbiggen.tazza.presentation.navigation.ChooseBeanKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.HomeKey
 import com.spiderbiggen.tazza.presentation.navigation.LogBrewKey
@@ -58,7 +60,11 @@ import com.spiderbiggen.tazza.presentation.navigation.TimerKey
 import com.spiderbiggen.tazza.presentation.navigation.TwoPaneSceneStrategy
 import com.spiderbiggen.tazza.presentation.navigation.detailPane
 import com.spiderbiggen.tazza.presentation.navigation.listPane
+import com.spiderbiggen.tazza.presentation.navigation.mainScreen
 import com.spiderbiggen.tazza.presentation.navigation.navConfiguration
+import com.spiderbiggen.tazza.presentation.navigation.slideClosed
+import com.spiderbiggen.tazza.presentation.navigation.slideOpen
+import com.spiderbiggen.tazza.presentation.navigation.slideWithGesture
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.pane_choose_bag
 import com.spiderbiggen.tazza.presentation.resources.pane_choose_bean
@@ -103,6 +109,9 @@ private fun Navigation() {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
+        transitionSpec = { slideOpen() },
+        popTransitionSpec = { slideClosed() },
+        predictivePopTransitionSpec = { slideWithGesture() },
         sceneStrategies =
             if (hasTwoPanes) listOf(TwoPaneSceneStrategy, SinglePaneSceneStrategy())
             else listOf(SinglePaneSceneStrategy()),
@@ -130,7 +139,7 @@ private fun Recommendation.toTimerKey() =
     TimerKey(bag.bag.beanId.value, bag.bag.id.value, toTimerSetup())
 
 private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
-    entry<HomeKey> {
+    entry<HomeKey>(metadata = mainScreen()) {
         WithMainBar(navigator, MainScreen.Home) {
             HomeScreen(
                 HomeLinks(
@@ -142,8 +151,8 @@ private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
                     },
                     onEditRecipe = { navigator.open(HomeKey, it.toRecipeFormKey()) },
                     onAllRecipes = { navigator.open(HomeKey, RecipeListKey) },
-                    onBeanClick = { navigator.open(HomeKey, BeanDetailKey(it.value)) },
-                    onChooseBean = { navigator.showMain(CatalogKey) },
+                    onOpenBrew = { navigator.open(HomeKey, it.toKey()) },
+                    onAddBag = { navigator.open(HomeKey, ChooseBeanKey) },
                     onAddGrinder = {
                         navigator.open(
                             HomeKey,
@@ -187,6 +196,10 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
     beanFormEntry(navigator) { key, id ->
         // A corrected bean is shown on its own screen, which is below the form.
         val from = navigator.current
+        if (from == ChooseBeanKey) {
+            navigator.open(from, BagFormKey(id.value))
+            return@beanFormEntry
+        }
         val detail = BeanDetailKey(id.value)
         if (from != null && from != detail) navigator.open(from, detail)
         // The user has a bag of it in their hand.
@@ -211,7 +224,7 @@ private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
             BagListScreen(
                 BagListActions(
                     onBagClick = { navigator.open(BagListKey, BagDetailKey(it.value)) },
-                    onChooseBean = { navigator.showMain(CatalogKey) },
+                    onAddBag = { navigator.open(BagListKey, ChooseBeanKey) },
                     onBuyAgain = { navigator.open(BagListKey, BagFormKey(it.value)) },
                     onLogin = { navigator.open(BagListKey, LoginKey()) },
                 )
@@ -227,6 +240,13 @@ private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
             onStartRecipe = { navigator.open(key, it.toTimerKey()) },
             onOpenBrew = { navigator.open(key, it.toKey()) },
             onEdit = { navigator.open(key, BagFormKey(it.beanId.value, it.id.value)) },
+        )
+    }
+    entry<ChooseBeanKey> {
+        ChooseBeanScreen(
+            onBack = navigator::goBack,
+            onChoose = { navigator.open(ChooseBeanKey, BagFormKey(it.value)) },
+            onNewBean = { navigator.open(ChooseBeanKey, BeanFormKey(barcode = it)) },
         )
     }
     entry<BagFormKey> { key ->
