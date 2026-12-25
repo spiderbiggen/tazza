@@ -19,6 +19,7 @@ import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.FormColumn
 import com.spiderbiggen.tazza.presentation.components.LoadingState
+import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
 import com.spiderbiggen.tazza.presentation.components.ScreenTitle
@@ -32,6 +33,7 @@ import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_brewer_title
 import com.spiderbiggen.tazza.presentation.resources.add_grinder_title
 import com.spiderbiggen.tazza.presentation.resources.add_roaster_title
+import com.spiderbiggen.tazza.presentation.resources.add_to_catalog_hint
 import com.spiderbiggen.tazza.presentation.resources.catalog_delete_consequence
 import com.spiderbiggen.tazza.presentation.resources.catalog_not_changed
 import com.spiderbiggen.tazza.presentation.resources.catalog_not_saved
@@ -112,6 +114,7 @@ internal fun CatalogFormScreen(
         when {
             state.hasForm ->
                 FormColumn(padding) {
+                    if (state.isNew) Muted(stringResource(Res.string.add_to_catalog_hint))
                     if (state.kind == CatalogKind.Roaster) LogoField(state, actions)
                     CatalogFields(state, texts, actions.onEdit)
                     if (!state.isNew) DeleteRow(state, texts, actions.onDelete)

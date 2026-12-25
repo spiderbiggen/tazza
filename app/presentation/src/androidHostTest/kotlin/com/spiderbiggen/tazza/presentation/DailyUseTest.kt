@@ -69,8 +69,9 @@ class DailyUseTest {
             onNodeWithText("Bags").performClick()
             onNodeWithText("Bean 0").performClick()
             onNodeWithText("Espresso \u00B7 Grind", substring = true).performClick()
-            onNodeWithText("Edit brew").assertIsDisplayed()
+            onNodeWithText("Lemon").assertIsDisplayed()
 
+            onNodeWithContentDescription("Edit brew").performClick()
             onNodeWithText("Delete brew").performScrollTo().performClick()
             onNodeWithText("Delete").performClick()
 

@@ -244,6 +244,26 @@ class AppTest {
         }
 
     @Test
+    fun `given one kind in the catalog when something is added then its form opens at once`() =
+        runComposeUiTest {
+            showCatalog()
+            mapOf(
+                    "Beans" to "New bean",
+                    "Roasters" to "New roaster",
+                    "Grinders" to "New grinder",
+                    "Brewers" to "New brewer",
+                )
+                .forEach { (kind, title) ->
+                    onNode(hasText(kind) and hasClickAction()).performScrollTo().performClick()
+                    onNodeWithContentDescription(title).performClick()
+                    onNodeWithText(title).assertIsDisplayed()
+                    onNodeWithText("Everything you add", substring = true).assertIsDisplayed()
+                    onNodeWithContentDescription("Go back").performClick()
+                    onNode(hasText("Catalog") and isHeading()).assertIsDisplayed()
+                }
+        }
+
+    @Test
     fun `given a logged-out user when a bean is added then the form opens after the login`() =
         runComposeUiTest {
             auth.isLoggedIn = false
@@ -533,8 +553,13 @@ class AppTest {
             onNode(hasText("Pour-over", substring = true) and hasText("Bean 0"))
                 .performScrollTo()
                 .performClick()
-            onNodeWithText("Edit brew").assertIsDisplayed()
+            onNodeWithText("1:16.7").assertIsDisplayed()
+
+            onNodeWithContentDescription("Edit brew").performClick()
             onNodeWithContentDescription("Grind").assertTextEquals("40")
+            onNodeWithText("Dose").performScrollTo().performTextReplacement("20")
+            onNodeWithText("Save").performClick()
+            onNodeWithText("1:12.5").assertIsDisplayed()
 
             onNodeWithContentDescription("Go back").performClick()
             onNodeWithText("Home").assertIsSelected()

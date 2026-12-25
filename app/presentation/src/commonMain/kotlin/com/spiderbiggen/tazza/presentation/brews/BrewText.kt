@@ -40,6 +40,12 @@ internal fun BrewRating.label(): String =
 internal fun GrindSetting.label(): String =
     listOfNotNull(main, fine).joinToString(" / ", transform = ::formatNumber)
 
+/** How long it took, for example "28 s" or "2:45". */
+@Composable
+internal fun Brew.timeText(): String? = timeS?.let {
+    if (it < MINUTE) stringResource(Res.string.brew_time, formatNumber(it)) else formatDuration(it)
+}
+
 /**
  * What was logged on one line, for example "Espresso · Grind 14 · 18 g in · 36 g out · 28 s ·
  * Sour".
@@ -53,10 +59,7 @@ internal fun Brew.summary(methodName: String?): String =
             yieldG?.let { stringResource(Res.string.brew_yield, formatNumber(it)) },
             waterG?.let { stringResource(Res.string.brew_water, formatNumber(it)) },
             waterTempC?.let { stringResource(Res.string.brew_temperature, formatNumber(it)) },
-            timeS?.let {
-                if (it < MINUTE) stringResource(Res.string.brew_time, formatNumber(it))
-                else formatDuration(it)
-            },
+            timeText(),
             rating?.label(),
         )
         .joinToString(" \u00B7 ")

@@ -56,13 +56,15 @@ internal class ChooseBeanActions(
 
 /**
  * The choice of the bean to add a bag of, from the catalog of its [viewModel]. [onNewBean] is for
- * one that is not there yet, with its barcode when that was scanned.
+ * one that is not there yet, with the name when nothing matches it, and [onUnknownBarcode] for a
+ * scanned one.
  */
 @Composable
 internal fun ChooseBeanScreen(
     onBack: () -> Unit,
     onChoose: (BeanId) -> Unit,
-    onNewBean: (barcode: String?) -> Unit,
+    onNewBean: (name: String?) -> Unit,
+    onUnknownBarcode: (String) -> Unit,
     viewModel: CatalogViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -72,11 +74,18 @@ internal fun ChooseBeanScreen(
         ChooseBeanActions(
             onBack = onBack,
             onChoose = onChoose,
-            onNewBean = { onNewBean(null) },
+            onNewBean = {
+                val matches = (state.content as? CatalogContent.Loaded)?.matches
+                val query = viewModel.search.text.trim().toString()
+                // Without a letter it is a typed barcode.
+                onNewBean(
+                    query.takeIf { matches?.beans?.isEmpty() == true && it.any(Char::isLetter) }
+                )
+            },
             onScanned = { barcode ->
                 when (val found = viewModel.find(barcode)) {
                     is FoundBarcode.OneBean -> onChoose(found.id)
-                    FoundBarcode.Unknown -> onNewBean(barcode)
+                    FoundBarcode.Unknown -> onUnknownBarcode(barcode)
                     // They are what is searched for now.
                     FoundBarcode.SeveralBeans -> Unit
                 }

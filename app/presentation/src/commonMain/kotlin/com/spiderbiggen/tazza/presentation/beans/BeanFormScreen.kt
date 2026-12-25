@@ -40,6 +40,7 @@ import com.spiderbiggen.tazza.presentation.preview.sampleOrigins
 import com.spiderbiggen.tazza.presentation.preview.sampleRoasters
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_bean_title
+import com.spiderbiggen.tazza.presentation.resources.add_to_catalog_hint
 import com.spiderbiggen.tazza.presentation.resources.bean_not_changed
 import com.spiderbiggen.tazza.presentation.resources.bean_not_saved
 import com.spiderbiggen.tazza.presentation.resources.catalog_delete_consequence
@@ -140,6 +141,7 @@ internal fun BeanFormScreen(
         when {
             state.hasForm ->
                 FormColumn(padding) {
+                    if (state.isNew) Muted(stringResource(Res.string.add_to_catalog_hint))
                     BeanFields(state, texts, actions)
                     if (!state.isNew) {
                         DeleteButton(

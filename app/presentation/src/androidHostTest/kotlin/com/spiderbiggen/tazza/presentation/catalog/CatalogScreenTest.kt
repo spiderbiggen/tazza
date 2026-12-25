@@ -320,10 +320,12 @@ class CatalogScreenTest {
 
             selection = CatalogSelection(type = CatalogType.Beans)
             onNodeWithText("No beans yet").assertIsDisplayed()
+            onNodeWithText("New bean").assertIsDisplayed()
             selection = CatalogSelection(type = CatalogType.Beans, roast = RoastGroup.Dark)
             onNodeWithText("No beans match these filters").assertIsDisplayed()
             selection = CatalogSelection(type = CatalogType.Grinders)
             onNodeWithText("Nothing here yet").assertIsDisplayed()
+            onNodeWithText("New grinder").assertIsDisplayed()
         }
 
     @Test

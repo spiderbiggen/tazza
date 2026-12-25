@@ -52,7 +52,7 @@ Home SHALL show the three latest brews with the bean, the day, the method and th
 
 #### Scenario: Open a brew
 - **WHEN** the user chooses a brew
-- **THEN** that brew is shown, and it can be corrected
+- **THEN** that brew is shown
 
 #### Scenario: Back from a brew
 - **WHEN** the user goes back from it

@@ -25,7 +25,6 @@ import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.preview.sampleCatalog
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.account_title
-import com.spiderbiggen.tazza.presentation.resources.add_to_catalog
 import com.spiderbiggen.tazza.presentation.resources.catalog_title
 import com.spiderbiggen.tazza.presentation.resources.retry
 import kotlinx.coroutines.launch
@@ -38,7 +37,8 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 internal class CatalogLinks(
     val onBeanClick: (BeanId) -> Unit = {},
-    val onAdd: (isLoggedIn: Boolean) -> Unit = {},
+    /** Gets what the catalog shows, so what the user probably wants to add. */
+    val onAdd: (CatalogType, isLoggedIn: Boolean) -> Unit = { _, _ -> },
     val onAddBag: ((BeanId, isLoggedIn: Boolean) -> Unit)? = null,
     /** Gets a scanned barcode that no bean has. */
     val onUnknownBarcode: (String, isLoggedIn: Boolean) -> Unit = { _, _ -> },
@@ -89,7 +89,7 @@ internal fun CatalogScreen(
         actions =
             CatalogActions(
                 onBeanClick = links.onBeanClick,
-                onAdd = { withLogin(links.onAdd) },
+                onAdd = { withLogin { links.onAdd(state.selection.type, it) } },
                 onAddBag = links.onAddBag?.let { addBag -> { id -> withLogin { addBag(id, it) } } },
                 onAddGear =
                     links.onAddGear?.let { addGear ->
@@ -121,7 +121,7 @@ internal fun CatalogScreen(
         modifier = modifier,
         maxWidth = maxWidth,
         actions = {
-            TazzaAddButton(actions.onAdd, stringResource(Res.string.add_to_catalog))
+            TazzaAddButton(actions.onAdd, state.selection.type.addLabel())
             actions.onAccount?.let {
                 TazzaAccountButton(it, stringResource(Res.string.account_title))
             }

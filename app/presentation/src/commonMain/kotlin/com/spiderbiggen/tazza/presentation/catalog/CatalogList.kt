@@ -33,6 +33,10 @@ import com.spiderbiggen.tazza.presentation.components.RowDivider
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.gear.facts
 import com.spiderbiggen.tazza.presentation.resources.Res
+import com.spiderbiggen.tazza.presentation.resources.add_bean_title
+import com.spiderbiggen.tazza.presentation.resources.add_brewer_title
+import com.spiderbiggen.tazza.presentation.resources.add_grinder_title
+import com.spiderbiggen.tazza.presentation.resources.add_roaster_title
 import com.spiderbiggen.tazza.presentation.resources.add_to_catalog
 import com.spiderbiggen.tazza.presentation.resources.beans_empty
 import com.spiderbiggen.tazza.presentation.resources.catalog_incomplete
@@ -197,6 +201,19 @@ internal fun Incomplete(onRetry: () -> Unit) {
     }
 }
 
+/** Says what adding something leads to while the catalog shows this type. */
+@Composable
+internal fun CatalogType.addLabel(): String =
+    stringResource(
+        when (this) {
+            CatalogType.All -> Res.string.add_to_catalog
+            CatalogType.Beans -> Res.string.add_bean_title
+            CatalogType.Roasters -> Res.string.add_roaster_title
+            CatalogType.Grinders -> Res.string.add_grinder_title
+            CatalogType.Brewers -> Res.string.add_brewer_title
+        }
+    )
+
 @Composable
 private fun NothingFound(selection: CatalogSelection, onAdd: () -> Unit) {
     val query = selection.query.trim()
@@ -214,6 +231,6 @@ private fun NothingFound(selection: CatalogSelection, onAdd: () -> Unit) {
                 else -> stringResource(Res.string.catalog_nothing)
             }
         )
-        Button(onAdd) { Text(stringResource(Res.string.add_to_catalog)) }
+        Button(onAdd) { Text(selection.type.addLabel()) }
     }
 }
