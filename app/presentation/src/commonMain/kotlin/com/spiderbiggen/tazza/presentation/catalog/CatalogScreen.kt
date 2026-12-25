@@ -66,7 +66,7 @@ internal class CatalogActions(
 @Composable
 internal fun CatalogScreen(
     links: CatalogLinks,
-    maxWidth: Dp = ReadableWidth,
+    maxWidth: Dp,
     viewModel: CatalogViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
