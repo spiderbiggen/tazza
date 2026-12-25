@@ -1,15 +1,15 @@
 package com.spiderbiggen.tazza.presentation.gear
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.design.components.TazzaStepper
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.components.Muted
@@ -19,13 +19,12 @@ import com.spiderbiggen.tazza.presentation.resources.offset_hint
 import com.spiderbiggen.tazza.presentation.resources.offset_lower
 import com.spiderbiggen.tazza.presentation.resources.offsets_title
 import kotlin.math.abs
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** How far each of the [beans] is from the usual setting in [field]. */
 @Composable
 internal fun BeanOffsets(field: UsualGrindField, beans: List<Bean>, enabled: Boolean) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
         Text(
             stringResource(Res.string.offsets_title),
             style = MaterialTheme.typography.titleSmall,
@@ -34,31 +33,19 @@ internal fun BeanOffsets(field: UsualGrindField, beans: List<Bean>, enabled: Boo
         beans.forEach { bean ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(bean.name, Modifier.weight(1f))
-                StepButton("\u2212", Res.string.offset_lower, field, bean, -1, enabled)
-                Text(formatOffset(field.offset(bean.id)))
-                StepButton("+", Res.string.offset_higher, field, bean, 1, enabled)
+                val method = field.grind.method.name
+                val (lower, higher) = field.nextOffset(bean.id, -1) to field.nextOffset(bean.id, 1)
+                TazzaStepper(
+                    formatOffset(field.offset(bean.id)),
+                    onDecrease = { lower?.let { field.setOffset(bean.id, it) } },
+                    onIncrease = { higher?.let { field.setOffset(bean.id, it) } },
+                    stringResource(Res.string.offset_lower, method, bean.name),
+                    stringResource(Res.string.offset_higher, method, bean.name),
+                    canDecrease = enabled && lower != null,
+                    canIncrease = enabled && higher != null,
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun StepButton(
-    symbol: String,
-    description: StringResource,
-    field: UsualGrindField,
-    bean: Bean,
-    step: Int,
-    enabled: Boolean,
-) {
-    val next = field.nextOffset(bean.id, step)
-    val spoken = stringResource(description, field.grind.method.name, bean.name)
-    TextButton(
-        { next?.let { field.setOffset(bean.id, it) } },
-        Modifier.semantics { contentDescription = spoken },
-        enabled = enabled && next != null,
-    ) {
-        Text(symbol)
     }
 }
 

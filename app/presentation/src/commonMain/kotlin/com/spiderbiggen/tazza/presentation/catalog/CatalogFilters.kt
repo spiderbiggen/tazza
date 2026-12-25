@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
+import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.brewers_title
 import com.spiderbiggen.tazza.presentation.resources.catalog_all
@@ -100,9 +99,10 @@ internal fun BeanFilters(
             )
         }
         if (selection.hasBeanFilter) {
-            TextButton({ onSelect { it.withoutBeanFilters() } }) {
-                Text(stringResource(Res.string.catalog_clear))
-            }
+            TazzaTonalButton(
+                stringResource(Res.string.catalog_clear),
+                { onSelect { it.withoutBeanFilters() } },
+            )
         }
     }
     open?.let { BeanFilterSheet(it, content, selection, onSelect, onDismiss = { open = null }) }

@@ -18,6 +18,7 @@ import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.beans.originText
+import com.spiderbiggen.tazza.presentation.components.DeleteButton
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.FormColumn
@@ -33,7 +34,11 @@ import com.spiderbiggen.tazza.presentation.preview.completeDetail
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.add_bag
+import com.spiderbiggen.tazza.presentation.resources.bag_delete_consequence
+import com.spiderbiggen.tazza.presentation.resources.bag_delete_question
+import com.spiderbiggen.tazza.presentation.resources.bag_not_changed
 import com.spiderbiggen.tazza.presentation.resources.bag_not_saved
+import com.spiderbiggen.tazza.presentation.resources.delete_bag
 import com.spiderbiggen.tazza.presentation.resources.edit_bag_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -41,23 +46,30 @@ import org.jetbrains.compose.resources.stringResource
 internal class BagFormActions(
     val onEdit: ((BagForm) -> BagForm) -> Unit = {},
     val onSave: () -> Unit = {},
+    val onDelete: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onLogin: () -> Unit = {},
     val onBack: () -> Unit = {},
 )
 
-/** The form for a bag, connected to its [viewModel]. */
+/**
+ * The form for a bag, connected to its [viewModel]. [onSaved] runs once it is stored, and
+ * [onDeleted] once it is deleted.
+ */
 @Composable
 internal fun BagFormScreen(
     viewModel: BagFormViewModel,
     onBack: () -> Unit,
     onLogin: () -> Unit,
     onSaved: () -> Unit,
+    onDeleted: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val isSaved = (state as? BagFormUiState.Content)?.isSaved == true
-    val currentOnSaved by rememberUpdatedState(onSaved)
-    LaunchedEffect(isSaved) { if (isSaved) currentOnSaved() }
+    val content = state as? BagFormUiState.Content
+    val isDone = content?.isDone == true
+    val currentOnDone by
+        rememberUpdatedState(if (content?.isDeleted == true) onDeleted else onSaved)
+    LaunchedEffect(isDone) { if (isDone) currentOnDone() }
     BagFormScreen(
         state = state,
         texts = viewModel.texts,
@@ -65,6 +77,7 @@ internal fun BagFormScreen(
             BagFormActions(
                 onEdit = viewModel::edit,
                 onSave = viewModel::save,
+                onDelete = viewModel::delete,
                 onRetry = viewModel::load,
                 onLogin = onLogin,
                 onBack = onBack,
@@ -92,7 +105,11 @@ internal fun BagFormScreen(
             if (content != null) {
                 SaveBar(
                     SaveStatus(content.canSave, content.isSaving, content.saveError),
-                    notSaved = stringResource(Res.string.bag_not_saved),
+                    notSaved =
+                        stringResource(
+                            if (content.stored == null) Res.string.bag_not_saved
+                            else Res.string.bag_not_changed
+                        ),
                     onSave = actions.onSave,
                     onLogin = actions.onLogin,
                 )
@@ -113,6 +130,15 @@ internal fun BagFormScreen(
                     RoastDateField(state.form, state.today, state.canEdit, actions.onEdit)
                     SizeField(state.form, texts.otherSize, state.canEdit, actions.onEdit)
                     PurchaseFields(state, texts, actions.onEdit)
+                    if (state.stored != null) {
+                        DeleteButton(
+                            label = stringResource(Res.string.delete_bag),
+                            question = stringResource(Res.string.bag_delete_question),
+                            consequence = stringResource(Res.string.bag_delete_consequence),
+                            enabled = state.canEdit,
+                            onDelete = actions.onDelete,
+                        )
+                    }
                 }
         }
     }

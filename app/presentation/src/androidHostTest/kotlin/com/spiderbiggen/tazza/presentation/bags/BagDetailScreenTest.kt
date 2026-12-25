@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
@@ -34,7 +35,6 @@ class BagDetailScreenTest {
                 onStartRecipe = { calls += "start ${it.recipe?.name}" },
                 onEdit = { calls += "edit ${it.id.value}" },
                 onToggleFinished = { calls += "finish" },
-                onDelete = { calls += "delete" },
             )
         TazzaTheme { BagDetailScreen(state, actions) }
     }
@@ -48,7 +48,8 @@ class BagDetailScreenTest {
         onNodeWithText("232 g left of 250 g").assertIsDisplayed()
         onNodeWithText("about 12 brews").assertIsDisplayed()
 
-        listOf("Edit", "Finish", "Brew this bag").forEach { onNodeWithText(it).performClick() }
+        onNodeWithContentDescription("Edit bag").performClick()
+        listOf("Finish bag", "Brew this bag").forEach { onNodeWithText(it).performClick() }
         assertEquals(listOf("edit open", "finish", "brew open"), calls)
     }
 
@@ -92,18 +93,6 @@ class BagDetailScreenTest {
         }
 
     @Test
-    fun `given a question to delete when cancelled then the bag stays`() = runComposeUiTest {
-        show(BagDetailUiState.Content(openDetail, sampleToday))
-
-        onNodeWithText("Delete").performClick()
-        onNodeWithText("Its brews stay in the history of the bean.").assertIsDisplayed()
-        onNodeWithText("Cancel").performClick()
-
-        onNodeWithText("Delete this bag?").assertDoesNotExist()
-        assertEquals(emptyList(), calls)
-    }
-
-    @Test
     fun `given a change that failed when shown then it says why and offers what helps`() =
         runComposeUiTest {
             show(
@@ -124,7 +113,8 @@ class BagDetailScreenTest {
     fun `given a running change when shown then nothing else can be started`() = runComposeUiTest {
         show(BagDetailUiState.Content(openDetail, sampleToday, isChanging = true))
 
-        listOf("Edit", "Finish", "Delete", "Brew this bag").forEach {
+        onNodeWithContentDescription("Edit bag").assertIsNotEnabled()
+        listOf("Finish bag", "Brew this bag").forEach {
             onNodeWithText(it).assertIsNotEnabled()
         }
     }

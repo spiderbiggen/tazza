@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -13,6 +12,7 @@ import androidx.compose.ui.text.input.ImeAction
 import com.spiderbiggen.tazza.design.components.RatingStarsInput
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.design.components.TazzaTextField
+import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.usecases.BrewStart
@@ -93,7 +93,12 @@ private fun GrinderStart.label(start: BrewStart): String =
 
 @Composable
 private fun AddGrinderButton(enabled: Boolean, onClick: () -> Unit) {
-    TextButton(onClick, enabled = enabled) { Text(stringResource(Res.string.add_grinder)) }
+    TazzaTonalButton(
+        stringResource(Res.string.add_grinder),
+        onClick,
+        enabled = enabled,
+        hasPlus = true,
+    )
 }
 
 @Composable
@@ -129,7 +134,7 @@ private fun GrindFields(
 private fun SuggestedGrind(grind: GrindSetting, enabled: Boolean, onUse: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(Res.string.grind_suggested, grind.label()), Modifier.weight(1f))
-        TextButton(onUse, enabled = enabled) { Text(stringResource(Res.string.grind_use)) }
+        TazzaTonalButton(stringResource(Res.string.grind_use), onUse, enabled = enabled)
     }
 }
 

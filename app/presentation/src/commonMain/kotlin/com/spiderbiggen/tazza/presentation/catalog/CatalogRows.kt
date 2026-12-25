@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,6 +15,7 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.PillTone
 import com.spiderbiggen.tazza.design.components.StatusPill
 import com.spiderbiggen.tazza.design.components.TazzaEditButton
+import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.presentation.bags.BeanRoast
 import com.spiderbiggen.tazza.presentation.beans.originText
@@ -128,7 +127,5 @@ private fun EditButton(name: String, onClick: () -> Unit) {
 @Composable
 private fun AddButton(label: String, name: String, onClick: () -> Unit) {
     val description = stringResource(Res.string.catalog_add_name, label, name)
-    FilledTonalButton(onClick, Modifier.semantics { contentDescription = description }) {
-        Text(label)
-    }
+    TazzaTonalButton(label, onClick, Modifier.semantics { contentDescription = description })
 }

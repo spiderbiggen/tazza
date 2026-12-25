@@ -1,8 +1,10 @@
 package com.spiderbiggen.tazza.presentation.components
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -10,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.cancel
 import com.spiderbiggen.tazza.presentation.resources.delete
@@ -26,10 +29,12 @@ internal fun DeleteButton(
 ) {
     var asks by rememberSaveable { mutableStateOf(false) }
     if (asks) DeleteDialog(question, consequence, onDelete, onDismiss = { asks = false })
-    TextButton(
+    OutlinedButton(
         onClick = { asks = true },
+        Modifier.fillMaxWidth(),
         enabled = enabled,
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        colors =
+            ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
     ) {
         Text(label)
     }

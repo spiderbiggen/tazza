@@ -11,11 +11,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewFontScale
@@ -32,7 +28,6 @@ import com.spiderbiggen.tazza.presentation.beans.RoasterTitle
 import com.spiderbiggen.tazza.presentation.brews.brewHistory
 import com.spiderbiggen.tazza.presentation.brews.toUiState
 import com.spiderbiggen.tazza.presentation.components.BottomActionBar
-import com.spiderbiggen.tazza.presentation.components.DeleteDialog
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.ErrorText
@@ -44,8 +39,6 @@ import com.spiderbiggen.tazza.presentation.preview.openDetail
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.bag_brew
-import com.spiderbiggen.tazza.presentation.resources.bag_delete_consequence
-import com.spiderbiggen.tazza.presentation.resources.bag_delete_question
 import com.spiderbiggen.tazza.presentation.resources.bag_not_changed
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,10 +52,9 @@ internal class BagDetailActions(
     val onOpenBrew: (Brew) -> Unit = {},
     val onEdit: (Bag) -> Unit = {},
     val onToggleFinished: () -> Unit = {},
-    val onDelete: () -> Unit = {},
 )
 
-/** One bag, connected to its [viewModel]. Once it is deleted the screen calls [onBack]. */
+/** One bag, connected to its [viewModel]. */
 @Composable
 internal fun BagDetailScreen(
     viewModel: BagDetailViewModel,
@@ -74,9 +66,6 @@ internal fun BagDetailScreen(
     onEdit: (Bag) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val isDeleted = (state as? BagDetailUiState.Content)?.isDeleted == true
-    val currentOnBack by rememberUpdatedState(onBack)
-    LaunchedEffect(isDeleted) { if (isDeleted) currentOnBack() }
     BagDetailScreen(
         state,
         BagDetailActions(
@@ -88,7 +77,6 @@ internal fun BagDetailScreen(
             onOpenBrew = onOpenBrew,
             onEdit = onEdit,
             onToggleFinished = viewModel::toggleFinished,
-            onDelete = viewModel::delete,
         ),
     )
 }
@@ -135,15 +123,6 @@ private fun BagContent(
     modifier: Modifier = Modifier,
 ) {
     val detail = state.detail
-    var asksToDelete by rememberSaveable { mutableStateOf(false) }
-    if (asksToDelete) {
-        DeleteDialog(
-            question = stringResource(Res.string.bag_delete_question),
-            consequence = stringResource(Res.string.bag_delete_consequence),
-            onDelete = actions.onDelete,
-            onDismiss = { asksToDelete = false },
-        )
-    }
     LazyColumn(
         modifier.fillMaxSize(),
         contentPadding = PaddingValues(TazzaTheme.spacing.lg),
@@ -158,7 +137,7 @@ private fun BagContent(
             }
         }
         item(key = "bag") {
-            BagCard(detail, state.today, state.canChange, actions) { asksToDelete = true }
+            BagCard(detail, state.today, state.canChange, actions)
         }
         state.changeError?.let { error -> item(key = "error") { ChangeError(error, errorActions) } }
         if (detail.recipes.isNotEmpty() && !detail.bag.isFinished) {

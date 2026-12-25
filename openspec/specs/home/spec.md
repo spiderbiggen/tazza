@@ -59,7 +59,7 @@ Home SHALL show the three latest brews with the bean, the day, the method and th
 - **THEN** Home is shown
 
 ### Requirement: Logging from Home
-Home SHALL offer to start a timer for the recommended recipe, and to log a brew with the chosen bag and method without one.
+Home SHALL offer to start a timer for the recommended recipe, and to log a brew with the chosen bag and method without one. Both SHALL be next to each other, in the same place for every method.
 
 #### Scenario: Start a brew
 - **WHEN** the user has chosen pour-over and starts the brew
@@ -96,7 +96,7 @@ Home SHALL open the recommended recipe in the recipe form: a built-in one as a c
 - **THEN** the form starts with that method
 
 ### Requirement: Amount of coffee
-Home SHALL let the user make the recommended recipe with less or more coffee, in steps of 1 g. The water or yield and the weights of the steps SHALL be multiplied by the same factor, rounded to 0.1 g, and the timer and the log form SHALL use them. The stored recipe, its times and its temperature MUST NOT change. The amount SHALL count until the recipe is changed, and SHALL survive the system ending the app.
+Home SHALL let the user make the recommended recipe with less or more coffee, in steps of 1 g, with a stepper around the amount. The water or yield and the weights of the steps SHALL be multiplied by the same factor, rounded to 0.1 g, and the timer and the log form SHALL use them. The stored recipe, its times and its temperature MUST NOT change. The amount SHALL count until the recipe is changed, and SHALL survive the system ending the app.
 
 #### Scenario: Bigger cup
 - **WHEN** the recipe has 15 g of coffee and 250 g of water, and the user asks for 18 g of coffee

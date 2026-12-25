@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.presentation.imports
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,8 +13,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,7 +25,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.PillTone
 import com.spiderbiggen.tazza.design.components.StatusPill
+import com.spiderbiggen.tazza.design.components.TazzaExpandRow
 import com.spiderbiggen.tazza.design.components.TazzaTextField
+import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.ShopImport
 import com.spiderbiggen.tazza.domain.models.ShopProduct
@@ -202,10 +203,12 @@ private fun Shop(
             Muted(stringResource(Res.string.import_limit, MAX_CHOSEN))
         }
         if (state.all.isNotEmpty()) {
-            TextButton(actions.onToggleAll, enabled = state.canEdit) {
-                val hasAll = state.chosen.containsAll(state.all)
-                Text(stringResource(if (hasAll) Res.string.import_none else Res.string.import_all))
-            }
+            val hasAll = state.chosen.containsAll(state.all)
+            TazzaTonalButton(
+                stringResource(if (hasAll) Res.string.import_none else Res.string.import_all),
+                actions.onToggleAll,
+                enabled = state.canEdit,
+            )
         }
     }
 }
@@ -221,17 +224,15 @@ private fun LazyListScope.products(state: ShopImportUiState, actions: ShopImport
     }
     if (state.otherCount > 0) {
         item(key = "other") {
-            TextButton(
+            val count = state.otherCount
+            TazzaExpandRow(
+                if (state.showsOther) stringResource(Res.string.import_other_hide)
+                else pluralStringResource(Res.plurals.import_other_show, count, count),
+                isExpanded = state.showsOther,
                 actions.onToggleOther,
-                Modifier.padding(horizontal = TazzaTheme.spacing.lg),
                 enabled = state.canEdit,
-            ) {
-                val count = state.otherCount
-                Text(
-                    if (state.showsOther) stringResource(Res.string.import_other_hide)
-                    else pluralStringResource(Res.plurals.import_other_show, count, count)
-                )
-            }
+                contentPadding = PaddingValues(horizontal = TazzaTheme.spacing.lg),
+            )
         }
     }
 }

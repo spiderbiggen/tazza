@@ -106,26 +106,11 @@ class BagDetailViewModelTest {
         }
 
     @Test
-    fun `given a bag when deleted then nothing else can be done with it`() = runTest {
-        val viewModel = loaded()
-
-        viewModel.delete()
-        advanceUntilIdle()
-        viewModel.toggleFinished()
-        viewModel.load()
-        advanceUntilIdle()
-
-        assertTrue(viewModel.content.isDeleted)
-        assertEquals(listOf(openBag.id), bags.deleted)
-        assertEquals(emptyList(), bags.saved)
-    }
-
-    @Test
-    fun `given a bag that is gone when deleted then that is said`() = runTest {
+    fun `given a bag that is gone when finished then that is said`() = runTest {
         bags.changeResult = DomainError.NotFound.left()
         val viewModel = loaded()
 
-        viewModel.delete()
+        viewModel.toggleFinished()
         advanceUntilIdle()
 
         assertEquals(ErrorMessage.BagNotFound, viewModel.content.changeError)

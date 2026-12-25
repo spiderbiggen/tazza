@@ -436,7 +436,7 @@ class AppTest {
         runComposeUiTest {
             showCatalog()
             onNodeWithText("Gear").performClick()
-            onNodeWithText("Add grinder").performClick()
+            onNodeWithContentDescription("Add grinder").performClick()
             onNodeWithText("Nickname").performTextInput("Kitchen")
             onNodeWithText("Not listed? Add the model").performClick()
             onNodeWithText("Brand").performTextInput("Two")
@@ -606,7 +606,7 @@ class AppTest {
             showCatalog()
             onNodeWithText("Bags").performClick()
             onNodeWithText("Bean 0").performClick()
-            onNodeWithText("Finish").performClick()
+            onNodeWithText("Finish bag").performClick()
             onNodeWithText("Brew this bag").assertDoesNotExist()
             onNodeWithContentDescription("Go back").performClick()
 
@@ -626,8 +626,9 @@ class AppTest {
         onNodeWithText("Bags").performClick()
         onNodeWithText("Bean 0").performClick()
 
+        onNodeWithContentDescription("Edit bag").performClick()
+        onNodeWithText("Delete bag").performScrollTo().performClick()
         onNodeWithText("Delete").performClick()
-        onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
 
         onNodeWithText("Open \u00B7 0").assertIsDisplayed()
         assertEquals(listOf(BagId("old")), bags.deleted)
@@ -665,7 +666,7 @@ class AppTest {
             onNodeWithText("Gear").performClick()
             onNodeWithText("Log in").performClick()
             logIn()
-            onNodeWithText("Add brewer").performClick()
+            onNodeWithContentDescription("Add brewer").performClick()
             onNodeWithText("Sage the Bambino Plus").performClick()
             onNodeWithText("Save").performClick()
 

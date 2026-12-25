@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.presentation.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,19 +11,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.RatingStars
 import com.spiderbiggen.tazza.design.components.StatValue
 import com.spiderbiggen.tazza.design.components.TazzaCard
+import com.spiderbiggen.tazza.design.components.TazzaEditButton
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
+import com.spiderbiggen.tazza.design.components.TazzaStepper
+import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.usecases.BagOverview
 import com.spiderbiggen.tazza.domain.usecases.Home
@@ -48,7 +53,6 @@ import com.spiderbiggen.tazza.presentation.resources.add_recipe
 import com.spiderbiggen.tazza.presentation.resources.bag_size
 import com.spiderbiggen.tazza.presentation.resources.edit_recipe
 import com.spiderbiggen.tazza.presentation.resources.home_degrees
-import com.spiderbiggen.tazza.presentation.resources.home_dose
 import com.spiderbiggen.tazza.presentation.resources.home_grind_on
 import com.spiderbiggen.tazza.presentation.resources.home_grind_unknown
 import com.spiderbiggen.tazza.presentation.resources.home_less_coffee
@@ -62,6 +66,7 @@ import com.spiderbiggen.tazza.presentation.resources.home_time
 import com.spiderbiggen.tazza.presentation.resources.home_water
 import com.spiderbiggen.tazza.presentation.resources.home_yield
 import com.spiderbiggen.tazza.presentation.resources.label_bag
+import com.spiderbiggen.tazza.presentation.resources.label_dose
 import com.spiderbiggen.tazza.presentation.resources.log_brew
 import com.spiderbiggen.tazza.presentation.resources.open_brew
 import kotlinx.datetime.LocalDate
@@ -151,99 +156,109 @@ internal fun RecipeCard(
             Modifier.padding(TazzaTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md),
         ) {
-            Column {
-                Text(
-                    stringResource(Res.string.home_recommended),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    recommendation.recipe?.name ?: recommendation.method.name,
-                    Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            }
+            RecipeTitle(recommendation) { actions.onEditRecipe(recommendation) }
             val brewers = home.brewersFor(recommendation.method)
             if (brewers.size > 1) {
                 AccentChips(brewers, recommendation.brewer, { it.name }) {
                     actions.onChooseBrewer(it.brewer.id)
                 }
             }
-            RecipeStats(recommendation, isEspresso)
+            RecipeStats(recommendation, isEspresso, actions)
             recommendation.recipe?.let { recipe ->
                 listOfNotNull(recipe.tempNote, recipe.notes).forEach {
                     Text(it, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            FlowRow {
-                recommendation.recipe?.let { DoseButtons(it.doseG, actions.onChooseDose) }
-                EditRecipeButton(recommendation) { actions.onEditRecipe(recommendation) }
-            }
             GrindCard(recommendation, home.gear.grinders, actions)
-            Button(
-                { actions.onStartBrew(recommendation) },
-                Modifier.fillMaxWidth(),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiary,
-                        contentColor = MaterialTheme.colorScheme.onTertiary,
-                    ),
-            ) {
-                Text(stringResource(Res.string.home_start))
-            }
-            TextButton({ actions.onLogBrew(recommendation) }, Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(Res.string.log_brew),
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                )
-            }
+            BrewButtons(recommendation, actions)
         }
     }
 }
 
-/** Opens the recipe, as a copy when it is built in, or a new one when there is none. */
+/** What is recommended, with a pencil that opens the recipe, as a copy when it is built in. */
 @Composable
-private fun EditRecipeButton(recommendation: Recommendation, onClick: () -> Unit) {
-    val label =
-        when (recommendation.recipe?.isBuiltIn) {
-            null -> Res.string.add_recipe
-            true -> Res.string.adapt_recipe
-            false -> Res.string.edit_recipe
+private fun RecipeTitle(recommendation: Recommendation, onEdit: () -> Unit) {
+    val recipe = recommendation.recipe
+    Row {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(Res.string.home_recommended),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                recipe?.name ?: recommendation.method.name,
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
         }
-    TextButton(onClick) {
-        Text(stringResource(label), color = MaterialTheme.colorScheme.onTertiaryContainer)
+        if (recipe != null) {
+            val label = if (recipe.isBuiltIn) Res.string.adapt_recipe else Res.string.edit_recipe
+            TazzaEditButton(onEdit, stringResource(label))
+        }
     }
 }
 
-/** Makes the recipe with a gram less or more than [doseG] of coffee. */
+/** The same for every method, although an espresso is more often logged without the timer. */
 @Composable
-private fun DoseButtons(doseG: Double, onChoose: (Double) -> Unit) {
-    val color = MaterialTheme.colorScheme.onTertiaryContainer
-    TextButton({ onChoose(doseG - 1) }, enabled = doseG > 1) {
-        Text(stringResource(Res.string.home_less_coffee), color = color)
-    }
-    TextButton({ onChoose(doseG + 1) }) {
-        Text(stringResource(Res.string.home_more_coffee), color = color)
+private fun BrewButtons(recommendation: Recommendation, actions: HomeActions) {
+    val colors = MaterialTheme.colorScheme
+    Row(horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm)) {
+        OutlinedButton(
+            { actions.onLogBrew(recommendation) },
+            Modifier.weight(1f),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onTertiaryContainer),
+            border = BorderStroke(1.dp, colors.onTertiaryContainer),
+        ) {
+            Text(stringResource(Res.string.log_brew))
+        }
+        Button(
+            { actions.onStartBrew(recommendation) },
+            Modifier.weight(1f),
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = colors.tertiary,
+                    contentColor = colors.onTertiary,
+                ),
+        ) {
+            Text(stringResource(Res.string.home_start))
+        }
     }
 }
 
 @Composable
-private fun RecipeStats(recommendation: Recommendation, isEspresso: Boolean) {
+private fun RecipeStats(
+    recommendation: Recommendation,
+    isEspresso: Boolean,
+    actions: HomeActions,
+) {
     val recipe = recommendation.recipe
     if (recipe == null) {
         Text(
             stringResource(Res.string.home_no_recipe),
             style = MaterialTheme.typography.bodyMedium,
         )
+        TazzaTonalButton(
+            stringResource(Res.string.add_recipe),
+            { actions.onEditRecipe(recommendation) },
+            hasPlus = true,
+        )
         return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(Res.string.label_dose), Modifier.weight(1f))
+        TazzaStepper(
+            stringResource(Res.string.bag_size, formatNumber(recipe.doseG)),
+            onDecrease = { actions.onChooseDose(recipe.doseG - 1) },
+            onIncrease = { actions.onChooseDose(recipe.doseG + 1) },
+            stringResource(Res.string.home_less_coffee),
+            stringResource(Res.string.home_more_coffee),
+            canDecrease = recipe.doseG > 1,
+        )
     }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xl),
         verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.sm),
     ) {
-        Stat(
-            stringResource(Res.string.bag_size, formatNumber(recipe.doseG)),
-            stringResource(Res.string.home_dose),
-        )
         Stat(
             stringResource(Res.string.bag_size, formatNumber(recipe.targetG)),
             stringResource(if (isEspresso) Res.string.home_yield else Res.string.home_water),
@@ -273,7 +288,11 @@ private fun GrindCard(
             val grinder = recommendation.grinder
             if (grinder == null) {
                 Muted(stringResource(Res.string.home_no_grinder))
-                TextButton(actions.onAddGrinder) { Text(stringResource(Res.string.add_grinder)) }
+                TazzaTonalButton(
+                    stringResource(Res.string.add_grinder),
+                    actions.onAddGrinder,
+                    hasPlus = true,
+                )
                 return@Column
             }
             Column(Modifier.semantics(mergeDescendants = true) {}) {

@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +29,7 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.RatingStars
 import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.design.components.TazzaTextField
+import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.RestStatus
 import com.spiderbiggen.tazza.domain.usecases.BagOverview
@@ -184,12 +184,11 @@ private fun ExpandedBags(item: FinishedBean, actions: BagListActions) {
     ) {
         Column {
             item.bags.forEach { FinishedBagRow(it) { actions.onBagClick(it.bag.id) } }
-            FilledTonalButton(
+            TazzaTonalButton(
+                stringResource(Res.string.bag_buy_again),
                 { actions.onBuyAgain(item.bean.bean.id) },
                 Modifier.padding(TazzaTheme.spacing.md),
-            ) {
-                Text(stringResource(Res.string.bag_buy_again))
-            }
+            )
         }
     }
 }

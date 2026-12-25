@@ -10,7 +10,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -21,6 +20,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaAccountButton
+import com.spiderbiggen.tazza.design.components.TazzaLinkRow
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.MethodId
@@ -164,7 +164,7 @@ private fun HomeContent(
                 RecipeCard(recommendation, home, actions)
             }
         }
-        TextButton(actions.onAllRecipes) { Text(stringResource(Res.string.all_recipes)) }
+        TazzaLinkRow(stringResource(Res.string.all_recipes), actions.onAllRecipes)
         if (home.recent.isNotEmpty()) {
             Column {
                 Text(

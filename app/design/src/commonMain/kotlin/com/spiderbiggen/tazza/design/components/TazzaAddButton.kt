@@ -12,7 +12,10 @@ import com.spiderbiggen.tazza.design.resources.Res
 import com.spiderbiggen.tazza.design.resources.ic_add
 import org.jetbrains.compose.resources.painterResource
 
-/** Round button with a plus for the app bar. Screen readers read [contentDescription]. */
+/**
+ * Round button with a plus for the app bar, or beside the heading of what it adds to. Screen
+ * readers read [contentDescription].
+ */
 @Composable
 fun TazzaAddButton(
     onClick: () -> Unit,

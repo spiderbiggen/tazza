@@ -105,7 +105,7 @@ Opening a bag SHALL show the bean's facts, the bag's roast date and days since, 
 - **THEN** the screen says it no longer exists and offers to go back
 
 ### Requirement: Finishing and correcting a bag
-From a bag's screen the user SHALL be able to finish it, reopen it, correct its roast date and size, and delete it after confirming. Fields the app does not show MUST keep their values. A failure SHALL be shown and leave the bag as it was.
+From a bag's screen the user SHALL be able to finish it, reopen it, and open a form to correct its roast date and size. The form SHALL offer to delete the bag after confirming. Fields the app does not show MUST keep their values. A failure SHALL be shown and leave the bag as it was.
 
 #### Scenario: Finish
 - **WHEN** the user finishes a bag
@@ -120,12 +120,16 @@ From a bag's screen the user SHALL be able to finish it, reopen it, correct its 
 - **THEN** the new date is stored and the price is unchanged
 
 #### Scenario: Delete
-- **WHEN** the user deletes a bag and confirms
+- **WHEN** the user deletes a bag from its form and confirms
 - **THEN** My bags is shown without it, and its brews stay with the bean
 
 #### Scenario: Server unreachable
 - **WHEN** finishing a bag fails because the server cannot be reached
 - **THEN** the screen says so and the bag is still open
+
+#### Scenario: Deleting fails
+- **WHEN** deleting a bag fails
+- **THEN** the form says why and that the bag is not changed
 
 ### Requirement: Keeping an unsaved bag
 The bag form SHALL keep the entered values when saving fails, and on Android also through rotation and the system ending the app in the background. Trying again MUST NOT store the bag twice.

@@ -9,14 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +27,7 @@ import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowDivider
 import com.spiderbiggen.tazza.presentation.components.RowTitle
 import com.spiderbiggen.tazza.presentation.components.ScreenTitle
+import com.spiderbiggen.tazza.presentation.components.SectionTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.gear.label
 import com.spiderbiggen.tazza.presentation.preview.sampleBook
@@ -47,7 +43,6 @@ import com.spiderbiggen.tazza.presentation.resources.recipes_builtin_hint
 import com.spiderbiggen.tazza.presentation.resources.recipes_none
 import com.spiderbiggen.tazza.presentation.resources.recipes_own
 import com.spiderbiggen.tazza.presentation.resources.recipes_title
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -107,18 +102,18 @@ private fun LazyListScope.recipes(book: RecipeBook, actions: RecipeListActions) 
     val (builtIn, own) = book.recipes.partition { it.isBuiltIn }
     item(key = "own title") {
         SectionTitle(
-            Res.string.recipes_own,
-            Res.string.recipes_none.takeIf { own.isEmpty() },
+            stringResource(Res.string.recipes_own),
+            hint = stringResource(Res.string.recipes_none).takeIf { own.isEmpty() },
+            addLabel = stringResource(Res.string.add_recipe),
+            onAdd = actions.onAdd,
         )
     }
     rows(own, book, actions.onOpen)
-    item(key = "add button") {
-        TextButton(actions.onAdd, Modifier.padding(horizontal = TazzaTheme.spacing.xs)) {
-            Text(stringResource(Res.string.add_recipe))
-        }
-    }
     item(key = "built-in title") {
-        SectionTitle(Res.string.recipes_builtin, Res.string.recipes_builtin_hint)
+        SectionTitle(
+            stringResource(Res.string.recipes_builtin),
+            hint = stringResource(Res.string.recipes_builtin_hint),
+        )
     }
     rows(builtIn, book, actions.onOpen)
 }
@@ -127,18 +122,15 @@ private fun LazyListScope.methods(book: RecipeBook, actions: RecipeListActions) 
     val own = book.methods.filter { it.id in book.ownMethods }
     item(key = "methods title") {
         SectionTitle(
-            Res.string.methods_own,
-            Res.string.methods_none.takeIf { own.isEmpty() },
+            stringResource(Res.string.methods_own),
+            hint = stringResource(Res.string.methods_none).takeIf { own.isEmpty() },
+            addLabel = stringResource(Res.string.add_method),
+            onAdd = actions.onAddMethod,
         )
     }
     itemsIndexed(own, key = { _, method -> method.id.value }) { index, method ->
         if (index > 0) RowDivider()
         ListRow(method.name, { actions.onOpenMethod(method) }) { Muted(method.category.label()) }
-    }
-    item(key = "add method") {
-        TextButton(actions.onAddMethod, Modifier.padding(horizontal = TazzaTheme.spacing.xs)) {
-            Text(stringResource(Res.string.add_method))
-        }
     }
 }
 
@@ -153,20 +145,6 @@ private fun ListRow(name: String, onClick: () -> Unit, facts: @Composable () -> 
     ) {
         RowTitle(name)
         facts()
-    }
-}
-
-@Composable
-private fun SectionTitle(title: StringResource, hint: StringResource?) {
-    Column(
-        Modifier.padding(horizontal = TazzaTheme.spacing.lg).padding(top = TazzaTheme.spacing.lg)
-    ) {
-        Text(
-            stringResource(title),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
-        hint?.let { Muted(stringResource(it)) }
     }
 }
 

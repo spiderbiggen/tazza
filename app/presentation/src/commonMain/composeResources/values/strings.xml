@@ -133,10 +133,10 @@
     <string name="bag_recipes">Recipes for this bean</string>
     <string name="bag_recipe_amounts">%1$s g to %2$s g</string>
     <string name="bag_brew">Brew this bag</string>
-    <string name="bag_edit">Edit</string>
-    <string name="bag_finish">Finish</string>
+    <string name="bag_finish">Finish bag</string>
     <string name="bag_reopen">Reopen</string>
     <string name="delete">Delete</string>
+    <string name="delete_bag">Delete bag</string>
     <string name="bag_delete_question">Delete this bag?</string>
     <string name="bag_delete_consequence">Its brews stay in the history of the bean.</string>
     <string name="cancel">Cancel</string>
@@ -454,7 +454,6 @@
     <string name="recipe_step_to">Up to</string>
     <string name="recipe_step_note">Note</string>
     <string name="recipe_step_add">Add step</string>
-    <string name="recipe_step_remove">Remove step</string>
     <string name="recipe_step_remove_n">Remove step %1$s</string>
     <string name="recipe_grind">Grind on %1$s</string>
     <string name="recipe_grind_hint">From %1$s to %2$s</string>

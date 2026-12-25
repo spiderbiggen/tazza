@@ -64,7 +64,7 @@ class BagFormViewModelTest {
 
         val saved = bags.saved.single()
         assertEquals(Bag(saved.id, completeDetail.bean.id), saved)
-        assertTrue(viewModel.content.isSaved)
+        assertTrue(viewModel.content.isDone)
         assertFalse(viewModel.content.canEdit)
     }
 
@@ -212,5 +212,44 @@ class BagFormViewModelTest {
         viewModel.load()
         advanceUntilIdle()
         assertEquals(completeDetail, viewModel.content.bean)
+    }
+
+    @Test
+    fun `given a stored bag when deleted then it is gone and nothing else can be done`() = runTest {
+        val viewModel = loaded(finishedBag.id)
+
+        viewModel.delete()
+        advanceUntilIdle()
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.content.isDeleted)
+        assertEquals(listOf(finishedBag.id), bags.deleted)
+        assertEquals(emptyList(), bags.saved)
+    }
+
+    @Test
+    fun `given a stored bag when deleting fails then it says why and can be tried again`() =
+        runTest {
+            val viewModel = loaded(finishedBag.id)
+            bags.changeResult = DomainError.NotFound.left()
+
+            viewModel.delete()
+            advanceUntilIdle()
+
+            assertEquals(ErrorMessage.BagNotFound, viewModel.content.saveError)
+            assertFalse(viewModel.content.isDone)
+            assertTrue(viewModel.content.canEdit)
+        }
+
+    @Test
+    fun `given a new bag when deleted then nothing is sent`() = runTest {
+        val viewModel = loaded()
+
+        viewModel.delete()
+        advanceUntilIdle()
+
+        assertEquals(emptyList(), bags.deleted)
+        assertFalse(viewModel.content.isDone)
     }
 }

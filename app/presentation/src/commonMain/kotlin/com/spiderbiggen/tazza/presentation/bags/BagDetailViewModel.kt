@@ -2,10 +2,7 @@ package com.spiderbiggen.tazza.presentation.bags
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import arrow.core.Either
-import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
-import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.usecases.BagDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBagDetail
@@ -34,10 +31,9 @@ internal sealed interface BagDetailUiState {
         val today: LocalDate,
         val isChanging: Boolean = false,
         val changeError: ErrorMessage? = null,
-        val isDeleted: Boolean = false,
     ) : BagDetailUiState {
         val canChange: Boolean
-            get() = !isChanging && !isDeleted
+            get() = !isChanging
     }
 }
 
@@ -84,28 +80,16 @@ internal class BagDetailViewModel(
     }
 
     /** Marks the bag as finished today, or as open when it is finished. */
-    fun toggleFinished() = change { bag ->
-        val changed = bag.copy(finishedOn = if (bag.isFinished) null else currentDay())
-        bags.saveBag(changed).map { { it.copy(detail = it.detail.copy(bag = changed)) } }
-    }
-
-    fun delete() = change { bag -> bags.deleteBag(bag.id).map { { it.copy(isDeleted = true) } } }
-
-    /** Sends a change of the bag. [send] gives what to change on the screen once it is stored. */
-    private fun change(
-        send:
-            suspend (Bag) -> Either<
-                    DomainError,
-                    (BagDetailUiState.Content) -> BagDetailUiState.Content,
-                >
-    ) {
+    fun toggleFinished() {
         val content = mutableState.value as? BagDetailUiState.Content ?: return
         if (!content.canChange) return
         // One that is still running has the bag as it was.
         loading?.cancel()
         mutableState.value = content.copy(isChanging = true, changeError = null)
+        val bag = content.detail.bag
+        val changed = bag.copy(finishedOn = if (bag.isFinished) null else currentDay())
         viewModelScope.launch {
-            val result = send(content.detail.bag)
+            val result = bags.saveBag(changed)
             mutableState.update { current ->
                 if (current !is BagDetailUiState.Content) return@update current
                 val done = current.copy(isChanging = false)
@@ -113,7 +97,7 @@ internal class BagDetailViewModel(
                     {
                         done.copy(changeError = it.toPersonalErrorMessage(ErrorMessage.BagNotFound))
                     },
-                    { onStored -> onStored(done) },
+                    { done.copy(detail = done.detail.copy(bag = changed)) },
                 )
             }
         }

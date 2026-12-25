@@ -7,7 +7,7 @@ How the user sees and changes the grinders and brewers they own from the app. Th
 ## Requirements
 
 ### Requirement: Gear screen
-The app SHALL have a Gear screen among its main screens, with the user's grinders and brewers under a heading each. Each SHALL show its nickname, or else its model, and what is known of the model: the range of a grinder's dials, and the type and temperature control of a brewer. Each part SHALL offer to add one.
+The app SHALL have a Gear screen among its main screens, with the user's grinders and brewers under a heading each. Each SHALL show its nickname, or else its model, and what is known of the model: the range of a grinder's dials, and the type and temperature control of a brewer. Each part SHALL offer to add one beside its heading.
 
 #### Scenario: Nickname
 - **WHEN** the user has a Sage the Smart Grinder Pro with the nickname "Kitchen"
