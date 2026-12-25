@@ -6,7 +6,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -15,15 +14,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.HtmlElementView
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.password
 import com.spiderbiggen.tazza.presentation.resources.username
 import kotlinx.browser.document
-import kotlinx.browser.window
 import org.jetbrains.compose.resources.stringResource
 import org.w3c.dom.HTMLButtonElement
 import org.w3c.dom.HTMLElement
@@ -113,27 +109,19 @@ private class HtmlLoginForm(
         val usernameLabel = stringResource(Res.string.username)
         val passwordLabel = stringResource(Res.string.password)
         val colors = MaterialTheme.colorScheme
-        val density = LocalDensity.current
-        val pixelRatio = window.devicePixelRatio.toFloat()
-        // As large as what Compose draws around it. The view itself is placed in pixels of the
-        // page.
-        val scale = density.density / pixelRatio
-        CompositionLocalProvider(LocalDensity provides Density(pixelRatio, density.fontScale)) {
-            HtmlElementView(
-                factory = { element },
-                modifier = Modifier.fillMaxWidth().height(FORM_HEIGHT * scale),
-                update = {
-                    username.setLabel(usernameLabel)
-                    password.setLabel(passwordLabel)
-                    it.style.setProperty("zoom", "$scale")
-                    it.setColor("--text", colors.onSurface)
-                    it.setColor("--label", colors.onSurfaceVariant)
-                    it.setColor("--border", colors.outline)
-                    it.setColor("--focus", colors.primary)
-                    it.setColor("--background", colors.surface)
-                },
-            )
-        }
+        HtmlElementView(
+            factory = { element },
+            modifier = Modifier.fillMaxWidth().height(FORM_HEIGHT),
+            update = {
+                username.setLabel(usernameLabel)
+                password.setLabel(passwordLabel)
+                it.setColor("--text", colors.onSurface)
+                it.setColor("--label", colors.onSurfaceVariant)
+                it.setColor("--border", colors.outline)
+                it.setColor("--focus", colors.primary)
+                it.setColor("--background", colors.surface)
+            },
+        )
         // The view model empties the password after a wrong one.
         LaunchedEffect(this) { username.follow() }
         LaunchedEffect(this) { password.follow() }

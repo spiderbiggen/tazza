@@ -3,12 +3,9 @@ package com.spiderbiggen.tazza.presentation.admin
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -26,8 +23,6 @@ import com.spiderbiggen.tazza.presentation.catalogFormEntries
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.MessageState
-import com.spiderbiggen.tazza.presentation.components.WindowWidth
-import com.spiderbiggen.tazza.presentation.components.currentWindowWidth
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
 import com.spiderbiggen.tazza.presentation.navigation.AccountKey
 import com.spiderbiggen.tazza.presentation.navigation.AddToCatalogKey
@@ -47,26 +42,12 @@ import org.koin.compose.viewmodel.koinViewModel
 /** Room for three columns. */
 private val CATALOG_WIDTH = 1200.dp
 
-/** How much larger everything is in a wide window, which is further away than a phone. */
-private const val WIDE_SCALE = 1.25f
-
 /**
  * The tool for admins to manage the shared catalog, made of the screens of the app. Koin must be
  * started as for `App`.
  */
 @Composable
 fun AdminApp() = AppRoot {
-    val density = LocalDensity.current
-    val scale = if (currentWindowWidth() == WindowWidth.Expanded) WIDE_SCALE else 1f
-    CompositionLocalProvider(
-        LocalDensity provides Density(density.density * scale, density.fontScale)
-    ) {
-        AdminContent()
-    }
-}
-
-@Composable
-private fun AdminContent() {
     val viewModel = koinViewModel<AdminAccessViewModel>()
     val access by viewModel.access.collectAsStateWithLifecycle()
     when (val current = access) {
