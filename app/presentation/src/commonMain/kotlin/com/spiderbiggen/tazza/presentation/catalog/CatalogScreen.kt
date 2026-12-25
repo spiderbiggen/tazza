@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaAccountButton
@@ -17,6 +18,7 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.LoadingState
+import com.spiderbiggen.tazza.presentation.components.ReadableWidth
 import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
 import com.spiderbiggen.tazza.presentation.gear.GearKind
@@ -60,9 +62,13 @@ internal class CatalogActions(
     val onAccount: (() -> Unit)? = null,
 )
 
-/** The shared catalog, connected to its [viewModel]. */
+/** The shared catalog, connected to its [viewModel] and at most [maxWidth] wide. */
 @Composable
-internal fun CatalogScreen(links: CatalogLinks, viewModel: CatalogViewModel = koinViewModel()) {
+internal fun CatalogScreen(
+    links: CatalogLinks,
+    maxWidth: Dp,
+    viewModel: CatalogViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     fun withLogin(open: (Boolean) -> Unit) {
@@ -95,6 +101,7 @@ internal fun CatalogScreen(links: CatalogLinks, viewModel: CatalogViewModel = ko
                 onScanned = ::addBagOf,
                 onAccount = links.onAccount,
             ),
+        maxWidth = maxWidth,
     )
 }
 
@@ -105,12 +112,14 @@ internal fun CatalogScreen(
     search: TextFieldState,
     actions: CatalogActions,
     modifier: Modifier = Modifier,
+    maxWidth: Dp = ReadableWidth,
 ) {
     TazzaScreen(
         title = {
             ScreenTitle(Res.string.catalog_title)
         },
         modifier = modifier,
+        maxWidth = maxWidth,
         actions = {
             TazzaAddButton(actions.onAdd, stringResource(Res.string.add_to_catalog))
             actions.onAccount?.let {

@@ -1,8 +1,11 @@
 package com.spiderbiggen.tazza.presentation.catalog
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaClearButton
 import com.spiderbiggen.tazza.design.components.TazzaTextField
@@ -41,6 +45,9 @@ import com.spiderbiggen.tazza.presentation.resources.retry
 import com.spiderbiggen.tazza.presentation.scan.ScanButton
 import org.jetbrains.compose.resources.stringResource
 
+/** The least width of a row. With room for more they are next to each other. */
+private val COLUMN_WIDTH = 360.dp
+
 /** The search, the filters and what they leave of the catalog. */
 @Composable
 internal fun CatalogList(
@@ -51,53 +58,59 @@ internal fun CatalogList(
     modifier: Modifier = Modifier,
 ) {
     val side = Modifier.padding(horizontal = TazzaTheme.spacing.lg)
-    LazyColumn(modifier.fillMaxSize()) {
-        // They scroll along, so large text or a keyboard leaves room for the rows.
-        item(key = "search") {
-            TazzaTextField(
-                search,
-                stringResource(Res.string.catalog_search),
-                side.fillMaxWidth(),
-                trailingIcon = {
-                    Row {
-                        if (search.text.isNotEmpty()) ClearSearch(search)
-                        ScanButton(actions.onScanned)
-                    }
-                },
-            )
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val columns = (maxWidth / COLUMN_WIDTH).toInt().coerceAtLeast(1)
+        LazyColumn(Modifier.fillMaxSize()) {
+            // They scroll along, so large text or a keyboard leaves room for the rows.
+            item(key = "search") {
+                TazzaTextField(
+                    search,
+                    stringResource(Res.string.catalog_search),
+                    side.fillMaxWidth(),
+                    trailingIcon = {
+                        Row {
+                            if (search.text.isNotEmpty()) ClearSearch(search)
+                            ScanButton(actions.onScanned)
+                        }
+                    },
+                )
+            }
+            item(key = "types") { CatalogTypes(selection.type, actions.onSelect) }
+            if (selection.type == CatalogType.Beans) {
+                item(key = "filters") { BeanFilters(content, selection, actions.onSelect) }
+            }
+            if (content.isIncomplete) item(key = "incomplete") { Incomplete(actions.onRetry) }
+            if (content.matches.isEmpty) {
+                item(key = "nothing") { NothingFound(selection, actions.onAdd) }
+            }
+            sections(content, selection.type == CatalogType.All, columns, actions)
         }
-        item(key = "types") { CatalogTypes(selection.type, actions.onSelect) }
-        if (selection.type == CatalogType.Beans) {
-            item(key = "filters") { BeanFilters(content, selection, actions.onSelect) }
-        }
-        if (content.isIncomplete) item(key = "incomplete") { Incomplete(actions.onRetry) }
-        if (content.matches.isEmpty) {
-            item(key = "nothing") { NothingFound(selection, actions.onAdd) }
-        }
-        sections(content, selection.type == CatalogType.All, actions)
     }
 }
 
 private fun LazyListScope.sections(
     content: CatalogContent.Loaded,
     hasHeadings: Boolean,
+    columns: Int,
     actions: CatalogActions,
 ) {
     val matches = content.matches
     // Opens the form for a row, or null when the user may not change it.
     fun edit(kind: CatalogKind, id: String, creator: UserId?): (() -> Unit)? =
         if (content.user?.mayChange(creator) == true) ({ actions.onEdit(kind, id) }) else null
-    section(CatalogType.Beans, matches.beans, hasHeadings, { it.item.bean.id.value }) {
+    section(CatalogType.Beans, matches.beans, hasHeadings, columns, { it.item.bean.id.value }) {
         CatalogBeanRow(it, actions)
     }
-    section(CatalogType.Roasters, matches.roasters, hasHeadings, { it.id.value }) { roaster ->
+    section(CatalogType.Roasters, matches.roasters, hasHeadings, columns, { it.id.value }) { roaster
+        ->
         CatalogRoasterRow(
             roaster,
             onClick = { actions.onSelect { CatalogSelection(roaster.name, CatalogType.Beans) } },
             onEdit = edit(CatalogKind.Roaster, roaster.id.value, roaster.createdBy),
         )
     }
-    section(CatalogType.Grinders, matches.grinders, hasHeadings, { it.id.value }) { model ->
+    section(CatalogType.Grinders, matches.grinders, hasHeadings, columns, { it.id.value }) { model
+        ->
         val id = model.id.value
         CatalogGearRow(
             model.fullName,
@@ -106,7 +119,7 @@ private fun LazyListScope.sections(
             onEdit = edit(CatalogKind.Grinder, id, model.createdBy),
         )
     }
-    section(CatalogType.Brewers, matches.brewers, hasHeadings, { it.id.value }) { model ->
+    section(CatalogType.Brewers, matches.brewers, hasHeadings, columns, { it.id.value }) { model ->
         val id = model.id.value
         CatalogGearRow(
             model.fullName,
@@ -121,6 +134,7 @@ private fun <T> LazyListScope.section(
     type: CatalogType,
     rows: List<T>,
     hasHeading: Boolean,
+    columns: Int,
     id: (T) -> String,
     row: @Composable (T) -> Unit,
 ) {
@@ -135,9 +149,15 @@ private fun <T> LazyListScope.section(
             )
         }
     }
-    itemsIndexed(rows, key = { _, item -> "$type ${id(item)}" }) { index, item ->
+    itemsIndexed(rows.chunked(columns), key = { _, line -> "$type ${id(line.first())}" }) {
+        index,
+        line ->
         if (index > 0) RowDivider()
-        row(item)
+        Row {
+            line.forEach { Box(Modifier.weight(1f)) { row(it) } }
+            // The last ones stay as wide as those above.
+            repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+        }
     }
 }
 

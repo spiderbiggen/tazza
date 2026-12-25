@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaBackButton
@@ -31,8 +32,11 @@ import com.spiderbiggen.tazza.presentation.resources.go_back
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+/** Wide enough for a form or one column of text. */
+internal val ReadableWidth = 640.dp
+
 /**
- * App bar and content of a screen, centred at a limited width on wide windows. It stays above the
+ * App bar and content of a screen, centred and at most [maxWidth] wide. It stays above the
  * keyboard. With [onBack] it has a button to go back.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,13 +45,14 @@ internal fun TazzaScreen(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    maxWidth: Dp = ReadableWidth,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Scaffold(
-            modifier = Modifier.widthIn(max = 640.dp).imePadding(),
+            modifier = Modifier.widthIn(max = maxWidth).imePadding(),
             topBar = {
                 TopAppBar(
                     title = title,

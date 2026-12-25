@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
@@ -37,6 +38,9 @@ import com.spiderbiggen.tazza.presentation.resources.log_out
 import com.spiderbiggen.tazza.presentation.resources.retry
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+
+/** Room for three columns. */
+private val CATALOG_WIDTH = 1200.dp
 
 /**
  * The tool for admins to manage the shared catalog, made of the screens of the app. Koin must be
@@ -87,7 +91,7 @@ private fun AdminNavigation(onLoggedOut: () -> Unit) {
             ),
         entryProvider =
             entryProvider {
-                entry<CatalogKey> { CatalogScreen(catalogLinks(navigator)) }
+                entry<CatalogKey> { CatalogScreen(catalogLinks(navigator), CATALOG_WIDTH) }
                 catalogFormEntries(navigator)
                 beanFormEntry(navigator, onSaved = { _, _ -> })
                 entry<AccountKey> {

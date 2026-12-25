@@ -32,6 +32,7 @@ import com.spiderbiggen.tazza.presentation.brews.LogBrewScreen
 import com.spiderbiggen.tazza.presentation.brews.toPlan
 import com.spiderbiggen.tazza.presentation.catalog.CatalogLinks
 import com.spiderbiggen.tazza.presentation.catalog.CatalogScreen
+import com.spiderbiggen.tazza.presentation.components.ReadableWidth
 import com.spiderbiggen.tazza.presentation.components.WindowWidth
 import com.spiderbiggen.tazza.presentation.components.currentWindowWidth
 import com.spiderbiggen.tazza.presentation.gear.GearKind
@@ -178,7 +179,8 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
                     onEdit = { kind, id ->
                         navigator.open(CatalogKey, CatalogFormKey(kind, id, isNew = false))
                     },
-                )
+                ),
+                ReadableWidth,
             )
         }
     }
