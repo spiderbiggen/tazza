@@ -94,7 +94,6 @@ class AddBagTest {
             onNodeWithContentDescription("Add bag").performClick()
             onNodeWithText("Search beans or roasters").performTextInput("Gesha")
             onNodeWithText("New bean").performClick()
-            onNodeWithText("Name").performTextInput("Gesha")
             onNodeWithText("Save").performClick()
 
             onNodeWithText("Bag size").assertIsDisplayed()

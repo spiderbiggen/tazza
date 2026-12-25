@@ -16,6 +16,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.presentation.AppRoot
 import com.spiderbiggen.tazza.presentation.account.AccountScreen
+import com.spiderbiggen.tazza.presentation.addKey
 import com.spiderbiggen.tazza.presentation.beanFormEntry
 import com.spiderbiggen.tazza.presentation.catalog.CatalogLinks
 import com.spiderbiggen.tazza.presentation.catalog.CatalogScreen
@@ -25,7 +26,6 @@ import com.spiderbiggen.tazza.presentation.components.LoadingState
 import com.spiderbiggen.tazza.presentation.components.MessageState
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
 import com.spiderbiggen.tazza.presentation.navigation.AccountKey
-import com.spiderbiggen.tazza.presentation.navigation.AddToCatalogKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogKey
@@ -114,7 +114,7 @@ private fun AdminNavigation(onLoggedOut: () -> Unit) {
 private fun catalogLinks(navigator: Navigator) =
     CatalogLinks(
         onBeanClick = { navigator.open(CatalogKey, BeanFormKey(it.value)) },
-        onAdd = { navigator.open(CatalogKey, AddToCatalogKey) },
+        onAdd = { type, _ -> navigator.open(CatalogKey, addKey(type)) },
         onAddBag = null,
         onUnknownBarcode = { barcode, _ ->
             navigator.open(CatalogKey, BeanFormKey(barcode = barcode))

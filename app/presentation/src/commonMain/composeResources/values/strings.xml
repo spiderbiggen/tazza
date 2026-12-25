@@ -61,6 +61,8 @@
     <string name="taste_tags_hint">Separate with commas</string>
     <string name="label_notes">Notes</string>
     <string name="save">Save</string>
+    <string name="brew_title">Brew</string>
+    <string name="open_brew">Show brew</string>
     <string name="edit_brew_title">Edit brew</string>
     <string name="brew_not_changed">Your brew is not changed.</string>
     <string name="delete_brew">Delete brew</string>

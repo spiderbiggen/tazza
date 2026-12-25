@@ -29,6 +29,7 @@ import com.spiderbiggen.tazza.presentation.bags.BagListActions
 import com.spiderbiggen.tazza.presentation.bags.BagListScreen
 import com.spiderbiggen.tazza.presentation.bags.ChooseBeanScreen
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailScreen
+import com.spiderbiggen.tazza.presentation.brews.BrewDetailScreen
 import com.spiderbiggen.tazza.presentation.brews.LogBrewScreen
 import com.spiderbiggen.tazza.presentation.brews.toPlan
 import com.spiderbiggen.tazza.presentation.catalog.CatalogLinks
@@ -41,12 +42,12 @@ import com.spiderbiggen.tazza.presentation.home.HomeLinks
 import com.spiderbiggen.tazza.presentation.home.HomeScreen
 import com.spiderbiggen.tazza.presentation.login.LoginScreen
 import com.spiderbiggen.tazza.presentation.navigation.AccountKey
-import com.spiderbiggen.tazza.presentation.navigation.AddToCatalogKey
 import com.spiderbiggen.tazza.presentation.navigation.BagDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
 import com.spiderbiggen.tazza.presentation.navigation.BagListKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
+import com.spiderbiggen.tazza.presentation.navigation.BrewDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogKey
 import com.spiderbiggen.tazza.presentation.navigation.ChooseBeanKey
@@ -133,7 +134,7 @@ private fun Navigation() {
 private fun Navigator.openPersonal(from: NavKey, to: NavKey, isLoggedIn: Boolean) =
     open(from, if (isLoggedIn) to else LoginKey(to))
 
-private fun Brew.toKey() = LogBrewKey(beanId.value, brewId = id.value)
+private fun Brew.toKey() = BrewDetailKey(beanId.value, id.value)
 
 private fun Recommendation.toTimerKey() =
     TimerKey(bag.bag.beanId.value, bag.bag.id.value, toTimerSetup())
@@ -173,7 +174,9 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
             CatalogScreen(
                 CatalogLinks(
                     onBeanClick = { navigator.open(CatalogKey, BeanDetailKey(it.value)) },
-                    onAdd = { navigator.openPersonal(CatalogKey, AddToCatalogKey, it) },
+                    onAdd = { type, isLoggedIn ->
+                        navigator.openPersonal(CatalogKey, addKey(type), isLoggedIn)
+                    },
                     onAddBag = { id, isLoggedIn ->
                         navigator.openPersonal(CatalogKey, BagFormKey(id.value), isLoggedIn)
                     },
@@ -246,7 +249,8 @@ private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
         ChooseBeanScreen(
             onBack = navigator::goBack,
             onChoose = { navigator.open(ChooseBeanKey, BagFormKey(it.value)) },
-            onNewBean = { navigator.open(ChooseBeanKey, BeanFormKey(barcode = it)) },
+            onNewBean = { name -> navigator.open(ChooseBeanKey, BeanFormKey(name = name)) },
+            onUnknownBarcode = { navigator.open(ChooseBeanKey, BeanFormKey(barcode = it)) },
         )
     }
     entry<BagFormKey> { key ->
@@ -264,6 +268,14 @@ private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
 }
 
 private fun EntryProviderScope<NavKey>.brewEntries(navigator: Navigator) {
+    entry<BrewDetailKey> { key ->
+        BrewDetailScreen(
+            viewModel = koinViewModel { parametersOf(key) },
+            onBack = navigator::goBack,
+            onEdit = { navigator.open(key, LogBrewKey(key.beanId, brewId = key.brewId)) },
+            onLogin = { navigator.open(key, LoginKey()) },
+        )
+    }
     entry<LogBrewKey> { key ->
         LogBrewScreen(
             viewModel = koinViewModel { parametersOf(key) },
@@ -276,6 +288,10 @@ private fun EntryProviderScope<NavKey>.brewEntries(navigator: Navigator) {
                 navigator.close(key)
                 // The brew that the timer was for is done.
                 (navigator.current as? TimerKey)?.let(navigator::close)
+            },
+            onDeleted = {
+                navigator.close(key)
+                key.brewId?.let { navigator.close(BrewDetailKey(key.beanId, it)) }
             },
         )
     }

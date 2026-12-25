@@ -55,8 +55,9 @@ internal class LogBrewActions(
 )
 
 /**
- * The log form, connected to its [viewModel]. [onDone] runs once the brew is stored or deleted, and
- * [onLogin] when the server wants a new login. [onAddGrinder] gets the id to add a grinder with.
+ * The log form, connected to its [viewModel]. [onDone] runs once the brew is stored, [onDeleted]
+ * once it is deleted, and [onLogin] when the server wants a new login. [onAddGrinder] gets the id
+ * to add a grinder with.
  */
 @Composable
 internal fun LogBrewScreen(
@@ -65,10 +66,12 @@ internal fun LogBrewScreen(
     onLogin: () -> Unit,
     onAddGrinder: (UserGrinderId) -> Unit,
     onDone: () -> Unit,
+    onDeleted: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val isDone = (state as? LogBrewUiState.Content)?.isDone == true
-    val currentOnDone by rememberUpdatedState(onDone)
+    val content = state as? LogBrewUiState.Content
+    val currentOnDone by rememberUpdatedState(if (content?.isDeleted == true) onDeleted else onDone)
+    val isDone = content?.isDone == true
     LaunchedEffect(isDone) { if (isDone) currentOnDone() }
     LogBrewScreen(
         state = state,

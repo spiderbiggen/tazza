@@ -212,7 +212,8 @@ internal class BeanFormViewModel(
     }
 
     private fun storedForm(): BeanForm =
-        savedState.load(FORM) ?: BeanForm(barcode = key.barcode.orEmpty())
+        savedState.load(FORM)
+            ?: BeanForm(name = key.name.orEmpty(), barcode = key.barcode.orEmpty())
 
     private companion object {
         const val FORM = "form"

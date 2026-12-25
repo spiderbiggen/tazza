@@ -6,6 +6,8 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.presentation.beans.BeanFormScreen
 import com.spiderbiggen.tazza.presentation.catalog.AddToCatalogScreen
 import com.spiderbiggen.tazza.presentation.catalog.CatalogFormScreen
+import com.spiderbiggen.tazza.presentation.catalog.CatalogKind
+import com.spiderbiggen.tazza.presentation.catalog.CatalogType
 import com.spiderbiggen.tazza.presentation.imports.ShopImportScreen
 import com.spiderbiggen.tazza.presentation.navigation.AddToCatalogKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanDetailKey
@@ -16,6 +18,16 @@ import com.spiderbiggen.tazza.presentation.navigation.Navigator
 import com.spiderbiggen.tazza.presentation.navigation.ShopImportKey
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+
+/** What opens to add something of this [type], which is a choice when that can be anything. */
+internal fun addKey(type: CatalogType): NavKey =
+    when (type) {
+        CatalogType.All -> AddToCatalogKey
+        CatalogType.Beans -> BeanFormKey()
+        CatalogType.Roasters -> CatalogFormKey(CatalogKind.Roaster, newId(), isNew = true)
+        CatalogType.Grinders -> CatalogFormKey(CatalogKind.Grinder, newId(), isNew = true)
+        CatalogType.Brewers -> CatalogFormKey(CatalogKind.Brewer, newId(), isNew = true)
+    }
 
 /** Adding to and changing the shared catalog. Beans have a form of their own. */
 internal fun EntryProviderScope<NavKey>.catalogFormEntries(navigator: Navigator) {

@@ -39,13 +39,13 @@ import com.spiderbiggen.tazza.presentation.brews.toDateText
 import com.spiderbiggen.tazza.presentation.components.ChipRow
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.components.RowTitle
+import com.spiderbiggen.tazza.presentation.components.Stat
 import com.spiderbiggen.tazza.presentation.photos.BeanPicture
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.adapt_recipe
 import com.spiderbiggen.tazza.presentation.resources.add_grinder
 import com.spiderbiggen.tazza.presentation.resources.add_recipe
 import com.spiderbiggen.tazza.presentation.resources.bag_size
-import com.spiderbiggen.tazza.presentation.resources.edit_brew_title
 import com.spiderbiggen.tazza.presentation.resources.edit_recipe
 import com.spiderbiggen.tazza.presentation.resources.home_degrees
 import com.spiderbiggen.tazza.presentation.resources.home_dose
@@ -63,6 +63,7 @@ import com.spiderbiggen.tazza.presentation.resources.home_water
 import com.spiderbiggen.tazza.presentation.resources.home_yield
 import com.spiderbiggen.tazza.presentation.resources.label_bag
 import com.spiderbiggen.tazza.presentation.resources.log_brew
+import com.spiderbiggen.tazza.presentation.resources.open_brew
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
@@ -257,11 +258,6 @@ private fun RecipeStats(recommendation: Recommendation, isEspresso: Boolean) {
     }
 }
 
-@Composable
-private fun Stat(value: String, label: String) {
-    StatValue(value, label, Modifier.semantics(mergeDescendants = true) {})
-}
-
 /** The setting for the chosen grinder, and the [grinders] to choose from. */
 @Composable
 private fun GrindCard(
@@ -301,10 +297,10 @@ private fun GrindCard(
 /** One of the latest brews, which opens when it is tapped. */
 @Composable
 internal fun RecentBrewRow(item: RecentBrew, onClick: () -> Unit) {
-    val edit = stringResource(Res.string.edit_brew_title)
+    val open = stringResource(Res.string.open_brew)
     FlowRow(
         Modifier.fillMaxWidth()
-            .clickable(onClickLabel = edit, role = Role.Button, onClick = onClick)
+            .clickable(onClickLabel = open, role = Role.Button, onClick = onClick)
             .padding(vertical = TazzaTheme.spacing.md),
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically,

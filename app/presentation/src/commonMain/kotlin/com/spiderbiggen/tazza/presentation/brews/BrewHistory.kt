@@ -31,8 +31,8 @@ import com.spiderbiggen.tazza.presentation.components.ErrorText
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.brews_empty
 import com.spiderbiggen.tazza.presentation.resources.brews_title
-import com.spiderbiggen.tazza.presentation.resources.edit_brew_title
 import com.spiderbiggen.tazza.presentation.resources.loading
+import com.spiderbiggen.tazza.presentation.resources.open_brew
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -116,10 +116,10 @@ private fun BrewsError(message: ErrorMessage, actions: ErrorActions) {
 
 @Composable
 private fun BrewCard(brew: Brew, methodName: String?, onClick: () -> Unit) {
-    val edit = stringResource(Res.string.edit_brew_title)
+    val open = stringResource(Res.string.open_brew)
     TazzaCard(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.clickable(onClickLabel = edit, role = Role.Button, onClick = onClick)
+            Modifier.clickable(onClickLabel = open, role = Role.Button, onClick = onClick)
                 .padding(TazzaTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.xs),
         ) {

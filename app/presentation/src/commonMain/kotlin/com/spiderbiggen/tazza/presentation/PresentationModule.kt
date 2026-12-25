@@ -35,6 +35,7 @@ import com.spiderbiggen.tazza.presentation.beans.BeanChoices
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanFormViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanStore
+import com.spiderbiggen.tazza.presentation.brews.BrewDetailViewModel
 import com.spiderbiggen.tazza.presentation.brews.BrewSource
 import com.spiderbiggen.tazza.presentation.brews.LogBrewViewModel
 import com.spiderbiggen.tazza.presentation.catalog.BrewerModelStore
@@ -54,6 +55,7 @@ import com.spiderbiggen.tazza.presentation.imports.ShopImportViewModel
 import com.spiderbiggen.tazza.presentation.login.LoginViewModel
 import com.spiderbiggen.tazza.presentation.navigation.BagFormKey
 import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
+import com.spiderbiggen.tazza.presentation.navigation.BrewDetailKey
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.navigation.GrindSettingsKey
@@ -107,6 +109,9 @@ val presentationModule = module {
                 key.brewId?.let(::BrewId),
             )
         LogBrewViewModel(source, get(), get(), get(), get())
+    }
+    viewModel { (key: BrewDetailKey) ->
+        BrewDetailViewModel(BeanId(key.beanId), BrewId(key.brewId), get())
     }
     viewModel { TimerViewModel(get()) }
     viewModel { BagListViewModel(get(), get()) }

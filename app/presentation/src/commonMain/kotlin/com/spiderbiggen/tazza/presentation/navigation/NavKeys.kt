@@ -32,6 +32,9 @@ internal data class LogBrewKey(
     val brewId: String? = null,
 ) : NavKey
 
+/** What was logged of the brew with this [brewId], which is of the bean with this [beanId]. */
+@Serializable internal data class BrewDetailKey(val beanId: String, val brewId: String) : NavKey
+
 /** The timer for [setup], with the bean and bag that the brew is logged for. */
 @Serializable
 internal data class TimerKey(val beanId: String, val bagId: String, val setup: TimerSetup) : NavKey
@@ -64,10 +67,14 @@ internal data class CatalogFormKey(val kind: CatalogKind, val id: String, val is
 
 /**
  * The form for the bean with this [id], or for a new one when that is null. A new one starts with
- * the [barcode] of a scanned bag if there is one.
+ * the [barcode] of a scanned bag or the [name] that was searched for, if there is one.
  */
 @Serializable
-internal data class BeanFormKey(val id: String? = null, val barcode: String? = null) : NavKey
+internal data class BeanFormKey(
+    val id: String? = null,
+    val barcode: String? = null,
+    val name: String? = null,
+) : NavKey
 
 /** The user's own grinders and brewers. */
 @Serializable internal data object GearKey : NavKey
@@ -122,6 +129,7 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(CatalogKey::class)
             subclass(BeanDetailKey::class)
             subclass(LogBrewKey::class)
+            subclass(BrewDetailKey::class)
             subclass(TimerKey::class)
             subclass(BagListKey::class)
             subclass(BagDetailKey::class)

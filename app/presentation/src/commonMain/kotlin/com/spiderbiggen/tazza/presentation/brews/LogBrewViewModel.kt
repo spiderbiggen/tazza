@@ -45,6 +45,7 @@ internal sealed interface LogBrewUiState {
         val grinderError: ErrorMessage? = null,
         /** Whether the brew is stored or deleted. */
         val isDone: Boolean = false,
+        val isDeleted: Boolean = false,
         /** Whether the brew was logged before. */
         val isCorrection: Boolean = false,
     ) : LogBrewUiState {
@@ -197,10 +198,13 @@ internal class LogBrewViewModel(
     fun delete() {
         val content = mutableState.value as? LogBrewUiState.Content
         val id = source.brewId
-        if (id != null && content?.canEdit == true) send { brews.deleteBrew(id) }
+        if (id != null && content?.canEdit == true) send(isDeletion = true) { brews.deleteBrew(id) }
     }
 
-    private fun send(request: suspend () -> Either<DomainError, Unit>) {
+    private fun send(
+        isDeletion: Boolean = false,
+        request: suspend () -> Either<DomainError, Unit>,
+    ) {
         updateContent { it.copy(isSaving = true, saveError = null) }
         viewModelScope.launch {
             val result = request()
@@ -211,7 +215,7 @@ internal class LogBrewViewModel(
                             val message = it.toPersonalErrorMessage(ErrorMessage.BrewNotFound)
                             current.copy(saveError = message)
                         },
-                        { current.copy(isDone = true) },
+                        { current.copy(isDone = true, isDeleted = isDeletion) },
                     )
                     .copy(isSaving = false)
             }
