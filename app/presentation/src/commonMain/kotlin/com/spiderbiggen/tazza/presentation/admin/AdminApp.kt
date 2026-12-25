@@ -54,16 +54,15 @@ private const val WIDE_SCALE = 1.25f
  * The tool for admins to manage the shared catalog, made of the screens of the app. Koin must be
  * started as for `App`.
  */
-@Composable fun AdminApp() = AppRoot { ScaledToWindow { AdminContent() } }
-
 @Composable
-private fun ScaledToWindow(content: @Composable () -> Unit) {
+fun AdminApp() = AppRoot {
     val density = LocalDensity.current
     val scale = if (currentWindowWidth() == WindowWidth.Expanded) WIDE_SCALE else 1f
     CompositionLocalProvider(
-        LocalDensity provides Density(density.density * scale, density.fontScale),
-        content = content,
-    )
+        LocalDensity provides Density(density.density * scale, density.fontScale)
+    ) {
+        AdminContent()
+    }
 }
 
 @Composable
