@@ -65,7 +65,8 @@ class HomeScreenTest {
         runComposeUiTest {
             show(content())
             onNodeWithText("Classic espresso").assertIsDisplayed()
-            onNode(hasText("18 g") and hasText("dose")).assertExists()
+            onNodeWithText("Dose").assertExists()
+            onNodeWithText("18 g").assertExists()
             onNode(hasText("36 g") and hasText("yield")).assertExists()
             onNode(hasText("0:28") and hasText("time")).assertExists()
             onNodeWithText("Just off the boil").assertDoesNotExist()

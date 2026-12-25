@@ -150,7 +150,7 @@ class BagFormScreenTest {
             show(stored = openBag, saveError = ErrorMessage.LoginExpired)
 
             onNodeWithText("Edit bag").assertIsDisplayed()
-            onNodeWithText("Your bag is not saved yet.").assertIsDisplayed()
+            onNodeWithText("Your bag is not changed.").assertIsDisplayed()
             onNodeWithText("Log in").performClick()
 
             assertEquals(listOf("login"), calls)
