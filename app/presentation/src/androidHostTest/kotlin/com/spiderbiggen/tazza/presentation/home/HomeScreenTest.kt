@@ -48,8 +48,8 @@ class HomeScreenTest {
                 onRetry = { calls += "retry" },
                 onStartBrew = { calls += "start ${it.recipe?.name}" },
                 onLogBrew = { calls += "log ${it.bag.bag.id.value} ${it.recipe?.name}" },
-                onBeanClick = { calls += "bean ${it.value}" },
-                onChooseBean = { calls += "choose bean" },
+                onOpenBrew = { calls += "brew ${it.beanId.value}" },
+                onAddBag = { calls += "add bag" },
                 onAddGrinder = { calls += "add grinder" },
                 onLogin = { calls += "login" },
             )
@@ -183,7 +183,7 @@ class HomeScreenTest {
                 "grinder two",
                 "start Classic espresso",
                 "log open Classic espresso",
-                "bean complete",
+                "brew complete",
             ),
             calls,
         )
@@ -195,18 +195,18 @@ class HomeScreenTest {
         setContent {
             val actions =
                 HomeActions(
-                    onChooseBean = { calls += "choose bean" },
+                    onAddBag = { calls += "add bag" },
                     onAddGrinder = { calls += "add grinder" },
                 )
             TazzaTheme { HomeScreen(state.value, actions) }
         }
         onNodeWithText("Recent brews").assertIsDisplayed()
-        onNodeWithText("Choose a bean").performClick()
+        onNodeWithText("Add bag").performClick()
 
         state.value = content(sampleHome.copy(gear = Gear(emptyList(), emptyList())))
         onNodeWithText("Add grinder").performScrollTo().performClick()
 
-        assertEquals(listOf("choose bean", "add grinder"), calls)
+        assertEquals(listOf("add bag", "add grinder"), calls)
     }
 
     @Test

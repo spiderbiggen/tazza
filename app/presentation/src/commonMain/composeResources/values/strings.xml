@@ -106,11 +106,12 @@
     <string name="bags_logged_out">Log in to see your bags</string>
     <string name="bags_open">Open · %1$d</string>
     <string name="bags_finished">Finished · %1$d</string>
-    <string name="bags_open_empty">You have no open bags. Choose a bean to add one.</string>
+    <string name="bags_open_empty">You have no open bags. Add one to brew from it.</string>
     <string name="bags_finished_empty">You have no finished bags</string>
     <string name="bags_search">Search finished bags</string>
     <string name="bags_search_empty">No finished bags match</string>
     <string name="bags_choose_bean">Choose a bean</string>
+    <string name="beans_search">Search beans or roasters</string>
     <string name="bag_buy_again">Buy again</string>
     <string name="bag_grams_left">%1$s g left</string>
     <string name="bag_grams_left_of">%1$s g left of %2$s g</string>

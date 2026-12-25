@@ -63,16 +63,11 @@ internal fun CatalogList(
         LazyColumn(Modifier.fillMaxSize()) {
             // They scroll along, so large text or a keyboard leaves room for the rows.
             item(key = "search") {
-                TazzaTextField(
+                CatalogSearch(
                     search,
                     stringResource(Res.string.catalog_search),
+                    actions.onScanned,
                     side.fillMaxWidth(),
-                    trailingIcon = {
-                        Row {
-                            if (search.text.isNotEmpty()) ClearSearch(search)
-                            ScanButton(actions.onScanned)
-                        }
-                    },
                 )
             }
             item(key = "types") { CatalogTypes(selection.type, actions.onSelect) }
@@ -161,6 +156,27 @@ private fun <T> LazyListScope.section(
     }
 }
 
+/** The field to [search] in, or to scan a barcode with. */
+@Composable
+internal fun CatalogSearch(
+    search: TextFieldState,
+    label: String,
+    onScanned: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TazzaTextField(
+        search,
+        label,
+        modifier,
+        trailingIcon = {
+            Row {
+                if (search.text.isNotEmpty()) ClearSearch(search)
+                ScanButton(onScanned)
+            }
+        },
+    )
+}
+
 @Composable
 private fun ClearSearch(search: TextFieldState) {
     TazzaClearButton(
@@ -169,8 +185,9 @@ private fun ClearSearch(search: TextFieldState) {
     )
 }
 
+/** Says that a part of the catalog is missing. */
 @Composable
-private fun Incomplete(onRetry: () -> Unit) {
+internal fun Incomplete(onRetry: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = TazzaTheme.spacing.lg),
         verticalAlignment = Alignment.CenterVertically,

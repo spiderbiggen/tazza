@@ -42,6 +42,9 @@ internal data class TimerKey(val beanId: String, val bagId: String, val setup: T
 /** The screen of the bag with this [id]. */
 @Serializable internal data class BagDetailKey(val id: String) : NavKey
 
+/** The choice of the bean to add a bag of. */
+@Serializable internal data object ChooseBeanKey : NavKey
+
 /** The form for a new bag of the bean with this [beanId], or to correct the one with [bagId]. */
 @Serializable internal data class BagFormKey(val beanId: String, val bagId: String? = null) : NavKey
 
@@ -122,6 +125,7 @@ internal val navConfiguration = SavedStateConfiguration {
             subclass(TimerKey::class)
             subclass(BagListKey::class)
             subclass(BagDetailKey::class)
+            subclass(ChooseBeanKey::class)
             subclass(BagFormKey::class)
             subclass(AddToCatalogKey::class)
             subclass(CatalogFormKey::class)

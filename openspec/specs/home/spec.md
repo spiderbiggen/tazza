@@ -19,7 +19,7 @@ Home SHALL let the user choose one of their open bags and a brew method, built i
 
 #### Scenario: No open bags
 - **WHEN** the user has no open bags
-- **THEN** Home says so and offers to choose a bean
+- **THEN** Home says so and offers to add one
 
 ### Requirement: Recommended recipe
 Home SHALL show the recommended recipe for the choice: dose, yield for espresso or water for other methods, and temperature and time when they are known. It SHALL show the status of the bag for the rest window of that recipe. Without a recipe it SHALL say so and still show the grind setting.
@@ -48,11 +48,15 @@ Home SHALL show the setting for the user's grinder and where it comes from: the 
 - **THEN** Home offers to add one
 
 ### Requirement: Latest brews
-Home SHALL show the three latest brews with the bean, the day, the method and the score, and open the bean of one that is chosen.
+Home SHALL show the three latest brews with the bean, the day, the method and the score, and open the one that is chosen.
 
 #### Scenario: Open a brew
 - **WHEN** the user chooses a brew
-- **THEN** the screen of its bean is shown
+- **THEN** that brew is shown, and it can be corrected
+
+#### Scenario: Back from a brew
+- **WHEN** the user goes back from it
+- **THEN** Home is shown
 
 ### Requirement: Logging from Home
 Home SHALL offer to start a timer for the recommended recipe, and to log a brew with the chosen bag and method without one.

@@ -22,7 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaAccountButton
 import com.spiderbiggen.tazza.domain.models.BagId
-import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
@@ -40,8 +40,8 @@ import com.spiderbiggen.tazza.presentation.preview.sampleHome
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.account_title
+import com.spiderbiggen.tazza.presentation.resources.add_bag
 import com.spiderbiggen.tazza.presentation.resources.all_recipes
-import com.spiderbiggen.tazza.presentation.resources.bags_choose_bean
 import com.spiderbiggen.tazza.presentation.resources.bags_open_empty
 import com.spiderbiggen.tazza.presentation.resources.home_logged_out
 import com.spiderbiggen.tazza.presentation.resources.home_recent
@@ -62,8 +62,8 @@ internal class HomeActions(
     val onLogBrew: (Recommendation) -> Unit = {},
     val onEditRecipe: (Recommendation) -> Unit = {},
     val onAllRecipes: () -> Unit = {},
-    val onBeanClick: (BeanId) -> Unit = {},
-    val onChooseBean: () -> Unit = {},
+    val onOpenBrew: (Brew) -> Unit = {},
+    val onAddBag: () -> Unit = {},
     val onAddGrinder: () -> Unit = {},
     val onLogin: () -> Unit = {},
     val onAccount: () -> Unit = {},
@@ -75,8 +75,8 @@ internal class HomeLinks(
     val onLogBrew: (Recommendation) -> Unit,
     val onEditRecipe: (Recommendation) -> Unit,
     val onAllRecipes: () -> Unit,
-    val onBeanClick: (BeanId) -> Unit,
-    val onChooseBean: () -> Unit,
+    val onOpenBrew: (Brew) -> Unit,
+    val onAddBag: () -> Unit,
     val onAddGrinder: () -> Unit,
     val onLogin: () -> Unit,
     val onAccount: () -> Unit,
@@ -99,8 +99,8 @@ internal fun HomeScreen(links: HomeLinks, viewModel: HomeViewModel = koinViewMod
             onLogBrew = links.onLogBrew,
             onEditRecipe = links.onEditRecipe,
             onAllRecipes = links.onAllRecipes,
-            onBeanClick = links.onBeanClick,
-            onChooseBean = links.onChooseBean,
+            onOpenBrew = links.onOpenBrew,
+            onAddBag = links.onAddBag,
             onAddGrinder = links.onAddGrinder,
             onLogin = links.onLogin,
             onAccount = links.onAccount,
@@ -154,7 +154,7 @@ private fun HomeContent(
     ) {
         if (recommendation == null) {
             Muted(stringResource(Res.string.bags_open_empty))
-            Button(actions.onChooseBean) { Text(stringResource(Res.string.bags_choose_bean)) }
+            Button(actions.onAddBag) { Text(stringResource(Res.string.add_bag)) }
         } else {
             BagCard(recommendation, home.bags, state.today) { actions.onChooseBag(it.bag.id) }
             TazzaTheme(brewAccent = recommendation.method.toBrewAccent()) {
@@ -174,7 +174,7 @@ private fun HomeContent(
                 )
                 home.recent.forEachIndexed { index, item ->
                     if (index > 0) HorizontalDivider()
-                    RecentBrewRow(item) { actions.onBeanClick(item.brew.beanId) }
+                    RecentBrewRow(item) { actions.onOpenBrew(item.brew) }
                 }
             }
         }

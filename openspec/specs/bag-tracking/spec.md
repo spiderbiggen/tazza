@@ -7,7 +7,7 @@ How the user follows the bags of coffee they own in the app: what is open, how f
 ## Requirements
 
 ### Requirement: Open bags
-The app SHALL list the user's bags that are not finished, in the order the API returns them, each with the bean's name, origin and roast level, the grams left and the rest status. It SHALL leave out what is not known. Without open bags it SHALL say so and offer to choose a bean.
+The app SHALL list the user's bags that are not finished, in the order the API returns them, each with the bean's name, origin and roast level, the grams left and the rest status. It SHALL leave out what is not known. Without open bags it SHALL say so and offer to add one.
 
 #### Scenario: Bag with every fact
 - **WHEN** a 250 g bag of a Colombian bean was roasted 10 days ago and 36 g of it was brewed
@@ -19,7 +19,7 @@ The app SHALL list the user's bags that are not finished, in the order the API r
 
 #### Scenario: No open bags
 - **WHEN** the user has no open bags
-- **THEN** the screen says so and offers to choose a bean
+- **THEN** the screen says so and offers to add one
 
 #### Scenario: After a brew
 - **WHEN** the user logs a brew of 18 g from a bag and returns to the list
@@ -167,3 +167,18 @@ When adding or correcting a bag the user SHALL be able to enter when it was boug
 #### Scenario: Clear the notes
 - **WHEN** the user removes the text of the notes and saves
 - **THEN** the bag has no notes
+
+### Requirement: Choosing the bean for a bag
+"Add bag" on Home and My bags SHALL ask which bean it is, with only the beans of the catalog, a search and on Android the scan of a barcode. Choosing one SHALL open the form for a bag of it. A bean that is not there SHALL be possible to add, after which the form for its bag opens.
+
+#### Scenario: Known bean
+- **WHEN** the user adds a bag and chooses a bean
+- **THEN** the form for a new bag of that bean opens, and going back leads to the choice
+
+#### Scenario: New bean
+- **WHEN** nothing matches the search and the user adds a new bean
+- **THEN** the form for a bag of it opens once the bean is saved
+
+#### Scenario: Scan
+- **WHEN** the user scans the barcode of one known bean
+- **THEN** the form for a bag of that bean opens

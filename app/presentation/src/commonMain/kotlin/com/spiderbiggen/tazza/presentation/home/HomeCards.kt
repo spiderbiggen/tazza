@@ -15,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.spiderbiggen.tazza.design.TazzaTheme
@@ -44,6 +45,7 @@ import com.spiderbiggen.tazza.presentation.resources.adapt_recipe
 import com.spiderbiggen.tazza.presentation.resources.add_grinder
 import com.spiderbiggen.tazza.presentation.resources.add_recipe
 import com.spiderbiggen.tazza.presentation.resources.bag_size
+import com.spiderbiggen.tazza.presentation.resources.edit_brew_title
 import com.spiderbiggen.tazza.presentation.resources.edit_recipe
 import com.spiderbiggen.tazza.presentation.resources.home_degrees
 import com.spiderbiggen.tazza.presentation.resources.home_dose
@@ -296,12 +298,13 @@ private fun GrindCard(
     }
 }
 
-/** One of the latest brews. */
+/** One of the latest brews, which opens when it is tapped. */
 @Composable
 internal fun RecentBrewRow(item: RecentBrew, onClick: () -> Unit) {
+    val edit = stringResource(Res.string.edit_brew_title)
     FlowRow(
         Modifier.fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = edit, role = Role.Button, onClick = onClick)
             .padding(vertical = TazzaTheme.spacing.md),
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically,
