@@ -3,10 +3,8 @@ package com.spiderbiggen.tazza.presentation.login
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -14,16 +12,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.autofill.ContentType
-import androidx.compose.ui.semantics.contentType
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.design.components.TazzaPasswordField
-import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.ErrorText
 import com.spiderbiggen.tazza.presentation.components.ScreenTitle
@@ -83,18 +75,7 @@ internal fun LoginScreen(
                 .padding(TazzaTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.lg),
         ) {
-            TazzaTextField(
-                state = username,
-                label = stringResource(Res.string.username),
-                modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username },
-                keyboardOptions =
-                    KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
-            )
-            TazzaPasswordField(
-                state = password,
-                label = stringResource(Res.string.password),
-                onDone = onSubmit,
-            )
+            LoginFields(username, password, onSubmit)
             state.error?.let { ErrorText(it) }
             SubmitButton(
                 label = stringResource(Res.string.log_in),
