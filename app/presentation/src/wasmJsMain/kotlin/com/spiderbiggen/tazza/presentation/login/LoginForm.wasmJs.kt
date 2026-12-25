@@ -54,57 +54,78 @@ private const val LOGIN_STYLE =
         opacity: 0; pointer-events: none; }
     """
 
-/** A real HTML form above the canvas: password managers do not see what Compose draws. */
 @Composable
-internal actual fun LoginFields(
+internal actual fun rememberLoginForm(
     username: TextFieldState,
     password: TextFieldState,
     onSubmit: () -> Unit,
-) {
+): LoginForm {
     val currentOnSubmit by rememberUpdatedState(onSubmit)
-    val form = remember { LoginForm(username, password) { currentOnSubmit() } }
-    val usernameLabel = stringResource(Res.string.username)
-    val passwordLabel = stringResource(Res.string.password)
-    val colors = MaterialTheme.colorScheme
-    HtmlElementView(
-        factory = { form.element },
-        modifier = Modifier.fillMaxWidth().height(FORM_HEIGHT),
-        update = {
-            form.username.setLabel(usernameLabel)
-            form.password.setLabel(passwordLabel)
-            it.setColor("--text", colors.onSurface)
-            it.setColor("--label", colors.onSurfaceVariant)
-            it.setColor("--border", colors.outline)
-            it.setColor("--focus", colors.primary)
-            it.setColor("--background", colors.surface)
-        },
-    )
-    // The view model empties the password after a wrong one.
-    LaunchedEffect(form) { form.username.follow() }
-    LaunchedEffect(form) { form.password.follow() }
+    return remember(username, password) {
+        HtmlLoginForm(username, password) { currentOnSubmit() }
+    }
 }
 
-private class LoginForm(username: TextFieldState, password: TextFieldState, onSubmit: () -> Unit) {
-    val username = LoginInput("username", "text", "username", username)
-    val password = LoginInput("password", "password", "current-password", password)
+/** A real HTML form above the canvas: password managers do not see what Compose draws. */
+private class HtmlLoginForm(
+    username: TextFieldState,
+    password: TextFieldState,
+    onSubmit: () -> Unit,
+) : LoginForm {
+    private val username = LoginInput("username", "text", "username", username)
+    private val password = LoginInput("password", "password", "current-password", password)
 
-    val element =
+    /** Not seen, because Compose draws the button. Without it Enter does not submit the form. */
+    private val button =
+        (document.createElement("button") as HTMLButtonElement).apply {
+            type = "submit"
+            tabIndex = -1
+            setAttribute("aria-hidden", "true")
+        }
+
+    private val element =
         (document.createElement("form") as HTMLFormElement).apply {
             className = "login"
+            // Never sent, but the default would put the password in the address.
+            method = "post"
             val style = document.createElement("style") as HTMLElement
             style.textContent = LOGIN_STYLE
-            append(style, this@LoginForm.username.element, this@LoginForm.password.element)
-            // Enter only submits a form with a button. The one that is seen is drawn by Compose.
-            val button = document.createElement("button") as HTMLButtonElement
-            button.type = "submit"
-            button.tabIndex = -1
-            button.setAttribute("aria-hidden", "true")
-            append(button)
+            append(
+                style,
+                this@HtmlLoginForm.username.element,
+                this@HtmlLoginForm.password.element,
+                button,
+            )
             addEventListener("submit") {
                 it.preventDefault()
                 onSubmit()
             }
         }
+
+    override fun submit() = button.click()
+
+    @Composable
+    override fun Fields() {
+        val usernameLabel = stringResource(Res.string.username)
+        val passwordLabel = stringResource(Res.string.password)
+        val colors = MaterialTheme.colorScheme
+        HtmlElementView(
+            factory = { element },
+            modifier = Modifier.fillMaxWidth().height(FORM_HEIGHT),
+            update = {
+                username.setLabel(usernameLabel)
+                password.setLabel(passwordLabel)
+                it.setColor("--text", colors.onSurface)
+                it.setColor("--label", colors.onSurfaceVariant)
+                it.setColor("--border", colors.outline)
+                it.setColor("--focus", colors.primary)
+                it.setColor("--background", colors.surface)
+            },
+        )
+        // The view model empties the password after a wrong one.
+        LaunchedEffect(this) { username.follow() }
+        LaunchedEffect(this) { password.follow() }
+    }
 }
 
 /** An input with its label, which has the same text as [state]. */

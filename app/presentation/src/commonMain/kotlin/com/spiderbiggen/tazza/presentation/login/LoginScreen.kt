@@ -61,6 +61,7 @@ internal fun LoginScreen(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val form = rememberLoginForm(username, password, onSubmit)
     TazzaScreen(
         title = {
             ScreenTitle(Res.string.login_title)
@@ -75,11 +76,11 @@ internal fun LoginScreen(
                 .padding(TazzaTheme.spacing.lg),
             verticalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.lg),
         ) {
-            LoginFields(username, password, onSubmit)
+            form.Fields()
             state.error?.let { ErrorText(it) }
             SubmitButton(
                 label = stringResource(Res.string.log_in),
-                onClick = onSubmit,
+                onClick = form::submit,
                 enabled = state.canSubmit,
                 inProgress = state.isSubmitting,
             )
