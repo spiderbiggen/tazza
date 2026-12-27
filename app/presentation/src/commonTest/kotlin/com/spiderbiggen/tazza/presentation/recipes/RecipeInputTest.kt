@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.presentation.recipes
 
 import com.spiderbiggen.tazza.domain.models.GrindRange
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
+import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.StepType
 import com.spiderbiggen.tazza.presentation.preview.sampleBook
 import kotlin.test.Test
@@ -42,7 +43,7 @@ class RecipeInputTest {
                 typed(RecipeField.RestTo to ""),
                 typed(RecipeField.RestTo to "x"),
                 pourOver.toInput().copy(methodId = null),
-                pourOver.toInput().copy(methodId = "deleted"),
+                pourOver.toInput().copy(methodId = MethodId("deleted")),
                 pourOver.toInput().copy(steps = listOf(StepInput(StepType.Pour))),
                 pourOver.toInput().copy(steps = listOf(StepInput(StepType.Pour, "0", "0"))),
             )
@@ -76,7 +77,7 @@ class RecipeInputTest {
         val shared = pourOver.toInput().copy(isPublic = true)
         assertEquals(true, shared.recipe()?.isPublic)
 
-        val own = shared.copy(methodId = sampleBook.ownMethods.first().value)
+        val own = shared.copy(methodId = sampleBook.ownMethods.first())
 
         assertEquals(false, own.recipe()?.isPublic)
     }

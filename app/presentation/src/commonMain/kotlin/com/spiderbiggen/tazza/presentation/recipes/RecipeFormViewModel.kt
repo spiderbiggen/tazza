@@ -122,7 +122,7 @@ internal class RecipeFormViewModel(
         return when {
             source != null -> source.toInput().copy(isPublic = !key.isNew && source.isPublic)
             key.isNew && key.copyOf == null ->
-                RecipeInput(methodId = (key.methodId ?: methods.firstOrNull()?.id)?.value)
+                RecipeInput(methodId = key.methodId ?: methods.firstOrNull()?.id)
             else -> null
         }
     }

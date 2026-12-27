@@ -70,7 +70,7 @@ internal class RecipeForm(val book: RecipeBook, private val start: RecipeInput) 
         val brewer = book.brewers.find { it.id.value == choices.brewerId }
         choices =
             choices.copy(
-                methodId = method.id.value,
+                methodId = method.id,
                 brewerId = brewer?.takeIf { it.category == method.category }?.id?.value,
             )
     }

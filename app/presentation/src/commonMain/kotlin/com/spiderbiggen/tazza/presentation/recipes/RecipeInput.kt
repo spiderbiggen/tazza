@@ -8,6 +8,7 @@ import com.spiderbiggen.tazza.domain.models.GrindRange
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.Method
+import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.RecipeBook
 import com.spiderbiggen.tazza.domain.models.RecipeId
@@ -54,7 +55,7 @@ internal data class StepInput(
 @Serializable
 internal data class RecipeInput(
     val texts: Map<RecipeField, String> = emptyMap(),
-    val methodId: String? = null,
+    val methodId: MethodId? = null,
     val beanId: String? = null,
     val brewerId: String? = null,
     val steps: List<StepInput> = emptyList(),
@@ -79,7 +80,7 @@ internal fun Recipe.toInput() =
                 RecipeField.RestTo to restDays?.last?.toString().orEmpty(),
                 RecipeField.Notes to notes.orEmpty(),
             ),
-        methodId = methodId.value,
+        methodId = methodId,
         beanId = beanId?.value,
         brewerId = brewerId?.value,
         steps =
@@ -92,8 +93,7 @@ internal fun Recipe.toInput() =
     )
 
 /** The chosen method. */
-internal fun RecipeInput.method(book: RecipeBook): Method? =
-    book.methods.find { it.id.value == methodId }
+internal fun RecipeInput.method(book: RecipeBook): Method? = book.methods.find { it.id == methodId }
 
 /** Whether there is a temperature to enter. Some brewers do not tell theirs. */
 internal fun RecipeInput.hasTemperature(book: RecipeBook): Boolean =
