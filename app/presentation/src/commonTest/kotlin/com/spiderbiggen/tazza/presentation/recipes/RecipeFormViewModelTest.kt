@@ -6,7 +6,8 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.DomainError
-import com.spiderbiggen.tazza.domain.usecases.RecipeBook
+import com.spiderbiggen.tazza.domain.models.RecipeBook
+import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeRecipeRepository
@@ -42,7 +43,7 @@ class RecipeFormViewModelTest {
     private var book: Either<DomainError, RecipeBook> =
         sampleBook.copy(recipes = recipes.recipes).right()
 
-    private val ownKey = RecipeFormKey(own.id.value, isNew = false)
+    private val ownKey = RecipeFormKey(own.id, isNew = false)
 
     private fun TestScope.loaded(key: RecipeFormKey) =
         RecipeFormViewModel(key, { book }, recipes, auth, savedState) { now }
@@ -58,7 +59,8 @@ class RecipeFormViewModelTest {
     @Test
     fun `given a built-in recipe when copied then the copy is private and the other stays`() =
         runTest {
-            val viewModel = loaded(RecipeFormKey("copy", isNew = true, copyOf = builtIn.id.value))
+            val viewModel =
+                loaded(RecipeFormKey(RecipeId("copy"), isNew = true, copyOf = builtIn.id))
             viewModel.content.form[RecipeField.Dose].show("16")
             viewModel.save()
             viewModel.save()
@@ -91,7 +93,8 @@ class RecipeFormViewModelTest {
     @Test
     fun `given a new recipe when started then it has the method and nothing is deleted`() =
         runTest {
-            val viewModel = loaded(RecipeFormKey("new", true, methodId = pourOverMethod.id.value))
+            val viewModel =
+                loaded(RecipeFormKey(RecipeId("new"), true, methodId = pourOverMethod.id))
             assertEquals(pourOverMethod, viewModel.content.form.input.method(sampleBook))
 
             viewModel.save()
@@ -111,7 +114,7 @@ class RecipeFormViewModelTest {
             form.chooseMethod(pourOverMethod)
 
             assertNull(form.input.brewerId)
-            assertEquals(own.beanId?.value, form.input.beanId)
+            assertEquals(own.beanId, form.input.beanId)
         }
 
     @Test
@@ -133,8 +136,11 @@ class RecipeFormViewModelTest {
     fun `given a recipe that is gone when opened then it says so`() = runTest {
         val gone = RecipeFormUiState.Error(ErrorMessage.RecipeNotFound)
 
-        assertEquals(gone, loaded(RecipeFormKey("gone", isNew = false)).state.value)
-        assertEquals(gone, loaded(RecipeFormKey("a", true, copyOf = "gone")).state.value)
+        assertEquals(gone, loaded(RecipeFormKey(RecipeId("gone"), isNew = false)).state.value)
+        assertEquals(
+            gone,
+            loaded(RecipeFormKey(RecipeId("a"), true, copyOf = RecipeId("gone"))).state.value,
+        )
     }
 
     @Test

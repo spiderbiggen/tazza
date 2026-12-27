@@ -1,15 +1,5 @@
 package com.spiderbiggen.tazza.domain.models
 
-/** A coffee roaster in the shared catalog, added by [createdBy]. */
-data class Roaster(
-    val id: RoasterId,
-    val name: String,
-    val country: String?,
-    val website: String?,
-    val createdBy: UserId? = null,
-    val logo: ImageId? = null,
-)
-
 /**
  * A coffee bean in the shared catalog, added by [createdBy]. When the stored roast level is not a
  * known one, [roastLevel] is null and [otherRoastLevel] has its text.
@@ -42,3 +32,12 @@ data class BeanFilter(
     val process: String? = null,
     val flavorTags: Set<FlavorTagId> = emptySet(),
 )
+
+/** A [bean] with the name of its roaster, or null when it has none or the name is not known. */
+data class BeanWithRoaster(val bean: Bean, val roasterName: String?)
+
+/**
+ * A [bean] with the names its ids refer to. [roasterName] is null when there is no roaster or its
+ * name is not known, and [flavorTagNames] leaves out tags whose name is not known.
+ */
+data class BeanDetail(val bean: Bean, val roasterName: String?, val flavorTagNames: List<String>)

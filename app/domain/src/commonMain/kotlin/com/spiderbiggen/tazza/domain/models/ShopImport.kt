@@ -1,8 +1,9 @@
 package com.spiderbiggen.tazza.domain.models
 
 import kotlin.jvm.JvmInline
+import kotlinx.serialization.Serializable
 
-@JvmInline value class ShopImportId(val value: String)
+@JvmInline @Serializable value class ShopImportId(val value: String)
 
 /**
  * What a shop sells, before anything of it is in the catalog. [hasRoaster] is true when the catalog

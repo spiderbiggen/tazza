@@ -12,6 +12,7 @@ import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.presentation.components.DeleteButton
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
@@ -77,7 +78,8 @@ internal fun RecipeFormScreen(
         bottomBar = {
             if (content != null) {
                 val form = content.form
-                val isComplete = form.input.toRecipe("", form.book, Instant.DISTANT_PAST) != null
+                val isComplete =
+                    form.input.toRecipe(RecipeId(""), form.book, Instant.DISTANT_PAST) != null
                 SaveBar(
                     content.status.toSaveStatus(content.canEdit && isComplete),
                     notSaved = stringResource(Res.string.recipe_not_saved),

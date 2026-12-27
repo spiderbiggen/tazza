@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.domain.usecases
 
 import arrow.core.Either
 import arrow.core.raise.nullable
+import com.spiderbiggen.tazza.domain.models.BeanBrews
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.DomainError
@@ -9,24 +10,12 @@ import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
-import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-
-/**
- * The user's [brews] of a bean, newest first, with the [nudge] for the next espresso on the grinder
- * of the latest one. It is null when there is nothing to base one on. [methodNames] are those that
- * could be loaded.
- */
-data class BeanBrews(
-    val brews: List<Brew>,
-    val nudge: GrindNudge?,
-    val methodNames: Map<MethodId, String> = emptyMap(),
-)
 
 /**
  * Loads the user's brews of one bean. Only a failure to load the brews themselves is returned; when

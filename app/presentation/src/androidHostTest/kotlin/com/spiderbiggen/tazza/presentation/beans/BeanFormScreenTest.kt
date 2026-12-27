@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.Choices
@@ -33,6 +34,7 @@ import com.spiderbiggen.tazza.presentation.scan.LocalBarcodeScanner
 import com.spiderbiggen.tazza.presentation.scan.ScanResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentSetOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -117,7 +119,7 @@ class BeanFormScreenTest {
             onNodeWithText("Add \u201Ckiln\u201D").assertExists()
             onNodeWithText("Kiln & Co").performScrollTo().performClick()
 
-            val choice = RoasterChoice(kilnRoaster.name, kilnRoaster.id.value)
+            val choice = RoasterChoice(kilnRoaster.name, kilnRoaster.id)
             assertEquals(choice, state.form.chosenRoaster)
             onNodeWithText("Choose a roaster or clear this field.").assertDoesNotExist()
             onNodeWithText("Added as a new roaster when you save.").assertDoesNotExist()
@@ -161,7 +163,7 @@ class BeanFormScreenTest {
         }
         val form = state.form
         assertEquals(
-            Triple(true, RoastLevel.MediumDark, setOf("floral")),
+            Triple(true, RoastLevel.MediumDark, persistentSetOf(FlavorTagId("floral"))),
             Triple(form.isBlend, form.roastLevel, form.flavorTags),
         )
 

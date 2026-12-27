@@ -18,7 +18,7 @@ import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.RatingStars
 import com.spiderbiggen.tazza.design.components.TazzaEditButton
 import com.spiderbiggen.tazza.domain.models.Brew
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.presentation.bags.label
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState

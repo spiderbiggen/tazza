@@ -1,15 +1,19 @@
 package com.spiderbiggen.tazza.presentation.brews
 
 import arrow.core.raise.nullable
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.GrinderStart
+import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.RecipeId
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
-import com.spiderbiggen.tazza.domain.usecases.GrinderStart
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.presentation.components.commaSeparated
 import com.spiderbiggen.tazza.presentation.components.trimmedOrNull
 import kotlin.time.Instant
@@ -26,7 +30,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 internal data class LogBrewForm(
-    val grinderId: String? = null,
+    val grinderId: UserGrinderId? = null,
     val main: String = "",
     val fine: String = "",
     val dose: String = "",
@@ -38,22 +42,22 @@ internal data class LogBrewForm(
     val notes: String = "",
     val isStarted: Boolean = false,
     val attempt: SaveAttempt? = null,
-    val newGrinderId: String? = null,
-    val bagId: String? = null,
-    val methodId: String? = null,
-    val brewerId: String? = null,
+    val newGrinderId: UserGrinderId? = null,
+    val bagId: BagId? = null,
+    val methodId: MethodId? = null,
+    val brewerId: UserBrewerId? = null,
     val water: String = "",
     val temperature: String = "",
-    val recipeId: String? = null,
+    val recipeId: RecipeId? = null,
     val recipeName: String? = null,
 )
 
 /** Identifies the brew on every attempt to save it, so that a repeat replaces the first. */
-@Serializable internal data class SaveAttempt(val id: String, val brewedAt: Instant)
+@Serializable internal data class SaveAttempt(val id: BrewId, val brewedAt: Instant)
 
 /** The chosen grinder, or null when none is chosen or it is no longer the user's. */
 internal fun LogBrewForm.grinder(start: BrewStart): GrinderStart? =
-    method(start).grinders.find { it.id.value == grinderId }
+    method(start).grinders.find { it.id == grinderId }
 
 /**
  * Fills in the values to start with, those of [plan] if there is one, unless it was done before.
@@ -63,9 +67,9 @@ internal fun LogBrewForm.startedFrom(start: BrewStart, plan: BrewPlan? = null): 
     val method = method(start)
     val started =
         copy(
-            bagId = start.selectedBag?.value,
-            methodId = method.method.id.value,
-            brewerId = method.selectedBrewer?.value,
+            bagId = start.selectedBag,
+            methodId = method.method.id,
+            brewerId = method.selectedBrewer,
             isStarted = true,
         )
     val grinder = method.grinders.find { it.id == method.selectedGrinder }
@@ -84,7 +88,7 @@ internal fun LogBrewForm.withGrinder(grinder: GrinderStart, previous: GrinderSta
     if (grinder.id == previous?.id) return this
     val isDoseUntouched = dose == previous?.doseG.toText()
     return copy(
-            grinderId = grinder.id.value,
+            grinderId = grinder.id,
             dose = if (isDoseUntouched) grinder.doseG.toText() else dose,
         )
         .withGrind(grinder.grind)
@@ -92,7 +96,7 @@ internal fun LogBrewForm.withGrinder(grinder: GrinderStart, previous: GrinderSta
 
 /** Chooses the grinder the user went to add, if they did. */
 internal fun LogBrewForm.withAddedGrinder(start: BrewStart): LogBrewForm {
-    val added = method(start).grinders.find { it.id.value == newGrinderId }
+    val added = method(start).grinders.find { it.id == newGrinderId }
     val form = if (added == null) this else withGrinder(added, previous = grinder(start))
     return form.copy(newGrinderId = null)
 }
@@ -140,7 +144,7 @@ internal fun LogBrewForm.toBrew(
     val grinder = grinder(start).bind()
     val method = method(start)
     Brew(
-        id = BrewId(attempt.id),
+        id = attempt.id,
         brewedAt = attempt.brewedAt,
         beanId = beanId,
         grinderId = grinder.id,
@@ -153,10 +157,10 @@ internal fun LogBrewForm.toBrew(
         score = score,
         tasteTags = tasteTags.commaSeparated(),
         notes = notes.trimmedOrNull(),
-        bagId = start.bags.find { it.id.value == bagId }?.id,
+        bagId = start.bags.find { it.id == bagId }?.id,
         waterG = parseAmount(water).takeUnless { method.isEspresso },
         waterTempC = parseAmount(temperature).takeIf { hasTemperature(method) },
         brewerId = brewer(method)?.brewer?.id,
-        recipeId = recipeId?.let(::RecipeId),
+        recipeId = recipeId,
     )
 }

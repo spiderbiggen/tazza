@@ -5,9 +5,9 @@ import com.spiderbiggen.tazza.domain.models.BrewerModel
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.MethodCategory
+import com.spiderbiggen.tazza.domain.models.OwnBrewer
+import com.spiderbiggen.tazza.domain.models.OwnGrinder
 import com.spiderbiggen.tazza.domain.models.TempControl
-import com.spiderbiggen.tazza.domain.usecases.OwnBrewer
-import com.spiderbiggen.tazza.domain.usecases.OwnGrinder
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.category_espresso

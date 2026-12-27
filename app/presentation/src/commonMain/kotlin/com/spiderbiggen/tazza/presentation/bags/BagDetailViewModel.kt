@@ -2,19 +2,18 @@ package com.spiderbiggen.tazza.presentation.bags
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spiderbiggen.tazza.domain.models.BagDetail
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
-import com.spiderbiggen.tazza.domain.usecases.BagDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBagDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -37,10 +36,7 @@ internal sealed interface BagDetailUiState {
     }
 }
 
-/**
- * Loads the bag with this [id] each time [state] is collected again, also after a quick return, and
- * changes it.
- */
+/** Loads the bag with this [id] each time [state] is collected again, and changes it. */
 internal class BagDetailViewModel(
     private val id: BagId,
     private val getBagDetail: GetBagDetail,
@@ -51,11 +47,7 @@ internal class BagDetailViewModel(
     val state: StateFlow<BagDetailUiState> =
         mutableState
             .onStart { load() }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(),
-                BagDetailUiState.Loading,
-            )
+            .stateWhileSubscribed(viewModelScope, BagDetailUiState.Loading)
 
     private var loading: Job? = null
 

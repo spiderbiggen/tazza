@@ -1,15 +1,15 @@
 package com.spiderbiggen.tazza.presentation.preview
 
 import com.spiderbiggen.tazza.domain.models.GrindRange
+import com.spiderbiggen.tazza.domain.models.Home
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.RecentBrew
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.RecipeStep
 import com.spiderbiggen.tazza.domain.models.StepType
-import com.spiderbiggen.tazza.domain.usecases.Home
-import com.spiderbiggen.tazza.domain.usecases.RecentBrew
 import com.spiderbiggen.tazza.domain.usecases.recommend
 import com.spiderbiggen.tazza.presentation.timer.TimerSetup
 import com.spiderbiggen.tazza.presentation.timer.toTimerSetup

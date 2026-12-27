@@ -35,7 +35,7 @@ class MethodFormViewModelTest {
     private val auth = FakeAuthRepository()
     private val savedState = SavedStateHandle()
 
-    private fun TestScope.loaded(isNew: Boolean = false, id: String = moka.id.value) =
+    private fun TestScope.loaded(isNew: Boolean = false, id: MethodId = moka.id) =
         MethodFormViewModel(MethodFormKey(id, isNew), gear, auth, savedState).also {
             advanceUntilIdle()
         }
@@ -46,7 +46,7 @@ class MethodFormViewModelTest {
 
     @Test
     fun `given a new method when it has a name and a type then it is stored`() = runTest {
-        val viewModel = loaded(isNew = true, id = "cold")
+        val viewModel = loaded(isNew = true, id = MethodId("cold"))
         viewModel.save()
         viewModel.name.show(" Cold brew ")
         viewModel.save()
@@ -94,7 +94,7 @@ class MethodFormViewModelTest {
 
     @Test
     fun `given a method that is gone when opened then it says so`() = runTest {
-        val state = loaded(id = "gone").state.value
+        val state = loaded(id = MethodId("gone")).state.value
 
         assertEquals(ErrorMessage.MethodNotFound, state.loadError)
         assertFalse(state.canEdit)

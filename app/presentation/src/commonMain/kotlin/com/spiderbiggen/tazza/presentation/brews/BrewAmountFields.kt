@@ -5,8 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import com.spiderbiggen.tazza.design.components.StatValue
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
-import com.spiderbiggen.tazza.domain.usecases.MethodStart
+import com.spiderbiggen.tazza.domain.models.BrewStart
+import com.spiderbiggen.tazza.domain.models.MethodStart
 import com.spiderbiggen.tazza.presentation.components.ChipRow
 import com.spiderbiggen.tazza.presentation.components.Halves
 import com.spiderbiggen.tazza.presentation.components.Labelled
@@ -53,7 +53,7 @@ internal fun MethodFields(start: BrewStart, editor: FormEditor) {
     Labelled(stringResource(Res.string.label_brewer)) {
         ChipRow {
             chosen.brewers.forEach { brewer ->
-                val id = brewer.brewer.id.value
+                val id = brewer.brewer.id
                 val isChosen = id == editor.form.brewerId
                 TazzaFilterChip(
                     selected = isChosen,

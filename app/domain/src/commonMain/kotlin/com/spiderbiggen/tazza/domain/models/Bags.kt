@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.domain.models
 
+import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 
@@ -54,3 +55,51 @@ sealed interface RestStatus {
         }
     }
 }
+
+/** A [bag] with its bean, what is left of it, and how many brews it gave with which [scores]. */
+data class BagOverview(
+    val bag: Bag,
+    val bean: BeanWithRoaster,
+    val gramsLeft: Double?,
+    val brewCount: Int,
+    val scores: List<Int>,
+) {
+    val averageScore: Int?
+        get() = averageScore(scores)
+}
+
+/** The finished [bags] of one bean, of which there is at least one. */
+data class FinishedBean(val bean: BeanWithRoaster, val bags: List<BagOverview>) {
+    val brewCount: Int
+        get() = bags.sumOf { it.brewCount }
+
+    /** The average over all brews, so a bag with more brews counts for more. */
+    val averageScore: Int?
+        get() = averageScore(bags.flatMap { it.scores })
+}
+
+/** The user's bags: each open one, and the finished ones per bean. */
+data class Bags(val open: List<BagOverview>, val finished: List<FinishedBean>)
+
+/**
+ * A [bag] with the facts of its [bean] and all [brews] of that bean, also those from other bags.
+ * [recipes] are the ways to brew it, none when it is finished.
+ */
+data class BagDetail(
+    val bag: Bag,
+    val bean: BeanDetail,
+    val brews: BeanBrews,
+    val recipes: List<Recommendation> = emptyList(),
+) {
+    val gramsLeft: Double?
+        get() = bag.gramsLeft(brews.brews)
+
+    /** How often the latest dose of the bean still fits in what is left. */
+    val brewsLeft: Int?
+        get() = gramsLeft?.let { left ->
+            brews.brews.firstOrNull()?.let { (left / it.doseG).toInt() }
+        }
+}
+
+private fun averageScore(scores: List<Int>): Int? =
+    if (scores.isEmpty()) null else scores.average().roundToInt()

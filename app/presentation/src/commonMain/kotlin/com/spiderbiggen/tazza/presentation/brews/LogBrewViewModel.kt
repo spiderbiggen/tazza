@@ -5,28 +5,25 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
-import com.spiderbiggen.tazza.domain.models.BagId
-import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.BrewId
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.GetBrewStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.afterLogin
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.newId
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlin.time.Clock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -58,17 +55,6 @@ internal sealed interface LogBrewUiState {
     }
 }
 
-/**
- * The bean to log a brew with, and the bag it is from and the [plan] for it if they are known. With
- * a [brewId] it is to correct that brew.
- */
-internal data class BrewSource(
-    val beanId: BeanId,
-    val bagId: BagId?,
-    val plan: BrewPlan? = null,
-    val brewId: BrewId? = null,
-)
-
 /** The form to log a brew from [source], or to correct one. */
 internal class LogBrewViewModel(
     private val source: BrewSource,
@@ -82,17 +68,11 @@ internal class LogBrewViewModel(
 
     /**
      * Loads what the form starts from when the screen starts collecting, so a load that failed for
-     * lack of a login is repeated after it. It has no stop timeout: a quick return with a new
-     * grinder must load it, and a loaded form is not loaded again anyway.
+     * lack of a login is repeated after it. A loaded form is not loaded again, except to find a
+     * grinder that was added.
      */
     val state: StateFlow<LogBrewUiState> =
-        mutableState
-            .onStart { load() }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(),
-                LogBrewUiState.Loading,
-            )
+        mutableState.onStart { load() }.stateWhileSubscribed(viewModelScope, LogBrewUiState.Loading)
 
     /** What is in the text fields. Typing in them changes the form in [state]. */
     val texts = LogBrewTexts()
@@ -153,9 +133,9 @@ internal class LogBrewViewModel(
 
     /** Gives the id to add a grinder with, by which this form recognises it afterwards. */
     fun startAddingGrinder(): UserGrinderId? {
-        edit { if (it.newGrinderId == null) it.copy(newGrinderId = newId()) else it }
+        edit { if (it.newGrinderId == null) it.copy(newGrinderId = UserGrinderId(newId())) else it }
         val content = mutableState.value as? LogBrewUiState.Content
-        return content?.form?.newGrinderId?.let(::UserGrinderId)
+        return content?.form?.newGrinderId
     }
 
     /** Loads the grinders again while the form stays, and chooses the new one if it is there. */
@@ -246,4 +226,4 @@ internal class LogBrewViewModel(
     }
 }
 
-private fun createAttempt() = SaveAttempt(newId(), Clock.System.now())
+private fun createAttempt() = SaveAttempt(BrewId(newId()), Clock.System.now())

@@ -18,6 +18,7 @@ import com.spiderbiggen.tazza.presentation.preview.completeBean
 import com.spiderbiggen.tazza.presentation.preview.sampleShop
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentSetOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -53,7 +54,7 @@ class ShopImportScreenTest {
 
     @Test
     fun `given a shop when shown then its coffees can be chosen`() = runComposeUiTest {
-        show(read.copy(chosen = setOf(completeBean.id)))
+        show(read.copy(chosen = persistentSetOf(completeBean.id)))
 
         onNodeWithText("This roaster is in the catalog. The beans are added to it.").assertExists()
         onNodeWithText("Choose all").performClick()

@@ -21,8 +21,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaTonalButton
+import com.spiderbiggen.tazza.domain.models.Gear
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
-import com.spiderbiggen.tazza.domain.usecases.Gear
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
 import com.spiderbiggen.tazza.presentation.components.LoadingState

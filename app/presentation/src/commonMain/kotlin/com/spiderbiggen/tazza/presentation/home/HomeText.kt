@@ -2,8 +2,8 @@ package com.spiderbiggen.tazza.presentation.home
 
 import androidx.compose.runtime.Composable
 import com.spiderbiggen.tazza.domain.models.BrewRating
-import com.spiderbiggen.tazza.domain.usecases.GrindSource
-import com.spiderbiggen.tazza.domain.usecases.StartingGrind
+import com.spiderbiggen.tazza.domain.models.GrindSource
+import com.spiderbiggen.tazza.domain.models.StartingGrind
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.home_grind_at_end
 import com.spiderbiggen.tazza.presentation.resources.home_grind_coarser

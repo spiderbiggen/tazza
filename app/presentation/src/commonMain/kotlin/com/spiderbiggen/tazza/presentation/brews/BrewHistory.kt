@@ -21,10 +21,10 @@ import androidx.compose.ui.semantics.semantics
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.RatingStars
 import com.spiderbiggen.tazza.design.components.TazzaCard
+import com.spiderbiggen.tazza.domain.models.BeanBrews
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.MethodId
-import com.spiderbiggen.tazza.domain.usecases.BeanBrews
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorText
@@ -34,7 +34,10 @@ import com.spiderbiggen.tazza.presentation.resources.brews_title
 import com.spiderbiggen.tazza.presentation.resources.loading
 import com.spiderbiggen.tazza.presentation.resources.open_brew
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import org.jetbrains.compose.resources.stringResource
 
 /** What the brew section of a bean shows. */
@@ -51,7 +54,7 @@ internal sealed interface BrewsUiState {
     data class Content(
         val brews: ImmutableList<Brew>,
         val nudge: GrindNudge? = null,
-        val methodNames: Map<MethodId, String> = emptyMap(),
+        val methodNames: ImmutableMap<MethodId, String> = persistentMapOf(),
     ) : BrewsUiState
 
     data class Error(val message: ErrorMessage) : BrewsUiState
@@ -59,7 +62,7 @@ internal sealed interface BrewsUiState {
 
 /** These brews as they are shown. */
 internal fun BeanBrews.toUiState() =
-    BrewsUiState.Content(brews.toImmutableList(), nudge, methodNames)
+    BrewsUiState.Content(brews.toImmutableList(), nudge, methodNames.toImmutableMap())
 
 /**
  * The brew section as items of a list that also shows the bean. A brew that is tapped is opened.

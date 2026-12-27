@@ -15,7 +15,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaCard
-import com.spiderbiggen.tazza.domain.usecases.BeanDetail
+import com.spiderbiggen.tazza.domain.models.BeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.beans.originText
 import com.spiderbiggen.tazza.presentation.components.DeleteButton

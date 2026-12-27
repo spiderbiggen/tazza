@@ -8,6 +8,7 @@ import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
@@ -113,7 +114,7 @@ internal class GrindSettingsViewModel(
         }
     }
 
-    private fun storedTexts(): Map<String, DialTexts>? = savedState.load(TYPED)
+    private fun storedTexts(): Map<MethodId, DialTexts>? = savedState.load(TYPED)
 
     private companion object {
         const val TYPED = "typed"

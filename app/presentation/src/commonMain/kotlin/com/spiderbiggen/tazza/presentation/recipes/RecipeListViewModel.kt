@@ -2,16 +2,15 @@ package com.spiderbiggen.tazza.presentation.recipes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spiderbiggen.tazza.domain.models.RecipeBook
 import com.spiderbiggen.tazza.domain.usecases.GetRecipeBook
-import com.spiderbiggen.tazza.domain.usecases.RecipeBook
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** What the list of recipes shows. */
@@ -29,7 +28,7 @@ internal class RecipeListViewModel(private val getBook: GetRecipeBook) : ViewMod
     val state: StateFlow<RecipeListUiState> =
         mutableState
             .onStart { load() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), RecipeListUiState.Loading)
+            .stateWhileSubscribed(viewModelScope, RecipeListUiState.Loading)
 
     private var loading: Job? = null
 

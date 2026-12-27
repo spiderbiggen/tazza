@@ -3,8 +3,6 @@ package com.spiderbiggen.tazza.presentation.recipes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
-import com.spiderbiggen.tazza.domain.models.BeanId
-import com.spiderbiggen.tazza.domain.models.BrewerModelId
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.presentation.brews.isOptionalTemperature
 import com.spiderbiggen.tazza.presentation.components.Halves
@@ -80,35 +78,32 @@ internal fun BasicFields(form: RecipeForm, enabled: Boolean) {
 @Composable
 internal fun PurposeFields(form: RecipeForm, enabled: Boolean) {
     val input = form.input
-    val beans = form.book.beanChoices(form.firstBean?.let(::BeanId))
+    val beans = form.book.beanChoices(form.firstBean)
     if (beans.isNotEmpty()) {
         val any = stringResource(Res.string.recipe_any_bean)
         Labelled(stringResource(Res.string.recipe_bean)) {
             Options(
                 listOf(null) + beans,
-                beans.find { it.id.value == input.beanId },
+                beans.find { it.id == input.beanId },
                 { it?.name ?: any },
                 enabled,
             ) {
-                form.chooseBean(it?.id?.value)
+                form.chooseBean(it?.id)
             }
         }
     }
     val brewers =
-        input
-            .method(form.book)
-            ?.let { form.book.brewerChoices(it, form.firstBrewer?.let(::BrewerModelId)) }
-            .orEmpty()
+        input.method(form.book)?.let { form.book.brewerChoices(it, form.firstBrewer) }.orEmpty()
     if (brewers.isNotEmpty()) {
         val any = stringResource(Res.string.recipe_any_brewer)
         Labelled(stringResource(Res.string.label_brewer)) {
             Options(
                 listOf(null) + brewers,
-                brewers.find { it.id.value == input.brewerId },
+                brewers.find { it.id == input.brewerId },
                 { it?.fullName ?: any },
                 enabled,
             ) {
-                form.chooseBrewer(it?.id?.value)
+                form.chooseBrewer(it?.id)
             }
         }
     }

@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.domain.usecases
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.BeanBrews
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId

@@ -2,11 +2,9 @@ package com.spiderbiggen.tazza.domain.usecases
 
 import arrow.core.Either
 import arrow.core.getOrElse
-import com.spiderbiggen.tazza.domain.models.BrewerModel
+import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
+import com.spiderbiggen.tazza.domain.models.Catalog
 import com.spiderbiggen.tazza.domain.models.DomainError
-import com.spiderbiggen.tazza.domain.models.FlavorTag
-import com.spiderbiggen.tazza.domain.models.GrinderModel
-import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
@@ -15,19 +13,6 @@ import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
-
-/**
- * Everything in the shared catalog, in the order the API returns it. [isIncomplete] is true when
- * the roasters, grinders or brewers could not be loaded, which are then empty.
- */
-data class Catalog(
-    val beans: List<BeanWithRoaster> = emptyList(),
-    val roasters: List<Roaster> = emptyList(),
-    val grinders: List<GrinderModel> = emptyList(),
-    val brewers: List<BrewerModel> = emptyList(),
-    val flavorTags: List<FlavorTag> = emptyList(),
-    val isIncomplete: Boolean = false,
-)
 
 /** Loads the shared catalog. Only a failure to load the beans is returned. */
 fun interface GetCatalog {

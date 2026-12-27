@@ -1,12 +1,15 @@
 package com.spiderbiggen.tazza.presentation.brews
 
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.MethodStart
+import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
-import com.spiderbiggen.tazza.domain.usecases.MethodStart
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.presentation.preview.completeBean
 import com.spiderbiggen.tazza.presentation.preview.espressoMethod
 import com.spiderbiggen.tazza.presentation.preview.kettle
@@ -29,8 +32,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class LogBrewFormTest {
-    private val attempt = SaveAttempt("id", Instant.parse("2026-12-22T08:00:00Z"))
-    private val required = LogBrewForm(grinderId = "one-dial", main = "14", dose = "18")
+    private val attempt = SaveAttempt(BrewId("id"), Instant.parse("2026-12-22T08:00:00Z"))
+    private val required = LogBrewForm(grinderId = oneDialGrinder.id, main = "14", dose = "18")
 
     @Test
     fun `given only the required fields when checked then the form can be saved`() {
@@ -66,11 +69,11 @@ class LogBrewFormTest {
     @Test
     fun `given a bag that is not offered when turned into a brew then it is left out`() {
         val start = sampleStart.copy(bags = listOf(openBag))
-        fun bagOf(id: String?) =
+        fun bagOf(id: BagId?) =
             required.copy(bagId = id).toBrew(completeBean.id, start, attempt)?.bagId
 
-        assertEquals(openBag.id, bagOf(openBag.id.value))
-        assertNull(bagOf("gone"))
+        assertEquals(openBag.id, bagOf(openBag.id))
+        assertNull(bagOf(BagId("gone")))
         assertNull(bagOf(null))
     }
 
@@ -79,7 +82,7 @@ class LogBrewFormTest {
         val invalid =
             listOf(
                 required.copy(grinderId = null),
-                required.copy(grinderId = "gone"),
+                required.copy(grinderId = UserGrinderId("gone")),
                 required.copy(main = ""),
                 required.copy(main = "0"),
                 required.copy(main = "61"),
@@ -109,7 +112,7 @@ class LogBrewFormTest {
     fun `given a selected grinder when started then its grind and dose are filled in`() {
         val form = LogBrewForm().startedFrom(sampleStart)
 
-        assertEquals(required.copy(isStarted = true, methodId = "espresso"), form)
+        assertEquals(required.copy(isStarted = true, methodId = espressoMethod.id), form)
         assertEquals(form.copy(dose = "17"), form.copy(dose = "17").startedFrom(sampleStart))
     }
 
@@ -118,7 +121,7 @@ class LogBrewFormTest {
         val start = twoGrindersStart.with(selectedGrinder = null)
 
         assertEquals(
-            LogBrewForm(isStarted = true, methodId = "espresso"),
+            LogBrewForm(isStarted = true, methodId = espressoMethod.id),
             LogBrewForm().startedFrom(start),
         )
     }
@@ -127,7 +130,7 @@ class LogBrewFormTest {
     fun `given another grinder when chosen then its grind replaces the old one`() {
         val form = required.withGrinder(twoDialGrinder, previous = oneDialGrinder)
 
-        assertEquals("two-dial", form.grinderId)
+        assertEquals(twoDialGrinder.id, form.grinderId)
         assertEquals(listOf("4", "7", "16"), listOf(form.main, form.fine, form.dose))
     }
 
@@ -205,12 +208,12 @@ class LogBrewFormTest {
     @Test
     fun `given another method when chosen then it brings its own values`() {
         val pourOver = brewed.methods.last()
-        val started = LogBrewForm().startedFrom(brewed).copy(yield = "36", recipeId = "r")
+        val started = LogBrewForm().startedFrom(brewed).copy(yield = "36", recipeId = RecipeId("r"))
 
         val form = started.withMethod(pourOver, brewed)
 
         assertEquals(listOf("40", "15"), listOf(form.main, form.dose))
-        assertEquals(kettle.brewer.id.value to null, form.brewerId to form.recipeId)
+        assertEquals(kettle.brewer.id to null, form.brewerId to form.recipeId)
         assertEquals("19", started.copy(dose = "19").withMethod(pourOver, brewed).dose)
         assertEquals(form, form.withMethod(pourOver, brewed))
         assertNull(form.toBrew(completeBean.id, brewed, attempt)?.yieldG)
@@ -236,7 +239,7 @@ class LogBrewFormTest {
 
     @Test
     fun `given a brewer without a temperature when turned into a brew then it is left out`() {
-        val form = required.copy(brewerId = ownBambino.brewer.id.value, temperature = "bad")
+        val form = required.copy(brewerId = ownBambino.brewer.id, temperature = "bad")
 
         assertTrue(form.canSave(brewed))
         assertNull(form.toBrew(completeBean.id, brewed, attempt)?.waterTempC)
@@ -244,10 +247,10 @@ class LogBrewFormTest {
 
     private val plan =
         BrewPlan(
-            pourOverMethod.id.value,
-            recipeId = "everyday",
+            pourOverMethod.id,
+            recipeId = RecipeId("everyday"),
             recipeName = "Everyday pour-over",
-            grinderId = oneDialGrinder.id.value,
+            grinderId = oneDialGrinder.id,
             main = 42.0,
             doseG = 15.5,
             targetG = 250.0,
@@ -282,16 +285,16 @@ class LogBrewFormTest {
             )
 
         assertEquals(
-            listOf("other", ownBambino.brewer.id.value),
+            listOf(other.brewer.id, ownBambino.brewer.id),
             listOf("other", "gone").map {
-                LogBrewForm().startedFrom(start, plan.copy(brewerId = it)).brewerId
+                LogBrewForm().startedFrom(start, plan.copy(brewerId = UserBrewerId(it))).brewerId
             },
         )
     }
 
     @Test
     fun `given a plan for espresso when started then its target is not taken as the yield`() {
-        val espresso = plan.copy(methodId = espressoMethod.id.value, grinderId = null, main = 14.0)
+        val espresso = plan.copy(methodId = espressoMethod.id, grinderId = null, main = 14.0)
 
         val form = LogBrewForm().startedFrom(brewed, espresso)
 

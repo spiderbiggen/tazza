@@ -31,7 +31,7 @@ impl CatalogKind {
 /// The user who added the row, or `None` if it is built in. Locks the row until the transaction
 /// ends, so call it inside a transaction before an edit that depends on who made the row or on
 /// [`is_used`]. [`Error::NotFound`] if the row does not exist or is deleted.
-#[instrument(name = "data.catalog.creator_for_update", skip(executor))]
+#[instrument(name = "data.catalog.creator_for_update", skip_all, fields(?kind, %id))]
 pub async fn creator_for_update<'e, E>(
     executor: E,
     kind: CatalogKind,
@@ -73,7 +73,7 @@ where
 /// Whether anything refers to the row, or with `besides` anything that is not of that user. Lock
 /// the row first, see [`creator_for_update`], so no reference can be added before the edit that
 /// depends on it.
-#[instrument(name = "data.catalog.is_used", skip(executor))]
+#[instrument(name = "data.catalog.is_used", skip_all, fields(?kind, %id, ?besides))]
 pub async fn is_used<'e, E>(
     executor: E,
     kind: CatalogKind,
@@ -88,7 +88,7 @@ where
 }
 
 /// Deletes the row. [`Error::NotFound`] if it does not exist or is deleted already.
-#[instrument(name = "data.catalog.delete", skip(executor))]
+#[instrument(name = "data.catalog.delete", skip_all, fields(?kind, %id))]
 pub async fn delete<'e, E>(executor: E, kind: CatalogKind, id: Uuid) -> Result<(), Error>
 where
     E: Executor<'e, Database = Postgres>,

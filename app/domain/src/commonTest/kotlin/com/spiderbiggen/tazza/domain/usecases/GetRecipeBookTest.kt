@@ -4,13 +4,16 @@ import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewerModel
 import com.spiderbiggen.tazza.domain.models.BrewerModelId
+import com.spiderbiggen.tazza.domain.models.Gear
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.OwnBrewer
 import com.spiderbiggen.tazza.domain.models.Recipe
 import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.TempControl
@@ -50,7 +53,7 @@ class GetRecipeBookTest {
     private val own = UserBrewer(UserBrewerId("u"), models.first().id)
 
     private val brewing =
-        GetHomeFromRepositories.Brewing(
+        Brewing(
             FakeBags(
                 listOf(
                         Bag(BagId("1"), BeanId("open"), weightG = 250.0),

@@ -6,18 +6,22 @@ import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FinerIs
+import com.spiderbiggen.tazza.domain.models.Gear
 import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
+import com.spiderbiggen.tazza.domain.models.Home
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.OwnGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
@@ -88,7 +92,7 @@ class GetHomeTest {
                 ) = Unit.right()
             }
         val brewing =
-            GetHomeFromRepositories.Brewing(
+            Brewing(
                 FakeBags(listOf(open, finished).right()),
                 object : BrewRepository {
                     override suspend fun getBrews(beanId: BeanId?) = brews.right()

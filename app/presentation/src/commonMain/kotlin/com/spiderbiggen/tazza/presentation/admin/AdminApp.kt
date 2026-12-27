@@ -113,7 +113,7 @@ private fun AdminNavigation(onLoggedOut: () -> Unit) {
 
 private fun catalogLinks(navigator: Navigator) =
     CatalogLinks(
-        onBeanClick = { navigator.open(CatalogKey, BeanFormKey(it.value)) },
+        onBeanClick = { navigator.open(CatalogKey, BeanFormKey(it)) },
         onAdd = { type, _ -> navigator.open(CatalogKey, addKey(type)) },
         onAddBag = null,
         onUnknownBarcode = { barcode, _ ->

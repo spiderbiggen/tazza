@@ -1,7 +1,11 @@
 package com.spiderbiggen.tazza.presentation.brews
 
 import com.spiderbiggen.tazza.domain.models.GrindSetting
-import com.spiderbiggen.tazza.domain.usecases.Recommendation
+import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.RecipeId
+import com.spiderbiggen.tazza.domain.models.Recommendation
+import com.spiderbiggen.tazza.domain.models.UserBrewerId
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import kotlinx.serialization.Serializable
 
 /**
@@ -11,17 +15,17 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 internal data class BrewPlan(
-    val methodId: String,
-    val recipeId: String? = null,
+    val methodId: MethodId,
+    val recipeId: RecipeId? = null,
     val recipeName: String? = null,
-    val grinderId: String? = null,
+    val grinderId: UserGrinderId? = null,
     val main: Double? = null,
     val fine: Double? = null,
     val doseG: Double? = null,
     val targetG: Double? = null,
     val waterTempC: Double? = null,
     val timeS: Double? = null,
-    val brewerId: String? = null,
+    val brewerId: UserBrewerId? = null,
 ) {
     val grind: GrindSetting?
         get() = main?.let { GrindSetting(it, fine) }
@@ -30,14 +34,14 @@ internal data class BrewPlan(
 /** The plan to brew this. */
 internal fun Recommendation.toPlan() =
     BrewPlan(
-        methodId = method.id.value,
-        recipeId = recipe?.id?.value,
+        methodId = method.id,
+        recipeId = recipe?.id,
         recipeName = recipe?.name,
-        grinderId = grinder?.grinder?.id?.value,
+        grinderId = grinder?.grinder?.id,
         main = grind?.setting?.main,
         fine = grind?.setting?.fine,
         doseG = recipe?.doseG,
         targetG = recipe?.targetG,
         waterTempC = waterTempC,
-        brewerId = brewer?.brewer?.id?.value,
+        brewerId = brewer?.brewer?.id,
     )

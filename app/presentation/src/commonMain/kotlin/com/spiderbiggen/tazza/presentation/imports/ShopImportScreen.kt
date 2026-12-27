@@ -62,6 +62,7 @@ import com.spiderbiggen.tazza.presentation.resources.import_other_show
 import com.spiderbiggen.tazza.presentation.resources.import_read
 import com.spiderbiggen.tazza.presentation.resources.import_title
 import com.spiderbiggen.tazza.presentation.resources.label_roaster
+import kotlinx.collections.immutable.persistentSetOf
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -266,7 +267,7 @@ private fun ProductRow(
 @PreviewFontScale
 @Composable
 private fun ShopImportPreview() {
-    val chosen = setOf(sampleShop.products.first().bean.id)
+    val chosen = persistentSetOf(sampleShop.products.first().bean.id)
     val state =
         ShopImportUiState(hasAddress = true, sampleShop, hasRoasterName = true, chosen = chosen)
     TazzaTheme {

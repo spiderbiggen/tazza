@@ -40,7 +40,7 @@ internal fun CatalogBeanRow(row: CatalogBean, actions: CatalogActions) {
     CatalogRow(
         name = bean.name,
         modifier =
-            Modifier.markShown(BeanDetailKey(bean.id.value)).clickable {
+            Modifier.markShown(BeanDetailKey(bean.id)).clickable {
                 actions.onBeanClick(bean.id)
             },
         facts = {

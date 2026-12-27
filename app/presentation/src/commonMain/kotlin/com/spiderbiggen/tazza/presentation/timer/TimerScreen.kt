@@ -28,7 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spiderbiggen.tazza.design.BrewAccent
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TimerRing
-import com.spiderbiggen.tazza.domain.usecases.Recommendation
+import com.spiderbiggen.tazza.domain.models.Recommendation
 import com.spiderbiggen.tazza.presentation.brews.BrewPlan
 import com.spiderbiggen.tazza.presentation.brews.formatDuration
 import com.spiderbiggen.tazza.presentation.brews.formatNumber

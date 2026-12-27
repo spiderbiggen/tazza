@@ -22,11 +22,11 @@ import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.toCorrect
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.preview.kettle
@@ -121,7 +121,7 @@ class LogBrewScreenTest {
 
             onNodeWithText("Roasted 10 Dec 2026 \u00B7 250 g").performClick().assertIsSelected()
             onNodeWithText("No roast date").performClick().assertIsSelected()
-            assertEquals("second", (state as LogBrewUiState.Content).form.bagId)
+            assertEquals(second.id, (state as LogBrewUiState.Content).form.bagId)
 
             onNodeWithText("No roast date").performClick()
             assertNull((state as LogBrewUiState.Content).form.bagId)
@@ -415,10 +415,10 @@ class LogBrewScreenTest {
                 )
             val form =
                 sampleForm.copy(
-                    grinderId = "sold",
-                    methodId = "own",
-                    bagId = "gone",
-                    brewerId = "broken",
+                    grinderId = UserGrinderId("sold"),
+                    methodId = MethodId("own"),
+                    bagId = BagId("gone"),
+                    brewerId = UserBrewerId("broken"),
                 )
             showForm(form, start = sampleStart.toCorrect(made))
 

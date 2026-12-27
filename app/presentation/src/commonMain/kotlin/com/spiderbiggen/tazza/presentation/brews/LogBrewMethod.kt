@@ -1,10 +1,10 @@
 package com.spiderbiggen.tazza.presentation.brews
 
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.MethodCategory
+import com.spiderbiggen.tazza.domain.models.MethodStart
+import com.spiderbiggen.tazza.domain.models.OwnBrewer
 import com.spiderbiggen.tazza.domain.models.TempControl
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
-import com.spiderbiggen.tazza.domain.usecases.MethodStart
-import com.spiderbiggen.tazza.domain.usecases.OwnBrewer
 
 /** Whether a yield is logged and not the water. */
 internal val MethodStart.isEspresso: Boolean
@@ -12,12 +12,12 @@ internal val MethodStart.isEspresso: Boolean
 
 /** The chosen method, or the probable one when it is no longer there. */
 internal fun LogBrewForm.method(start: BrewStart): MethodStart =
-    start.methods.find { it.method.id.value == methodId }
+    start.methods.find { it.method.id == methodId }
         ?: start.methods.first { it.method.id == start.selectedMethod }
 
 /** The chosen brewer, or null when none is chosen or it does not go with the method. */
 internal fun LogBrewForm.brewer(method: MethodStart): OwnBrewer? =
-    method.brewers.find { it.brewer.id.value == brewerId }
+    method.brewers.find { it.brewer.id == brewerId }
 
 /** Whether there is a temperature to log. */
 internal fun LogBrewForm.hasTemperature(method: MethodStart): Boolean =
@@ -39,9 +39,9 @@ internal fun LogBrewForm.withMethod(method: MethodStart, start: BrewStart): LogB
     val new = method.grinders.find { it.id == (old?.id ?: method.selectedGrinder) }
     val isDoseUntouched = dose == old?.doseG.toText()
     return copy(
-            methodId = method.method.id.value,
-            brewerId = method.selectedBrewer?.value,
-            grinderId = new?.id?.value,
+            methodId = method.method.id,
+            brewerId = method.selectedBrewer,
+            grinderId = new?.id,
             dose = if (isDoseUntouched) new?.doseG.toText() else dose,
             water = "",
             temperature = "",
@@ -55,11 +55,11 @@ internal fun LogBrewForm.withMethod(method: MethodStart, start: BrewStart): LogB
 internal fun LogBrewForm.withPlan(plan: BrewPlan, start: BrewStart): LogBrewForm {
     val planned = copy(methodId = plan.methodId)
     val method = planned.method(start)
-    val grinder = method.grinders.find { it.id.value == plan.grinderId }
-    val brewer = method.brewers.find { it.brewer.id.value == plan.brewerId }?.brewer?.id
+    val grinder = method.grinders.find { it.id == plan.grinderId }
+    val brewer = method.brewers.find { it.brewer.id == plan.brewerId }?.brewer?.id
     return planned.copy(
-        brewerId = (brewer ?: method.selectedBrewer)?.value,
-        grinderId = grinder?.id?.value,
+        brewerId = brewer ?: method.selectedBrewer,
+        grinderId = grinder?.id,
         main = plan.main.takeIf { grinder != null }.toText(),
         fine = plan.fine.takeIf { grinder != null }.toText(),
         dose = (plan.doseG ?: grinder?.doseG).toText(),

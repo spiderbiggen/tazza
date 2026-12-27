@@ -1,7 +1,7 @@
 package com.spiderbiggen.tazza.presentation.brews
 
 import com.spiderbiggen.tazza.domain.models.GrindSetting
-import com.spiderbiggen.tazza.domain.usecases.GrinderStart
+import com.spiderbiggen.tazza.domain.models.GrinderStart
 
 /**
  * The setting to suggest for the chosen [grinder], or null when it is the last used one or already

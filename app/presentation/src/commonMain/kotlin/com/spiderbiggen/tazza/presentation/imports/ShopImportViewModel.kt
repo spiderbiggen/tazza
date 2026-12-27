@@ -14,6 +14,8 @@ import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.afterLogin
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -75,7 +77,8 @@ internal class ShopImportViewModel(
         val product = state.value.products.find { it.bean.id == id } ?: return
         if (!state.value.canChoose(product)) return
         mutableState.update {
-            it.copy(chosen = if (id in it.chosen) it.chosen - id else it.chosen + id)
+            val chosen = if (id in it.chosen) it.chosen - id else it.chosen + id
+            it.copy(chosen = chosen.toImmutableSet())
         }
     }
 
@@ -83,7 +86,7 @@ internal class ShopImportViewModel(
     fun toggleAll() {
         if (!state.value.canEdit) return
         mutableState.update {
-            it.copy(chosen = if (it.chosen.containsAll(it.all)) emptySet() else it.all)
+            it.copy(chosen = if (it.chosen.containsAll(it.all)) persistentSetOf() else it.all)
         }
     }
 
@@ -93,7 +96,7 @@ internal class ShopImportViewModel(
         mutableState.update { old ->
             val new = old.copy(showsOther = !old.showsOther)
             val shown = new.products.map { it.bean.id }.toSet()
-            new.copy(chosen = new.chosen intersect shown)
+            new.copy(chosen = (new.chosen intersect shown).toImmutableSet())
         }
     }
 

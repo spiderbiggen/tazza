@@ -1,7 +1,7 @@
 package com.spiderbiggen.tazza.presentation.preview
 
+import com.spiderbiggen.tazza.domain.models.RecipeBook
 import com.spiderbiggen.tazza.domain.models.RecipeId
-import com.spiderbiggen.tazza.domain.usecases.RecipeBook
 
 /** The recipes of [sampleHome], and one of the user's own for a bean and a brewer. */
 internal val sampleBook: RecipeBook = run {

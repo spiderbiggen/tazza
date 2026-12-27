@@ -8,13 +8,13 @@ import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBrewRepository
@@ -72,7 +72,7 @@ class LogBrewViewModelTest {
             savedState,
         ) {
             attempts++
-            SaveAttempt("id-$attempts", Instant.fromEpochSeconds(attempts.toLong()))
+            SaveAttempt(BrewId("id-$attempts"), Instant.fromEpochSeconds(attempts.toLong()))
         }
 
     private fun TestScope.loaded() =
@@ -99,11 +99,11 @@ class LogBrewViewModelTest {
 
             val form =
                 LogBrewForm(
-                    "one-dial",
+                    UserGrinderId("one-dial"),
                     main = "14",
                     dose = "18",
                     isStarted = true,
-                    methodId = "espresso",
+                    methodId = espressoMethod.id,
                 )
             assertEquals(LogBrewUiState.Content(sampleStart, form), viewModel.state.value)
             assertTrue(viewModel.content.canSave)
@@ -124,9 +124,9 @@ class LogBrewViewModelTest {
     fun `given a plan when loaded and saved then the brew is the planned one`() = runTest {
         plan =
             BrewPlan(
-                "pour",
-                recipeId = "everyday",
-                grinderId = "one-dial",
+                MethodId("pour"),
+                recipeId = RecipeId("everyday"),
+                grinderId = UserGrinderId("one-dial"),
                 main = 42.0,
                 doseG = 15.0,
                 targetG = 250.0,
@@ -535,7 +535,7 @@ class LogBrewViewModelTest {
             val form = viewModel.content.form
             assertEquals("18", form.dose)
             assertEquals(
-                viewModel.content.start.methods.first().grinders.single().id.value,
+                viewModel.content.start.methods.first().grinders.single().id,
                 form.grinderId,
             )
             assertEquals("" to null, form.main to form.newGrinderId)
@@ -557,7 +557,7 @@ class LogBrewViewModelTest {
 
                 val form = viewModel.content.form
                 assertEquals(
-                    viewModel.content.start.methods.first().grinders.last().id.value,
+                    viewModel.content.start.methods.first().grinders.last().id,
                     form.grinderId,
                 )
                 assertEquals(listOf("", "17.5", "Fast"), listOf(form.main, form.dose, form.notes))
@@ -593,7 +593,7 @@ class LogBrewViewModelTest {
         advanceUntilIdle()
 
         assertEquals(null, viewModel.content.grinderError)
-        assertEquals(id?.value, viewModel.content.form.grinderId)
+        assertEquals(id, viewModel.content.form.grinderId)
         assertEquals("36", viewModel.content.form.yield)
     }
 
@@ -609,7 +609,7 @@ class LogBrewViewModelTest {
 
             val form = restored.content.form
             assertEquals(
-                listOf(id.value, "", "Fast"),
+                listOf(id, "", "Fast"),
                 listOf(form.grinderId, form.main, form.notes),
             )
             assertEquals(form, loaded().content.form)

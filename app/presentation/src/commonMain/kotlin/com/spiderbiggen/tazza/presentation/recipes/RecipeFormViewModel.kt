@@ -6,11 +6,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.DomainError
-import com.spiderbiggen.tazza.domain.models.RecipeId
+import com.spiderbiggen.tazza.domain.models.RecipeBook
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.usecases.GetRecipeBook
-import com.spiderbiggen.tazza.domain.usecases.RecipeBook
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
 import com.spiderbiggen.tazza.presentation.load
@@ -102,7 +101,7 @@ internal class RecipeFormViewModel(
     /** Deletes the stored recipe. */
     fun delete() {
         val content = mutableState.value as? RecipeFormUiState.Content ?: return
-        if (!key.isNew) send(content) { recipes.deleteRecipe(RecipeId(key.id)) }
+        if (!key.isNew) send(content) { recipes.deleteRecipe(key.id) }
     }
 
     private fun send(
@@ -119,11 +118,11 @@ internal class RecipeFormViewModel(
 
     /** What the form starts with, or null when the recipe is gone. */
     private fun RecipeBook.startInput(): RecipeInput? {
-        val source = recipes.find { it.id.value == (key.copyOf ?: key.id) }
+        val source = recipes.find { it.id == (key.copyOf ?: key.id) }
         return when {
             source != null -> source.toInput().copy(isPublic = !key.isNew && source.isPublic)
             key.isNew && key.copyOf == null ->
-                RecipeInput(methodId = key.methodId ?: methods.firstOrNull()?.id?.value)
+                RecipeInput(methodId = key.methodId ?: methods.firstOrNull()?.id)
             else -> null
         }
     }

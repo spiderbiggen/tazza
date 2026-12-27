@@ -3,39 +3,17 @@ package com.spiderbiggen.tazza.domain.usecases
 import arrow.core.Either
 import arrow.core.raise.either
 import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.domain.models.BagOverview
+import com.spiderbiggen.tazza.domain.models.Bags
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.FinishedBean
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
-import kotlin.math.roundToInt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-
-/** A [bag] with its bean, what is left of it, and how many brews it gave with which [scores]. */
-data class BagOverview(
-    val bag: Bag,
-    val bean: BeanWithRoaster,
-    val gramsLeft: Double?,
-    val brewCount: Int,
-    val scores: List<Int>,
-) {
-    val averageScore: Int?
-        get() = averageScore(scores)
-}
-
-/** The finished [bags] of one bean, of which there is at least one. */
-data class FinishedBean(val bean: BeanWithRoaster, val bags: List<BagOverview>) {
-    val brewCount: Int
-        get() = bags.sumOf { it.brewCount }
-
-    /** The average over all brews, so a bag with more brews counts for more. */
-    val averageScore: Int?
-        get() = averageScore(bags.flatMap { it.scores })
-}
-
-/** The user's bags: each open one, and the finished ones per bean. */
-data class Bags(val open: List<BagOverview>, val finished: List<FinishedBean>)
 
 /** Loads the user's bags with what follows from the brews from them. */
 fun interface GetBags {
@@ -81,6 +59,3 @@ internal fun overviews(
         )
     }
 }
-
-private fun averageScore(scores: List<Int>): Int? =
-    if (scores.isEmpty()) null else scores.average().roundToInt()

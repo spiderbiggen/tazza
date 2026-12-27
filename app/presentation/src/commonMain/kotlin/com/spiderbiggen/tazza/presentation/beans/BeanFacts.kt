@@ -17,8 +17,8 @@ import androidx.compose.ui.unit.dp
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.RoastMeter
 import com.spiderbiggen.tazza.design.components.TazzaTag
+import com.spiderbiggen.tazza.domain.models.BeanDetail
 import com.spiderbiggen.tazza.domain.models.RoastLevel
-import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.presentation.components.Fact
 import com.spiderbiggen.tazza.presentation.mapping.toRoastShade
 import com.spiderbiggen.tazza.presentation.photos.BeanPicture

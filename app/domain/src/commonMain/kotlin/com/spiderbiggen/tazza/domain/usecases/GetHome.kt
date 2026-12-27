@@ -2,37 +2,13 @@ package com.spiderbiggen.tazza.domain.usecases
 
 import arrow.core.Either
 import arrow.core.raise.either
-import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.DomainError
-import com.spiderbiggen.tazza.domain.models.GrindReference
-import com.spiderbiggen.tazza.domain.models.Method
-import com.spiderbiggen.tazza.domain.models.Recipe
-import com.spiderbiggen.tazza.domain.models.UserGrinderId
-import com.spiderbiggen.tazza.domain.repositories.BagRepository
-import com.spiderbiggen.tazza.domain.repositories.BrewRepository
+import com.spiderbiggen.tazza.domain.models.Home
+import com.spiderbiggen.tazza.domain.models.RecentBrew
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
-import com.spiderbiggen.tazza.domain.repositories.MethodRepository
-import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-
-/** A [brew] with the names to show for it. The method's is null when it was deleted. */
-data class RecentBrew(val brew: Brew, val beanName: String, val methodName: String?)
-
-/**
- * All that is needed to say what to brew and how, see [recommend]. [bags] are the open ones,
- * [methods] the built-in ones and then the user's own, and [brews] all of the user's, newest first.
- */
-data class Home(
-    val bags: List<BagOverview>,
-    val methods: List<Method>,
-    val gear: Gear,
-    val recent: List<RecentBrew> = emptyList(),
-    val brews: List<Brew> = emptyList(),
-    val recipes: List<Recipe> = emptyList(),
-    val references: Map<UserGrinderId, List<GrindReference>> = emptyMap(),
-)
 
 /** Loads the [Home] of the logged-in user. */
 fun interface GetHome {
@@ -46,14 +22,6 @@ class GetHomeFromRepositories(
     private val getBeans: GetBeans,
     private val getGear: GetGear,
 ) : GetHome {
-    /** The repositories with what the user brews. */
-    class Brewing(
-        val bags: BagRepository,
-        val brews: BrewRepository,
-        val methods: MethodRepository,
-        val recipes: RecipeRepository,
-    )
-
     override suspend fun invoke(): Either<DomainError, Home> = coroutineScope {
         val bags = async { brewing.bags.getBags() }
         val brews = async { brewing.brews.getBrews() }

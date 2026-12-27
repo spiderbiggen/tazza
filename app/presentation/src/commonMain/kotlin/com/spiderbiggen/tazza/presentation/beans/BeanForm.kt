@@ -6,9 +6,14 @@ import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.presentation.PersistentSetSerializer
 import com.spiderbiggen.tazza.presentation.components.commaSeparated
 import com.spiderbiggen.tazza.presentation.components.trimmedOrNull
 import com.spiderbiggen.tazza.presentation.photos.PhotoForm
+import com.spiderbiggen.tazza.presentation.toggle
+import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.Serializable
 
 /**
@@ -29,7 +34,8 @@ internal data class BeanForm(
     val process: String = "",
     val variety: String = "",
     val roastLevel: RoastLevel? = null,
-    val flavorTags: Set<String> = emptySet(),
+    @Serializable(with = PersistentSetSerializer::class)
+    val flavorTags: PersistentSet<FlavorTagId> = persistentSetOf(),
     val flavorNotes: String = "",
     val isBlend: Boolean = false,
     val barcode: String = "",
@@ -40,10 +46,10 @@ internal data class BeanForm(
 )
 
 /** A roaster the user chose by [name]. Its [id] is null when it has to be added. */
-@Serializable internal data class RoasterChoice(val name: String, val id: String?)
+@Serializable internal data class RoasterChoice(val name: String, val id: RoasterId?)
 
 /** The ids for the bean and a new roaster, the same on every attempt to save them. */
-@Serializable internal data class NewBeanIds(val bean: String, val roaster: String)
+@Serializable internal data class NewBeanIds(val bean: BeanId, val roaster: RoasterId)
 
 /** What to offer for the typed roaster: [existing] ones, and adding it when [canAdd]. */
 internal data class RoasterSuggestions(val existing: List<Roaster>, val canAdd: Boolean)
@@ -65,7 +71,7 @@ internal fun BeanForm.withRoaster(choice: RoasterChoice): BeanForm =
 
 /** Adds or removes the flavour tag with this [id]. */
 internal fun BeanForm.toggleTag(id: FlavorTagId): BeanForm =
-    copy(flavorTags = if (id.value in flavorTags) flavorTags - id.value else flavorTags + id.value)
+    copy(flavorTags = flavorTags.toggle(id))
 
 /** Matches what is typed against [roasters], with an equal name first. */
 internal fun BeanForm.roasterSuggestions(roasters: List<Roaster>): RoasterSuggestions {
@@ -81,15 +87,15 @@ internal fun BeanForm.roasterSuggestions(roasters: List<Roaster>): RoasterSugges
 /** The bean to store under these [ids]. The id of a new roaster is not in it yet. */
 internal fun BeanForm.toBean(ids: NewBeanIds): Bean =
     Bean(
-        id = BeanId(ids.bean),
-        roasterId = chosenRoaster?.id?.let(::RoasterId),
+        id = ids.bean,
+        roasterId = chosenRoaster?.id,
         name = name.trim(),
         originCountry = origin.trimmedOrNull(),
         process = process.trimmedOrNull(),
         variety = variety.trimmedOrNull(),
         roastLevel = roastLevel,
         flavorNotes = flavorNotes.commaSeparated(),
-        flavorTags = flavorTags.map(::FlavorTagId),
+        flavorTags = flavorTags.toList(),
         isBlend = isBlend,
         barcode = barcode.trimmedOrNull(),
         otherRoastLevel = otherRoastLevel,
@@ -101,12 +107,12 @@ internal fun Bean.toForm(roasterName: String?): BeanForm =
     BeanForm(
         name = name,
         roaster = roasterName.orEmpty(),
-        lastChoice = roasterName?.let { RoasterChoice(it, roasterId?.value) },
+        lastChoice = roasterName?.let { RoasterChoice(it, roasterId) },
         origin = originCountry.orEmpty(),
         process = process.orEmpty(),
         variety = variety.orEmpty(),
         roastLevel = roastLevel,
-        flavorTags = flavorTags.map { it.value }.toSet(),
+        flavorTags = flavorTags.toPersistentSet(),
         flavorNotes = flavorNotes.joinToString(", "),
         isBlend = isBlend,
         barcode = barcode.orEmpty(),
@@ -119,6 +125,6 @@ internal fun Bean.toForm(roasterName: String?): BeanForm =
 internal fun BeanForm.toNewRoaster(ids: NewBeanIds): Roaster? =
     chosenRoaster
         ?.takeIf { it.id == null }
-        ?.let { Roaster(RoasterId(ids.roaster), it.name, country = null, website = null) }
+        ?.let { Roaster(ids.roaster, it.name, country = null, website = null) }
 
 private const val MAX_SUGGESTIONS = 5

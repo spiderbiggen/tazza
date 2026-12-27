@@ -1,8 +1,22 @@
 package com.spiderbiggen.tazza.presentation.brews
 
+import com.spiderbiggen.tazza.domain.models.BagId
+import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
+import com.spiderbiggen.tazza.domain.models.BrewId
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.toCorrect
+
+/**
+ * The bean to log a brew with, and the bag it is from and the [plan] for it if they are known. With
+ * a [brewId] it is to correct that brew.
+ */
+internal data class BrewSource(
+    val beanId: BeanId,
+    val bagId: BagId?,
+    val plan: BrewPlan? = null,
+    val brewId: BrewId? = null,
+)
 
 /** What the form for [source] starts from, or null when the brew to correct is gone. */
 internal fun BrewStart.forSource(source: BrewSource): BrewStart? =
@@ -21,7 +35,7 @@ private fun LogBrewForm.startedFrom(brew: Brew): LogBrewForm =
     if (isStarted) this
     else
         LogBrewForm(
-            grinderId = brew.grinderId.value,
+            grinderId = brew.grinderId,
             main = brew.grind.main.toText(),
             fine = brew.grind.fine.toText(),
             dose = brew.doseG.toText(),
@@ -32,11 +46,11 @@ private fun LogBrewForm.startedFrom(brew: Brew): LogBrewForm =
             tasteTags = brew.tasteTags.joinToString(", "),
             notes = brew.notes.orEmpty(),
             isStarted = true,
-            attempt = SaveAttempt(brew.id.value, brew.brewedAt),
-            bagId = brew.bagId?.value,
-            methodId = brew.methodId.value,
-            brewerId = brew.brewerId?.value,
+            attempt = SaveAttempt(brew.id, brew.brewedAt),
+            bagId = brew.bagId,
+            methodId = brew.methodId,
+            brewerId = brew.brewerId,
             water = brew.waterG.toText(),
             temperature = brew.waterTempC.toText(),
-            recipeId = brew.recipeId?.value,
+            recipeId = brew.recipeId,
         )

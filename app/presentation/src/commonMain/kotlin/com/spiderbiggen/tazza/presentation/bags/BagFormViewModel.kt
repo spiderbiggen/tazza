@@ -10,26 +10,25 @@ import arrow.core.raise.either
 import arrow.core.raise.ensureNotNull
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
+import com.spiderbiggen.tazza.domain.models.BeanDetail
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
-import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.afterLogin
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.newId
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -98,9 +97,7 @@ internal class BagFormViewModel(
      * Loads when the screen starts collecting, to repeat a load that failed for lack of a login.
      */
     val state: StateFlow<BagFormUiState> =
-        mutableState
-            .onStart { load() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), BagFormUiState.Loading)
+        mutableState.onStart { load() }.stateWhileSubscribed(viewModelScope, BagFormUiState.Loading)
 
     /** What the user types. Typing in it changes the form in [state]. */
     val texts = BagFormTexts()

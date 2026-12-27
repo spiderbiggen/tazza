@@ -1,10 +1,10 @@
 package com.spiderbiggen.tazza.presentation.preview
 
 import com.spiderbiggen.tazza.domain.models.Bean
+import com.spiderbiggen.tazza.domain.models.BeanDetail
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
 import com.spiderbiggen.tazza.domain.models.RoastLevel
-import com.spiderbiggen.tazza.domain.usecases.BeanDetail
-import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
 
 /** A bean with nothing but a name. */
 internal val nameOnlyBean =

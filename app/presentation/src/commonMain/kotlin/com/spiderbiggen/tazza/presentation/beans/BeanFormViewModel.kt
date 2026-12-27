@@ -10,6 +10,7 @@ import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.Origin
 import com.spiderbiggen.tazza.domain.models.Roaster
+import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.OriginRepository
@@ -82,9 +83,11 @@ internal class BeanFormViewModel(
     private val choices: BeanChoices,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
-    private val newIds: () -> NewBeanIds = { NewBeanIds(key.id ?: newId(), newId()) },
+    private val newIds: () -> NewBeanIds = {
+        NewBeanIds(key.id ?: BeanId(newId()), RoasterId(newId()))
+    },
 ) : ViewModel() {
-    private val id = key.id?.let(::BeanId)
+    private val id = key.id
     private val mutableState =
         MutableStateFlow(
             BeanFormUiState(
@@ -167,7 +170,7 @@ internal class BeanFormViewModel(
         val ids = state.value.form.ids ?: newIds()
         val form = state.value.form.copy(ids = ids)
         keep(form)
-        send({ store.save(form, ids) }) { it.copy(savedBean = BeanId(ids.bean)) }
+        send({ store.save(form, ids) }) { it.copy(savedBean = ids.bean) }
     }
 
     /** Deletes the existing bean. */

@@ -2,6 +2,12 @@ package com.spiderbiggen.tazza.presentation.navigation
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
+import com.spiderbiggen.tazza.domain.models.BagId
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BrewId
+import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.RecipeId
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.presentation.brews.BrewPlan
 import com.spiderbiggen.tazza.presentation.catalog.CatalogKind
 import com.spiderbiggen.tazza.presentation.gear.GearKind
@@ -18,7 +24,7 @@ import kotlinx.serialization.modules.subclass
 @Serializable internal data object CatalogKey : NavKey
 
 /** The detail screen of the bean with this [id]. */
-@Serializable internal data class BeanDetailKey(val id: String) : NavKey
+@Serializable internal data class BeanDetailKey(val id: BeanId) : NavKey
 
 /**
  * The form to log a brew with the bean with this [beanId], from the bag with this [bagId]. It
@@ -26,30 +32,30 @@ import kotlinx.serialization.modules.subclass
  */
 @Serializable
 internal data class LogBrewKey(
-    val beanId: String,
-    val bagId: String? = null,
+    val beanId: BeanId,
+    val bagId: BagId? = null,
     val plan: BrewPlan? = null,
-    val brewId: String? = null,
+    val brewId: BrewId? = null,
 ) : NavKey
 
 /** What was logged of the brew with this [brewId], which is of the bean with this [beanId]. */
-@Serializable internal data class BrewDetailKey(val beanId: String, val brewId: String) : NavKey
+@Serializable internal data class BrewDetailKey(val beanId: BeanId, val brewId: BrewId) : NavKey
 
 /** The timer for [setup], with the bean and bag that the brew is logged for. */
 @Serializable
-internal data class TimerKey(val beanId: String, val bagId: String, val setup: TimerSetup) : NavKey
+internal data class TimerKey(val beanId: BeanId, val bagId: BagId, val setup: TimerSetup) : NavKey
 
 /** The user's own bags. */
 @Serializable internal data object BagListKey : NavKey
 
 /** The screen of the bag with this [id]. */
-@Serializable internal data class BagDetailKey(val id: String) : NavKey
+@Serializable internal data class BagDetailKey(val id: BagId) : NavKey
 
 /** The choice of the bean to add a bag of. */
 @Serializable internal data object ChooseBeanKey : NavKey
 
 /** The form for a new bag of the bean with this [beanId], or to correct the one with [bagId]. */
-@Serializable internal data class BagFormKey(val beanId: String, val bagId: String? = null) : NavKey
+@Serializable internal data class BagFormKey(val beanId: BeanId, val bagId: BagId? = null) : NavKey
 
 /** The login of the user, with the export and the logout. */
 @Serializable internal data object AccountKey : NavKey
@@ -71,7 +77,7 @@ internal data class CatalogFormKey(val kind: CatalogKind, val id: String, val is
  */
 @Serializable
 internal data class BeanFormKey(
-    val id: String? = null,
+    val id: BeanId? = null,
     val barcode: String? = null,
     val name: String? = null,
 ) : NavKey
@@ -92,7 +98,7 @@ internal data class GearFormKey(
 ) : NavKey
 
 /** The usual settings of the user's grinder with this [id]. */
-@Serializable internal data class GrindSettingsKey(val id: String) : NavKey
+@Serializable internal data class GrindSettingsKey(val id: UserGrinderId) : NavKey
 
 /** The user's own recipes and the built-in ones. */
 @Serializable internal data object RecipeListKey : NavKey
@@ -103,14 +109,14 @@ internal data class GearFormKey(
  */
 @Serializable
 internal data class RecipeFormKey(
-    val id: String,
+    val id: RecipeId,
     val isNew: Boolean,
-    val copyOf: String? = null,
-    val methodId: String? = null,
+    val copyOf: RecipeId? = null,
+    val methodId: MethodId? = null,
 ) : NavKey
 
 /** The form for the user's own brew method with this [id], which [isNew] or exists. */
-@Serializable internal data class MethodFormKey(val id: String, val isNew: Boolean) : NavKey
+@Serializable internal data class MethodFormKey(val id: MethodId, val isNew: Boolean) : NavKey
 
 /**
  * The login screen. After a login it makes place for [continueTo], or for the screen below it when
