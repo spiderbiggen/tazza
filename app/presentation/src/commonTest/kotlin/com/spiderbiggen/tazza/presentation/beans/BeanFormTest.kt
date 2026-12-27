@@ -16,7 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BeanFormTest {
-    private val ids = NewBeanIds("bean", "roaster")
+    private val ids = NewBeanIds(BeanId("bean"), RoasterId("roaster"))
     private val named = BeanForm(name = "Gesha")
 
     private fun typed(roaster: String) =
@@ -98,7 +98,7 @@ class BeanFormTest {
 
     @Test
     fun `given a chosen roaster when its text is changed then it is no longer chosen`() {
-        val chosen = named.withRoaster(RoasterChoice(kilnRoaster.name, kilnRoaster.id.value))
+        val chosen = named.withRoaster(RoasterChoice(kilnRoaster.name, kilnRoaster.id))
         assertTrue(chosen.canSave)
         assertEquals(kilnRoaster.id, chosen.toBean(ids).roasterId)
 
@@ -120,7 +120,7 @@ class BeanFormTest {
     fun `given a flavour tag when toggled twice then it is gone again`() {
         val once = named.toggleTag(FlavorTagId("fruity"))
 
-        assertEquals(setOf("fruity"), once.flavorTags)
+        assertEquals(setOf(FlavorTagId("fruity")), once.flavorTags)
         assertEquals(named, once.toggleTag(FlavorTagId("fruity")))
     }
 }

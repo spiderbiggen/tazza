@@ -301,14 +301,14 @@ class CatalogScreenTest {
             onNode(hasText("Fruity") and hasClickAction()).performClick()
             onNodeWithText("Flavour: Fruity").assertExists()
             onNode(hasText("Floral") and hasClickAction()).performClick()
-            assertEquals(setOf("a", "b"), selection.flavorTags)
+            assertEquals(setOf(FlavorTagId("a"), FlavorTagId("b")), selection.flavorTags)
             onNodeWithText("Flavour: Fruity +1").assertExists()
             onNode(hasText("Fruity") and hasClickAction()).performClick()
             onNodeWithText("Show 3 beans").performClick()
             waitForIdle()
 
             onNodeWithText("Show 3 beans").assertDoesNotExist()
-            assertEquals(setOf("b"), selection.flavorTags)
+            assertEquals(setOf(FlavorTagId("b")), selection.flavorTags)
         }
 
     @Test

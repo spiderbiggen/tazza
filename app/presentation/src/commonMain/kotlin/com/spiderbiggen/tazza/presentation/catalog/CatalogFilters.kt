@@ -130,7 +130,7 @@ private fun BeanFilterKind.valueText(
         BeanFilterKind.Origin -> selection.origin?.label()
         BeanFilterKind.Process -> selection.process
         BeanFilterKind.Flavour -> {
-            val names = options.flavorTags.filter { it.id.value in selection.flavorTags }
+            val names = options.flavorTags.filter { it.id in selection.flavorTags }
             val first = names.firstOrNull()?.name
             if (first == null || names.size == 1) first
             else stringResource(Res.string.catalog_filter_values, first, names.size - 1)

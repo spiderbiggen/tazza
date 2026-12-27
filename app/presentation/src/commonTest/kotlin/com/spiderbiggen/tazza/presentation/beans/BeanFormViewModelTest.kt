@@ -6,6 +6,7 @@ import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.ImageId
+import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetailFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.SaveBeanToRepositories
 import com.spiderbiggen.tazza.presentation.ErrorMessage
@@ -72,7 +73,7 @@ class BeanFormViewModelTest {
             savedState,
         ) {
             idsMade++
-            NewBeanIds(id?.value ?: "bean-$idsMade", "roaster-$idsMade")
+            NewBeanIds(id ?: BeanId("bean-$idsMade"), RoasterId("roaster-$idsMade"))
         }
 
     private fun TestScope.named() =

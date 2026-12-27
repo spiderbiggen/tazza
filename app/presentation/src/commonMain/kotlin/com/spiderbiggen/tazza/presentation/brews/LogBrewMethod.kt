@@ -12,12 +12,12 @@ internal val MethodStart.isEspresso: Boolean
 
 /** The chosen method, or the probable one when it is no longer there. */
 internal fun LogBrewForm.method(start: BrewStart): MethodStart =
-    start.methods.find { it.method.id.value == methodId }
+    start.methods.find { it.method.id == methodId }
         ?: start.methods.first { it.method.id == start.selectedMethod }
 
 /** The chosen brewer, or null when none is chosen or it does not go with the method. */
 internal fun LogBrewForm.brewer(method: MethodStart): OwnBrewer? =
-    method.brewers.find { it.brewer.id.value == brewerId }
+    method.brewers.find { it.brewer.id == brewerId }
 
 /** Whether there is a temperature to log. */
 internal fun LogBrewForm.hasTemperature(method: MethodStart): Boolean =
@@ -39,9 +39,9 @@ internal fun LogBrewForm.withMethod(method: MethodStart, start: BrewStart): LogB
     val new = method.grinders.find { it.id == (old?.id ?: method.selectedGrinder) }
     val isDoseUntouched = dose == old?.doseG.toText()
     return copy(
-            methodId = method.method.id.value,
-            brewerId = method.selectedBrewer?.value,
-            grinderId = new?.id?.value,
+            methodId = method.method.id,
+            brewerId = method.selectedBrewer,
+            grinderId = new?.id,
             dose = if (isDoseUntouched) new?.doseG.toText() else dose,
             water = "",
             temperature = "",
@@ -53,20 +53,20 @@ internal fun LogBrewForm.withMethod(method: MethodStart, start: BrewStart): LogB
 
 /** Fills in what the user was going to brew. The yield is a result, so it stays empty. */
 internal fun LogBrewForm.withPlan(plan: BrewPlan, start: BrewStart): LogBrewForm {
-    val planned = copy(methodId = plan.methodId.value)
+    val planned = copy(methodId = plan.methodId)
     val method = planned.method(start)
     val grinder = method.grinders.find { it.id == plan.grinderId }
     val brewer = method.brewers.find { it.brewer.id == plan.brewerId }?.brewer?.id
     return planned.copy(
-        brewerId = (brewer ?: method.selectedBrewer)?.value,
-        grinderId = grinder?.id?.value,
+        brewerId = brewer ?: method.selectedBrewer,
+        grinderId = grinder?.id,
         main = plan.main.takeIf { grinder != null }.toText(),
         fine = plan.fine.takeIf { grinder != null }.toText(),
         dose = (plan.doseG ?: grinder?.doseG).toText(),
         water = plan.targetG.takeUnless { method.isEspresso }.toText(),
         temperature = plan.waterTempC.toText(),
         time = plan.timeS.toText(),
-        recipeId = plan.recipeId?.value,
+        recipeId = plan.recipeId,
         recipeName = plan.recipeName,
     )
 }

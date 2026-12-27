@@ -21,14 +21,14 @@ import kotlinx.serialization.Serializable
 internal data class DialTexts(
     val main: String,
     val fine: String = "",
-    val offsets: Map<String, Double> = emptyMap(),
+    val offsets: Map<BeanId, Double> = emptyMap(),
 )
 
 private fun GrindSetting.toTexts(offsets: Map<BeanId, Double> = emptyMap()) =
     DialTexts(
         formatNumber(main),
         fine?.let(::formatNumber).orEmpty(),
-        offsets.mapKeys { it.key.value },
+        offsets,
     )
 
 /** The usual setting for the method of [grind], which starts with [typed]: null when not set. */
@@ -78,13 +78,10 @@ internal class UsualGrindField(
 
     /** The setting with the offsets, or null when it is not set or wrong. */
     val usual: UsualGrind?
-        get() =
-            setting
-                ?.takeIf { isSet }
-                ?.let { UsualGrind(it, offsets.mapKeys { (bean) -> BeanId(bean) }) }
+        get() = setting?.takeIf { isSet }?.let { UsualGrind(it, offsets) }
 
     /** How far [bean] is from the setting. */
-    fun offset(bean: BeanId): Double = offsets[bean.value] ?: 0.0
+    fun offset(bean: BeanId): Double = offsets[bean] ?: 0.0
 
     /** The offset one [step] of the dial that a nudge moves further, or null past its end. */
     fun nextOffset(bean: BeanId, step: Int): Double? {
@@ -96,7 +93,7 @@ internal class UsualGrindField(
     }
 
     fun setOffset(bean: BeanId, offset: Double) {
-        offsets = if (offset == 0.0) offsets - bean.value else offsets + (bean.value to offset)
+        offsets = if (offset == 0.0) offsets - bean else offsets + (bean to offset)
     }
 }
 
@@ -104,7 +101,7 @@ internal class UsualGrindField(
 @Stable
 internal class GrindSettingsForm(
     val settings: GrindSettings,
-    typed: Map<String, DialTexts>? = null,
+    typed: Map<MethodId, DialTexts>? = null,
 ) {
     val fields: List<UsualGrindField> =
         settings.methods.map {
@@ -112,7 +109,7 @@ internal class GrindSettingsForm(
             UsualGrindField(
                 it,
                 settings,
-                if (typed == null) stored else typed[it.method.id.value],
+                if (typed == null) stored else typed[it.method.id],
             )
         }
 
@@ -120,9 +117,9 @@ internal class GrindSettingsForm(
         get() = fields.all { it.isValid }
 
     /** What was typed, by the id of the method. */
-    val typed: Map<String, DialTexts>
+    val typed: Map<MethodId, DialTexts>
         get() = buildMap {
-            fields.forEach { field -> field.typed?.let { put(field.grind.method.id.value, it) } }
+            fields.forEach { field -> field.typed?.let { put(field.grind.method.id, it) } }
         }
 
     val usual: Map<MethodId, UsualGrind>

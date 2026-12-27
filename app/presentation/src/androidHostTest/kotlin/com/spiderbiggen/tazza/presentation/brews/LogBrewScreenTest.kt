@@ -121,7 +121,7 @@ class LogBrewScreenTest {
 
             onNodeWithText("Roasted 10 Dec 2026 \u00B7 250 g").performClick().assertIsSelected()
             onNodeWithText("No roast date").performClick().assertIsSelected()
-            assertEquals("second", (state as LogBrewUiState.Content).form.bagId)
+            assertEquals(second.id, (state as LogBrewUiState.Content).form.bagId)
 
             onNodeWithText("No roast date").performClick()
             assertNull((state as LogBrewUiState.Content).form.bagId)
@@ -415,10 +415,10 @@ class LogBrewScreenTest {
                 )
             val form =
                 sampleForm.copy(
-                    grinderId = "sold",
-                    methodId = "own",
-                    bagId = "gone",
-                    brewerId = "broken",
+                    grinderId = UserGrinderId("sold"),
+                    methodId = MethodId("own"),
+                    bagId = BagId("gone"),
+                    brewerId = UserBrewerId("broken"),
                 )
             showForm(form, start = sampleStart.toCorrect(made))
 

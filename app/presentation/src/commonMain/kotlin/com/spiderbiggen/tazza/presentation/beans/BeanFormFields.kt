@@ -72,7 +72,7 @@ private fun RoasterOptions(
     onChoose: (RoasterChoice) -> Unit,
 ) {
     Suggestions(suggestions.existing, { it.name }, enabled) {
-        onChoose(RoasterChoice(it.name, it.id.value))
+        onChoose(RoasterChoice(it.name, it.id))
     }
     if (suggestions.canAdd) {
         val name = form.roaster.trim()
@@ -150,7 +150,7 @@ internal fun FlavorTagsField(state: BeanFormUiState, actions: BeanFormActions) {
                 ChipRow {
                     tags.items.forEach { tag ->
                         TazzaFilterChip(
-                            selected = tag.id.value in state.form.flavorTags,
+                            selected = tag.id in state.form.flavorTags,
                             onClick = { actions.onEdit { it.toggleTag(tag.id) } },
                             label = tag.name,
                             enabled = state.canEdit,

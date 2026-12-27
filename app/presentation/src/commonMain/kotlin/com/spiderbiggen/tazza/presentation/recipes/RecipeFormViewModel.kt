@@ -94,7 +94,7 @@ internal class RecipeFormViewModel(
     /** Stores the recipe, unless something in it is missing or wrong. */
     fun save() {
         val content = mutableState.value as? RecipeFormUiState.Content ?: return
-        val recipe = content.form.input.toRecipe(key.id.value, content.form.book, now())
+        val recipe = content.form.input.toRecipe(key.id, content.form.book, now())
         if (recipe != null) send(content) { recipes.saveRecipe(recipe) }
     }
 

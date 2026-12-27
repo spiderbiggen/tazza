@@ -15,18 +15,16 @@ import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.usecases.GetCatalog
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.load
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toErrorMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -95,11 +93,7 @@ internal class CatalogViewModel(
                 if (isOutdated && loading?.isActive != true) load()
                 loadPersonal()
             }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                CatalogUiState(selection.value),
-            )
+            .stateWhileSubscribed(viewModelScope, CatalogUiState(selection.value))
 
     private var loading: Job? = null
 

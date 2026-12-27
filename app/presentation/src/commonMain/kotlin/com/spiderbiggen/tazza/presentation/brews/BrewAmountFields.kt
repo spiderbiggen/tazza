@@ -53,7 +53,7 @@ internal fun MethodFields(start: BrewStart, editor: FormEditor) {
     Labelled(stringResource(Res.string.label_brewer)) {
         ChipRow {
             chosen.brewers.forEach { brewer ->
-                val id = brewer.brewer.id.value
+                val id = brewer.brewer.id
                 val isChosen = id == editor.form.brewerId
                 TazzaFilterChip(
                     selected = isChosen,

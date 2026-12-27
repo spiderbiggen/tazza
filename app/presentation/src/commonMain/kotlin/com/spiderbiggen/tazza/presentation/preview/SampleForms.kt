@@ -13,6 +13,7 @@ import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.presentation.beans.BeanForm
 import com.spiderbiggen.tazza.presentation.beans.RoasterChoice
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 
 internal val kiln = Roaster(RoasterId("kiln"), "Kiln & Co", "Netherlands", null)
 
@@ -40,12 +41,12 @@ internal val sampleBeanForm =
     BeanForm(
         name = "Pink Bourbon",
         roaster = kilnRoaster.name,
-        lastChoice = RoasterChoice(kilnRoaster.name, kilnRoaster.id.value),
+        lastChoice = RoasterChoice(kilnRoaster.name, kilnRoaster.id),
         origin = "Colombia",
         process = "Washed",
         variety = "Bourbon",
         roastLevel = RoastLevel.MediumLight,
-        flavorTags = setOf("fruity"),
+        flavorTags = persistentSetOf(FlavorTagId("fruity")),
         flavorNotes = "Red apple, Caramel",
     )
 

@@ -82,7 +82,7 @@ internal val nudgedStart =
 
 internal val sampleForm =
     LogBrewForm(
-        grinderId = oneDialGrinder.id.value,
+        grinderId = oneDialGrinder.id,
         main = "14",
         dose = "18",
         yield = "36",
@@ -92,7 +92,7 @@ internal val sampleForm =
     )
 
 internal val twoDialForm =
-    LogBrewForm(grinderId = twoDialGrinder.id.value, main = "4", fine = "7", dose = "16")
+    LogBrewForm(grinderId = twoDialGrinder.id, main = "4", fine = "7", dose = "16")
 
 /** A brew with only the required fields. */
 internal val minimalBrew =

@@ -6,14 +6,12 @@ import com.spiderbiggen.tazza.domain.models.Gear
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.usecases.GetGear
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** What the Gear screen shows. */
@@ -27,21 +25,12 @@ internal sealed interface GearUiState {
     data class Error(val message: ErrorMessage) : GearUiState
 }
 
-/**
- * Loads the user's gear each time [state] is collected again, because the forms change it. There is
- * no stop timeout, so a quick return after a change loads it too.
- */
+/** Loads the user's gear each time [state] is collected again, because the forms change it. */
 internal class GearViewModel(private val getGear: GetGear, private val auth: AuthRepository) :
     ViewModel() {
     private val mutableState = MutableStateFlow<GearUiState>(GearUiState.Loading)
     val state: StateFlow<GearUiState> =
-        mutableState
-            .onStart { load() }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                GearUiState.Loading,
-            )
+        mutableState.onStart { load() }.stateWhileSubscribed(viewModelScope, GearUiState.Loading)
 
     private var loading: Job? = null
 

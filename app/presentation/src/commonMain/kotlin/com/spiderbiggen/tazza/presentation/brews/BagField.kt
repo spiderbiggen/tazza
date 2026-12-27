@@ -18,11 +18,11 @@ internal fun BagField(start: BrewStart, editor: FormEditor) {
     Labelled(stringResource(Res.string.label_bag)) {
         ChipRow {
             start.bags.forEach { bag ->
-                val isChosen = bag.id.value == editor.form.bagId
+                val isChosen = bag.id == editor.form.bagId
                 TazzaFilterChip(
                     selected = isChosen,
                     onClick = {
-                        editor.onEdit { it.copy(bagId = if (isChosen) null else bag.id.value) }
+                        editor.onEdit { it.copy(bagId = if (isChosen) null else bag.id) }
                     },
                     label =
                         if (bag.id == start.deleted.bag) stringResource(Res.string.deleted_bag)

@@ -19,12 +19,15 @@ import androidx.compose.ui.semantics.semantics
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.domain.models.FlavorTag
+import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.presentation.components.ChipRow
 import com.spiderbiggen.tazza.presentation.components.Muted
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.catalog_any
 import com.spiderbiggen.tazza.presentation.resources.catalog_any_flavour
 import com.spiderbiggen.tazza.presentation.resources.catalog_show_beans
+import com.spiderbiggen.tazza.presentation.toggle
+import kotlinx.collections.immutable.ImmutableSet
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -101,19 +104,17 @@ private fun <T : Any> OneOf(
 }
 
 @Composable
-private fun Flavours(tags: List<FlavorTag>, selected: Set<String>, onSelect: OnSelect) {
+private fun Flavours(
+    tags: List<FlavorTag>,
+    selected: ImmutableSet<FlavorTagId>,
+    onSelect: OnSelect,
+) {
     Muted(stringResource(Res.string.catalog_any_flavour))
     ChipRow {
         tags.forEach { tag ->
-            val id = tag.id.value
             TazzaFilterChip(
-                selected = id in selected,
-                onClick = {
-                    onSelect {
-                        val tags = it.flavorTags
-                        it.copy(flavorTags = if (id in tags) tags - id else tags + id)
-                    }
-                },
+                selected = tag.id in selected,
+                onClick = { onSelect { it.copy(flavorTags = it.flavorTags.toggle(tag.id)) } },
                 label = tag.name,
             )
         }

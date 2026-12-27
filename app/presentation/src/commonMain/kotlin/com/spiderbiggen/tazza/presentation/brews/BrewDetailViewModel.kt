@@ -9,14 +9,12 @@ import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.GetBrewStart
 import com.spiderbiggen.tazza.domain.usecases.toCorrect
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** What the screen of a brew shows. */
@@ -42,11 +40,7 @@ internal class BrewDetailViewModel(
     val state: StateFlow<BrewDetailUiState> =
         mutableState
             .onStart { load() }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                BrewDetailUiState.Loading,
-            )
+            .stateWhileSubscribed(viewModelScope, BrewDetailUiState.Loading)
 
     private var loading: Job? = null
 

@@ -6,11 +6,15 @@ import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
 import com.spiderbiggen.tazza.domain.models.BrewerModel
 import com.spiderbiggen.tazza.domain.models.Catalog
 import com.spiderbiggen.tazza.domain.models.FlavorTag
+import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.Roaster
+import com.spiderbiggen.tazza.presentation.PersistentSetSerializer
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.Serializable
 
@@ -46,7 +50,8 @@ internal data class CatalogSelection(
     val roast: RoastGroup? = null,
     val origin: BeanOrigin? = null,
     val process: String? = null,
-    val flavorTags: Set<String> = emptySet(),
+    @Serializable(with = PersistentSetSerializer::class)
+    val flavorTags: PersistentSet<FlavorTagId> = persistentSetOf(),
     val isInBags: Boolean = false,
 ) {
     val hasBeanFilter: Boolean
@@ -148,7 +153,7 @@ private fun CatalogSelection.accepts(bean: Bean): Boolean =
     (roast == null || bean.roastLevel in roast.levels) &&
         (origin == null || origin.matches(bean)) &&
         (process == null || process.equals(bean.process, ignoreCase = true)) &&
-        (flavorTags.isEmpty() || bean.flavorTags.any { it.value in flavorTags })
+        (flavorTags.isEmpty() || bean.flavorTags.any { it in flavorTags })
 
 private fun BeanOrigin.matches(bean: Bean): Boolean =
     if (country == null) bean.isBlend

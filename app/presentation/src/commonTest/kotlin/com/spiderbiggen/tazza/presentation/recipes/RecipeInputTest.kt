@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.presentation.recipes
 import com.spiderbiggen.tazza.domain.models.GrindRange
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.StepType
 import com.spiderbiggen.tazza.presentation.preview.sampleBook
 import kotlin.test.Test
@@ -17,7 +18,7 @@ class RecipeInputTest {
     private val now = Instant.parse("2026-12-24T08:00:00Z")
     private val pourOver = sampleBook.recipes.last()
 
-    private fun RecipeInput.recipe() = toRecipe("new", sampleBook, now)
+    private fun RecipeInput.recipe() = toRecipe(RecipeId("new"), sampleBook, now)
 
     private fun typed(vararg texts: Pair<RecipeField, String>) =
         pourOver.toInput().let { it.copy(texts = it.texts + texts) }
@@ -41,7 +42,7 @@ class RecipeInputTest {
 
         assertEquals(
             recipes.map { it.copy(updatedAt = now, isBuiltIn = false) },
-            recipes.map { it.toInput().toRecipe(it.id.value, sampleBook, now) },
+            recipes.map { it.toInput().toRecipe(it.id, sampleBook, now) },
         )
     }
 

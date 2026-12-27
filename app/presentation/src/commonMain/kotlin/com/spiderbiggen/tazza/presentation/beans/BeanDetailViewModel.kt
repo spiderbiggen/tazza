@@ -10,19 +10,17 @@ import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.usecases.GetBeanBrews
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
 import com.spiderbiggen.tazza.presentation.brews.toUiState
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.toErrorMessage
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** What the bean detail screen shows. */
@@ -56,7 +54,7 @@ internal class BeanDetailViewModel(
                 val bean = (shown as? BeanDetailUiState.Content)?.detail?.bean
                 bean != null && user?.mayChange(bean.createdBy) == true
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
+            .stateWhileSubscribed(viewModelScope, false)
 
     private val mutableBrews = MutableStateFlow<BrewsUiState>(BrewsUiState.LoggedOut)
 
@@ -67,11 +65,7 @@ internal class BeanDetailViewModel(
     val brews: StateFlow<BrewsUiState> =
         mutableBrews
             .onStart { loadBrews() }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                BrewsUiState.LoggedOut,
-            )
+            .stateWhileSubscribed(viewModelScope, BrewsUiState.LoggedOut)
 
     private var loading: Job? = null
     private var loadingBrews: Job? = null

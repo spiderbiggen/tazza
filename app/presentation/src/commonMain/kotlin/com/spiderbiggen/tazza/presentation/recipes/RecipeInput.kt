@@ -104,30 +104,31 @@ internal fun RecipeInput.canShare(book: RecipeBook): Boolean =
     method(book)?.let { it.id !in book.ownMethods } == true
 
 /** The recipe with this [id] that was entered, or null when something is missing or wrong. */
-internal fun RecipeInput.toRecipe(id: String, book: RecipeBook, now: Instant): Recipe? = nullable {
-    val input = this@toRecipe
-    val hasTemperature = hasTemperature(book)
-    ensure(isOptionalAmount(input[RecipeField.Time]))
-    ensure(!hasTemperature || isOptionalTemperature(input[RecipeField.Temperature]))
-    Recipe(
-        id = RecipeId(id),
-        name = ensureNotNull(optional(RecipeField.Name)),
-        methodId = ensureNotNull(input.method(book)).id,
-        doseG = ensureNotNull(parseAmount(input[RecipeField.Dose])),
-        targetG = ensureNotNull(parseAmount(input[RecipeField.Target])),
-        updatedAt = now,
-        beanId = beanId,
-        brewerId = brewerId,
-        waterTempC = if (hasTemperature) parseAmount(input[RecipeField.Temperature]) else null,
-        tempNote = optional(RecipeField.TempNote),
-        timeS = parseAmount(input[RecipeField.Time]),
-        restDays = restDays(input),
-        steps = steps.map { ensureNotNull(it.toStep()) }.sortedBy { it.atS },
-        grindRanges = ranges.mapNotNull { (model, range) -> grindRange(model, range, book) },
-        notes = optional(RecipeField.Notes),
-        isPublic = isPublic && canShare(book),
-    )
-}
+internal fun RecipeInput.toRecipe(id: RecipeId, book: RecipeBook, now: Instant): Recipe? =
+    nullable {
+        val input = this@toRecipe
+        val hasTemperature = hasTemperature(book)
+        ensure(isOptionalAmount(input[RecipeField.Time]))
+        ensure(!hasTemperature || isOptionalTemperature(input[RecipeField.Temperature]))
+        Recipe(
+            id = id,
+            name = ensureNotNull(optional(RecipeField.Name)),
+            methodId = ensureNotNull(input.method(book)).id,
+            doseG = ensureNotNull(parseAmount(input[RecipeField.Dose])),
+            targetG = ensureNotNull(parseAmount(input[RecipeField.Target])),
+            updatedAt = now,
+            beanId = beanId,
+            brewerId = brewerId,
+            waterTempC = if (hasTemperature) parseAmount(input[RecipeField.Temperature]) else null,
+            tempNote = optional(RecipeField.TempNote),
+            timeS = parseAmount(input[RecipeField.Time]),
+            restDays = restDays(input),
+            steps = steps.map { ensureNotNull(it.toStep()) }.sortedBy { it.atS },
+            grindRanges = ranges.mapNotNull { (model, range) -> grindRange(model, range, book) },
+            notes = optional(RecipeField.Notes),
+            isPublic = isPublic && canShare(book),
+        )
+    }
 
 private fun RecipeInput.optional(field: RecipeField): String? = this[field].ifEmpty { null }
 

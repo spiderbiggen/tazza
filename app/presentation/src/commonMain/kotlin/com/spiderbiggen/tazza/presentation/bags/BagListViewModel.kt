@@ -6,15 +6,13 @@ import com.spiderbiggen.tazza.domain.models.Bags
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.usecases.GetBags
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
@@ -30,10 +28,7 @@ internal sealed interface BagListUiState {
     data class Error(val message: ErrorMessage) : BagListUiState
 }
 
-/**
- * Loads the bags each time [state] is collected again, because a brew changes what is left. There
- * is no stop timeout, so a quick return after a change loads them too.
- */
+/** Loads the bags each time [state] is collected again, because a brew changes what is left. */
 internal class BagListViewModel(
     private val getBags: GetBags,
     private val auth: AuthRepository,
@@ -41,13 +36,7 @@ internal class BagListViewModel(
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<BagListUiState>(BagListUiState.Loading)
     val state: StateFlow<BagListUiState> =
-        mutableState
-            .onStart { load() }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                BagListUiState.Loading,
-            )
+        mutableState.onStart { load() }.stateWhileSubscribed(viewModelScope, BagListUiState.Loading)
 
     private var loading: Job? = null
 

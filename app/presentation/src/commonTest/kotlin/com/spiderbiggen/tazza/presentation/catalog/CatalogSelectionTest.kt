@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 
 class CatalogSelectionTest {
@@ -122,7 +123,7 @@ class CatalogSelectionTest {
 
     @Test
     fun `given flavours when filtered then any of them matches, next to every other filter`() {
-        val both = setOf("fruity", "floral")
+        val both = persistentSetOf(fruity.id, floral.id)
         assertEquals(listOf("Guji", "Sidamo"), filtered { copy(flavorTags = both) })
         assertEquals(
             listOf("Guji"),

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Home
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.Recommendation
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
@@ -14,17 +15,15 @@ import com.spiderbiggen.tazza.domain.usecases.GetHome
 import com.spiderbiggen.tazza.domain.usecases.recommend
 import com.spiderbiggen.tazza.domain.usecases.scaledTo
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -48,19 +47,18 @@ internal sealed interface HomeUiState {
 
 /** The coffee the user wants in the recipe with this [recipeId], which had [storedG] then. */
 @Serializable
-private data class ChosenDose(val recipeId: String, val storedG: Double, val doseG: Double)
+private data class ChosenDose(val recipeId: RecipeId, val storedG: Double, val doseG: Double)
 
 private fun HomeUiState.Content.with(chosen: ChosenDose): HomeUiState.Content {
     val recipe = recommendation?.recipe
-    val isSame = recipe?.id?.value == chosen.recipeId && recipe.doseG == chosen.storedG
+    val isSame = recipe?.id == chosen.recipeId && recipe.doseG == chosen.storedG
     return if (!isSame) this
     else copy(recommendation = recommendation.copy(recipe = recipe.scaledTo(chosen.doseG)))
 }
 
 /**
- * Loads everything each time [state] is collected again, because the other screens change it. There
- * is no stop timeout, so a quick return after a change loads it too. What the user chose is saved,
- * and what they did not choose follows from their brews.
+ * Loads everything each time [state] is collected again, because the other screens change it. What
+ * the user chose is saved, and what they did not choose follows from their brews.
  */
 internal class HomeViewModel(
     private val getHome: GetHome,
@@ -93,11 +91,7 @@ internal class HomeViewModel(
                 if (state is HomeUiState.Content && chosen != null) state.with(chosen) else state
             }
             .onStart { load() }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                HomeUiState.Loading,
-            )
+            .stateWhileSubscribed(viewModelScope, HomeUiState.Loading)
 
     private var loading: Job? = null
 
@@ -116,7 +110,7 @@ internal class HomeViewModel(
         val content = state.value as? HomeUiState.Content
         val id = content?.recommendation?.recipe?.id
         val recipe = content?.home?.recipes?.find { it.id == id } ?: return
-        savedState.store(DOSE, ChosenDose(recipe.id.value, recipe.doseG, doseG))
+        savedState.store(DOSE, ChosenDose(recipe.id, recipe.doseG, doseG))
     }
 
     /** Loads everything. What is already shown stays until the new data is there. */

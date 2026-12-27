@@ -35,7 +35,7 @@ private fun LogBrewForm.startedFrom(brew: Brew): LogBrewForm =
     if (isStarted) this
     else
         LogBrewForm(
-            grinderId = brew.grinderId.value,
+            grinderId = brew.grinderId,
             main = brew.grind.main.toText(),
             fine = brew.grind.fine.toText(),
             dose = brew.doseG.toText(),
@@ -46,11 +46,11 @@ private fun LogBrewForm.startedFrom(brew: Brew): LogBrewForm =
             tasteTags = brew.tasteTags.joinToString(", "),
             notes = brew.notes.orEmpty(),
             isStarted = true,
-            attempt = SaveAttempt(brew.id.value, brew.brewedAt),
-            bagId = brew.bagId?.value,
-            methodId = brew.methodId.value,
-            brewerId = brew.brewerId?.value,
+            attempt = SaveAttempt(brew.id, brew.brewedAt),
+            bagId = brew.bagId,
+            methodId = brew.methodId,
+            brewerId = brew.brewerId,
             water = brew.waterG.toText(),
             temperature = brew.waterTempC.toText(),
-            recipeId = brew.recipeId?.value,
+            recipeId = brew.recipeId,
         )
