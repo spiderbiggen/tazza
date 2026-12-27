@@ -114,7 +114,7 @@ class RecipeFormViewModelTest {
             form.chooseMethod(pourOverMethod)
 
             assertNull(form.input.brewerId)
-            assertEquals(own.beanId?.value, form.input.beanId)
+            assertEquals(own.beanId, form.input.beanId)
         }
 
     @Test

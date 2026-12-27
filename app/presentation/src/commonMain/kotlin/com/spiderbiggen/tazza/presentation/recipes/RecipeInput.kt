@@ -56,8 +56,8 @@ internal data class StepInput(
 internal data class RecipeInput(
     val texts: Map<RecipeField, String> = emptyMap(),
     val methodId: MethodId? = null,
-    val beanId: String? = null,
-    val brewerId: String? = null,
+    val beanId: BeanId? = null,
+    val brewerId: BrewerModelId? = null,
     val steps: List<StepInput> = emptyList(),
     val ranges: Map<String, RangeInput> = emptyMap(),
     val isPublic: Boolean = false,
@@ -81,8 +81,8 @@ internal fun Recipe.toInput() =
                 RecipeField.Notes to notes.orEmpty(),
             ),
         methodId = methodId,
-        beanId = beanId?.value,
-        brewerId = brewerId?.value,
+        beanId = beanId,
+        brewerId = brewerId,
         steps =
             steps.map { StepInput(it.type, it.atS.toText(), it.toG.toText(), it.note.orEmpty()) },
         ranges =
@@ -97,7 +97,7 @@ internal fun RecipeInput.method(book: RecipeBook): Method? = book.methods.find {
 
 /** Whether there is a temperature to enter. Some brewers do not tell theirs. */
 internal fun RecipeInput.hasTemperature(book: RecipeBook): Boolean =
-    book.brewers.find { it.id.value == brewerId }?.tempControl != TempControl.None
+    book.brewers.find { it.id == brewerId }?.tempControl != TempControl.None
 
 /** Whether the recipe can be shared: others cannot see an own method. */
 internal fun RecipeInput.canShare(book: RecipeBook): Boolean =
@@ -116,8 +116,8 @@ internal fun RecipeInput.toRecipe(id: String, book: RecipeBook, now: Instant): R
         doseG = ensureNotNull(parseAmount(input[RecipeField.Dose])),
         targetG = ensureNotNull(parseAmount(input[RecipeField.Target])),
         updatedAt = now,
-        beanId = beanId?.let(::BeanId),
-        brewerId = brewerId?.let(::BrewerModelId),
+        beanId = beanId,
+        brewerId = brewerId,
         waterTempC = if (hasTemperature) parseAmount(input[RecipeField.Temperature]) else null,
         tempNote = optional(RecipeField.TempNote),
         timeS = parseAmount(input[RecipeField.Time]),

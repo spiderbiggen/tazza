@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BrewerModelId
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.RecipeBook
 import com.spiderbiggen.tazza.domain.models.StepType
@@ -67,19 +69,19 @@ internal class RecipeForm(val book: RecipeBook, private val start: RecipeInput) 
 
     /** Chooses [method]. A brewer that does not go with it is left out. */
     fun chooseMethod(method: Method) {
-        val brewer = book.brewers.find { it.id.value == choices.brewerId }
+        val brewer = book.brewers.find { it.id == choices.brewerId }
         choices =
             choices.copy(
                 methodId = method.id,
-                brewerId = brewer?.takeIf { it.category == method.category }?.id?.value,
+                brewerId = brewer?.takeIf { it.category == method.category }?.id,
             )
     }
 
-    fun chooseBean(id: String?) {
+    fun chooseBean(id: BeanId?) {
         choices = choices.copy(beanId = id)
     }
 
-    fun chooseBrewer(id: String?) {
+    fun chooseBrewer(id: BrewerModelId?) {
         choices = choices.copy(brewerId = id)
     }
 
