@@ -20,6 +20,7 @@ import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.bambinoPlus
 import com.spiderbiggen.tazza.presentation.preview.sampleGearModels
 import com.spiderbiggen.tazza.presentation.preview.sampleModels
+import com.spiderbiggen.tazza.presentation.show
 import com.spiderbiggen.tazza.presentation.type
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -57,8 +58,20 @@ class GearFormViewModelTest {
 
     private val changes = CatalogChanges()
 
-    private fun viewModel(key: GearFormKey = GearFormKey(GearKind.Grinder, id.value, true)) =
-        GearFormViewModel(key, GrinderStore(gear), auth, changes, savedState) { now }
+    private fun TestScope.viewModel(
+        key: GearFormKey = GearFormKey(GearKind.Grinder, id.value, true)
+    ) =
+        GearFormViewModel(
+                key,
+                GrinderStore(gear),
+                auth,
+                changes,
+                savedState,
+                MapGearFormUiState(),
+            ) {
+                now
+            }
+            .also { show(it.state) }
 
     private fun TestScope.chosen() =
         viewModel().also {
@@ -192,7 +205,8 @@ class GearFormViewModelTest {
         assertEquals("Kitchen", viewModel.state.value.form.nickname)
     }
 
-    private fun existing() = viewModel(GearFormKey(GearKind.Grinder, stored.id.value, false))
+    private fun TestScope.existing() =
+        viewModel(GearFormKey(GearKind.Grinder, stored.id.value, false))
 
     @Test
     fun `given an own grinder when its nickname changes then the rest is stored as it was`() =
@@ -294,12 +308,14 @@ class GearFormViewModelTest {
         val brewers = FakeBrewerRepository()
         fun form(isNew: Boolean) =
             GearFormViewModel(
-                GearFormKey(GearKind.Brewer, "b", isNew),
-                BrewerStore(brewers),
-                auth,
-                changes,
-                SavedStateHandle(),
-            )
+                    GearFormKey(GearKind.Brewer, "b", isNew),
+                    BrewerStore(brewers),
+                    auth,
+                    changes,
+                    SavedStateHandle(),
+                    MapGearFormUiState(),
+                )
+                .also { show(it.state) }
         val adding = form(isNew = true)
         advanceUntilIdle()
         adding.edit { it.copy(modelId = bambinoPlus.id.value) }

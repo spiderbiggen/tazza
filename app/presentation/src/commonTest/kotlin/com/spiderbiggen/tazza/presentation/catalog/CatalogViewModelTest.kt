@@ -64,6 +64,7 @@ class CatalogViewModelTest {
             bags,
             auth,
             savedState,
+            MapCatalogUiState(),
         )
 
     private fun TestScope.shown() =

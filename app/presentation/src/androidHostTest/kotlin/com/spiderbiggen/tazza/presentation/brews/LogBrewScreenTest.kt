@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
+import arrow.core.right
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BrewRating
@@ -29,6 +30,7 @@ import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.usecases.toCorrect
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.preview.kettle
 import com.spiderbiggen.tazza.presentation.preview.minimalBrew
 import com.spiderbiggen.tazza.presentation.preview.nudgedStart
@@ -59,6 +61,18 @@ class LogBrewScreenTest {
     private val form
         get() = (state as LogBrewUiState.Content).form
 
+    /** The state as the mapper has it, with what follows from the form and the request. */
+    private fun mapped(shown: LogBrewUiState): LogBrewUiState {
+        if (shown !is LogBrewUiState.Content) return shown
+        val status =
+            when {
+                shown.isSaving -> SendStatus.Sending
+                else -> shown.saveError?.let(SendStatus::Failed) ?: SendStatus.Idle
+            }
+        val loaded = LoadedStart(shown.start, shown.grinderError)
+        return MapLogBrewUiState()(shown.isCorrection, loaded.right(), shown.form, status)
+    }
+
     private fun ComposeUiTest.show(shown: LogBrewUiState) {
         state = shown
         (shown as? LogBrewUiState.Content)?.let { texts.show(it.form) }
@@ -82,7 +96,7 @@ class LogBrewScreenTest {
                 snapshotFlow { texts.copyInto(LogBrewForm()) }
                     .collect { actions.onEdit { texts.copyInto(it) } }
             }
-            TazzaTheme { LogBrewScreen(state, texts, actions) }
+            TazzaTheme { LogBrewScreen(mapped(state), texts, actions) }
         }
     }
 

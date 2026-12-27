@@ -73,18 +73,12 @@ internal data class GearFormUiState(
     val form: GearForm = GearForm(),
     val models: Choices<GearModel> = Choices.Loading,
     val calibratedAt: Instant? = null,
+    /** False while the values of existing gear are not there, so there is nothing to correct. */
+    val hasForm: Boolean = true,
+    /** False from the moment the gear is sent, so what is stored is what the user sees. */
+    val canEdit: Boolean = true,
+    val canSave: Boolean = false,
     val isSending: Boolean = false,
     val sendError: ErrorMessage? = null,
     val isDone: Boolean = false,
-) {
-    /** False while the values of existing gear are not there, so there is nothing to correct. */
-    val hasForm: Boolean
-        get() = isNew || models is Choices.Loaded
-
-    /** False from the moment the gear is sent, so what is stored is what the user sees. */
-    val canEdit: Boolean
-        get() = hasForm && !isSending && !isDone
-
-    val canSave: Boolean
-        get() = canEdit && form.modelId != null
-}
+)

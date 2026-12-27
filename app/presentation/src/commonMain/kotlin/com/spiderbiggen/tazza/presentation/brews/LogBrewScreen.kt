@@ -169,7 +169,11 @@ private fun GrinderError(message: ErrorMessage, actions: LogBrewActions) {
 private fun LogBrewPreview() {
     TazzaTheme {
         LogBrewScreen(
-            LogBrewUiState.Content(sampleStart, sampleForm),
+            LogBrewUiState.Content(
+                sampleStart,
+                sampleForm,
+                canSave = sampleForm.canSave(sampleStart),
+            ),
             LogBrewTexts(sampleForm),
             LogBrewActions(),
         )
@@ -183,6 +187,7 @@ private fun LogBrewTwoDialsPreview() {
         LogBrewUiState.Content(
             nudgedStart,
             twoDialForm,
+            canSave = twoDialForm.canSave(nudgedStart),
             saveError = ErrorMessage.LoginExpired,
         )
     TazzaTheme { LogBrewScreen(state, LogBrewTexts(twoDialForm), LogBrewActions()) }
@@ -192,6 +197,6 @@ private fun LogBrewTwoDialsPreview() {
 @Composable
 private fun LogBrewNoGrinderPreview() {
     val start = sampleStart.with(grinders = emptyList(), selectedGrinder = null)
-    val state = LogBrewUiState.Content(start, LogBrewForm())
+    val state = LogBrewUiState.Content(start, LogBrewForm(), canSave = LogBrewForm().canSave(start))
     TazzaTheme { LogBrewScreen(state, LogBrewTexts(), LogBrewActions()) }
 }

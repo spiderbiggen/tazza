@@ -15,7 +15,6 @@ import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import com.spiderbiggen.tazza.presentation.preview.sampleBeans
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -151,9 +150,7 @@ class CatalogSelectionTest {
     @Test
     fun `given filters when cleared then the search and type are kept`() {
         val plain = CatalogSelection("guji", CatalogType.Beans)
-        assertFalse(plain.hasBeanFilter)
         val filtered = plain.copy(process = "Washed", isInBags = true)
-        assertTrue(filtered.hasBeanFilter)
         assertEquals(plain, filtered.withoutBeanFilters())
     }
 

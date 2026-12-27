@@ -7,26 +7,15 @@ import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.store
 import kotlin.time.Clock
-import kotlin.time.DurationUnit
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.transformLatest
-import kotlinx.serialization.Serializable
 
 /** The time on the timer. */
 internal data class TimerState(val elapsedS: Double = 0.0, val isRunning: Boolean = false)
-
-/** The [beforeS] seconds until the last pause, and since when it runs again, if it does. */
-@Serializable
-private data class TimerRun(val beforeS: Double = 0.0, val since: Instant? = null) {
-    // The clock of the device can be set back meanwhile.
-    fun elapsedAt(now: Instant): Double =
-        beforeS +
-            (since?.let { (now - it).toDouble(DurationUnit.SECONDS) } ?: 0.0).coerceAtLeast(0.0)
-}
 
 /**
  * Keeps the time from the moment the timer was started, which is saved. So it is right also after
@@ -35,19 +24,20 @@ private data class TimerRun(val beforeS: Double = 0.0, val since: Instant? = nul
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class TimerViewModel(
     private val savedState: SavedStateHandle,
+    private val mapState: MapTimerState,
     private val now: () -> Instant = Clock.System::now,
 ) : ViewModel() {
     private val run = MutableStateFlow(savedState.load<TimerRun>(RUN) ?: TimerRun())
 
     val state: StateFlow<TimerState> =
         run.transformLatest { run ->
-                emit(run.toState())
+                emit(mapState(run, now()))
                 while (run.since != null) {
                     delay(TICK_MS)
-                    emit(run.toState())
+                    emit(mapState(run, now()))
                 }
             }
-            .stateWhileSubscribed(viewModelScope, run.value.toState())
+            .stateWhileSubscribed(viewModelScope, mapState(run.value, now()))
 
     /** Starts, pauses or resumes. */
     fun toggle() {
@@ -64,8 +54,6 @@ internal class TimerViewModel(
         store(TimerRun(elapsed))
         return elapsed.toLong().toDouble()
     }
-
-    private fun TimerRun.toState() = TimerState(elapsedAt(now()), since != null)
 
     private fun store(value: TimerRun) {
         savedState.store(RUN, value)

@@ -11,10 +11,12 @@ import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeRecipeRepository
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.navigation.RecipeFormKey
 import com.spiderbiggen.tazza.presentation.preview.pourOverMethod
 import com.spiderbiggen.tazza.presentation.preview.sampleBook
+import com.spiderbiggen.tazza.presentation.show
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -46,8 +48,13 @@ class RecipeFormViewModelTest {
     private val ownKey = RecipeFormKey(own.id, isNew = false)
 
     private fun TestScope.loaded(key: RecipeFormKey) =
-        RecipeFormViewModel(key, { book }, recipes, auth, savedState) { now }
-            .also { advanceUntilIdle() }
+        RecipeFormViewModel(key, { book }, recipes, auth, savedState, MapRecipeFormUiState()) {
+                now
+            }
+            .also {
+                show(it.state)
+                advanceUntilIdle()
+            }
 
     private val RecipeFormViewModel.content
         get() = assertIs<RecipeFormUiState.Content>(state.value)

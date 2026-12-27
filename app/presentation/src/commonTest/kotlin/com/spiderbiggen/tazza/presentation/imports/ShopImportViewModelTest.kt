@@ -14,6 +14,8 @@ import com.spiderbiggen.tazza.presentation.FakeShopImportRepository
 import com.spiderbiggen.tazza.presentation.preview.completeBean
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import com.spiderbiggen.tazza.presentation.preview.sampleShop
+import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.shown
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -36,7 +38,10 @@ class ShopImportViewModelTest {
     private val auth = FakeAuthRepository()
     private val savedState = SavedStateHandle()
 
-    private fun viewModel() = ShopImportViewModel(imports, auth, savedState)
+    private fun TestScope.viewModel() =
+        ShopImportViewModel(imports, auth, savedState, MapShopImportUiState()).also {
+            show(it.state)
+        }
 
     /** Lets what was typed and requested take effect. */
     private fun TestScope.settle() {
@@ -67,13 +72,13 @@ class ShopImportViewModelTest {
     fun `given an address when read then the coffees are shown and nothing is chosen`() = runTest {
         val empty = viewModel()
         settle()
-        assertFalse(empty.state.value.canRead)
+        assertFalse(shown(empty.state).canRead)
 
         val viewModel = afterReading()
 
         assertEquals(listOf("kiln.example"), imports.addresses)
-        val state = viewModel.state.value
-        assertEquals(sampleShop.products.filter { it.isCoffee }, state.products)
+        val state = shown(viewModel.state)
+        assertEquals(sampleShop.products.filter { it.isCoffee }, state.products.map { it.product })
         assertEquals(1, state.otherCount)
         assertEquals("Kiln & Co", viewModel.roasterName.text.toString())
         assertEquals(emptySet(), state.chosen)
@@ -90,7 +95,7 @@ class ShopImportViewModelTest {
             )
             .forEach { (error, message) ->
                 imports.shop = error.left()
-                val state = afterReading().state.value
+                val state = shown(afterReading().state)
                 assertEquals(message, state.readError)
                 assertTrue(state.canRead)
             }
@@ -104,8 +109,8 @@ class ShopImportViewModelTest {
         viewModel.read()
         settle()
 
-        assertEquals(sampleShop, viewModel.state.value.shop)
-        assertEquals(coffees, viewModel.state.value.chosen)
+        assertEquals(sampleShop, shown(viewModel.state).shop)
+        assertEquals(coffees, shown(viewModel.state).chosen)
     }
 
     @Test
@@ -113,12 +118,12 @@ class ShopImportViewModelTest {
         val viewModel = afterReading()
 
         sampleShop.products.forEach { viewModel.toggle(it.bean.id) }
-        assertEquals(coffees, viewModel.state.value.chosen)
+        assertEquals(coffees, shown(viewModel.state).chosen)
         viewModel.toggleAll()
-        assertEquals(emptySet(), viewModel.state.value.chosen)
+        assertEquals(emptySet(), shown(viewModel.state).chosen)
         viewModel.toggleAll()
         viewModel.toggle(completeBean.id)
-        assertEquals(coffees - completeBean.id, viewModel.state.value.chosen)
+        assertEquals(coffees - completeBean.id, shown(viewModel.state).chosen)
     }
 
     @Test
@@ -126,12 +131,12 @@ class ShopImportViewModelTest {
         val viewModel = afterReading()
 
         viewModel.toggleOther()
-        assertEquals(sampleShop.products.size, viewModel.state.value.products.size)
+        assertEquals(sampleShop.products.size, shown(viewModel.state).products.size)
         viewModel.toggle(nameOnlyBean.id)
-        assertEquals(setOf(nameOnlyBean.id), viewModel.state.value.chosen)
+        assertEquals(setOf(nameOnlyBean.id), shown(viewModel.state).chosen)
         viewModel.toggleOther()
 
-        assertEquals(emptySet(), viewModel.state.value.chosen)
+        assertEquals(emptySet(), shown(viewModel.state).chosen)
     }
 
     @Test
@@ -144,13 +149,13 @@ class ShopImportViewModelTest {
         imports.shop = sampleShop.copy(products = products).right()
         val viewModel = afterReading()
 
-        assertEquals(emptySet(), viewModel.state.value.all)
+        assertEquals(emptySet(), shown(viewModel.state).all)
         products.forEach { viewModel.toggle(it.bean.id) }
-        assertEquals(MAX_CHOSEN, viewModel.state.value.chosen.size)
+        assertEquals(MAX_CHOSEN, shown(viewModel.state).chosen.size)
         viewModel.toggle(BeanId("0"))
         viewModel.toggle(products.last().bean.id)
 
-        assertTrue(products.last().bean.id in viewModel.state.value.chosen)
+        assertTrue(products.last().bean.id in shown(viewModel.state).chosen)
     }
 
     @Test
@@ -167,15 +172,15 @@ class ShopImportViewModelTest {
                 imports.addResult = error.left()
                 viewModel.add()
                 settle()
-                assertEquals(message, viewModel.state.value.addError)
-                assertFalse(viewModel.state.value.isDone)
+                assertEquals(message, shown(viewModel.state).addError)
+                assertFalse(shown(viewModel.state).isDone)
             }
 
         imports.addResult = Unit.right()
         viewModel.add()
         settle()
 
-        assertTrue(viewModel.state.value.isDone)
+        assertTrue(shown(viewModel.state).isDone)
         assertEquals(List(3) { "Kiln" to coffees }, imports.attempts)
     }
 
@@ -184,7 +189,7 @@ class ShopImportViewModelTest {
         runTest {
             val viewModel = afterReading()
             viewModel.toggleAll()
-            assertTrue(viewModel.state.value.canAdd)
+            assertTrue(shown(viewModel.state).canAdd)
 
             viewModel.roasterName.setTextAndPlaceCursorAtEnd(" ")
             settle()
@@ -201,13 +206,13 @@ class ShopImportViewModelTest {
         imports.addResult = DomainError.Unauthorized.left()
         viewModel.add()
         settle()
-        assertEquals(ErrorMessage.LoginExpired, viewModel.state.value.addError)
+        assertEquals(ErrorMessage.LoginExpired, shown(viewModel.state).addError)
 
         auth.login("barista", "pw", "Test device")
         settle()
 
-        assertNull(viewModel.state.value.addError)
-        assertEquals(coffees, viewModel.state.value.chosen)
+        assertNull(shown(viewModel.state).addError)
+        assertEquals(coffees, shown(viewModel.state).chosen)
     }
 
     @Test
@@ -218,6 +223,6 @@ class ShopImportViewModelTest {
         settle()
 
         assertEquals(" kiln.example ", restored.address.text.toString())
-        assertTrue(restored.state.value.canRead)
+        assertTrue(shown(restored.state).canRead)
     }
 }

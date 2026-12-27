@@ -70,6 +70,7 @@ class LogBrewViewModelTest {
             brews,
             auth,
             savedState,
+            MapLogBrewUiState(),
         ) {
             attempts++
             SaveAttempt(BrewId("id-$attempts"), Instant.fromEpochSeconds(attempts.toLong()))
@@ -105,8 +106,10 @@ class LogBrewViewModelTest {
                     isStarted = true,
                     methodId = espressoMethod.id,
                 )
-            assertEquals(LogBrewUiState.Content(sampleStart, form), viewModel.state.value)
-            assertTrue(viewModel.content.canSave)
+            assertEquals(
+                LogBrewUiState.Content(sampleStart, form, canSave = true),
+                viewModel.state.value,
+            )
         }
 
     @Test
@@ -280,6 +283,7 @@ class LogBrewViewModelTest {
                 brews,
                 auth,
                 savedState,
+                MapLogBrewUiState(),
             )
         show(viewModel.state)
         advanceUntilIdle()

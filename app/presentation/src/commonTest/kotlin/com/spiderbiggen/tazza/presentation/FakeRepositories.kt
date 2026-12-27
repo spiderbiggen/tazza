@@ -61,6 +61,8 @@ import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import com.spiderbiggen.tazza.presentation.preview.pourOverMethod
 import com.spiderbiggen.tazza.presentation.preview.sampleOrigins
 import com.spiderbiggen.tazza.presentation.preview.sampleShop
+import kotlin.time.Duration
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import org.koin.dsl.module
@@ -91,7 +93,11 @@ internal class FakeBeanRepository(
         changes.announce()
     }
 
+    /** How long the server takes, for a test of what is shown until then. */
+    var latency = Duration.ZERO
+
     override suspend fun saveBean(bean: Bean) = saveResult.also {
+        delay(latency)
         attempts += bean
         if (it.isRight()) {
             // As the server does: the user who is logged in added it, and that never changes.
@@ -111,7 +117,10 @@ internal class FakeRoasterRepository(
     var saveResult: Either<DomainError, Unit> = Unit.right()
     val attempts = mutableListOf<Roaster>()
 
-    override suspend fun getRoasters() = roasters
+    /** How long the server takes, for a test of what is shown until then. */
+    var latency = Duration.ZERO
+
+    override suspend fun getRoasters() = roasters.also { delay(latency) }
 
     override suspend fun getRoaster(id: RoasterId): Either<DomainError, Roaster> =
         roasters.flatMap { all ->
@@ -136,10 +145,13 @@ internal class FakeRoasterRepository(
 internal class FakeImageRepository : ImageRepository {
     var uploadError: DomainError? = null
     var deleteResult: Either<DomainError, Unit> = Unit.right()
+    /** How long the server takes, for a test of what is shown until then. */
+    var latency = Duration.ZERO
     val uploads = mutableListOf<ByteArray>()
     val deleted = mutableListOf<String>()
 
     override suspend fun upload(file: ByteArray): Either<DomainError, ImageId> {
+        delay(latency)
         uploads += file
         return uploadError?.left() ?: ImageId("photo-${uploads.size}").right()
     }
@@ -191,6 +203,8 @@ internal class FakeAuthRepository(var isLoggedIn: Boolean = true) : AuthReposito
     private val mutableLogins = MutableSharedFlow<Unit>()
     override val logins = mutableLogins.asSharedFlow()
     var loginResult: Either<DomainError, Unit> = Unit.right()
+    /** How long the server takes, for a test of what is shown until then. */
+    var latency = Duration.ZERO
     val attempts = mutableListOf<Triple<String, String, String>>()
 
     var user = User(UserId("me"), "barista")
@@ -203,6 +217,7 @@ internal class FakeAuthRepository(var isLoggedIn: Boolean = true) : AuthReposito
     override suspend fun login(username: String, password: String, deviceName: String) =
         loginResult.also {
             attempts += Triple(username, password, deviceName)
+            delay(latency)
             if (it.isRight()) {
                 isLoggedIn = true
                 mutableLogins.emit(Unit)
@@ -307,10 +322,14 @@ internal class FakeGear(
         ownMethods = ownMethods.map { all -> all.filter { it.id != id } }
     }
 
+    /** How long the server takes, for a test of what is shown until then. */
+    var latency = Duration.ZERO
+
     override suspend fun getReferences(id: UserGrinderId) = references.right()
 
     override suspend fun saveReferences(id: UserGrinderId, references: List<GrindReference>) =
         saveResult.onRight {
+            delay(latency)
             this.references = references
         }
 

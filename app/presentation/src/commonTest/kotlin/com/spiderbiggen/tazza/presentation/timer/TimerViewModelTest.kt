@@ -25,7 +25,7 @@ class TimerViewModelTest {
     private val savedState = SavedStateHandle()
 
     private fun TestScope.viewModel() =
-        TimerViewModel(savedState) { Instant.fromEpochMilliseconds(currentTime) }
+        TimerViewModel(savedState, MapTimerState()) { Instant.fromEpochMilliseconds(currentTime) }
             .also { show(it.state) }
 
     private fun TestScope.wait(seconds: Int) {
@@ -89,7 +89,7 @@ class TimerViewModelTest {
     fun `given the clock is set back when asked then the time does not go below the pause`() =
         runTest {
             var now = Instant.fromEpochSeconds(1000)
-            val viewModel = TimerViewModel(savedState) { now }
+            val viewModel = TimerViewModel(savedState, MapTimerState()) { now }
             viewModel.toggle()
             now -= 100.seconds
 

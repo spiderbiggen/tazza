@@ -54,9 +54,6 @@ internal data class CatalogSelection(
     val flavorTags: PersistentSet<FlavorTagId> = persistentSetOf(),
     val isInBags: Boolean = false,
 ) {
-    val hasBeanFilter: Boolean
-        get() = this != withoutBeanFilters()
-
     fun withoutBeanFilters() = CatalogSelection(query, type)
 }
 
@@ -69,10 +66,8 @@ internal data class CatalogMatches(
     val roasters: ImmutableList<Roaster> = persistentListOf(),
     val grinders: ImmutableList<GrinderModel> = persistentListOf(),
     val brewers: ImmutableList<BrewerModel> = persistentListOf(),
-) {
-    val isEmpty: Boolean
-        get() = beans.isEmpty() && roasters.isEmpty() && grinders.isEmpty() && brewers.isEmpty()
-}
+    val isEmpty: Boolean = false,
+)
 
 /** The values of the beans in the catalog to filter on. */
 internal data class BeanFilterOptions(
@@ -97,29 +92,33 @@ internal fun CatalogSelection.applyTo(
                 val texts = fields(row).filterNotNull()
                 words.all { word -> texts.any { it.contains(word, ignoreCase = true) } }
             }
-    return CatalogMatches(
-        beans =
-            catalog.beans
-                .matching(CatalogType.Beans) { it.searchedFields() }
-                .map { CatalogBean(it, openBagBeans.orEmpty().contains(it.bean.id)) }
-                .filter {
-                    type != CatalogType.Beans ||
-                        accepts(it.item.bean) && (!isInBags || openBagBeans == null || it.isInBags)
-                }
-                .toImmutableList(),
-        roasters =
-            catalog.roasters
-                .matching(CatalogType.Roasters) { listOf(it.name, it.country) }
-                .toImmutableList(),
-        grinders =
-            catalog.grinders
-                .matching(CatalogType.Grinders) { it.aliases + it.fullName }
-                .toImmutableList(),
-        brewers =
-            catalog.brewers
-                .matching(CatalogType.Brewers) { it.aliases + it.fullName }
-                .toImmutableList(),
-    )
+    val matches =
+        CatalogMatches(
+            beans =
+                catalog.beans
+                    .matching(CatalogType.Beans) { it.searchedFields() }
+                    .map { CatalogBean(it, openBagBeans.orEmpty().contains(it.bean.id)) }
+                    .filter {
+                        type != CatalogType.Beans ||
+                            accepts(it.item.bean) &&
+                                (!isInBags || openBagBeans == null || it.isInBags)
+                    }
+                    .toImmutableList(),
+            roasters =
+                catalog.roasters
+                    .matching(CatalogType.Roasters) { listOf(it.name, it.country) }
+                    .toImmutableList(),
+            grinders =
+                catalog.grinders
+                    .matching(CatalogType.Grinders) { it.aliases + it.fullName }
+                    .toImmutableList(),
+            brewers =
+                catalog.brewers
+                    .matching(CatalogType.Brewers) { it.aliases + it.fullName }
+                    .toImmutableList(),
+        )
+    // Without a match there is nothing in it but the defaults.
+    return matches.copy(isEmpty = matches == CatalogMatches())
 }
 
 /** What the beans in this catalog can be filtered on. Values that differ in case are the same. */

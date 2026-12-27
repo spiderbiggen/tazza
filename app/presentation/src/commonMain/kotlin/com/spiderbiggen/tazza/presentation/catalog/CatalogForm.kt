@@ -105,20 +105,14 @@ internal data class CatalogFormUiState(
     val kind: CatalogKind,
     val isNew: Boolean = true,
     val form: CatalogForm = CatalogForm(),
+    /** False while the values of an existing row are not there. */
+    val hasForm: Boolean = true,
+    /** False from the moment the row is sent, so what is stored is what the user sees. */
+    val canEdit: Boolean = true,
+    val canSave: Boolean = false,
     val loadError: ErrorMessage? = null,
     val isSending: Boolean = false,
     val sendError: ErrorMessage? = null,
     val isDone: Boolean = false,
     val photo: PhotoStatus = PhotoStatus.Idle,
-) {
-    /** False while the values of an existing row are not there. */
-    val hasForm: Boolean
-        get() = isNew || form.isStarted
-
-    /** False from the moment the row is sent, so what is stored is what the user sees. */
-    val canEdit: Boolean
-        get() = hasForm && !isSending && !isDone
-
-    val canSave: Boolean
-        get() = canEdit && form.isComplete(kind) && photo != PhotoStatus.Uploading
-}
+)

@@ -80,7 +80,9 @@ internal fun CatalogList(
             }
             if (content.isIncomplete) item(key = "incomplete") { Incomplete(actions.onRetry) }
             if (content.matches.isEmpty) {
-                item(key = "nothing") { NothingFound(selection, actions.onAdd) }
+                item(key = "nothing") {
+                    NothingFound(selection, content.hasBeanFilter, actions.onAdd)
+                }
             }
             sections(content, selection.type == CatalogType.All, columns, actions)
         }
@@ -215,7 +217,7 @@ internal fun CatalogType.addLabel(): String =
     )
 
 @Composable
-private fun NothingFound(selection: CatalogSelection, onAdd: () -> Unit) {
+private fun NothingFound(selection: CatalogSelection, hasBeanFilter: Boolean, onAdd: () -> Unit) {
     val query = selection.query.trim()
     Column(
         Modifier.fillMaxWidth().padding(TazzaTheme.spacing.lg),
@@ -224,7 +226,7 @@ private fun NothingFound(selection: CatalogSelection, onAdd: () -> Unit) {
     ) {
         Muted(
             when {
-                selection.type == CatalogType.Beans && selection.hasBeanFilter ->
+                selection.type == CatalogType.Beans && hasBeanFilter ->
                     stringResource(Res.string.catalog_no_filter_match)
                 query.isNotEmpty() -> stringResource(Res.string.catalog_no_match, query)
                 selection.type == CatalogType.Beans -> stringResource(Res.string.beans_empty)

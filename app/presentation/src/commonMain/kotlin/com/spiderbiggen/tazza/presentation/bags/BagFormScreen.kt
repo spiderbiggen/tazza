@@ -170,7 +170,8 @@ private fun BeanCard(detail: BeanDetail) {
 private fun BagFormPreview() {
     val form =
         BagForm("id", sampleToday, isOtherSize = true, otherSize = "227", openedOn = sampleToday)
-    val state = BagFormUiState.Content(completeDetail, null, sampleToday, form)
+    val state =
+        BagFormUiState.Content(completeDetail, null, sampleToday, form, canSave = form.canSave)
     TazzaTheme { BagFormScreen(state, BagFormTexts().apply { show(form) }, BagFormActions()) }
 }
 
@@ -183,6 +184,7 @@ private fun BagFormFailedPreview() {
             null,
             sampleToday,
             BagForm("id", size = BAG_SIZES.first()),
+            canSave = true,
             saveError = ErrorMessage.LoginExpired,
         )
     TazzaTheme { BagFormScreen(state, BagFormTexts(), BagFormActions()) }

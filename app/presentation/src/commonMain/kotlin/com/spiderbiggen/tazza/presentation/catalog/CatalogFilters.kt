@@ -98,7 +98,7 @@ internal fun BeanFilters(
                 label = stringResource(Res.string.catalog_in_my_bags),
             )
         }
-        if (selection.hasBeanFilter) {
+        if (content.hasBeanFilter) {
             TazzaTonalButton(
                 stringResource(Res.string.catalog_clear),
                 { onSelect { it.withoutBeanFilters() } },

@@ -15,23 +15,28 @@ import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBrewRepository
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
+import com.spiderbiggen.tazza.presentation.brews.MapBrewsUiState
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
 import com.spiderbiggen.tazza.presentation.preview.finerNudge
 import com.spiderbiggen.tazza.presentation.preview.fullBrew
 import com.spiderbiggen.tazza.presentation.preview.minimalBrew
 import com.spiderbiggen.tazza.presentation.preview.twoDialNudge
 import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.shown
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -48,17 +53,21 @@ class BeanDetailViewModelTest {
     private var nudge: GrindNudge? = null
     private val changes = CatalogChanges()
 
-    private fun viewModel() =
+    private fun TestScope.viewModel() =
         BeanDetailViewModel(
-            completeDetail.bean.id,
-            { id ->
-                requested += id
-                result
-            },
-            auth,
-            { id -> brewLog.getBrews(id).map { BeanBrews(it, nudge) } },
-            changes,
-        )
+                completeDetail.bean.id,
+                { id ->
+                    requested += id
+                    delay(1.seconds)
+                    result
+                },
+                auth,
+                { id -> brewLog.getBrews(id).map { BeanBrews(it, nudge) } },
+                changes,
+                MapBeanDetailUiState(),
+                MapBrewsUiState(),
+            )
+            .also { show(it.state) }
 
     @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
 
@@ -99,7 +108,7 @@ class BeanDetailViewModelTest {
 
         result = completeDetail.right()
         viewModel.retry()
-        assertEquals(BeanDetailUiState.Loading, viewModel.state.value)
+        assertEquals(BeanDetailUiState.Loading, shown(viewModel.state))
         advanceUntilIdle()
 
         assertEquals(BeanDetailUiState.Content(completeDetail), viewModel.state.value)

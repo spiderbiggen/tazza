@@ -200,7 +200,12 @@ private class GearLabels(
 private fun NewGrinderPreview() {
     val form = GearForm(sampleGearModels.first().id, nickname = "Kitchen")
     val state =
-        GearFormUiState(GearKind.Grinder, form = form, models = Choices.Loaded(sampleGearModels))
+        GearFormUiState(
+            GearKind.Grinder,
+            form = form,
+            models = Choices.Loaded(sampleGearModels),
+            canSave = true,
+        )
     TazzaTheme { GearFormScreen(state, GearTexts(form), GearFormActions()) }
 }
 
@@ -215,6 +220,7 @@ private fun EditGrinderPreview() {
             form = form,
             models = Choices.Loaded(persistentListOf(sampleGearModels.first())),
             calibratedAt = storedGrinder.calibratedAt,
+            canSave = true,
         )
     TazzaTheme { GearFormScreen(state, GearTexts(form), GearFormActions()) }
 }

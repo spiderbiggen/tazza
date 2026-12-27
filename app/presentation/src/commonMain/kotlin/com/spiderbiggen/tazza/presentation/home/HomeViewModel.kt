@@ -3,31 +3,26 @@ package com.spiderbiggen.tazza.presentation.home
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.BagId
+import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.Home
 import com.spiderbiggen.tazza.domain.models.MethodId
-import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.Recommendation
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.usecases.GetHome
-import com.spiderbiggen.tazza.domain.usecases.recommend
-import com.spiderbiggen.tazza.domain.usecases.scaledTo
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
+import com.spiderbiggen.tazza.presentation.load
+import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.store
-import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** What Home shows. */
 internal sealed interface HomeUiState {
@@ -45,17 +40,6 @@ internal sealed interface HomeUiState {
     data class Error(val message: ErrorMessage) : HomeUiState
 }
 
-/** The coffee the user wants in the recipe with this [recipeId], which had [storedG] then. */
-@Serializable
-private data class ChosenDose(val recipeId: RecipeId, val storedG: Double, val doseG: Double)
-
-private fun HomeUiState.Content.with(chosen: ChosenDose): HomeUiState.Content {
-    val recipe = recommendation?.recipe
-    val isSame = recipe?.id == chosen.recipeId && recipe.doseG == chosen.storedG
-    return if (!isSame) this
-    else copy(recommendation = recommendation.copy(recipe = recipe.scaledTo(chosen.doseG)))
-}
-
 /**
  * Loads everything each time [state] is collected again, because the other screens change it. What
  * the user chose is saved, and what they did not choose follows from their brews.
@@ -64,38 +48,41 @@ internal class HomeViewModel(
     private val getHome: GetHome,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
+    private val mapState: MapHomeUiState,
     private val currentDay: () -> LocalDate = ::today,
 ) : ViewModel() {
-    private val loaded = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
+    private val isLoggedIn = MutableStateFlow(true)
+    private val loaded = MutableStateFlow<Either<DomainError, Home>?>(null)
     val state: StateFlow<HomeUiState> =
-        combine(loaded, choice(BAG), choice(METHOD), choice(GRINDER), choice(BREWER)) {
-                state,
-                bag,
-                method,
-                grinder,
-                brewer ->
-                if (state !is HomeUiState.Content) state
-                else
-                    state.copy(
-                        recommendation =
-                            state.home.recommend(
-                                bag?.let(::BagId),
-                                method?.let(::MethodId),
-                                grinder?.let(::UserGrinderId),
-                                brewer?.let(::UserBrewerId),
-                            )
-                    )
-            }
-            .combine(choice(DOSE)) { state, dose ->
-                val chosen = dose?.let { Json.decodeFromString<ChosenDose>(it) }
-                if (state is HomeUiState.Content && chosen != null) state.with(chosen) else state
-            }
-            .onStart { load() }
-            .stateWhileSubscribed(viewModelScope, HomeUiState.Loading)
+        stateFrom(
+            isLoggedIn,
+            loaded,
+            choice(BAG),
+            choice(METHOD),
+            choice(GRINDER),
+            choice(BREWER),
+            choice(DOSE),
+            onShown = ::load,
+            current = ::current,
+        )
 
     private var loading: Job? = null
 
     private fun choice(key: String): StateFlow<String?> = savedState.getStateFlow(key, null)
+
+    private fun current(): HomeUiState =
+        mapState(
+            isLoggedIn.value,
+            loaded.value,
+            HomeChoice(
+                choice(BAG).value?.let(::BagId),
+                choice(METHOD).value?.let(::MethodId),
+                choice(GRINDER).value?.let(::UserGrinderId),
+                choice(BREWER).value?.let(::UserBrewerId),
+                savedState.load(DOSE),
+            ),
+            currentDay(),
+        )
 
     fun chooseBag(id: BagId) = savedState.set(BAG, id.value)
 
@@ -107,7 +94,7 @@ internal class HomeViewModel(
 
     /** Makes the recommended recipe with [doseG] of coffee, until the recipe is changed. */
     fun chooseDose(doseG: Double) {
-        val content = state.value as? HomeUiState.Content
+        val content = current() as? HomeUiState.Content
         val id = content?.recommendation?.recipe?.id
         val recipe = content?.home?.recipes?.find { it.id == id } ?: return
         savedState.store(DOSE, ChosenDose(recipe.id, recipe.doseG, doseG))
@@ -117,17 +104,9 @@ internal class HomeViewModel(
     fun load() {
         loading?.cancel()
         loading = viewModelScope.launch {
-            if (!auth.isLoggedIn()) {
-                loaded.value = HomeUiState.LoggedOut
-                return@launch
-            }
-            if (loaded.value !is HomeUiState.Content) loaded.value = HomeUiState.Loading
-            loaded.value =
-                getHome()
-                    .fold(
-                        { HomeUiState.Error(it.toPersonalErrorMessage()) },
-                        { HomeUiState.Content(it, recommendation = null, currentDay()) },
-                    )
+            isLoggedIn.value = auth.isLoggedIn()
+            if (!isLoggedIn.value || loaded.value?.isLeft() == true) loaded.value = null
+            if (isLoggedIn.value) loaded.value = getHome()
         }
     }
 

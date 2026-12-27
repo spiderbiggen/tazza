@@ -20,7 +20,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.components.Choices
+import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.preview.sampleGearModels
 import com.spiderbiggen.tazza.presentation.preview.storedGrinder
 import kotlin.test.Test
@@ -40,6 +42,22 @@ class GearFormScreenTest {
         GearFormUiState(GearKind.Grinder, models = Choices.Loaded(sampleGearModels))
     private val chosen = loaded.copy(form = GearForm("smart"))
 
+    /** The state as the mapper has it, with what follows from the form and the request. */
+    private fun mapped(shown: GearFormUiState): GearFormUiState {
+        val status =
+            when {
+                shown.isSending -> SendStatus.Sending
+                else -> shown.sendError?.let(SendStatus::Failed) ?: SendStatus.Idle
+            }
+        return MapGearFormUiState()(
+            GearFormKey(shown.kind, "id", shown.isNew),
+            shown.form,
+            shown.models,
+            shown.calibratedAt,
+            status,
+        )
+    }
+
     private fun ComposeUiTest.show(shown: GearFormUiState) {
         state = shown
         texts.show(shown.form)
@@ -58,7 +76,7 @@ class GearFormScreenTest {
                 snapshotFlow { texts.copyInto(GearForm()) }
                     .collect { actions.onEdit { texts.copyInto(it) } }
             }
-            TazzaTheme { GearFormScreen(state, texts, actions) }
+            TazzaTheme { GearFormScreen(mapped(state), texts, actions) }
         }
     }
 

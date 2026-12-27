@@ -30,7 +30,12 @@ class BrewDetailViewModelTest {
         sampleStart.copy(brews = listOf(fullBrew, minimalBrew)).right()
 
     private fun TestScope.loaded() =
-        BrewDetailViewModel(minimalBrew.beanId, minimalBrew.id) { _, _ -> start }
+        BrewDetailViewModel(
+                minimalBrew.beanId,
+                minimalBrew.id,
+                { _, _ -> start },
+                MapBrewDetailUiState(),
+            )
             .also {
                 show(it.state)
                 advanceUntilIdle()

@@ -28,6 +28,8 @@ import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.bambinoPlus
 import com.spiderbiggen.tazza.presentation.preview.kiln
+import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.shown
 import com.spiderbiggen.tazza.presentation.type
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -36,6 +38,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -63,9 +66,11 @@ class CatalogFormViewModelTest {
                 CatalogKind.Brewer -> BrewerModelStore(brewers, models)
             }
         val key = CatalogFormKey(kind, id ?: "new", isNew = id == null)
-        return CatalogFormViewModel(key, store, auth, savedState, images).also {
-            advanceUntilIdle()
-        }
+        return CatalogFormViewModel(key, store, auth, savedState, images, MapCatalogFormUiState())
+            .also {
+                show(it.state)
+                advanceUntilIdle()
+            }
     }
 
     private fun TestScope.type(
@@ -136,7 +141,7 @@ class CatalogFormViewModelTest {
         )
         assertTrue(form.now.canSave)
         form.edit { it.copy(scale = GrinderScale.CoarseFine, finerIs = FinerIs.Higher) }
-        assertFalse(form.now.canSave)
+        assertFalse(shown(form.state).canSave)
         type(form, CatalogField.FineMax to "9", CatalogField.FineStep to "0,5")
         save(form)
 
@@ -239,8 +244,9 @@ class CatalogFormViewModelTest {
             assertEquals(ErrorMessage.Unavailable, form.now.loadError)
 
             roasters.roasters = listOf(kiln).right()
+            roasters.latency = 1.seconds
             form.load()
-            assertNull(form.now.loadError)
+            assertNull(shown(form.state).loadError)
             advanceUntilIdle()
             assertEquals(kiln.name, form.texts[CatalogField.Name].text.toString())
         }
@@ -344,8 +350,9 @@ class CatalogFormViewModelTest {
         runTest {
             roasters.roasters = listOf(kiln.copy(logo = ImageId("old"))).right()
             val form = viewModel(CatalogKind.Roaster, kiln.id.value)
+            images.latency = 1.seconds
             form.photos.upload { byteArrayOf(1) }
-            assertFalse(form.now.canSave)
+            assertFalse(shown(form.state).canSave)
             advanceUntilIdle()
             save(form)
             assertEquals(ImageId("photo-1"), roasters.attempts.last().logo)

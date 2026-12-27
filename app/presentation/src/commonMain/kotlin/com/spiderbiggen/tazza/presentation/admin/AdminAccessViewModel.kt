@@ -2,14 +2,16 @@ package com.spiderbiggen.tazza.presentation.admin
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import arrow.core.Either
+import arrow.core.left
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.toErrorMessage
+import com.spiderbiggen.tazza.presentation.stateFrom
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Whether the admin view can be used. */
@@ -30,11 +32,15 @@ internal sealed interface AdminAccess {
  * Finds out who is logged in. This is only so that nobody ends up in a tool that they cannot use:
  * the server checks each change.
  */
-internal class AdminAccessViewModel(private val auth: AuthRepository) : ViewModel() {
-    private val mutableAccess = MutableStateFlow<AdminAccess>(AdminAccess.Checking)
-    val access: StateFlow<AdminAccess> = mutableAccess.asStateFlow()
+internal class AdminAccessViewModel(
+    private val auth: AuthRepository,
+    private val mapAccess: MapAdminAccess,
+) : ViewModel() {
+    private val user = MutableStateFlow<Either<DomainError, User>?>(null)
+    private val attempt = MutableStateFlow(0)
+    val access: StateFlow<AdminAccess> =
+        stateFrom(user, attempt) { mapAccess(user.value, attempt.value) }
 
-    private var attempts = 0
     private var checking: Job? = null
 
     init {
@@ -45,14 +51,9 @@ internal class AdminAccessViewModel(private val auth: AuthRepository) : ViewMode
     fun check() {
         checking?.cancel()
         checking = viewModelScope.launch {
-            if (!auth.isLoggedIn()) {
-                mutableAccess.value = loggedOut()
-                return@launch
-            }
-            mutableAccess.value =
-                auth.getUser().fold(::failed) {
-                    if (it.isAdmin) AdminAccess.Granted else AdminAccess.NotAdmin(it.name)
-                }
+            val found = if (auth.isLoggedIn()) auth.getUser() else DomainError.Unauthorized.left()
+            if (found.leftOrNull() == DomainError.Unauthorized) attempt.value++
+            user.value = found
         }
     }
 
@@ -62,10 +63,4 @@ internal class AdminAccessViewModel(private val auth: AuthRepository) : ViewMode
             check()
         }
     }
-
-    private fun failed(error: DomainError): AdminAccess =
-        if (error == DomainError.Unauthorized) loggedOut()
-        else AdminAccess.Failed(error.toErrorMessage())
-
-    private fun loggedOut() = AdminAccess.LoggedOut(attempts++)
 }

@@ -67,7 +67,7 @@ class LoginScreenTest {
 
     @Test
     fun `given a password when shown then its text is hidden`() = runComposeUiTest {
-        show(LoginUiState(isFilledIn = true), "barista", "s3cret")
+        show(LoginUiState(canSubmit = true), "barista", "s3cret")
 
         onNodeWithText("barista").assertIsDisplayed()
         val field = onNode(hasText("Password") and hasSetTextAction()).fetchSemanticsNode().config
@@ -105,7 +105,7 @@ class LoginScreenTest {
     @Test
     fun `given both fields when submitted by button or keyboard then the callback runs`() =
         runComposeUiTest {
-            show(LoginUiState(isFilledIn = true), "barista", "pw")
+            show(LoginUiState(canSubmit = true), "barista", "pw")
 
             onNode(button).assertIsEnabled().performClick()
             onNode(hasText("Password") and hasSetTextAction()).performImeAction()
@@ -116,7 +116,7 @@ class LoginScreenTest {
     @Test
     fun `given a running login when shown then there is progress and no second submit`() =
         runComposeUiTest {
-            show(LoginUiState(isFilledIn = true, isSubmitting = true), "barista", "pw")
+            show(LoginUiState(isSubmitting = true), "barista", "pw")
 
             onNodeWithContentDescription("Loading", useUnmergedTree = true).assertExists()
             onNode(

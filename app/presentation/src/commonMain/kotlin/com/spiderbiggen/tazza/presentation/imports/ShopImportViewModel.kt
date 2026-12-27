@@ -11,14 +11,14 @@ import com.spiderbiggen.tazza.domain.models.ShopImport
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.ShopImportRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.afterLogin
 import com.spiderbiggen.tazza.presentation.components.show
+import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
+import com.spiderbiggen.tazza.presentation.toggle
 import kotlinx.collections.immutable.persistentSetOf
-import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -27,9 +27,14 @@ internal class ShopImportViewModel(
     private val imports: ShopImportRepository,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
+    private val mapState: MapShopImportUiState,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(ShopImportUiState())
-    val state: StateFlow<ShopImportUiState> = mutableState.asStateFlow()
+    private val shop = MutableStateFlow<ShopImport?>(null)
+    private val selection = MutableStateFlow(ShopSelection())
+    private val fields = MutableStateFlow(FilledFields())
+    private val request = MutableStateFlow<ImportRequest>(ImportRequest.Idle)
+    val state: StateFlow<ShopImportUiState> =
+        stateFrom(shop, selection, fields, request, current = ::current)
 
     val address = TextFieldState(savedState.get<String>(ADDRESS).orEmpty())
 
@@ -41,90 +46,77 @@ internal class ShopImportViewModel(
             snapshotFlow { address.text.toString() }
                 .collect { text ->
                     savedState[ADDRESS] = text
-                    mutableState.update { it.copy(hasAddress = text.isNotBlank()) }
+                    fields.update { it.copy(hasAddress = text.isNotBlank()) }
                 }
         }
         viewModelScope.launch {
             snapshotFlow { roasterName.text.isNotBlank() }
-                .collect { hasName -> mutableState.update { it.copy(hasRoasterName = hasName) } }
+                .collect { hasName -> fields.update { it.copy(hasRoasterName = hasName) } }
         }
-        viewModelScope.launch { auth.logins.collect { clearLoginErrors() } }
+        viewModelScope.launch { auth.logins.collect { request.update { it.afterLogin() } } }
     }
+
+    private fun current() = mapState(shop.value, selection.value, fields.value, request.value)
 
     /** Reads the shop at the [address]. It replaces the one that is shown when that works. */
     fun read() {
-        if (!state.value.canRead) return
-        mutableState.update { it.copy(isReading = true, readError = null, addError = null) }
+        if (!current().canRead) return
+        request.value = ImportRequest.Reading
         viewModelScope.launch {
-            imports
-                .readShop(address.text.toString().trim())
-                .onLeft { error ->
-                    mutableState.update {
-                        it.copy(isReading = false, readError = error.toReadMessage())
-                    }
-                }
-                .onRight(::show)
+            request.value =
+                imports
+                    .readShop(address.text.toString().trim())
+                    .onRight(::show)
+                    .fold({ ImportRequest.ReadFailed(it.toReadMessage()) }, { ImportRequest.Idle })
         }
     }
 
-    private fun show(shop: ShopImport) {
-        roasterName.show(shop.roasterName)
-        mutableState.update { ShopImportUiState(it.hasAddress, shop, it.hasRoasterName) }
+    private fun show(read: ShopImport) {
+        roasterName.show(read.roasterName)
+        selection.value = ShopSelection()
+        shop.value = read
     }
 
     /** Chooses the bean, or not when it was chosen. */
     fun toggle(id: BeanId) {
-        val product = state.value.products.find { it.bean.id == id } ?: return
-        if (!state.value.canChoose(product)) return
-        mutableState.update {
-            val chosen = if (id in it.chosen) it.chosen - id else it.chosen + id
-            it.copy(chosen = chosen.toImmutableSet())
-        }
+        val row = current().products.find { it.product.bean.id == id }
+        if (row?.canToggle == true) selection.update { it.copy(chosen = it.chosen.toggle(id)) }
     }
 
     /** Chooses every coffee, or nothing when they all were. */
     fun toggleAll() {
-        if (!state.value.canEdit) return
-        mutableState.update {
-            it.copy(chosen = if (it.chosen.containsAll(it.all)) persistentSetOf() else it.all)
-        }
+        val shown = current()
+        if (!shown.canEdit) return
+        val hasAll = shown.chosen.containsAll(shown.all)
+        selection.update { it.copy(chosen = if (hasAll) persistentSetOf() else shown.all) }
     }
 
     /** Shows or hides what does not look like coffee. What is hidden is not chosen. */
     fun toggleOther() {
-        if (!state.value.canEdit) return
-        mutableState.update { old ->
-            val new = old.copy(showsOther = !old.showsOther)
-            val shown = new.products.map { it.bean.id }.toSet()
-            new.copy(chosen = (new.chosen intersect shown).toImmutableSet())
-        }
+        if (!current().canEdit) return
+        selection.update { it.copy(showsOther = !it.showsOther) }
+        val shown = current().products.map { it.product.bean.id }.toSet()
+        selection.update { it.copy(chosen = (it.chosen intersect shown).toPersistentSet()) }
     }
 
     /** Adds the chosen beans. Trying again does not add them twice. */
     fun add() {
-        val current = state.value
+        val current = current()
         val shop = current.shop ?: return
         if (!current.canAdd) return
-        mutableState.update { it.copy(isAdding = true, addError = null) }
+        request.value = ImportRequest.Adding
         viewModelScope.launch {
-            val added =
-                imports.addBeans(shop.id, roasterName.text.toString().trim(), current.chosen)
-            mutableState.update {
-                it.copy(
-                    isAdding = false,
-                    isDone = added.isRight(),
-                    addError =
-                        added.leftOrNull()?.toPersonalErrorMessage(ErrorMessage.ShopReadAgain),
-                )
-            }
+            request.value =
+                imports
+                    .addBeans(shop.id, roasterName.text.toString().trim(), current.chosen)
+                    .fold(
+                        {
+                            val message = it.toPersonalErrorMessage(ErrorMessage.ShopReadAgain)
+                            ImportRequest.AddFailed(message)
+                        },
+                        { ImportRequest.Done },
+                    )
         }
-    }
-
-    private fun clearLoginErrors() = mutableState.update {
-        it.copy(
-            readError = it.readError.afterLogin(),
-            addError = it.addError.afterLogin(),
-        )
     }
 
     private companion object {

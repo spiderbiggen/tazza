@@ -12,12 +12,13 @@ import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.navigation.MethodFormKey
+import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,10 +32,8 @@ internal data class MethodFormUiState(
     val loadError: ErrorMessage? = null,
     val category: MethodCategory? = null,
     val status: SendStatus = SendStatus.Idle,
-) {
-    val canEdit: Boolean
-        get() = isLoaded && (status is SendStatus.Failed || status == SendStatus.Idle)
-}
+    val canEdit: Boolean = isLoaded,
+)
 
 /** The form for the user's own brew method that the [key] tells about. */
 internal class MethodFormViewModel(
@@ -42,17 +41,16 @@ internal class MethodFormViewModel(
     private val methods: MethodRepository,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
+    private val mapState: MapMethodFormUiState,
 ) : ViewModel() {
-    private val mutableState =
-        MutableStateFlow(
-            MethodFormUiState(
-                key.isNew,
-                // What the user entered survives the system ending the app.
-                isLoaded = key.isNew || savedState.contains(NAME),
-                category = savedState.get<String>(CATEGORY)?.let(MethodCategory::valueOf),
-            )
-        )
-    val state: StateFlow<MethodFormUiState> = mutableState.asStateFlow()
+    // What the user entered survives the system ending the app.
+    private val isLoaded = MutableStateFlow(key.isNew || savedState.contains(NAME))
+    private val loadError = MutableStateFlow<ErrorMessage?>(null)
+    private val category =
+        MutableStateFlow(savedState.get<String>(CATEGORY)?.let(MethodCategory::valueOf))
+    private val status = MutableStateFlow<SendStatus>(SendStatus.Idle)
+    val state: StateFlow<MethodFormUiState> =
+        stateFrom(isLoaded, loadError, category, status, current = ::current)
 
     /** What is in the text field. */
     val name = TextFieldState(savedState.get<String>(NAME).orEmpty())
@@ -62,14 +60,17 @@ internal class MethodFormViewModel(
         viewModelScope.launch { auth.logins.collect { onLogin() } }
         viewModelScope.launch {
             snapshotFlow { name.text.toString() }
-                .collect { if (state.value.isLoaded) savedState[NAME] = it }
+                .collect { if (isLoaded.value) savedState[NAME] = it }
         }
     }
 
+    private fun current() =
+        mapState(key.isNew, isLoaded.value, loadError.value, category.value, status.value)
+
     /** Loads the values of an existing method, unless they were there before. */
     fun load() {
-        if (state.value.isLoaded) return
-        mutableState.update { it.copy(loadError = null) }
+        if (isLoaded.value) return
+        loadError.value = null
         viewModelScope.launch {
             methods.getOwnMethods().fold(::showLoadError) { own ->
                 val method = own.find { it.id == key.id }
@@ -78,26 +79,26 @@ internal class MethodFormViewModel(
         }
     }
 
-    private fun showLoadError(error: DomainError) = mutableState.update {
-        it.copy(loadError = error.toMessage())
+    private fun showLoadError(error: DomainError) {
+        loadError.value = error.toMessage()
     }
 
     private fun show(method: Method) {
         name.show(method.name)
         savedState[NAME] = method.name
-        mutableState.update { it.copy(isLoaded = true) }
+        isLoaded.value = true
         choose(method.category)
     }
 
-    fun choose(category: MethodCategory) {
-        if (!state.value.canEdit) return
-        savedState[CATEGORY] = category.name
-        mutableState.update { it.copy(category = category) }
+    fun choose(chosen: MethodCategory) {
+        if (!current().canEdit) return
+        savedState[CATEGORY] = chosen.name
+        category.value = chosen
     }
 
     /** Stores the method, unless something is missing. */
     fun save() {
-        val category = state.value.category
+        val category = category.value
         val typed = name.text.trim().toString()
         if (category != null && typed.isNotEmpty()) {
             send { methods.saveMethod(Method(key.id, typed, category)) }
@@ -110,17 +111,17 @@ internal class MethodFormViewModel(
     }
 
     private fun send(request: suspend () -> Either<DomainError, Unit>) {
-        if (!state.value.canEdit) return
-        mutableState.update { it.copy(status = SendStatus.Sending) }
+        if (!current().canEdit) return
+        status.value = SendStatus.Sending
         viewModelScope.launch {
-            val status = request().fold({ SendStatus.Failed(it.toMessage()) }, { SendStatus.Done })
-            mutableState.update { it.copy(status = status) }
+            status.value =
+                request().fold({ SendStatus.Failed(it.toMessage()) }, { SendStatus.Done })
         }
     }
 
     private fun onLogin() {
-        if (state.value.loadError == ErrorMessage.LoginExpired) load()
-        mutableState.update { it.copy(status = it.status.afterLogin()) }
+        if (loadError.value == ErrorMessage.LoginExpired) load()
+        status.update { it.afterLogin() }
     }
 
     private companion object {

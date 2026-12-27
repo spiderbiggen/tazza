@@ -50,7 +50,7 @@ class AccountScreenTest {
 
     @Test
     fun `given a running export when another is chosen then nothing happens`() = runComposeUiTest {
-        show(AccountUiState("barista", exporting = ExportKind.Photos))
+        show(AccountUiState("barista", exporting = ExportKind.Photos, isIdle = false))
 
         onNodeWithContentDescription("Saving the file").assertExists()
         onNodeWithText("Brew log").performClick()
@@ -85,7 +85,7 @@ class AccountScreenTest {
 
     @Test
     fun `given a server that was away when logged out then the user is told`() = runComposeUiTest {
-        show(AccountUiState(logout = Logout.OnlyHere))
+        show(AccountUiState(logout = Logout.OnlyHere, isIdle = false))
 
         onNodeWithText("The server could not be reached", substring = true).assertIsDisplayed()
         onNodeWithText("OK").performClick()

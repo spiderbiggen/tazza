@@ -40,7 +40,15 @@ class BagFormViewModelTest {
     private val savedState = SavedStateHandle()
 
     private fun TestScope.loaded(bagId: BagId? = null) =
-        BagFormViewModel(completeDetail.bean.id, bagId, { bean }, bags, auth, savedState) {
+        BagFormViewModel(
+                completeDetail.bean.id,
+                bagId,
+                { bean },
+                bags,
+                auth,
+                savedState,
+                MapBagFormUiState(),
+            ) {
                 sampleToday
             }
             .also {

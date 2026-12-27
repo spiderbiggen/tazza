@@ -94,7 +94,7 @@ internal fun LoginScreen(
 private fun LoginPreview() {
     TazzaTheme {
         LoginScreen(
-            LoginUiState(isFilledIn = true),
+            LoginUiState(canSubmit = true),
             TextFieldState("barista"),
             TextFieldState("secret"),
             {},

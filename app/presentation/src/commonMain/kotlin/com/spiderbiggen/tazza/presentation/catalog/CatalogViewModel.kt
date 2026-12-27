@@ -7,7 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.BeanId
-import com.spiderbiggen.tazza.domain.models.Catalog
+import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.models.isSameBarcode
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
@@ -17,14 +17,11 @@ import com.spiderbiggen.tazza.domain.usecases.GetCatalog
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.load
-import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
+import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.store
-import com.spiderbiggen.tazza.presentation.toErrorMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -41,13 +38,15 @@ internal sealed interface CatalogContent {
 
     /**
      * The [matches] of the selection. [hasBags] is true when it is known which beans the user has
-     * an open bag of, and [isIncomplete] when a part of the catalog could not be loaded. [user] is
-     * null when nobody is logged in or it is not known who.
+     * an open bag of, [hasBeanFilter] when a filter for beans is chosen, and [isIncomplete] when a
+     * part of the catalog could not be loaded. [user] is null when nobody is logged in or it is not
+     * known who.
      */
     data class Loaded(
         val matches: CatalogMatches,
         val options: BeanFilterOptions = BeanFilterOptions(),
         val hasBags: Boolean = false,
+        val hasBeanFilter: Boolean = false,
         val isIncomplete: Boolean = false,
         val user: User? = null,
     ) : CatalogContent
@@ -72,11 +71,12 @@ internal class CatalogViewModel(
     private val bags: BagRepository,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
+    private val mapState: MapCatalogUiState,
 ) : ViewModel() {
     private val selection = MutableStateFlow(storedSelection())
 
     /** Null while the catalog is loading. */
-    private val catalog = MutableStateFlow<Either<ErrorMessage, LoadedCatalog>?>(null)
+    private val catalog = MutableStateFlow<Either<DomainError, LoadedCatalog>?>(null)
 
     private val personal = MutableStateFlow(PersonalPart())
 
@@ -88,12 +88,9 @@ internal class CatalogViewModel(
      * loaded, and the catalog too when it could not be updated before.
      */
     val state: StateFlow<CatalogUiState> =
-        combine(selection, catalog, personal, ::toUiState)
-            .onStart {
-                if (isOutdated && loading?.isActive != true) load()
-                loadPersonal()
-            }
-            .stateWhileSubscribed(viewModelScope, CatalogUiState(selection.value))
+        stateFrom(selection, catalog, personal, onShown = ::onShown) {
+            mapState(selection.value, catalog.value, personal.value)
+        }
 
     private var loading: Job? = null
 
@@ -156,10 +153,15 @@ internal class CatalogViewModel(
         // One that started before the change may not have it.
         loading?.cancel()
         loading = viewModelScope.launch {
-            val loaded = getCatalog().map(::LoadedCatalog).mapLeft { it.toErrorMessage() }
+            val loaded = getCatalog().map(::LoadedCatalog)
             if (loaded.isRight()) isOutdated = false
             if (loaded.isRight() || catalog.value?.isRight() != true) catalog.value = loaded
         }
+    }
+
+    private fun onShown() {
+        if (isOutdated && loading?.isActive != true) load()
+        loadPersonal()
     }
 
     private fun loadPersonal() {
@@ -187,32 +189,3 @@ internal class CatalogViewModel(
         const val SELECTION = "selection"
     }
 }
-
-/** The filter options follow from the whole [catalog], so not from what is typed. */
-private class LoadedCatalog(val catalog: Catalog) {
-    val options = catalog.beanFilterOptions()
-}
-
-/** What belongs to the user. Everything is null when they are logged out or it is not known. */
-private data class PersonalPart(val openBagBeans: Set<BeanId>? = null, val user: User? = null)
-
-private fun toUiState(
-    selection: CatalogSelection,
-    loaded: Either<ErrorMessage, LoadedCatalog>?,
-    personal: PersonalPart,
-): CatalogUiState =
-    CatalogUiState(
-        selection,
-        loaded?.fold(
-            { CatalogContent.Failed(it) },
-            {
-                CatalogContent.Loaded(
-                    matches = selection.applyTo(it.catalog, personal.openBagBeans),
-                    options = it.options,
-                    hasBags = personal.openBagBeans != null,
-                    isIncomplete = it.catalog.isIncomplete,
-                    user = personal.user,
-                )
-            },
-        ) ?: CatalogContent.Loading,
-    )
