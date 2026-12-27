@@ -59,7 +59,7 @@ internal data class RecipeInput(
     val beanId: BeanId? = null,
     val brewerId: BrewerModelId? = null,
     val steps: List<StepInput> = emptyList(),
-    val ranges: Map<String, RangeInput> = emptyMap(),
+    val ranges: Map<GrinderModelId, RangeInput> = emptyMap(),
     val isPublic: Boolean = false,
 ) {
     operator fun get(field: RecipeField): String = texts[field].orEmpty().trim()
@@ -87,7 +87,7 @@ internal fun Recipe.toInput() =
             steps.map { StepInput(it.type, it.atS.toText(), it.toG.toText(), it.note.orEmpty()) },
         ranges =
             grindRanges.associate {
-                it.grinderId.value to RangeInput(it.min.toText(), it.max.toText())
+                it.grinderId to RangeInput(it.min.toText(), it.max.toText())
             },
         isPublic = isPublic,
     )
@@ -152,16 +152,16 @@ internal fun StepInput.toStep(): RecipeStep? {
 }
 
 private fun Raise<Nothing?>.grindRange(
-    model: String,
+    model: GrinderModelId,
     range: RangeInput,
     book: RecipeBook,
 ): GrindRange? {
     if (range == RangeInput()) return null
-    val grinder = book.grinders.find { it.id.value == model }
+    val grinder = book.grinders.find { it.id == model }
     if (!range.isValidFor(grinder)) raise(null)
     val min = parseNumber(range.min) ?: raise(null)
     val max = parseNumber(range.max) ?: raise(null)
-    return GrindRange(GrinderModelId(model), min, max)
+    return GrindRange(model, min, max)
 }
 
 /** Whether both settings are on the dial of [grinder] and in order, or both left out. */

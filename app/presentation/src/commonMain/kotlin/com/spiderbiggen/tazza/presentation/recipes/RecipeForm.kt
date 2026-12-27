@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.BrewerModelId
+import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.RecipeBook
 import com.spiderbiggen.tazza.domain.models.StepType
@@ -46,7 +47,7 @@ internal class RecipeForm(val book: RecipeBook, private val start: RecipeInput) 
 
     /** By the id of the model, also of grinders that the user does not have. */
     private val ranges =
-        (book.grinders.map { it.id.value } + start.ranges.keys).distinct().associateWith {
+        (book.grinders.map { it.id } + start.ranges.keys).distinct().associateWith {
             RangeFields(start.ranges[it] ?: RangeInput())
         }
 
@@ -65,7 +66,7 @@ internal class RecipeForm(val book: RecipeBook, private val start: RecipeInput) 
 
     operator fun get(field: RecipeField): TextFieldState = texts.getValue(field)
 
-    fun range(model: String): RangeFields = ranges.getValue(model)
+    fun range(model: GrinderModelId): RangeFields = ranges.getValue(model)
 
     /** Chooses [method]. A brewer that does not go with it is left out. */
     fun chooseMethod(method: Method) {

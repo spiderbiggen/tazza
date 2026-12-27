@@ -101,7 +101,7 @@ private fun StepCard(step: StepFields, number: Int, enabled: Boolean, onRemove: 
 @Composable
 internal fun RangeList(form: RecipeForm, enabled: Boolean) {
     form.book.grinders.forEach { model ->
-        val range = form.range(model.id.value)
+        val range = form.range(model.id)
         val isValid = range.input.isValidFor(model)
         Labelled(stringResource(Res.string.recipe_grind, model.fullName)) {
             Halves { half ->
