@@ -3,8 +3,8 @@ package com.spiderbiggen.tazza.presentation.brews
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.DomainError
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.preview.fullBrew
 import com.spiderbiggen.tazza.presentation.preview.minimalBrew

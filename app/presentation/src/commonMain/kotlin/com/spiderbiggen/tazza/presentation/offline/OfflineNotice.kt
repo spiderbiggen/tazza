@@ -16,30 +16,16 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewModelScope
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.OfflineEdits
-import com.spiderbiggen.tazza.domain.repositories.OfflineEditsRepository
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.offline_ok
 import com.spiderbiggen.tazza.presentation.resources.offline_refused
 import com.spiderbiggen.tazza.presentation.resources.offline_waiting
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-
-/** What became of the edits that were made without the server. */
-internal class OfflineNoticeViewModel(private val offline: OfflineEditsRepository) : ViewModel() {
-    val edits: StateFlow<OfflineEdits> = offline.edits
-
-    fun forgetRefused() {
-        viewModelScope.launch { offline.forgetRefused() }
-    }
-}
 
 @Composable
 internal fun OfflineNotice(viewModel: OfflineNoticeViewModel = koinViewModel()) {

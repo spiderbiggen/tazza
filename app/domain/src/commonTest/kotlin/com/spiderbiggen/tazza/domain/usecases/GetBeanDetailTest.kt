@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.domain.usecases
 
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.BeanDetail
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FlavorTag

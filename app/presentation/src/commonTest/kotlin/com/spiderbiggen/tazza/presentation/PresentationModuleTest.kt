@@ -1,8 +1,8 @@
 package com.spiderbiggen.tazza.presentation
 
 import androidx.lifecycle.SavedStateHandle
-import com.spiderbiggen.tazza.domain.usecases.BeanDetail
-import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
+import com.spiderbiggen.tazza.domain.models.BeanDetail
+import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailUiState
 import com.spiderbiggen.tazza.presentation.beans.BeanDetailViewModel
 import com.spiderbiggen.tazza.presentation.beans.BeanFormViewModel
@@ -77,7 +77,7 @@ class PresentationModuleTest {
     @Test
     fun `given a bean id when the detail view model is resolved then it loads that bean`() =
         runTest {
-            val viewModel = koin.get<BeanDetailViewModel> { parametersOf(nameOnlyBean.id.value) }
+            val viewModel = koin.get<BeanDetailViewModel> { parametersOf(nameOnlyBean.id) }
             advanceUntilIdle()
 
             val expected = BeanDetail(nameOnlyBean, null, emptyList())
@@ -89,7 +89,7 @@ class PresentationModuleTest {
         runTest {
             val viewModel =
                 koin.get<LogBrewViewModel> {
-                    parametersOf(LogBrewKey(nameOnlyBean.id.value), SavedStateHandle())
+                    parametersOf(LogBrewKey(nameOnlyBean.id), SavedStateHandle())
                 }
             show(viewModel.state)
             advanceUntilIdle()

@@ -8,10 +8,13 @@ import com.spiderbiggen.tazza.domain.models.BrewerModelId
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FinerIs
+import com.spiderbiggen.tazza.domain.models.Gear
 import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.MethodCategory
+import com.spiderbiggen.tazza.domain.models.OwnBrewer
+import com.spiderbiggen.tazza.domain.models.OwnGrinder
 import com.spiderbiggen.tazza.domain.models.TempControl
 import com.spiderbiggen.tazza.domain.models.UserBrewer
 import com.spiderbiggen.tazza.domain.models.UserBrewerId

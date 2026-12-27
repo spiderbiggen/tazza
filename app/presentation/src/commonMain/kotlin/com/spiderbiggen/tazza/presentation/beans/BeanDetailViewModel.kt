@@ -2,11 +2,11 @@ package com.spiderbiggen.tazza.presentation.beans
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spiderbiggen.tazza.domain.models.BeanDetail
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
-import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBeanBrews
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage

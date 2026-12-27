@@ -5,16 +5,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
-import com.spiderbiggen.tazza.domain.models.BagId
-import com.spiderbiggen.tazza.domain.models.BeanId
-import com.spiderbiggen.tazza.domain.models.BrewId
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.GetBrewStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.afterLogin
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.newId
@@ -58,17 +56,6 @@ internal sealed interface LogBrewUiState {
     }
 }
 
-/**
- * The bean to log a brew with, and the bag it is from and the [plan] for it if they are known. With
- * a [brewId] it is to correct that brew.
- */
-internal data class BrewSource(
-    val beanId: BeanId,
-    val bagId: BagId?,
-    val plan: BrewPlan? = null,
-    val brewId: BrewId? = null,
-)
-
 /** The form to log a brew from [source], or to correct one. */
 internal class LogBrewViewModel(
     private val source: BrewSource,
@@ -90,7 +77,7 @@ internal class LogBrewViewModel(
             .onStart { load() }
             .stateIn(
                 viewModelScope,
-                SharingStarted.WhileSubscribed(),
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
                 LogBrewUiState.Loading,
             )
 

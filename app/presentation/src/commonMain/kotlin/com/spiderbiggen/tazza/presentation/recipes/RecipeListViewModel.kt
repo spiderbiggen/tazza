@@ -2,9 +2,10 @@ package com.spiderbiggen.tazza.presentation.recipes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spiderbiggen.tazza.domain.models.RecipeBook
 import com.spiderbiggen.tazza.domain.usecases.GetRecipeBook
-import com.spiderbiggen.tazza.domain.usecases.RecipeBook
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +30,11 @@ internal class RecipeListViewModel(private val getBook: GetRecipeBook) : ViewMod
     val state: StateFlow<RecipeListUiState> =
         mutableState
             .onStart { load() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), RecipeListUiState.Loading)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                RecipeListUiState.Loading,
+            )
 
     private var loading: Job? = null
 

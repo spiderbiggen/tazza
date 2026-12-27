@@ -4,8 +4,10 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.Bean
+import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
 import com.spiderbiggen.tazza.domain.models.BrewerModel
 import com.spiderbiggen.tazza.domain.models.BrewerModelId
+import com.spiderbiggen.tazza.domain.models.Catalog
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FinerIs

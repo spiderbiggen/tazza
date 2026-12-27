@@ -22,11 +22,11 @@ import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.toCorrect
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.preview.kettle

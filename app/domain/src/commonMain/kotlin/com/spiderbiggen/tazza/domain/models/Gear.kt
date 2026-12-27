@@ -100,3 +100,20 @@ data class UserBrewer(
     val nickname: String? = null,
     val notes: String? = null,
 )
+
+/** One of the user's grinders with its [model]. */
+data class OwnGrinder(val grinder: UserGrinder, val model: GrinderModel) {
+    /** What the user calls it, or else its model. */
+    val name: String
+        get() = grinder.nickname ?: model.fullName
+}
+
+/** One of the user's brewers with its [model]. */
+data class OwnBrewer(val brewer: UserBrewer, val model: BrewerModel) {
+    /** What the user calls it, or else its model. */
+    val name: String
+        get() = brewer.nickname ?: model.fullName
+}
+
+/** Everything the user brews with. */
+data class Gear(val grinders: List<OwnGrinder>, val brewers: List<OwnBrewer>)

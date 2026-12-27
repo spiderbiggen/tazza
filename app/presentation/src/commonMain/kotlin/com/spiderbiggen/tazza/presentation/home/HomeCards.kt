@@ -28,12 +28,12 @@ import com.spiderbiggen.tazza.design.components.TazzaEditButton
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.design.components.TazzaStepper
 import com.spiderbiggen.tazza.design.components.TazzaTonalButton
+import com.spiderbiggen.tazza.domain.models.BagOverview
+import com.spiderbiggen.tazza.domain.models.Home
 import com.spiderbiggen.tazza.domain.models.MethodCategory
-import com.spiderbiggen.tazza.domain.usecases.BagOverview
-import com.spiderbiggen.tazza.domain.usecases.Home
-import com.spiderbiggen.tazza.domain.usecases.OwnGrinder
-import com.spiderbiggen.tazza.domain.usecases.RecentBrew
-import com.spiderbiggen.tazza.domain.usecases.Recommendation
+import com.spiderbiggen.tazza.domain.models.OwnGrinder
+import com.spiderbiggen.tazza.domain.models.RecentBrew
+import com.spiderbiggen.tazza.domain.models.Recommendation
 import com.spiderbiggen.tazza.domain.usecases.brewersFor
 import com.spiderbiggen.tazza.presentation.bags.RestStatusPill
 import com.spiderbiggen.tazza.presentation.bags.roastText

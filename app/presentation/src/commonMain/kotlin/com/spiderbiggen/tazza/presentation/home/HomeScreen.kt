@@ -24,9 +24,9 @@ import com.spiderbiggen.tazza.design.components.TazzaLinkRow
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.Recommendation
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
-import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.domain.usecases.recommend
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState

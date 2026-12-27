@@ -5,10 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.usecases.GetBrewStart
 import com.spiderbiggen.tazza.domain.usecases.toCorrect
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +44,7 @@ internal class BrewDetailViewModel(
             .onStart { load() }
             .stateIn(
                 viewModelScope,
-                SharingStarted.WhileSubscribed(),
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
                 BrewDetailUiState.Loading,
             )
 

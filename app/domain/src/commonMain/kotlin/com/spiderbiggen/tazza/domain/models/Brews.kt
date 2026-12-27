@@ -49,3 +49,17 @@ data class Brew(
     val brewerId: UserBrewerId? = null,
     val recipeId: RecipeId? = null,
 )
+
+/** A [brew] with the names to show for it. The method's is null when it was deleted. */
+data class RecentBrew(val brew: Brew, val beanName: String, val methodName: String?)
+
+/**
+ * The user's [brews] of a bean, newest first, with the [nudge] for the next espresso on the grinder
+ * of the latest one. It is null when there is nothing to base one on. [methodNames] are those that
+ * could be loaded.
+ */
+data class BeanBrews(
+    val brews: List<Brew>,
+    val nudge: GrindNudge?,
+    val methodNames: Map<MethodId, String> = emptyMap(),
+)

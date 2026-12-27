@@ -4,16 +4,17 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.spiderbiggen.tazza.domain.models.BagId
+import com.spiderbiggen.tazza.domain.models.Home
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.Recommendation
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.usecases.GetHome
-import com.spiderbiggen.tazza.domain.usecases.Home
-import com.spiderbiggen.tazza.domain.usecases.Recommendation
 import com.spiderbiggen.tazza.domain.usecases.recommend
 import com.spiderbiggen.tazza.domain.usecases.scaledTo
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
@@ -92,7 +93,11 @@ internal class HomeViewModel(
                 if (state is HomeUiState.Content && chosen != null) state.with(chosen) else state
             }
             .onStart { load() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), HomeUiState.Loading)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                HomeUiState.Loading,
+            )
 
     private var loading: Job? = null
 

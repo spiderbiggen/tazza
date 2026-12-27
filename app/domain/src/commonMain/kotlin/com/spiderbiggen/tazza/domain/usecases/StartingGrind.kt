@@ -2,29 +2,15 @@ package com.spiderbiggen.tazza.domain.usecases
 
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DialRange
-import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.GrindSource
+import com.spiderbiggen.tazza.domain.models.Home
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.OwnGrinder
 import com.spiderbiggen.tazza.domain.models.Recipe
+import com.spiderbiggen.tazza.domain.models.StartingGrind
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import kotlin.time.Instant
-
-/** Where a [StartingGrind] comes from, the best first. */
-enum class GrindSource {
-    LastBrew,
-    Reference,
-    RecipeRange,
-}
-
-/**
- * The [setting] to start with and its [source]. [nudge] tells how it was changed from the last
- * brew, when that was rated.
- */
-data class StartingGrind(
-    val setting: GrindSetting,
-    val source: GrindSource,
-    val nudge: GrindNudge? = null,
-)
 
 /** The setting to start with on [own], from the best source there is. */
 internal fun Home.startingGrind(

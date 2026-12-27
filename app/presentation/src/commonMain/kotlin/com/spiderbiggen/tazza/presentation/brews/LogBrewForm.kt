@@ -5,11 +5,11 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.GrinderStart
 import com.spiderbiggen.tazza.domain.models.RecipeId
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
-import com.spiderbiggen.tazza.domain.usecases.GrinderStart
 import com.spiderbiggen.tazza.presentation.components.commaSeparated
 import com.spiderbiggen.tazza.presentation.components.trimmedOrNull
 import kotlin.time.Instant

@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.presentation.timer
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.store
 import kotlin.time.Clock
@@ -48,7 +49,11 @@ internal class TimerViewModel(
                     emit(run.toState())
                 }
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), run.value.toState())
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                run.value.toState(),
+            )
 
     /** Starts, pauses or resumes. */
     fun toggle() {

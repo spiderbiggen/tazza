@@ -5,8 +5,9 @@ import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
 import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.MethodStart
+import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
-import com.spiderbiggen.tazza.domain.usecases.MethodStart
 import com.spiderbiggen.tazza.presentation.preview.completeBean
 import com.spiderbiggen.tazza.presentation.preview.espressoMethod
 import com.spiderbiggen.tazza.presentation.preview.kettle
@@ -244,10 +245,10 @@ class LogBrewFormTest {
 
     private val plan =
         BrewPlan(
-            pourOverMethod.id.value,
-            recipeId = "everyday",
+            pourOverMethod.id,
+            recipeId = RecipeId("everyday"),
             recipeName = "Everyday pour-over",
-            grinderId = oneDialGrinder.id.value,
+            grinderId = oneDialGrinder.id,
             main = 42.0,
             doseG = 15.5,
             targetG = 250.0,
@@ -284,14 +285,14 @@ class LogBrewFormTest {
         assertEquals(
             listOf("other", ownBambino.brewer.id.value),
             listOf("other", "gone").map {
-                LogBrewForm().startedFrom(start, plan.copy(brewerId = it)).brewerId
+                LogBrewForm().startedFrom(start, plan.copy(brewerId = UserBrewerId(it))).brewerId
             },
         )
     }
 
     @Test
     fun `given a plan for espresso when started then its target is not taken as the yield`() {
-        val espresso = plan.copy(methodId = espressoMethod.id.value, grinderId = null, main = 14.0)
+        val espresso = plan.copy(methodId = espressoMethod.id, grinderId = null, main = 14.0)
 
         val form = LogBrewForm().startedFrom(brewed, espresso)
 

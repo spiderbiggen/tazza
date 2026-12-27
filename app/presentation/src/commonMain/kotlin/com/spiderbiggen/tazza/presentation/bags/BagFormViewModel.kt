@@ -10,13 +10,14 @@ import arrow.core.raise.either
 import arrow.core.raise.ensureNotNull
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
+import com.spiderbiggen.tazza.domain.models.BeanDetail
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
-import com.spiderbiggen.tazza.domain.usecases.BeanDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.afterLogin
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.load
@@ -100,7 +101,11 @@ internal class BagFormViewModel(
     val state: StateFlow<BagFormUiState> =
         mutableState
             .onStart { load() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), BagFormUiState.Loading)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                BagFormUiState.Loading,
+            )
 
     /** What the user types. Typing in it changes the form in [state]. */
     val texts = BagFormTexts()

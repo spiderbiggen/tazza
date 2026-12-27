@@ -31,9 +31,9 @@ import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.domain.models.BagId
+import com.spiderbiggen.tazza.domain.models.BagOverview
+import com.spiderbiggen.tazza.domain.models.FinishedBean
 import com.spiderbiggen.tazza.domain.models.RestStatus
-import com.spiderbiggen.tazza.domain.usecases.BagOverview
-import com.spiderbiggen.tazza.domain.usecases.FinishedBean
 import com.spiderbiggen.tazza.presentation.beans.originText
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.brews.toDateText
@@ -74,7 +74,7 @@ private fun OpenBagRow(item: BagOverview, today: LocalDate, onClick: () -> Unit)
     val bean = item.bean.bean
     Row(
         Modifier.fillMaxWidth()
-            .markShown(BagDetailKey(item.bag.id.value))
+            .markShown(BagDetailKey(item.bag.id))
             .clickable(onClick = onClick)
             .padding(horizontal = TazzaTheme.spacing.lg, vertical = TazzaTheme.spacing.md),
         horizontalArrangement = Arrangement.spacedBy(TazzaTheme.spacing.md),

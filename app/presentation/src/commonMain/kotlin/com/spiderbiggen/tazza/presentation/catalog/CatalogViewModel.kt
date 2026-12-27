@@ -7,14 +7,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.Catalog
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.models.isSameBarcode
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
-import com.spiderbiggen.tazza.domain.usecases.Catalog
 import com.spiderbiggen.tazza.domain.usecases.GetCatalog
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.store
@@ -96,7 +97,7 @@ internal class CatalogViewModel(
             }
             .stateIn(
                 viewModelScope,
-                SharingStarted.WhileSubscribed(),
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
                 CatalogUiState(selection.value),
             )
 

@@ -3,6 +3,12 @@ package com.spiderbiggen.tazza.presentation.navigation
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
+import com.spiderbiggen.tazza.domain.models.BagId
+import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BrewId
+import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.RecipeId
+import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.presentation.brews.BrewPlan
 import com.spiderbiggen.tazza.presentation.catalog.CatalogKind
 import com.spiderbiggen.tazza.presentation.gear.GearKind
@@ -23,23 +29,27 @@ class NavKeysTest {
             listOf(
                 HomeKey,
                 CatalogKey,
-                BeanDetailKey("bean-1"),
-                LogBrewKey("bean-1"),
-                LogBrewKey("bean-1", "bag-1"),
-                LogBrewKey("bean-1", brewId = "brew-1"),
-                BrewDetailKey("bean-1", "brew-1"),
+                BeanDetailKey(BeanId("bean-1")),
+                LogBrewKey(BeanId("bean-1")),
+                LogBrewKey(BeanId("bean-1"), BagId("bag-1")),
+                LogBrewKey(BeanId("bean-1"), brewId = BrewId("brew-1")),
+                BrewDetailKey(BeanId("bean-1"), BrewId("brew-1")),
                 RecipeListKey,
-                MethodFormKey("method-1", isNew = true),
-                RecipeFormKey("recipe-1", isNew = true, copyOf = "recipe-2"),
-                LogBrewKey("bean-1", "bag-1", BrewPlan("method-1", main = 14.0)),
-                TimerKey("bean-1", "bag-1", sampleSetup),
+                MethodFormKey(MethodId("method-1"), isNew = true),
+                RecipeFormKey(RecipeId("recipe-1"), isNew = true, copyOf = RecipeId("recipe-2")),
+                LogBrewKey(
+                    BeanId("bean-1"),
+                    BagId("bag-1"),
+                    BrewPlan(MethodId("method-1"), main = 14.0),
+                ),
+                TimerKey(BeanId("bean-1"), BagId("bag-1"), sampleSetup),
                 BagListKey,
-                BagDetailKey("bag-1"),
-                BagFormKey("bean-1"),
-                BagFormKey("bean-1", "bag-1"),
+                BagDetailKey(BagId("bag-1")),
+                BagFormKey(BeanId("bean-1")),
+                BagFormKey(BeanId("bean-1"), BagId("bag-1")),
                 AddToCatalogKey,
                 ShopImportKey,
-                BeanFormKey("bean-1"),
+                BeanFormKey(BeanId("bean-1")),
                 CatalogFormKey(CatalogKind.Grinder, "model-1", isNew = true),
                 BeanFormKey(),
                 BeanFormKey(name = "Gesha"),
@@ -48,8 +58,8 @@ class NavKeysTest {
                 GearFormKey(GearKind.Grinder, "grinder-1", isNew = true),
                 GearFormKey(GearKind.Brewer, "brewer-1", isNew = false),
                 GearFormKey(GearKind.Brewer, "brewer-2", isNew = true, modelId = "model-1"),
-                GrindSettingsKey("grinder-1"),
-                LoginKey(LogBrewKey("bean-1")),
+                GrindSettingsKey(UserGrinderId("grinder-1")),
+                LoginKey(LogBrewKey(BeanId("bean-1"))),
                 LoginKey(BeanFormKey()),
                 LoginKey(),
             )

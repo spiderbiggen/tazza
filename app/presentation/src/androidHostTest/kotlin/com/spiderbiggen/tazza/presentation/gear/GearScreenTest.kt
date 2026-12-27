@@ -8,7 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
-import com.spiderbiggen.tazza.domain.usecases.Gear
+import com.spiderbiggen.tazza.domain.models.Gear
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.preview.sampleGear
 import kotlin.test.Test

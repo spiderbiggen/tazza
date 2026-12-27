@@ -5,8 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import com.spiderbiggen.tazza.design.components.StatValue
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
-import com.spiderbiggen.tazza.domain.usecases.MethodStart
+import com.spiderbiggen.tazza.domain.models.BrewStart
+import com.spiderbiggen.tazza.domain.models.MethodStart
 import com.spiderbiggen.tazza.presentation.components.ChipRow
 import com.spiderbiggen.tazza.presentation.components.Halves
 import com.spiderbiggen.tazza.presentation.components.Labelled

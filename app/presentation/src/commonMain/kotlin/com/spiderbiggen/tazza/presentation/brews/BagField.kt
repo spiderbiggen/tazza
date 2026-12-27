@@ -2,7 +2,7 @@ package com.spiderbiggen.tazza.presentation.brews
 
 import androidx.compose.runtime.Composable
 import com.spiderbiggen.tazza.design.components.TazzaFilterChip
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.presentation.bags.label
 import com.spiderbiggen.tazza.presentation.components.ChipRow
 import com.spiderbiggen.tazza.presentation.components.Labelled

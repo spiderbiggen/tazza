@@ -21,7 +21,7 @@ import coil3.compose.setSingletonImageLoaderFactory
 import coil3.request.crossfade
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.Brew
-import com.spiderbiggen.tazza.domain.usecases.Recommendation
+import com.spiderbiggen.tazza.domain.models.Recommendation
 import com.spiderbiggen.tazza.presentation.account.AccountScreen
 import com.spiderbiggen.tazza.presentation.bags.BagDetailScreen
 import com.spiderbiggen.tazza.presentation.bags.BagFormScreen
@@ -134,10 +134,9 @@ private fun Navigation() {
 private fun Navigator.openPersonal(from: NavKey, to: NavKey, isLoggedIn: Boolean) =
     open(from, if (isLoggedIn) to else LoginKey(to))
 
-private fun Brew.toKey() = BrewDetailKey(beanId.value, id.value)
+private fun Brew.toKey() = BrewDetailKey(beanId, id)
 
-private fun Recommendation.toTimerKey() =
-    TimerKey(bag.bag.beanId.value, bag.bag.id.value, toTimerSetup())
+private fun Recommendation.toTimerKey() = TimerKey(bag.bag.beanId, bag.bag.id, toTimerSetup())
 
 private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
     entry<HomeKey>(metadata = mainScreen()) {
@@ -147,7 +146,7 @@ private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
                     onStartBrew = { navigator.open(HomeKey, it.toTimerKey()) },
                     onLogBrew = {
                         val bag = it.bag.bag
-                        val key = LogBrewKey(bag.beanId.value, bag.id.value, it.toPlan())
+                        val key = LogBrewKey(bag.beanId, bag.id, it.toPlan())
                         navigator.open(HomeKey, key)
                     },
                     onEditRecipe = { navigator.open(HomeKey, it.toRecipeFormKey()) },
@@ -173,12 +172,12 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
         WithMainBar(navigator, MainScreen.Catalog) {
             CatalogScreen(
                 CatalogLinks(
-                    onBeanClick = { navigator.open(CatalogKey, BeanDetailKey(it.value)) },
+                    onBeanClick = { navigator.open(CatalogKey, BeanDetailKey(it)) },
                     onAdd = { type, isLoggedIn ->
                         navigator.openPersonal(CatalogKey, addKey(type), isLoggedIn)
                     },
                     onAddBag = { id, isLoggedIn ->
-                        navigator.openPersonal(CatalogKey, BagFormKey(id.value), isLoggedIn)
+                        navigator.openPersonal(CatalogKey, BagFormKey(id), isLoggedIn)
                     },
                     onUnknownBarcode = { barcode, isLoggedIn ->
                         val key = BeanFormKey(barcode = barcode)
@@ -200,13 +199,13 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
         // A corrected bean is shown on its own screen, which is below the form.
         val from = navigator.current
         if (from == ChooseBeanKey) {
-            navigator.open(from, BagFormKey(id.value))
+            navigator.open(from, BagFormKey(id))
             return@beanFormEntry
         }
-        val detail = BeanDetailKey(id.value)
+        val detail = BeanDetailKey(id)
         if (from != null && from != detail) navigator.open(from, detail)
         // The user has a bag of it in their hand.
-        if (key.barcode != null) navigator.open(detail, BagFormKey(id.value))
+        if (key.barcode != null) navigator.open(detail, BagFormKey(id))
     }
     entry<BeanDetailKey>(metadata = ::detailPane) { key ->
         BeanDetailScreen(
@@ -226,9 +225,9 @@ private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
         WithMainBar(navigator, MainScreen.Bags) {
             BagListScreen(
                 BagListActions(
-                    onBagClick = { navigator.open(BagListKey, BagDetailKey(it.value)) },
+                    onBagClick = { navigator.open(BagListKey, BagDetailKey(it)) },
                     onAddBag = { navigator.open(BagListKey, ChooseBeanKey) },
-                    onBuyAgain = { navigator.open(BagListKey, BagFormKey(it.value)) },
+                    onBuyAgain = { navigator.open(BagListKey, BagFormKey(it)) },
                     onLogin = { navigator.open(BagListKey, LoginKey()) },
                 )
             )
@@ -239,16 +238,16 @@ private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
             viewModel = koinViewModel { parametersOf(key.id) },
             onBack = { navigator.close(key) },
             onLogin = { navigator.open(key, LoginKey()) },
-            onBrew = { navigator.open(key, LogBrewKey(it.beanId.value, it.id.value)) },
+            onBrew = { navigator.open(key, LogBrewKey(it.beanId, it.id)) },
             onStartRecipe = { navigator.open(key, it.toTimerKey()) },
             onOpenBrew = { navigator.open(key, it.toKey()) },
-            onEdit = { navigator.open(key, BagFormKey(it.beanId.value, it.id.value)) },
+            onEdit = { navigator.open(key, BagFormKey(it.beanId, it.id)) },
         )
     }
     entry<ChooseBeanKey> {
         ChooseBeanScreen(
             onBack = navigator::goBack,
-            onChoose = { navigator.open(ChooseBeanKey, BagFormKey(it.value)) },
+            onChoose = { navigator.open(ChooseBeanKey, BagFormKey(it)) },
             onNewBean = { name -> navigator.open(ChooseBeanKey, BeanFormKey(name = name)) },
             onUnknownBarcode = { navigator.open(ChooseBeanKey, BeanFormKey(barcode = it)) },
         )

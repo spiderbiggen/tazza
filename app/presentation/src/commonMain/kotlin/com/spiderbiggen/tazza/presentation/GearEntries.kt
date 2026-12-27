@@ -28,7 +28,7 @@ internal fun EntryProviderScope<NavKey>.gearEntries(navigator: Navigator) {
                     onOpen = { kind, id ->
                         navigator.open(GearKey, GearFormKey(kind, id, isNew = false))
                     },
-                    onSettings = { navigator.open(GearKey, GrindSettingsKey(it.value)) },
+                    onSettings = { navigator.open(GearKey, GrindSettingsKey(it)) },
                     onLogin = { navigator.open(GearKey, LoginKey()) },
                 )
             )

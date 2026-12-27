@@ -10,6 +10,7 @@ import com.spiderbiggen.tazza.domain.repositories.ExportKind
 import com.spiderbiggen.tazza.domain.repositories.ExportRepository
 import com.spiderbiggen.tazza.domain.repositories.OfflineEditsRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.afterLogin
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
@@ -63,7 +64,11 @@ internal class AccountViewModel(
     val state: StateFlow<AccountUiState> =
         combine(mutableState, offline.edits) { state, edits -> state.copy(unsent = edits.waiting) }
             .onStart { viewModelScope.launch { loadUser() } }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), AccountUiState())
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                AccountUiState(),
+            )
 
     init {
         viewModelScope.launch {

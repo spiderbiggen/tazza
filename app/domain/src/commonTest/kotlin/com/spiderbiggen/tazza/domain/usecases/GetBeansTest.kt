@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.domain.usecases
 
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
 import com.spiderbiggen.tazza.domain.models.DomainError
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -9,11 +9,11 @@ import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.Recipe
+import com.spiderbiggen.tazza.domain.models.RecipeBook
 import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.RecipeStep
 import com.spiderbiggen.tazza.domain.models.StepType
 import com.spiderbiggen.tazza.domain.models.TempControl
-import com.spiderbiggen.tazza.domain.usecases.RecipeBook
 import com.spiderbiggen.tazza.presentation.brews.isOptionalAmount
 import com.spiderbiggen.tazza.presentation.brews.isOptionalTemperature
 import com.spiderbiggen.tazza.presentation.brews.parseAmount

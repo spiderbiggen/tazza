@@ -1,10 +1,10 @@
 package com.spiderbiggen.tazza.presentation.brews
 
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.MethodCategory
+import com.spiderbiggen.tazza.domain.models.MethodStart
+import com.spiderbiggen.tazza.domain.models.OwnBrewer
 import com.spiderbiggen.tazza.domain.models.TempControl
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
-import com.spiderbiggen.tazza.domain.usecases.MethodStart
-import com.spiderbiggen.tazza.domain.usecases.OwnBrewer
 
 /** Whether a yield is logged and not the water. */
 internal val MethodStart.isEspresso: Boolean
@@ -53,10 +53,10 @@ internal fun LogBrewForm.withMethod(method: MethodStart, start: BrewStart): LogB
 
 /** Fills in what the user was going to brew. The yield is a result, so it stays empty. */
 internal fun LogBrewForm.withPlan(plan: BrewPlan, start: BrewStart): LogBrewForm {
-    val planned = copy(methodId = plan.methodId)
+    val planned = copy(methodId = plan.methodId.value)
     val method = planned.method(start)
-    val grinder = method.grinders.find { it.id.value == plan.grinderId }
-    val brewer = method.brewers.find { it.brewer.id.value == plan.brewerId }?.brewer?.id
+    val grinder = method.grinders.find { it.id == plan.grinderId }
+    val brewer = method.brewers.find { it.brewer.id == plan.brewerId }?.brewer?.id
     return planned.copy(
         brewerId = (brewer ?: method.selectedBrewer)?.value,
         grinderId = grinder?.id?.value,
@@ -66,7 +66,7 @@ internal fun LogBrewForm.withPlan(plan: BrewPlan, start: BrewStart): LogBrewForm
         water = plan.targetG.takeUnless { method.isEspresso }.toText(),
         temperature = plan.waterTempC.toText(),
         time = plan.timeS.toText(),
-        recipeId = plan.recipeId,
+        recipeId = plan.recipeId?.value,
         recipeName = plan.recipeName,
     )
 }

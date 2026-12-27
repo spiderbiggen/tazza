@@ -2,10 +2,11 @@ package com.spiderbiggen.tazza.presentation.bags
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spiderbiggen.tazza.domain.models.Bags
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
-import com.spiderbiggen.tazza.domain.usecases.Bags
 import com.spiderbiggen.tazza.domain.usecases.GetBags
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
 import kotlinx.coroutines.Job
@@ -44,7 +45,7 @@ internal class BagListViewModel(
             .onStart { load() }
             .stateIn(
                 viewModelScope,
-                SharingStarted.WhileSubscribed(),
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
                 BagListUiState.Loading,
             )
 

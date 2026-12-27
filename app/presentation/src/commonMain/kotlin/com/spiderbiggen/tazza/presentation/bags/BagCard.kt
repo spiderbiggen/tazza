@@ -19,7 +19,7 @@ import com.spiderbiggen.tazza.design.components.TazzaCard
 import com.spiderbiggen.tazza.design.components.TazzaEditButton
 import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.domain.models.Bag
-import com.spiderbiggen.tazza.domain.usecases.BagDetail
+import com.spiderbiggen.tazza.domain.models.BagDetail
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.brews.toDateText
 import com.spiderbiggen.tazza.presentation.components.Muted

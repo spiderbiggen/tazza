@@ -2,8 +2,7 @@ package com.spiderbiggen.tazza.presentation
 
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
-import com.spiderbiggen.tazza.domain.models.BrewId
-import com.spiderbiggen.tazza.domain.models.UserGrinderId
+import com.spiderbiggen.tazza.domain.usecases.Brewing
 import com.spiderbiggen.tazza.domain.usecases.GetBagDetail
 import com.spiderbiggen.tazza.domain.usecases.GetBagDetailFromRepositories
 import com.spiderbiggen.tazza.domain.usecases.GetBags
@@ -88,7 +87,7 @@ val presentationModule = module {
     factory<GetBags> { GetBagsFromRepositories(get(), get(), get()) }
     factory<GetBagDetail> { GetBagDetailFromRepositories(get(), get(), get(), get()) }
     factory<GetGear> { GetGearFromRepositories(get(), get()) }
-    factory { GetHomeFromRepositories.Brewing(get(), get(), get(), get()) }
+    factory { Brewing(get(), get(), get(), get()) }
     factory<GetHome> { GetHomeFromRepositories(get(), get(), get(), get()) }
     factory<GetRecipeBook> { GetRecipeBookFromRepositories(get(), get(), get(), get()) }
     factory<SaveBean> { SaveBeanToRepositories(get(), get()) }
@@ -98,26 +97,19 @@ val presentationModule = module {
     viewModel { (key: BeanFormKey) ->
         BeanFormViewModel(key, get(), BeanChoices(get(), get(), get()), get(), get())
     }
-    // Takes the bean's id as a plain string, the way the navigation key holds it.
-    viewModel { (id: String) -> BeanDetailViewModel(BeanId(id), get(), get(), get(), get()) }
+    viewModel { (id: BeanId) -> BeanDetailViewModel(id, get(), get(), get(), get()) }
     viewModel { (key: LogBrewKey) ->
-        val source =
-            BrewSource(
-                BeanId(key.beanId),
-                key.bagId?.let(::BagId),
-                key.plan,
-                key.brewId?.let(::BrewId),
-            )
+        val source = BrewSource(key.beanId, key.bagId, key.plan, key.brewId)
         LogBrewViewModel(source, get(), get(), get(), get())
     }
     viewModel { (key: BrewDetailKey) ->
-        BrewDetailViewModel(BeanId(key.beanId), BrewId(key.brewId), get())
+        BrewDetailViewModel(key.beanId, key.brewId, get())
     }
     viewModel { TimerViewModel(get()) }
     viewModel { BagListViewModel(get(), get()) }
-    viewModel { (id: String) -> BagDetailViewModel(BagId(id), get(), get()) }
+    viewModel { (id: BagId) -> BagDetailViewModel(id, get(), get()) }
     viewModel { (key: BagFormKey) ->
-        BagFormViewModel(BeanId(key.beanId), key.bagId?.let(::BagId), get(), get(), get(), get())
+        BagFormViewModel(key.beanId, key.bagId, get(), get(), get(), get())
     }
     viewModel { GearViewModel(get(), get()) }
     viewModel { (key: GearFormKey) ->
@@ -129,7 +121,7 @@ val presentationModule = module {
         GearFormViewModel(key, store, get(), get(), get())
     }
     viewModel { (key: GrindSettingsKey) ->
-        GrindSettingsViewModel(UserGrinderId(key.id), get(), get(), get(), get())
+        GrindSettingsViewModel(key.id, get(), get(), get(), get())
     }
     viewModel { RecipeListViewModel(get()) }
     viewModel { (key: MethodFormKey) -> MethodFormViewModel(key, get(), get(), get()) }

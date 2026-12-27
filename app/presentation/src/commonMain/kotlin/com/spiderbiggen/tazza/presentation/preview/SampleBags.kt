@@ -1,12 +1,12 @@
 package com.spiderbiggen.tazza.presentation.preview
 
 import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.domain.models.BagDetail
 import com.spiderbiggen.tazza.domain.models.BagId
-import com.spiderbiggen.tazza.domain.usecases.BagDetail
-import com.spiderbiggen.tazza.domain.usecases.BagOverview
-import com.spiderbiggen.tazza.domain.usecases.Bags
-import com.spiderbiggen.tazza.domain.usecases.BeanBrews
-import com.spiderbiggen.tazza.domain.usecases.FinishedBean
+import com.spiderbiggen.tazza.domain.models.BagOverview
+import com.spiderbiggen.tazza.domain.models.Bags
+import com.spiderbiggen.tazza.domain.models.BeanBrews
+import com.spiderbiggen.tazza.domain.models.FinishedBean
 import kotlinx.datetime.LocalDate
 
 /** The day the samples are seen on. */

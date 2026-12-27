@@ -1,13 +1,14 @@
 package com.spiderbiggen.tazza.presentation.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.spiderbiggen.tazza.domain.models.BeanId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class NavigatorTest {
     private val backStack = mutableListOf<NavKey>(CatalogKey)
     private val navigator = Navigator(backStack)
-    private val bean = BeanDetailKey("bean")
+    private val bean = BeanDetailKey(BeanId("bean"))
 
     @Test
     fun `given the first screen when going back then it stays`() {
@@ -44,7 +45,7 @@ class NavigatorTest {
         navigator.showMain(BagListKey)
         assertEquals(listOf(CatalogKey, BagListKey), backStack)
 
-        navigator.open(BagListKey, BagFormKey("bean"))
+        navigator.open(BagListKey, BagFormKey(BeanId("bean")))
         navigator.showMain(BagListKey)
         assertEquals(listOf(CatalogKey, BagListKey), backStack)
 
@@ -57,9 +58,9 @@ class NavigatorTest {
         navigator.hasTwoPanes = true
         navigator.open(CatalogKey, bean)
 
-        navigator.open(CatalogKey, BeanDetailKey("other"))
+        navigator.open(CatalogKey, BeanDetailKey(BeanId("other")))
 
-        assertEquals(listOf(CatalogKey, BeanDetailKey("other")), backStack)
+        assertEquals(listOf(CatalogKey, BeanDetailKey(BeanId("other"))), backStack)
     }
 
     @Test
@@ -77,7 +78,7 @@ class NavigatorTest {
     @Test
     fun `given two panes when the screen below is not the list then it cannot act`() {
         navigator.hasTwoPanes = true
-        val form = LogBrewKey("bean")
+        val form = LogBrewKey(BeanId("bean"))
         navigator.open(CatalogKey, bean)
         navigator.open(bean, form)
 

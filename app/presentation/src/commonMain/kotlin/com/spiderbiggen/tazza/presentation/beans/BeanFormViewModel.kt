@@ -82,9 +82,9 @@ internal class BeanFormViewModel(
     private val choices: BeanChoices,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
-    private val newIds: () -> NewBeanIds = { NewBeanIds(key.id ?: newId(), newId()) },
+    private val newIds: () -> NewBeanIds = { NewBeanIds(key.id?.value ?: newId(), newId()) },
 ) : ViewModel() {
-    private val id = key.id?.let(::BeanId)
+    private val id = key.id
     private val mutableState =
         MutableStateFlow(
             BeanFormUiState(

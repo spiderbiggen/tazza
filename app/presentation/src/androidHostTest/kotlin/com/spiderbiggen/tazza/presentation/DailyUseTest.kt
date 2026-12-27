@@ -4,7 +4,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -66,14 +65,14 @@ class DailyUseTest {
             val brew = fullBrew.copy(beanId = bag.beanId, bagId = bag.id, notes = "Lemon")
             brews.brews = listOf(brew).right()
             setContent { App() }
-            onNodeWithText("Bags").performClick()
-            onNodeWithText("Bean 0").performClick()
-            onNodeWithText("Espresso \u00B7 Grind", substring = true).performClick()
+            onNodeWithText("Bags").click()
+            onNodeWithText("Bean 0").click()
+            onNodeWithText("Espresso \u00B7 Grind", substring = true).click()
             onNodeWithText("Lemon").assertIsDisplayed()
 
-            onNodeWithContentDescription("Edit brew").performClick()
-            onNodeWithText("Delete brew").performScrollTo().performClick()
-            onNodeWithText("Delete").performClick()
+            onNodeWithContentDescription("Edit brew").click()
+            onNodeWithText("Delete brew").performScrollTo().click()
+            onNodeWithText("Delete").click()
 
             onNodeWithText("250 g left of 250 g").assertExists()
             assertEquals(emptyList<Brew>().right(), brews.brews)
@@ -82,20 +81,20 @@ class DailyUseTest {
     @Test
     fun `given a grinder when its usual setting is changed then it is stored`() = runComposeUiTest {
         setContent { App() }
-        onNodeWithText("Gear").performClick()
-        onNodeWithText("Grind settings").performClick()
-        onNodeWithContentDescription("Set the usual setting for Espresso").performClick()
-        onNodeWithContentDescription("Decrease espresso, grind").performClick()
-        onNodeWithContentDescription("Lower Espresso setting for Bean 0").performClick()
+        onNodeWithText("Gear").click()
+        onNodeWithText("Grind settings").click()
+        onNodeWithContentDescription("Set the usual setting for Espresso").click()
+        onNodeWithContentDescription("Decrease espresso, grind").click()
+        onNodeWithContentDescription("Lower Espresso setting for Bean 0").click()
         onNodeWithText("\u22121").assertExists()
-        onNodeWithText("Save").performClick()
+        onNodeWithText("Save").click()
 
         onNodeWithText("My gear").assertIsDisplayed()
         assertEquals(listOf(30.0), gear.references.map { it.grind.main })
         assertEquals(mapOf(bean.id to -1.0), gear.references.single().beanOffsets)
-        onNodeWithText("Grind settings").performClick()
-        onNodeWithContentDescription("Remove the usual setting for Espresso").performClick()
-        onNodeWithText("Save").performClick()
+        onNodeWithText("Grind settings").click()
+        onNodeWithContentDescription("Remove the usual setting for Espresso").click()
+        onNodeWithText("Save").click()
         assertEquals(emptyList(), gear.references)
     }
 
@@ -103,17 +102,17 @@ class DailyUseTest {
     fun `given a recipe on the screen of a bag when it is brewed then the bag is shown again`() =
         runComposeUiTest {
             setContent { App() }
-            onNodeWithText("Bags").performClick()
-            onNodeWithText("Bean 0").performClick()
+            onNodeWithText("Bags").click()
+            onNodeWithText("Bean 0").click()
 
-            onNodeWithText("18 g to 36 g", substring = true).performClick()
-            onNodeWithText("Start").performClick()
+            onNodeWithText("18 g to 36 g", substring = true).click()
+            onNodeWithText("Start").click()
             mainClock.advanceTimeBy(1_000)
-            onNodeWithText("Pause").performClick()
-            onNodeWithText("Log this brew").performClick()
+            onNodeWithText("Pause").click()
+            onNodeWithText("Log this brew").click()
             onNodeWithContentDescription("Grind").performTextInput("14")
             onNodeWithText("Time").performScrollTo().performTextReplacement("28")
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
 
             onNodeWithText("232 g left of 250 g").assertExists()
             val brew = brews.saved.single()
@@ -124,16 +123,16 @@ class DailyUseTest {
     fun `given a built-in recipe when it is adapted then Home recommends the copy`() =
         runComposeUiTest {
             setContent { App() }
-            onNodeWithContentDescription("Adapt recipe").performScrollTo().performClick()
+            onNodeWithContentDescription("Adapt recipe").performScrollTo().click()
             onNodeWithText("Dose").performScrollTo().performTextReplacement("20")
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
 
             onNodeWithContentDescription("Edit recipe").assertExists()
             onNodeWithText("20 g").assertExists()
-            onNodeWithText("All recipes").performScrollTo().performClick()
-            onNodeWithText("Espresso \u00B7 20 g to 36 g", substring = true).performClick()
-            onNodeWithText("Delete recipe").performScrollTo().performClick()
-            onNodeWithText("Delete").performClick()
+            onNodeWithText("All recipes").performScrollTo().click()
+            onNodeWithText("Espresso \u00B7 20 g to 36 g", substring = true).click()
+            onNodeWithText("Delete recipe").performScrollTo().click()
+            onNodeWithText("Delete").click()
 
             onNodeWithText("You have no recipes of your own yet.").assertIsDisplayed()
             assertEquals(sampleHome.recipes, recipes.recipes)
@@ -143,19 +142,19 @@ class DailyUseTest {
     fun `given an own method when it is added then Home offers it until it is deleted`() =
         runComposeUiTest {
             setContent { App() }
-            onNodeWithText("All recipes").performScrollTo().performClick()
-            onNodeWithContentDescription("Add method").performScrollTo().performClick()
+            onNodeWithText("All recipes").performScrollTo().click()
+            onNodeWithContentDescription("Add method").performScrollTo().click()
             onNodeWithText("Name").performTextInput("Moka pot")
-            onNodeWithText("Other").performClick()
-            onNodeWithText("Save").performClick()
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithText("Other").click()
+            onNodeWithText("Save").click()
+            onNodeWithContentDescription("Go back").click()
 
-            onNodeWithText("Moka pot").performClick()
+            onNodeWithText("Moka pot").click()
             onNodeWithText("Add recipe").assertExists()
-            onNodeWithText("All recipes").performScrollTo().performClick()
-            onNodeWithText("Moka pot").performScrollTo().performClick()
-            onNodeWithText("Delete method").performClick()
-            onNodeWithText("Delete").performClick()
+            onNodeWithText("All recipes").performScrollTo().click()
+            onNodeWithText("Moka pot").performScrollTo().click()
+            onNodeWithText("Delete method").click()
+            onNodeWithText("Delete").click()
 
             onNodeWithText("Moka pot").assertDoesNotExist()
             assertEquals(emptyList<Method>().right(), gear.ownMethods)

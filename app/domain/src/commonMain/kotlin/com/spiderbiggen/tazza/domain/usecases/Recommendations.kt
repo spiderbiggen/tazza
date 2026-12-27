@@ -1,36 +1,18 @@
 package com.spiderbiggen.tazza.domain.usecases
 
 import com.spiderbiggen.tazza.domain.models.BagId
+import com.spiderbiggen.tazza.domain.models.BagOverview
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.Home
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.OwnBrewer
+import com.spiderbiggen.tazza.domain.models.OwnGrinder
 import com.spiderbiggen.tazza.domain.models.Recipe
-import com.spiderbiggen.tazza.domain.models.RestStatus
+import com.spiderbiggen.tazza.domain.models.Recommendation
 import com.spiderbiggen.tazza.domain.models.TempControl
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
-import kotlinx.datetime.LocalDate
-
-/**
- * How to brew the coffee from [bag] with [method]. [grinder] and [brewer] are null when the user
- * has none, and [grind] when nothing is known to start from. [waterTempC] is null when the recipe
- * has none or the brewer does not tell its own.
- */
-data class Recommendation(
-    val bag: BagOverview,
-    val method: Method,
-    val recipe: Recipe?,
-    val waterTempC: Double?,
-    val grinder: OwnGrinder?,
-    val grind: StartingGrind?,
-    val brewer: OwnBrewer? = null,
-) {
-    /** How the coffee is [today] for the recipe, when the roast date is known. */
-    fun freshness(today: LocalDate): RestStatus? =
-        bag.bag.roastedOn?.let {
-            RestStatus.of(it, today, recipe?.restDays ?: RestStatus.PEAK_DAYS)
-        }
-}
 
 /**
  * The recommendation for a bag, method, grinder and brewer. One that is null or no longer there is

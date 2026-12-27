@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import coil3.SingletonImageLoader
@@ -73,16 +72,16 @@ class AddBagTest {
     fun `given no bags when one is added from home then the user chooses its bean`() =
         runComposeUiTest {
             show()
-            onNodeWithText("Add bag").performClick()
+            onNodeWithText("Add bag").click()
             onNode(hasText("Choose a bean") and isHeading()).assertIsDisplayed()
 
             onNodeWithText("Search beans or roasters").performTextInput("Bean 7")
-            onNode(hasText("Bean 7") and !hasSetTextAction()).performClick()
-            onNodeWithText("Save").performClick()
+            onNode(hasText("Bean 7") and !hasSetTextAction()).click()
+            onNodeWithText("Save").click()
 
             onNodeWithText("Open \u00B7 1").assertIsDisplayed()
             assertEquals("7", bags.saved.single().beanId.value)
-            onNodeWithText("Home").performClick()
+            onNodeWithText("Home").click()
             onNodeWithText("Add bag").assertDoesNotExist()
         }
 
@@ -90,18 +89,18 @@ class AddBagTest {
     fun `given a bean that is not there when a bag is added then it can be added on the way`() =
         runComposeUiTest {
             show()
-            onNodeWithText("Bags").performClick()
-            onNodeWithContentDescription("Add bag").performClick()
+            onNodeWithText("Bags").click()
+            onNodeWithContentDescription("Add bag").click()
             onNodeWithText("Search beans or roasters").performTextInput("Gesha")
-            onNodeWithText("New bean").performClick()
-            onNodeWithText("Save").performClick()
+            onNodeWithText("New bean").click()
+            onNodeWithText("Save").click()
 
             onNodeWithText("Bag size").assertIsDisplayed()
             onNodeWithText("Gesha").assertIsDisplayed()
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
 
             onNode(hasText("Gesha") and !hasSetTextAction()).assertIsDisplayed()
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
             onNodeWithText("My bags").assertIsDisplayed()
         }
 
@@ -110,9 +109,9 @@ class AddBagTest {
         runComposeUiTest {
             beans.beans[3] = beans.beans[3].copy(barcode = "871")
             show()
-            onNodeWithText("Bags").performClick()
-            onNodeWithContentDescription("Add bag").performClick()
-            onNodeWithContentDescription("Scan barcode").performClick()
+            onNodeWithText("Bags").click()
+            onNodeWithContentDescription("Add bag").click()
+            onNodeWithContentDescription("Scan barcode").click()
 
             onNodeWithText("Bag size").assertIsDisplayed()
             onNodeWithText("Bean 3").assertIsDisplayed()

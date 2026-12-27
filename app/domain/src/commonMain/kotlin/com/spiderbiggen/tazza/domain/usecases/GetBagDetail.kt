@@ -3,32 +3,12 @@ package com.spiderbiggen.tazza.domain.usecases
 import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensureNotNull
-import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.domain.models.BagDetail
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-
-/**
- * A [bag] with the facts of its [bean] and all [brews] of that bean, also those from other bags.
- * [recipes] are the ways to brew it, none when it is finished.
- */
-data class BagDetail(
-    val bag: Bag,
-    val bean: BeanDetail,
-    val brews: BeanBrews,
-    val recipes: List<Recommendation> = emptyList(),
-) {
-    val gramsLeft: Double?
-        get() = bag.gramsLeft(brews.brews)
-
-    /** How often the latest dose of the bean still fits in what is left. */
-    val brewsLeft: Int?
-        get() = gramsLeft?.let { left ->
-            brews.brews.firstOrNull()?.let { (left / it.doseG).toInt() }
-        }
-}
 
 /**
  * Loads one bag. A bag that is not the user's gives [DomainError.NotFound]. When only the recipes

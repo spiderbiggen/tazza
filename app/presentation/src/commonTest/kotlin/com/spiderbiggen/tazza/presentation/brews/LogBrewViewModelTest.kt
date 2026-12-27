@@ -8,13 +8,13 @@ import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewRating
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
-import com.spiderbiggen.tazza.domain.usecases.BrewStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBrewRepository
@@ -124,9 +124,9 @@ class LogBrewViewModelTest {
     fun `given a plan when loaded and saved then the brew is the planned one`() = runTest {
         plan =
             BrewPlan(
-                "pour",
-                recipeId = "everyday",
-                grinderId = "one-dial",
+                MethodId("pour"),
+                recipeId = RecipeId("everyday"),
+                grinderId = UserGrinderId("one-dial"),
                 main = 42.0,
                 doseG = 15.0,
                 targetG = 250.0,

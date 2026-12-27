@@ -7,8 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import com.spiderbiggen.tazza.domain.models.Method
+import com.spiderbiggen.tazza.domain.models.RecipeBook
 import com.spiderbiggen.tazza.domain.models.StepType
-import com.spiderbiggen.tazza.domain.usecases.RecipeBook
 
 /** The fields of a step, starting with [input]. */
 @Stable

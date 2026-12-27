@@ -9,7 +9,6 @@ import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
-import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
@@ -73,7 +72,7 @@ internal class MethodFormViewModel(
         mutableState.update { it.copy(loadError = null) }
         viewModelScope.launch {
             methods.getOwnMethods().fold(::showLoadError) { own ->
-                val method = own.find { it.id.value == key.id }
+                val method = own.find { it.id == key.id }
                 if (method == null) showLoadError(DomainError.NotFound) else show(method)
             }
         }
@@ -101,13 +100,13 @@ internal class MethodFormViewModel(
         val category = state.value.category
         val typed = name.text.trim().toString()
         if (category != null && typed.isNotEmpty()) {
-            send { methods.saveMethod(Method(MethodId(key.id), typed, category)) }
+            send { methods.saveMethod(Method(key.id, typed, category)) }
         }
     }
 
     /** Deletes the stored method. */
     fun delete() {
-        if (!key.isNew) send { methods.deleteMethod(MethodId(key.id)) }
+        if (!key.isNew) send { methods.deleteMethod(key.id) }
     }
 
     private fun send(request: suspend () -> Either<DomainError, Unit>) {

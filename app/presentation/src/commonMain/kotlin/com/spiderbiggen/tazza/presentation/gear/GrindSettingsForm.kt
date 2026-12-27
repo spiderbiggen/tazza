@@ -7,10 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.GrindSetting
+import com.spiderbiggen.tazza.domain.models.GrindSettings
+import com.spiderbiggen.tazza.domain.models.MethodGrind
 import com.spiderbiggen.tazza.domain.models.MethodId
-import com.spiderbiggen.tazza.domain.usecases.GrindSettings
-import com.spiderbiggen.tazza.domain.usecases.MethodGrind
-import com.spiderbiggen.tazza.domain.usecases.UsualGrind
+import com.spiderbiggen.tazza.domain.models.UsualGrind
 import com.spiderbiggen.tazza.presentation.brews.formatNumber
 import com.spiderbiggen.tazza.presentation.brews.parseSetting
 import com.spiderbiggen.tazza.presentation.components.show

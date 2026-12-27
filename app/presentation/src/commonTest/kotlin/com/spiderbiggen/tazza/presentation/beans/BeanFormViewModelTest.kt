@@ -60,7 +60,7 @@ class BeanFormViewModelTest {
 
     private fun viewModel(id: BeanId? = null, barcode: String? = null) =
         BeanFormViewModel(
-            BeanFormKey(id?.value, barcode),
+            BeanFormKey(id, barcode),
             BeanStore(
                 GetBeanDetailFromRepositories(beans, roasters, tags),
                 SaveBeanToRepositories(beans, roasters),

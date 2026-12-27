@@ -2,10 +2,11 @@ package com.spiderbiggen.tazza.presentation.gear
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.spiderbiggen.tazza.domain.models.Gear
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
-import com.spiderbiggen.tazza.domain.usecases.Gear
 import com.spiderbiggen.tazza.domain.usecases.GetGear
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.STOP_TIMEOUT_MILLIS
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +37,11 @@ internal class GearViewModel(private val getGear: GetGear, private val auth: Aut
     val state: StateFlow<GearUiState> =
         mutableState
             .onStart { load() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), GearUiState.Loading)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                GearUiState.Loading,
+            )
 
     private var loading: Job? = null
 

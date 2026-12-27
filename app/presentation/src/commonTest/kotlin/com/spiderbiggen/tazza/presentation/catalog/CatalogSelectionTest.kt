@@ -1,11 +1,11 @@
 package com.spiderbiggen.tazza.presentation.catalog
 
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
+import com.spiderbiggen.tazza.domain.models.Catalog
 import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
-import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
-import com.spiderbiggen.tazza.domain.usecases.Catalog
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.bambinoPlus
 import com.spiderbiggen.tazza.presentation.preview.blendBean
@@ -17,6 +17,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 class CatalogSelectionTest {
     private val fruity = FlavorTag(FlavorTagId("fruity"), "Fruity")
@@ -158,9 +160,9 @@ class CatalogSelectionTest {
     fun `given a catalog when its options are read then each value is there once`() {
         val expected =
             BeanFilterOptions(
-                origins = listOf("Colombia", "ethiopia", null).map(::BeanOrigin),
-                processes = listOf("Natural", "Washed"),
-                flavorTags = listOf(fruity, floral),
+                origins = listOf("Colombia", "ethiopia", null).map(::BeanOrigin).toImmutableList(),
+                processes = persistentListOf("Natural", "Washed"),
+                flavorTags = persistentListOf(fruity, floral),
             )
         assertEquals(expected, catalog.beanFilterOptions())
         val empty = Catalog(listOf(BeanWithRoaster(nameOnlyBean, null)))

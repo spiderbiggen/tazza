@@ -27,12 +27,12 @@ import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
 import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.models.UserId
-import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
@@ -44,6 +44,8 @@ import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import com.spiderbiggen.tazza.presentation.preview.sampleCatalog
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -75,7 +77,11 @@ class CatalogScreenTest {
 
     private fun beans(vararg beans: Pair<Bean, String?>) =
         CatalogContent.Loaded(
-            CatalogMatches(beans.map { (bean, name) -> CatalogBean(BeanWithRoaster(bean, name)) })
+            CatalogMatches(
+                beans
+                    .map { (bean, name) -> CatalogBean(BeanWithRoaster(bean, name)) }
+                    .toImmutableList()
+            )
         )
 
     private fun ComposeUiTest.scrollTo(text: String) =
@@ -183,9 +189,9 @@ class CatalogScreenTest {
             val me = User(UserId("me"), "barista")
             val matches =
                 CatalogMatches(
-                    roasters = listOf(kiln.copy(createdBy = me.id)),
-                    grinders = listOf(aliasedModel.copy(createdBy = me.id)),
-                    brewers = listOf(bambinoPlus),
+                    roasters = persistentListOf(kiln.copy(createdBy = me.id)),
+                    grinders = persistentListOf(aliasedModel.copy(createdBy = me.id)),
+                    brewers = persistentListOf(bambinoPlus),
                 )
             show(CatalogContent.Loaded(matches, user = me))
 
@@ -204,7 +210,12 @@ class CatalogScreenTest {
     @Test
     fun `given an admin when shown then a built-in model can be edited`() = runComposeUiTest {
         val admin = User(UserId("me"), "barista", isAdmin = true)
-        show(CatalogContent.Loaded(CatalogMatches(brewers = listOf(bambinoPlus)), user = admin))
+        show(
+            CatalogContent.Loaded(
+                CatalogMatches(brewers = persistentListOf(bambinoPlus)),
+                user = admin,
+            )
+        )
 
         onNodeWithContentDescription("Edit Sage the Bambino Plus").performClick()
 
@@ -213,9 +224,9 @@ class CatalogScreenTest {
 
     private val options =
         BeanFilterOptions(
-            listOf(BeanOrigin("Ethiopia"), BeanOrigin(null)),
-            listOf("Washed"),
-            listOf(
+            persistentListOf(BeanOrigin("Ethiopia"), BeanOrigin(null)),
+            persistentListOf("Washed"),
+            persistentListOf(
                 FlavorTag(FlavorTagId("a"), "Fruity"),
                 FlavorTag(FlavorTagId("b"), "Floral"),
             ),

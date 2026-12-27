@@ -1,29 +1,22 @@
 package com.spiderbiggen.tazza.domain.usecases
 
 import com.spiderbiggen.tazza.domain.models.Bag
-import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Brew
+import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.BrewerModel
 import com.spiderbiggen.tazza.domain.models.BrewerModelId
+import com.spiderbiggen.tazza.domain.models.DeletedReferences
 import com.spiderbiggen.tazza.domain.models.DialRange
+import com.spiderbiggen.tazza.domain.models.GrinderStart
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.MethodId
+import com.spiderbiggen.tazza.domain.models.MethodStart
+import com.spiderbiggen.tazza.domain.models.OwnBrewer
 import com.spiderbiggen.tazza.domain.models.TempControl
 import com.spiderbiggen.tazza.domain.models.UserBrewer
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
-
-/**
- * What a brew refers to that the user no longer has. Only its id is known, so the [BrewStart] has a
- * nameless one in its place, which the brew can keep.
- */
-data class DeletedReferences(
-    val grinder: UserGrinderId? = null,
-    val bag: BagId? = null,
-    val brewer: UserBrewerId? = null,
-    val method: MethodId? = null,
-)
 
 /**
  * What correcting [brew] starts from. All that it refers to can be chosen, even a bag that is

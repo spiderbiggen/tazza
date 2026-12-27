@@ -15,7 +15,6 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
@@ -91,11 +90,11 @@ class AppTest {
     @Test
     fun `given a login when logged out then Home asks for one`() = runComposeUiTest {
         setContent { App() }
-        onNodeWithContentDescription("Account").performClick()
+        onNodeWithContentDescription("Account").click()
         onNodeWithText("Logged in as barista").assertIsDisplayed()
 
-        onNodeWithText("Log out").performScrollTo().performClick()
-        onNode(hasText("Log out") and hasAnyAncestor(isDialog())).performClick()
+        onNodeWithText("Log out").performScrollTo().click()
+        onNode(hasText("Log out") and hasAnyAncestor(isDialog())).click()
 
         onNodeWithText("Log in").assertIsDisplayed()
         onNodeWithContentDescription("Account").assertDoesNotExist()
@@ -107,11 +106,11 @@ class AppTest {
             showCatalog()
             onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Bean $LAST"))
 
-            onNodeWithText("Bean $LAST").performClick()
+            onNodeWithText("Bean $LAST").click()
             onNodeWithText("Process $LAST").assertIsDisplayed()
             onNode(hasText("Catalog") and isHeading()).assertDoesNotExist()
 
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
             onNodeWithText("Bean $LAST").assertIsDisplayed()
             onNodeWithText("Bean 0").assertDoesNotExist()
             // Home loaded them too.
@@ -122,10 +121,10 @@ class AppTest {
     fun `given two beans when opened in turn then each shows its own facts`() = runComposeUiTest {
         showCatalog()
 
-        onNodeWithText("Bean 0").performClick()
+        onNodeWithText("Bean 0").click()
         onNodeWithText("Process 0").assertIsDisplayed()
-        onNodeWithContentDescription("Go back").performClick()
-        onNodeWithText("Bean 1").performClick()
+        onNodeWithContentDescription("Go back").click()
+        onNodeWithText("Bean 1").click()
 
         onNodeWithText("Process 1").assertIsDisplayed()
     }
@@ -138,19 +137,19 @@ class AppTest {
                 App()
             }
         }
-        onNodeWithText("Catalog").performClick()
+        onNodeWithText("Catalog").click()
     }
 
     private fun ComposeUiTest.openLogForm() {
         showCatalog()
-        onNodeWithText("Bean 0").performClick()
-        onNodeWithText("Log brew").performClick()
+        onNodeWithText("Bean 0").click()
+        onNodeWithText("Log brew").click()
     }
 
     private fun ComposeUiTest.logIn() {
         onNodeWithText("Username").performTextInput("barista")
         onNodeWithText("Password").performTextInput("pw")
-        onNode(hasText("Log in") and hasClickAction()).performClick()
+        onNode(hasText("Log in") and hasClickAction()).click()
     }
 
     @Test
@@ -163,7 +162,7 @@ class AppTest {
             onNodeWithText("How was it?").assertIsDisplayed()
             onNodeWithText("Bean 0").assertIsDisplayed()
 
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
             onNodeWithText("Process 0").assertIsDisplayed()
         }
 
@@ -173,7 +172,7 @@ class AppTest {
             auth.isLoggedIn = false
             openLogForm()
 
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
 
             onNodeWithText("Process 0").assertIsDisplayed()
             onNodeWithText("Brews").assertDoesNotExist()
@@ -186,14 +185,14 @@ class AppTest {
             onNodeWithContentDescription("Grind").performTextInput("14")
             onNodeWithText("Dose").performTextInput("18")
             brews.saveResult = DomainError.Unauthorized.left()
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
 
-            onNodeWithText("Log in").performClick()
+            onNodeWithText("Log in").click()
             logIn()
 
             onNodeWithContentDescription("Grind").assertTextEquals("14")
             brews.saveResult = Unit.right()
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
             onNodeWithText("Process 0").assertIsDisplayed()
             onNodeWithText("Grind 14", substring = true).assertExists()
             assertEquals(brews.saved.first(), brews.saved.last())
@@ -206,10 +205,10 @@ class AppTest {
             onNodeWithContentDescription("Grind").performTextInput("14")
             onNodeWithText("Dose").performTextInput("18")
             brews.saveResult = DomainError.Unauthorized.left()
-            onNodeWithText("Save").performClick()
-            onNodeWithText("Log in").performClick()
+            onNodeWithText("Save").click()
+            onNodeWithText("Log in").click()
 
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
 
             onNodeWithText("Your login is no longer valid").assertIsDisplayed()
             onNodeWithText("Your brew is not saved yet.").assertIsDisplayed()
@@ -220,23 +219,23 @@ class AppTest {
     private fun ComposeUiTest.addBean() {
         onNodeWithText("Name").performTextInput("Gesha")
         onNodeWithText("Roaster").performTextInput("Fornace")
-        onNodeWithText("Add \u201CFornace\u201D").performScrollTo().performClick()
+        onNodeWithText("Add \u201CFornace\u201D").performScrollTo().click()
         onNodeWithText("Process").performScrollTo().performTextInput("Honey")
-        onNodeWithText("Save").performClick()
+        onNodeWithText("Save").click()
     }
 
     @Test
     fun `given a user when a bean is added then it is shown and back leads to the list with it`() =
         runComposeUiTest {
             showCatalog()
-            onNodeWithContentDescription("Add to catalog").performClick()
-            onNodeWithText("Bean").performClick()
+            onNodeWithContentDescription("Add to catalog").click()
+            onNodeWithText("Bean").click()
 
             addBean()
             onNodeWithText("Honey").assertIsDisplayed()
             onNodeWithContentDescription("Fornace").assertIsDisplayed()
 
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
             onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Gesha"))
             onNode(hasText("Gesha") and hasText("Fornace")).assertIsDisplayed()
             // Home, the catalog, and again after the roaster and after the bean were stored.
@@ -254,11 +253,11 @@ class AppTest {
                     "Brewers" to "New brewer",
                 )
                 .forEach { (kind, title) ->
-                    onNode(hasText(kind) and hasClickAction()).performScrollTo().performClick()
-                    onNodeWithContentDescription(title).performClick()
+                    onNode(hasText(kind) and hasClickAction()).performScrollTo().click()
+                    onNodeWithContentDescription(title).click()
                     onNodeWithText(title).assertIsDisplayed()
                     onNodeWithText("Everything you add", substring = true).assertIsDisplayed()
-                    onNodeWithContentDescription("Go back").performClick()
+                    onNodeWithContentDescription("Go back").click()
                     onNode(hasText("Catalog") and isHeading()).assertIsDisplayed()
                 }
         }
@@ -268,15 +267,15 @@ class AppTest {
         runComposeUiTest {
             auth.isLoggedIn = false
             showCatalog()
-            onNodeWithContentDescription("Add to catalog").performClick()
+            onNodeWithContentDescription("Add to catalog").click()
 
             logIn()
-            onNodeWithText("Bean").performClick()
+            onNodeWithText("Bean").click()
             onNodeWithText("New bean").assertIsDisplayed()
 
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
             onNodeWithText("Add to catalog").assertIsDisplayed()
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
             onNode(hasText("Catalog") and isHeading()).assertIsDisplayed()
         }
 
@@ -284,15 +283,15 @@ class AppTest {
     fun `given a revoked token when a bean is saved after a login then its values were kept`() =
         runComposeUiTest {
             showCatalog()
-            onNodeWithContentDescription("Add to catalog").performClick()
-            onNodeWithText("Bean").performClick()
+            onNodeWithContentDescription("Add to catalog").click()
+            onNodeWithText("Bean").click()
             beans.saveResult = DomainError.Unauthorized.left()
             addBean()
 
-            onNodeWithText("Log in").performClick()
+            onNodeWithText("Log in").click()
             logIn()
             beans.saveResult = Unit.right()
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
 
             onNodeWithText("Honey").assertIsDisplayed()
             assertEquals(1, beans.attempts.toSet().size)
@@ -305,13 +304,13 @@ class AppTest {
             gear.own = emptyList()
             openLogForm()
             onNodeWithText("Dose").performScrollTo().performTextInput("18")
-            onNodeWithText("Add grinder").performScrollTo().performClick()
+            onNodeWithText("Add grinder").performScrollTo().click()
 
-            onNodeWithText("Sage the Smart Grinder Pro").performClick()
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Sage the Smart Grinder Pro").click()
+            onNodeWithText("Save").click()
             onNodeWithText("How was it?").assertIsDisplayed()
             onNodeWithContentDescription("Grind").performTextInput("14")
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
 
             onNodeWithText("Process 0").assertIsDisplayed()
             val brew = brews.saved.single()
@@ -319,8 +318,8 @@ class AppTest {
         }
 
     private fun ComposeUiTest.addBag() {
-        onNodeWithText("Bean 0").performClick()
-        onNodeWithText("Add bag").performClick()
+        onNodeWithText("Bean 0").click()
+        onNodeWithText("Add bag").click()
     }
 
     @Test
@@ -329,26 +328,26 @@ class AppTest {
             showCatalog()
             onNodeWithText("Search beans, roasters, gear").performTextInput("Bean 7")
             onNodeWithText("Bean 0").assertDoesNotExist()
-            onNode(hasText("Bean 7") and !hasSetTextAction()).performClick()
+            onNode(hasText("Bean 7") and !hasSetTextAction()).click()
             onNodeWithText("Process 7").assertIsDisplayed()
 
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
 
             onNode(hasText("Bean 7") and hasSetTextAction()).assertIsDisplayed()
             onNodeWithText("Bean 0").assertDoesNotExist()
-            onNodeWithContentDescription("Clear the search").performClick()
+            onNodeWithContentDescription("Clear the search").click()
             onNodeWithText("Bean 0").assertIsDisplayed()
         }
 
     @Test
     fun `given a bean when a bag is added from its row then the row says so`() = runComposeUiTest {
         showCatalog()
-        onNodeWithContentDescription("Add bag: Bean 1").performClick()
+        onNodeWithContentDescription("Add bag: Bean 1").click()
         onNodeWithText("Bean 1").assertIsDisplayed()
-        onNodeWithText("Save").performClick()
+        onNodeWithText("Save").click()
         onNodeWithText("My bags").assertIsDisplayed()
 
-        onNodeWithText("Catalog").performClick()
+        onNodeWithText("Catalog").click()
 
         onNodeWithText("In bags").assertIsDisplayed()
         onNodeWithContentDescription("Add bag: Bean 1").assertDoesNotExist()
@@ -361,11 +360,11 @@ class AppTest {
             auth.isLoggedIn = false
             gear.own = emptyList()
             showCatalog()
-            onNode(hasText("Grinders") and hasClickAction()).performScrollTo().performClick()
-            onNodeWithContentDescription("Add: Sage the Smart Grinder Pro").performClick()
+            onNode(hasText("Grinders") and hasClickAction()).performScrollTo().click()
+            onNodeWithContentDescription("Add: Sage the Smart Grinder Pro").click()
 
             logIn()
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
 
             onNodeWithText("Sage the Smart Grinder Pro").assertIsDisplayed()
             assertEquals(aliasedModel.id, gear.own.single().modelId)
@@ -375,21 +374,21 @@ class AppTest {
     fun `given a user when they add and correct a roaster then the catalog follows`() =
         runComposeUiTest {
             showCatalog()
-            onNodeWithContentDescription("Add to catalog").performClick()
-            onNodeWithText("Roaster").performClick()
+            onNodeWithContentDescription("Add to catalog").click()
+            onNodeWithText("Roaster").click()
             onNodeWithText("Name").performTextInput("Nordlys")
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
 
-            onNode(hasText("Roasters") and hasClickAction()).performClick()
+            onNode(hasText("Roasters") and hasClickAction()).click()
             onNodeWithText("Nordlys").assertIsDisplayed()
             roasters.roasters =
                 roasters.roasters.map { all -> all.map { it.copy(createdBy = auth.user.id) } }
-            onNodeWithText("Home").performClick()
-            onNodeWithText("Catalog").performClick()
-            onNode(hasText("Roasters") and hasClickAction()).performClick()
-            onNodeWithContentDescription("Edit Nordlys").performClick()
+            onNodeWithText("Home").click()
+            onNodeWithText("Catalog").click()
+            onNode(hasText("Roasters") and hasClickAction()).click()
+            onNodeWithContentDescription("Edit Nordlys").click()
             onNodeWithText("Name").performTextReplacement("Fjord")
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
             onNodeWithText("Fjord").assertIsDisplayed()
 
             onNodeWithText("Nordlys").assertDoesNotExist()
@@ -401,10 +400,10 @@ class AppTest {
         roasters.roasters =
             listOf(Roaster(RoasterId("r"), "Nordlys", null, null, auth.user.id)).right()
         showCatalog()
-        onNode(hasText("Roasters") and hasClickAction()).performClick()
-        onNodeWithContentDescription("Edit Nordlys").performClick()
-        onNodeWithText("Delete roaster").performScrollTo().performClick()
-        onNode(hasText("Delete") and hasClickAction()).performClick()
+        onNode(hasText("Roasters") and hasClickAction()).click()
+        onNodeWithContentDescription("Edit Nordlys").click()
+        onNodeWithText("Delete roaster").performScrollTo().click()
+        onNode(hasText("Delete") and hasClickAction()).click()
 
         onNode(hasText("Catalog") and isHeading()).assertIsDisplayed()
         onNodeWithText("Nordlys").assertDoesNotExist()
@@ -415,18 +414,18 @@ class AppTest {
     fun `given an own bean when it is corrected and deleted then the detail and catalog follow`() =
         runComposeUiTest {
             showCatalog()
-            onNodeWithContentDescription("Add to catalog").performClick()
-            onNodeWithText("Bean").performClick()
+            onNodeWithContentDescription("Add to catalog").click()
+            onNodeWithText("Bean").click()
             addBean()
 
-            onNodeWithContentDescription("Edit bean").performClick()
+            onNodeWithContentDescription("Edit bean").click()
             onNodeWithText("Process").performScrollTo().performTextReplacement("Washed")
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
             onNodeWithText("Washed").assertIsDisplayed()
 
-            onNodeWithContentDescription("Edit bean").performClick()
-            onNodeWithText("Delete bean").performScrollTo().performClick()
-            onNodeWithText("Delete").performClick()
+            onNodeWithContentDescription("Edit bean").click()
+            onNodeWithText("Delete bean").performScrollTo().click()
+            onNodeWithText("Delete").click()
             onNode(hasText("Catalog") and isHeading()).assertIsDisplayed()
             onNodeWithText("Gesha").assertDoesNotExist()
         }
@@ -435,18 +434,18 @@ class AppTest {
     fun `given a grinder that is not listed when its model is added then it can be chosen`() =
         runComposeUiTest {
             showCatalog()
-            onNodeWithText("Gear").performClick()
-            onNodeWithContentDescription("Add grinder").performClick()
+            onNodeWithText("Gear").click()
+            onNodeWithContentDescription("Add grinder").click()
             onNodeWithText("Nickname").performTextInput("Kitchen")
-            onNodeWithText("Not listed? Add the model").performClick()
+            onNodeWithText("Not listed? Add the model").click()
             onNodeWithText("Brand").performTextInput("Two")
             onNodeWithText("Model").performTextInput("Clicks")
             onNodeWithText("Highest").performScrollTo().performTextInput("40")
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
 
-            onNodeWithText("Two Clicks").performScrollTo().performClick()
+            onNodeWithText("Two Clicks").performScrollTo().click()
             onNodeWithText("Kitchen").assertExists()
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
 
             onNodeWithText("Kitchen").assertIsDisplayed()
             assertEquals(gear.models.getOrNull()?.last()?.id, gear.own.last().modelId)
@@ -457,22 +456,22 @@ class AppTest {
         runComposeUiTest {
             showCatalog()
             addBag()
-            onNodeWithText("250 g").performScrollTo().performClick()
-            onNodeWithText("Save").performClick()
+            onNodeWithText("250 g").performScrollTo().click()
+            onNodeWithText("Save").click()
 
             onNodeWithText("My bags").assertIsDisplayed()
             onNodeWithText("Bags").assertIsSelected()
             onNodeWithText("250 g left").assertIsDisplayed()
-            onNodeWithText("Bean 0").performClick()
+            onNodeWithText("Bean 0").click()
             onNodeWithText("Bags").assertDoesNotExist()
-            onNodeWithText("Brew this bag").performClick()
+            onNodeWithText("Brew this bag").click()
             onNodeWithContentDescription("Grind").performTextInput("14")
             onNodeWithText("Dose").performTextInput("18")
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
 
             onNodeWithText("232 g left of 250 g").assertIsDisplayed()
             onNodeWithText("about 12 brews").assertIsDisplayed()
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
             onNodeWithText("232 g left").assertIsDisplayed()
             assertEquals(bags.saved.single().id, brews.saved.single().bagId)
         }
@@ -495,10 +494,10 @@ class AppTest {
         runComposeUiTest {
             auth.isLoggedIn = false
             showCatalog()
-            onNodeWithText("Bags").performClick()
+            onNodeWithText("Bags").click()
             onNodeWithText("Log in to see your bags").assertIsDisplayed()
 
-            onNodeWithText("Log in").performClick()
+            onNodeWithText("Log in").click()
             logIn()
 
             onNodeWithText("You have no open bags. Add one to brew from it.").assertIsDisplayed()
@@ -511,11 +510,11 @@ class AppTest {
             setContent { App() }
             onNodeWithText("Home").assertIsSelected()
             onNode(hasText("Espresso") and hasClickAction()).assertIsSelected()
-            onNodeWithText("Pour-over").performClick()
+            onNodeWithText("Pour-over").click()
 
-            onNodeWithText("Bags").performClick()
+            onNodeWithText("Bags").click()
             onNodeWithText("My bags").assertIsDisplayed()
-            onNodeWithText("Home").performClick()
+            onNodeWithText("Home").click()
 
             onNode(hasText("Pour-over") and hasClickAction()).assertIsSelected()
         }
@@ -525,10 +524,10 @@ class AppTest {
         runComposeUiTest {
             bags.bags = listOf(Bag(BagId("open"), BeanId("0"))).right()
             setContent { App() }
-            onNodeWithText("Log brew").performScrollTo().performClick()
+            onNodeWithText("Log brew").performScrollTo().click()
             onNodeWithContentDescription("Grind").performTextInput("14")
             onNodeWithText("Dose").performTextInput("18")
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
 
             onNodeWithText("Same as the last brew").assertExists()
             onNodeWithText("Recent brews").assertExists()
@@ -540,28 +539,28 @@ class AppTest {
         runComposeUiTest {
             bags.bags = listOf(Bag(BagId("open"), BeanId("0"))).right()
             setContent { App() }
-            onNodeWithText("Pour-over").performClick()
-            onNodeWithText("Log brew").performScrollTo().performClick()
+            onNodeWithText("Pour-over").click()
+            onNodeWithText("Log brew").performScrollTo().click()
             onNodeWithContentDescription("Grind").performTextInput("40")
             onNodeWithText("Dose").performScrollTo().performTextInput("15")
             onNodeWithText("Water").performScrollTo().performTextInput("250")
             onNodeWithText("Temperature").performScrollTo().performTextInput("94")
             onNodeWithText("Time").performScrollTo().performTextInput("165")
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
 
             onNodeWithText("Recent brews").performScrollTo()
             onNode(hasText("Pour-over", substring = true) and hasText("Bean 0"))
                 .performScrollTo()
-                .performClick()
+                .click()
             onNodeWithText("1:16.7").assertIsDisplayed()
 
-            onNodeWithContentDescription("Edit brew").performClick()
+            onNodeWithContentDescription("Edit brew").click()
             onNodeWithContentDescription("Grind").assertTextEquals("40")
             onNodeWithText("Dose").performScrollTo().performTextReplacement("20")
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
             onNodeWithText("1:12.5").assertIsDisplayed()
 
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
             onNodeWithText("Home").assertIsSelected()
         }
 
@@ -569,21 +568,21 @@ class AppTest {
     fun `given a timed brew when it is logged then home is shown again`() = runComposeUiTest {
         bags.bags = listOf(Bag(BagId("open"), BeanId("0"))).right()
         setContent { App() }
-        onNodeWithText("Start brew").performScrollTo().performClick()
+        onNodeWithText("Start brew").performScrollTo().click()
         onNodeWithText("Home").assertDoesNotExist()
-        onNodeWithText("Start").performClick()
+        onNodeWithText("Start").click()
         mainClock.advanceTimeBy(1_000)
-        onNodeWithText("Pause").performClick()
-        onNodeWithText("Log this brew").performClick()
+        onNodeWithText("Pause").click()
+        onNodeWithText("Log this brew").click()
         onNodeWithText("How was it?").assertIsDisplayed()
 
-        onNodeWithContentDescription("Go back").performClick()
+        onNodeWithContentDescription("Go back").click()
         onNodeWithText("Resume").assertIsDisplayed()
-        onNodeWithText("Log this brew").performClick()
+        onNodeWithText("Log this brew").click()
         onNodeWithContentDescription("Grind").performTextInput("14")
         onNodeWithText("Dose").performScrollTo().performTextInput("18")
         onNodeWithText("Time").performScrollTo().performTextReplacement("28")
-        onNodeWithText("Save").performClick()
+        onNodeWithText("Save").click()
 
         onNodeWithText("Home").assertIsSelected()
         assertEquals(28.0, brews.saved.single().timeS)
@@ -593,7 +592,7 @@ class AppTest {
     fun `given a logged-out user when they log in on home then home is shown`() = runComposeUiTest {
         auth.isLoggedIn = false
         setContent { App() }
-        onNodeWithText("Log in").performClick()
+        onNodeWithText("Log in").click()
         logIn()
 
         onNodeWithText("Add bag").assertIsDisplayed()
@@ -604,16 +603,16 @@ class AppTest {
         runComposeUiTest {
             bags.bags = listOf(Bag(BagId("old"), BeanId("0"))).right()
             showCatalog()
-            onNodeWithText("Bags").performClick()
-            onNodeWithText("Bean 0").performClick()
-            onNodeWithText("Finish bag").performClick()
+            onNodeWithText("Bags").click()
+            onNodeWithText("Bean 0").click()
+            onNodeWithText("Finish bag").click()
             onNodeWithText("Brew this bag").assertDoesNotExist()
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
 
-            onNodeWithText("Finished \u00B7 1").performClick()
-            onNodeWithText("Bean 0").performClick()
-            onNodeWithText("Buy again").performClick()
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Finished \u00B7 1").click()
+            onNodeWithText("Bean 0").click()
+            onNodeWithText("Buy again").click()
+            onNodeWithText("Save").click()
 
             onNodeWithText("Open \u00B7 1").assertIsDisplayed()
             assertEquals(listOf("0", "0"), bags.bags.getOrNull()?.map { it.beanId.value })
@@ -623,12 +622,12 @@ class AppTest {
     fun `given a bag when it is deleted then the bags are shown without it`() = runComposeUiTest {
         bags.bags = listOf(Bag(BagId("old"), BeanId("0"))).right()
         showCatalog()
-        onNodeWithText("Bags").performClick()
-        onNodeWithText("Bean 0").performClick()
+        onNodeWithText("Bags").click()
+        onNodeWithText("Bean 0").click()
 
-        onNodeWithContentDescription("Edit bag").performClick()
-        onNodeWithText("Delete bag").performScrollTo().performClick()
-        onNodeWithText("Delete").performClick()
+        onNodeWithContentDescription("Edit bag").click()
+        onNodeWithText("Delete bag").performScrollTo().click()
+        onNodeWithText("Delete").click()
 
         onNodeWithText("Open \u00B7 0").assertIsDisplayed()
         assertEquals(listOf(BagId("old")), bags.deleted)
@@ -640,18 +639,18 @@ class AppTest {
             val own = gear.own.single()
             brews.brews = listOf(minimalBrew.copy(beanId = BeanId("0"), grinderId = own.id)).right()
             showCatalog()
-            onNodeWithText("Gear").performClick()
+            onNodeWithText("Gear").click()
             onNodeWithText("Gear").assertIsSelected()
-            onNodeWithText("Sage the Smart Grinder Pro").performClick()
+            onNodeWithText("Sage the Smart Grinder Pro").click()
             onNodeWithText("Gear").assertDoesNotExist()
             onNodeWithText("Nickname").performTextInput("Kitchen")
-            onNodeWithText("I moved the burrs").performScrollTo().performClick()
-            onNodeWithText("Save").performClick()
+            onNodeWithText("I moved the burrs").performScrollTo().click()
+            onNodeWithText("Save").click()
             onNodeWithText("Kitchen").assertIsDisplayed()
 
-            onNodeWithText("Catalog").performClick()
-            onNodeWithText("Bean 0").performClick()
-            onNodeWithText("Log brew").performClick()
+            onNodeWithText("Catalog").click()
+            onNodeWithText("Bean 0").click()
+            onNodeWithText("Log brew").click()
 
             onNodeWithText("Kitchen").assertIsDisplayed()
             onNodeWithContentDescription("Grind").assertTextEquals("")
@@ -663,16 +662,16 @@ class AppTest {
         runComposeUiTest {
             auth.isLoggedIn = false
             showCatalog()
-            onNodeWithText("Gear").performClick()
-            onNodeWithText("Log in").performClick()
+            onNodeWithText("Gear").click()
+            onNodeWithText("Log in").click()
             logIn()
-            onNodeWithContentDescription("Add brewer").performClick()
-            onNodeWithText("Sage the Bambino Plus").performClick()
-            onNodeWithText("Save").performClick()
+            onNodeWithContentDescription("Add brewer").click()
+            onNodeWithText("Sage the Bambino Plus").click()
+            onNodeWithText("Save").click()
 
-            onNodeWithText("Sage the Bambino Plus").performClick()
-            onNodeWithText("Delete brewer").performScrollTo().performClick()
-            onNodeWithText("Delete").performClick()
+            onNodeWithText("Sage the Bambino Plus").click()
+            onNodeWithText("Delete brewer").performScrollTo().click()
+            onNodeWithText("Delete").click()
 
             onNodeWithText("You have no brewers yet").assertIsDisplayed()
         }
@@ -684,11 +683,11 @@ class AppTest {
             addBarcodes("0871")
             showCatalog()
 
-            onNodeWithContentDescription("Scan barcode").performClick()
+            onNodeWithContentDescription("Scan barcode").click()
             logIn()
 
             onNodeWithText("Bean 0").assertIsDisplayed()
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
             waitForIdle()
             assertEquals(listOf(BeanId("0")), bags.saved.map { it.beanId })
         }
@@ -700,7 +699,7 @@ class AppTest {
             barcode = "0871"
             showCatalog()
 
-            onNodeWithContentDescription("Scan barcode").performClick()
+            onNodeWithContentDescription("Scan barcode").click()
 
             onNodeWithText("Bean 0").assertIsDisplayed()
             onNodeWithText("Bean 1").assertIsDisplayed()
@@ -712,26 +711,26 @@ class AppTest {
         runComposeUiTest {
             showCatalog()
 
-            onNodeWithContentDescription("Scan barcode").performClick()
+            onNodeWithContentDescription("Scan barcode").click()
             onNodeWithText("Name").performTextInput("Gesha")
-            onNodeWithText("Save").performClick()
+            onNodeWithText("Save").click()
             waitForIdle()
             assertEquals("871", beans.attempts.single().barcode)
             onNodeWithText("Bag size").assertExists()
 
-            onNodeWithContentDescription("Go back").performClick()
+            onNodeWithContentDescription("Go back").click()
             onNodeWithText("Log brew").assertIsDisplayed()
         }
 
     @Test
     fun `given a shop when its beans are added then the catalog shows them`() = runComposeUiTest {
         showCatalog()
-        onNodeWithContentDescription("Add to catalog").performClick()
-        onNodeWithText("From a shop").performScrollTo().performClick()
+        onNodeWithContentDescription("Add to catalog").click()
+        onNodeWithText("From a shop").performScrollTo().click()
         onNodeWithText("Address of the shop").performTextInput("kiln.example")
-        onNodeWithText("Read shop").performClick()
-        onNodeWithText("Choose all").performClick()
-        onNodeWithText("Add 2 beans").performClick()
+        onNodeWithText("Read shop").click()
+        onNodeWithText("Choose all").click()
+        onNodeWithText("Add 2 beans").click()
 
         onNode(hasText("Catalog") and isHeading()).assertIsDisplayed()
         onNodeWithText("Search beans, roasters, gear").performTextInput("Morning")

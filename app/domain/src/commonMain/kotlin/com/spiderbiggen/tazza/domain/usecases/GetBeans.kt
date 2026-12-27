@@ -2,15 +2,12 @@ package com.spiderbiggen.tazza.domain.usecases
 
 import arrow.core.Either
 import arrow.core.getOrElse
-import com.spiderbiggen.tazza.domain.models.Bean
+import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-
-/** A [bean] with the name of its roaster, or null when it has none or the name is not known. */
-data class BeanWithRoaster(val bean: Bean, val roasterName: String?)
 
 /**
  * Loads all beans with their roaster names, in the order the API returns them. Only a failure to

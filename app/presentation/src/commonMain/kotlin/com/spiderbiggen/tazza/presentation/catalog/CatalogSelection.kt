@@ -2,13 +2,16 @@ package com.spiderbiggen.tazza.presentation.catalog
 
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.BeanWithRoaster
 import com.spiderbiggen.tazza.domain.models.BrewerModel
+import com.spiderbiggen.tazza.domain.models.Catalog
 import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.Roaster
-import com.spiderbiggen.tazza.domain.usecases.BeanWithRoaster
-import com.spiderbiggen.tazza.domain.usecases.Catalog
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.Serializable
 
 /** What the catalog shows. */
@@ -57,10 +60,10 @@ internal data class CatalogBean(val item: BeanWithRoaster, val isInBags: Boolean
 
 /** The part of the catalog to show. */
 internal data class CatalogMatches(
-    val beans: List<CatalogBean> = emptyList(),
-    val roasters: List<Roaster> = emptyList(),
-    val grinders: List<GrinderModel> = emptyList(),
-    val brewers: List<BrewerModel> = emptyList(),
+    val beans: ImmutableList<CatalogBean> = persistentListOf(),
+    val roasters: ImmutableList<Roaster> = persistentListOf(),
+    val grinders: ImmutableList<GrinderModel> = persistentListOf(),
+    val brewers: ImmutableList<BrewerModel> = persistentListOf(),
 ) {
     val isEmpty: Boolean
         get() = beans.isEmpty() && roasters.isEmpty() && grinders.isEmpty() && brewers.isEmpty()
@@ -68,9 +71,9 @@ internal data class CatalogMatches(
 
 /** The values of the beans in the catalog to filter on. */
 internal data class BeanFilterOptions(
-    val origins: List<BeanOrigin> = emptyList(),
-    val processes: List<String> = emptyList(),
-    val flavorTags: List<FlavorTag> = emptyList(),
+    val origins: ImmutableList<BeanOrigin> = persistentListOf(),
+    val processes: ImmutableList<String> = persistentListOf(),
+    val flavorTags: ImmutableList<FlavorTag> = persistentListOf(),
 )
 
 /**
@@ -97,10 +100,20 @@ internal fun CatalogSelection.applyTo(
                 .filter {
                     type != CatalogType.Beans ||
                         accepts(it.item.bean) && (!isInBags || openBagBeans == null || it.isInBags)
-                },
-        roasters = catalog.roasters.matching(CatalogType.Roasters) { listOf(it.name, it.country) },
-        grinders = catalog.grinders.matching(CatalogType.Grinders) { it.aliases + it.fullName },
-        brewers = catalog.brewers.matching(CatalogType.Brewers) { it.aliases + it.fullName },
+                }
+                .toImmutableList(),
+        roasters =
+            catalog.roasters
+                .matching(CatalogType.Roasters) { listOf(it.name, it.country) }
+                .toImmutableList(),
+        grinders =
+            catalog.grinders
+                .matching(CatalogType.Grinders) { it.aliases + it.fullName }
+                .toImmutableList(),
+        brewers =
+            catalog.brewers
+                .matching(CatalogType.Brewers) { it.aliases + it.fullName }
+                .toImmutableList(),
     )
 }
 
@@ -111,9 +124,9 @@ internal fun Catalog.beanFilterOptions(): BeanFilterOptions {
     val blend = if (all.any { it.isBlend }) listOf(BeanOrigin(null)) else emptyList()
     val used = all.flatMap { it.flavorTags }.toSet()
     return BeanFilterOptions(
-        origins = countries.map(::BeanOrigin) + blend,
-        processes = all.map { it.process }.distinctTexts(),
-        flavorTags = flavorTags.filter { it.id in used },
+        origins = (countries.map(::BeanOrigin) + blend).toImmutableList(),
+        processes = all.map { it.process }.distinctTexts().toImmutableList(),
+        flavorTags = flavorTags.filter { it.id in used }.toImmutableList(),
     )
 }
 
