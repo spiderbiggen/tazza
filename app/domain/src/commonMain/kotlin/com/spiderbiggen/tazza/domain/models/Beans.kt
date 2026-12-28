@@ -24,15 +24,6 @@ data class Bean(
 /** A tasting-note category beans can be tagged with. */
 data class FlavorTag(val id: FlavorTagId, val name: String)
 
-/** Narrows a bean list; every field that is set must match, and [flavorTags] match on any one. */
-data class BeanFilter(
-    val barcode: String? = null,
-    val roastLevel: RoastLevel? = null,
-    val originCountry: String? = null,
-    val process: String? = null,
-    val flavorTags: Set<FlavorTagId> = emptySet(),
-)
-
 /** A [bean] with the name of its roaster, or null when it has none or the name is not known. */
 data class BeanWithRoaster(val bean: Bean, val roasterName: String?)
 

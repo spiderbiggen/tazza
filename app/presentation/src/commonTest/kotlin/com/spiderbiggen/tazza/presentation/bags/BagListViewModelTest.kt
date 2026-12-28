@@ -1,19 +1,21 @@
 package com.spiderbiggen.tazza.presentation.bags
 
-import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.Bags
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
+import com.spiderbiggen.tazza.presentation.FakeSource
 import com.spiderbiggen.tazza.presentation.preview.sampleBags
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.shown
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -24,16 +26,14 @@ import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BagListViewModelTest {
-    private var result: Either<DomainError, Bags> = sampleBags.right()
-    private var loads = 0
+    private val source = FakeSource(sampleBags.right(), sampleBags)
+    private var result by source::answer
     private val auth = FakeAuthRepository()
 
     private fun viewModel() =
         BagListViewModel(
-            {
-                loads++
-                result
-            },
+            { source.stored },
+            source,
             auth,
             MapBagListUiState(),
             { sampleToday },
@@ -61,7 +61,7 @@ class BagListViewModelTest {
             val viewModel = viewModel()
             val shown = show(viewModel.state)
             advanceUntilIdle()
-            assertEquals(BagListUiState.LoggedOut to 0, viewModel.state.value to loads)
+            assertEquals(BagListUiState.LoggedOut to 0, viewModel.state.value to source.loads)
 
             shown.cancel()
             advanceUntilIdle()
@@ -105,5 +105,21 @@ class BagListViewModelTest {
             advanceUntilIdle()
             assertEquals(BagListUiState.Error(message), viewModel.state.value)
         }
+    }
+
+    @Test
+    fun `given stored bags when the server is slow or gone then they are shown`() = runTest {
+        source.store(sampleBags)
+        source.gate = CompletableDeferred()
+        val viewModel = viewModel()
+        show(viewModel.state)
+        advanceUntilIdle()
+        val expected = BagListUiState.Content(sampleBags, sampleToday)
+        assertEquals(expected, viewModel.state.value)
+
+        result = DomainError.Unavailable().left()
+        source.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(expected, viewModel.state.value)
     }
 }

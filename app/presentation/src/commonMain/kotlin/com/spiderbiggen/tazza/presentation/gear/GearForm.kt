@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.presentation.gear
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Stable
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.FormTexts
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.components.trimmedOrNull
@@ -23,16 +24,14 @@ internal data class GearForm(
     val isStarted: Boolean = false,
 )
 
-/** Fills in the [stored] values, unless that was done before. */
-internal fun GearForm.startedFrom(stored: OwnGear): GearForm =
-    if (isStarted) this
-    else
-        GearForm(
-            modelId = stored.modelId,
-            nickname = stored.nickname.orEmpty(),
-            notes = stored.notes.orEmpty(),
-            isStarted = true,
-        )
+/** The form with the values of this gear. */
+internal fun OwnGear.toForm(): GearForm =
+    GearForm(
+        modelId = modelId,
+        nickname = nickname.orEmpty(),
+        notes = notes.orEmpty(),
+        isStarted = true,
+    )
 
 /** The gear to store under this [id], which is calibrated at [now] if the burrs were moved. */
 internal fun GearForm.toGear(id: String, calibratedAt: Instant?, now: () -> Instant): OwnGear? =
@@ -48,16 +47,16 @@ internal fun GearForm.toGear(id: String, calibratedAt: Instant?, now: () -> Inst
 
 /** The text fields of the gear form, starting with the texts of [form]. */
 @Stable
-internal class GearTexts(form: GearForm = GearForm()) {
+internal class GearTexts(form: GearForm = GearForm()) : FormTexts<GearForm> {
     val nickname = TextFieldState(form.nickname)
     val notes = TextFieldState(form.notes)
 
     /** The [form] with the texts that are in the fields now. */
-    fun copyInto(form: GearForm): GearForm =
+    override fun copyInto(form: GearForm): GearForm =
         form.copy(nickname = nickname.text.toString(), notes = notes.text.toString())
 
     /** Puts the texts of [form] in the fields. */
-    fun show(form: GearForm) {
+    override fun show(form: GearForm) {
         nickname.show(form.nickname)
         notes.show(form.notes)
     }

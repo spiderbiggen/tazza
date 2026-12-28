@@ -1,24 +1,25 @@
 package com.spiderbiggen.tazza.presentation.catalog
 
 import androidx.lifecycle.SavedStateHandle
-import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.Catalog
 import com.spiderbiggen.tazza.domain.models.DomainError
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
+import com.spiderbiggen.tazza.domain.models.Stored
+import com.spiderbiggen.tazza.domain.usecases.ObserveCatalog
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBagRepository
-import com.spiderbiggen.tazza.presentation.FakeBeanRepository
+import com.spiderbiggen.tazza.presentation.FakeRefresher
+import com.spiderbiggen.tazza.presentation.FakeSource
 import com.spiderbiggen.tazza.presentation.preview.blendBean
 import com.spiderbiggen.tazza.presentation.preview.completeBean
 import com.spiderbiggen.tazza.presentation.preview.kiln
-import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import com.spiderbiggen.tazza.presentation.preview.sampleBeans
 import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.shown
 import com.spiderbiggen.tazza.presentation.type
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -29,6 +30,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -41,27 +43,24 @@ import kotlinx.datetime.LocalDate
 class CatalogViewModelTest {
     private val small = Catalog(sampleBeans.take(1), roasters = listOf(kiln))
     private val full = small.copy(beans = sampleBeans)
-    private var result: Either<DomainError, Catalog> = full.right()
-    private var loads = 0
-
-    /** Holds a load back until it is completed, when set. */
-    private var gate: CompletableDeferred<Unit>? = null
-
-    private val changes = CatalogChanges()
-    private val beans = FakeBeanRepository(changes = changes)
     private val bags = FakeBagRepository()
+    private val source =
+        FakeSource<Catalog?>(
+            full.right(),
+            null,
+            ObserveCatalog.parts,
+            others = FakeRefresher(bags = bags),
+        )
+    private var result by source::answer
+    private var gate by source::gate
     private val auth = FakeAuthRepository()
     private val savedState = SavedStateHandle()
 
     private fun viewModel() =
         CatalogViewModel(
-            {
-                loads++
-                gate?.await()
-                result
-            },
-            changes,
+            { source.stored },
             bags,
+            source,
             auth,
             savedState,
             MapCatalogUiState(),
@@ -90,10 +89,12 @@ class CatalogViewModelTest {
 
     @Test
     fun `given a catalog when created then loading is followed by all of it`() = runTest {
+        val held = CompletableDeferred<Unit>().also { gate = it }
         val viewModel = viewModel()
         show(viewModel.state)
-        assertEquals(CatalogContent.Loading, viewModel.content)
+        assertEquals(CatalogContent.Loading, shown(viewModel.state).content)
 
+        held.complete(Unit)
         advanceUntilIdle()
 
         assertEquals(allNames, viewModel.names)
@@ -128,12 +129,14 @@ class CatalogViewModelTest {
         advanceUntilIdle()
 
         assertEquals(allNames, viewModel.names)
-        assertEquals(2, loads)
+        assertEquals(2, source.loads)
     }
 
     @Test
     fun `given a missing part when retried then what is shown stays until it is there`() = runTest {
-        result = full.copy(roasters = emptyList(), isIncomplete = true).right()
+        val part = full.copy(roasters = emptyList(), isIncomplete = true)
+        source.stored.value = Stored(part, isComplete = false)
+        result = DomainError.Unavailable().left()
         val viewModel = shown()
         assertTrue(viewModel.loaded.isIncomplete)
 
@@ -153,57 +156,53 @@ class CatalogViewModelTest {
         runTest {
             result = small.right()
             val viewModel = shown()
-
-            result = full.right()
-            val held = CompletableDeferred<Unit>().also { gate = it }
-            beans.saveBean(nameOnlyBean)
-            advanceUntilIdle()
             assertEquals(allNames.take(1), viewModel.names)
 
-            held.complete(Unit)
+            source.store(full)
             advanceUntilIdle()
+
             assertEquals(allNames, viewModel.names)
+            assertEquals(1, source.loads)
         }
 
     @Test
-    fun `given an update that failed when shown again then it is repeated once`() = runTest {
-        result = small.right()
-        val viewModel = viewModel()
-        val shown = show(viewModel.state)
-        advanceUntilIdle()
-        shown.cancel()
-        advanceUntilIdle()
-
+    fun `given a stored catalog when the server is slow or gone then it is shown`() = runTest {
+        source.store(small)
         result = DomainError.Unavailable().left()
-        beans.saveBean(nameOnlyBean)
-        advanceUntilIdle()
-        assertEquals(2, loads)
-
-        result = full.right()
-        val shownAgain = show(viewModel.state)
+        val held = CompletableDeferred<Unit>().also { gate = it }
+        val viewModel = shown()
         assertEquals(allNames.take(1), viewModel.names)
-        advanceUntilIdle()
-        assertEquals(allNames, viewModel.names)
 
-        shownAgain.cancel()
+        held.complete(Unit)
         advanceUntilIdle()
-        show(viewModel.state)
-        advanceUntilIdle()
-        assertEquals(3, loads)
+
+        assertEquals(allNames.take(1), viewModel.names)
     }
 
     @Test
-    fun `given a first load that runs when a bean is saved then it is loaded after it`() = runTest {
-        result = small.right()
-        gate = CompletableDeferred()
+    fun `given only a part of the catalog when it is loading then that is not shown as all`() =
+        runTest {
+            source.stored.value = Stored(small.copy(isIncomplete = true), isComplete = false)
+            val held = CompletableDeferred<Unit>().also { gate = it }
+            val viewModel = shown()
+            assertEquals(CatalogContent.Loading, viewModel.content)
+
+            result = DomainError.Unavailable().left()
+            held.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(allNames.take(1), viewModel.names)
+            assertTrue(viewModel.loaded.isIncomplete)
+        }
+
+    @Test
+    fun `given a rejected login when shown then the catalog is there without bags`() = runTest {
+        bags.bags = DomainError.Unauthorized.left()
+
         val viewModel = shown()
 
-        gate = null
-        result = full.right()
-        beans.saveBean(nameOnlyBean)
-        advanceUntilIdle()
-
         assertEquals(allNames, viewModel.names)
+        assertEquals(false, viewModel.loaded.hasBags)
     }
 
     @Test
@@ -260,7 +259,6 @@ class CatalogViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, viewModel.loaded.matches.beans.count { it.isInBags })
-        assertEquals(1, loads)
     }
 
     @Test

@@ -1,14 +1,16 @@
 package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.Either
+import com.spiderbiggen.tazza.data.load
+import com.spiderbiggen.tazza.data.one
 import com.spiderbiggen.tazza.data.testKoin
-import com.spiderbiggen.tazza.domain.models.BeanFilter
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
+import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import io.ktor.client.engine.mock.MockEngine
@@ -25,25 +27,19 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
-
-private class Repositories(
-    val roasters: RoasterRepository,
-    val beans: BeanRepository,
-    val flavorTags: FlavorTagRepository,
-)
+import org.koin.core.Koin
 
 class CatalogRepositoriesTest {
     private val requests = mutableListOf<HttpRequestData>()
 
-    private fun repositories(
+    private fun koinWith(
         handler: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData
-    ): Repositories {
+    ): Koin {
         val engine = MockEngine { request ->
             requests += request
             handler(request)
         }
-        val koin = testKoin(engine)
-        return Repositories(koin.get(), koin.get(), koin.get())
+        return testKoin(engine)
     }
 
     private fun MockRequestHandleScope.json(
@@ -69,9 +65,9 @@ class CatalogRepositoriesTest {
 
     @Test
     fun `given a bean when fetched then it is mapped to the domain`() = runTest {
-        val repos = repositories { json(beanJson) }
+        val koin = koinWith { json(beanJson) }
 
-        val bean = repos.beans.getBean(BeanId("b1")).getOrNull()
+        val bean = koin.one(BeanId("b1")).getOrNull()
 
         assertEquals("Gesha", bean?.name)
         assertEquals(RoasterId("r1"), bean?.roasterId)
@@ -82,59 +78,50 @@ class CatalogRepositoriesTest {
 
     @Test
     fun `given an unknown roast level when fetched then the level is null`() = runTest {
-        val repos = repositories { json(beanJson.replace("Medium-Light", "burnt")) }
+        val koin = koinWith { json(beanJson.replace("Medium-Light", "burnt")) }
 
-        assertNull(repos.beans.getBean(BeanId("b1")).getOrNull()?.roastLevel)
+        assertNull(koin.one(BeanId("b1")).getOrNull()?.roastLevel)
     }
 
     @Test
     fun `given a roaster when fetched then optional fields may be missing`() = runTest {
-        val repos = repositories {
+        val koin = koinWith {
             json(
                 """{"id":"r1","name":"Square Mile","created_by":"u",
                    "created_at":"2026-01-02T03:04:05Z","updated_at":"2026-01-02T03:04:05Z"}"""
             )
         }
 
-        val roaster = repos.roasters.getRoaster(RoasterId("r1")).getOrNull()
+        val roaster = koin.one(RoasterId("r1")).getOrNull()
 
         assertEquals("Square Mile", roaster?.name)
         assertNull(roaster?.country)
     }
 
     @Test
-    fun `given a filter when beans are listed then it is sent as query parameters`() = runTest {
-        val repos = repositories { json("[$beanJson]") }
-
-        val beans =
-            repos.beans.getBeans(
-                BeanFilter(
-                    roastLevel = RoastLevel.MediumDark,
-                    flavorTags = setOf(FlavorTagId("floral"), FlavorTagId("nutty")),
-                )
-            )
-
-        assertEquals(1, beans.getOrNull()?.size)
-        val query = requests.single().url.parameters
-        assertEquals("medium_dark", query["roast_level"])
-        assertEquals("floral,nutty", query["flavor_tags"])
-        assertNull(query["barcode"])
-    }
-
-    @Test
     fun `given empty lists when listed then the result is an empty list`() = runTest {
-        val repos = repositories { json("[]") }
+        val koin = koinWith { json("[]") }
 
-        assertEquals(emptyList(), repos.roasters.getRoasters().getOrNull())
-        assertEquals(emptyList(), repos.beans.getBeans().getOrNull())
-        assertEquals(emptyList(), repos.flavorTags.getFlavorTags().getOrNull())
+        assertEquals(
+            emptyList(),
+            koin.load(DataPart.Roasters) { get<RoasterRepository>().roasters() }.getOrNull(),
+        )
+        assertEquals(
+            emptyList(),
+            koin.load(DataPart.Beans) { get<BeanRepository>().beans() }.getOrNull(),
+        )
+        assertEquals(
+            emptyList(),
+            koin.load(DataPart.FlavorTags) { get<FlavorTagRepository>().flavorTags() }.getOrNull(),
+        )
     }
 
     @Test
     fun `given flavour tags when listed then they are mapped`() = runTest {
-        val repos = repositories { json("""[{"id":"nutty_cocoa","name":"Nutty Cocoa"}]""") }
+        val koin = koinWith { json("""[{"id":"nutty_cocoa","name":"Nutty Cocoa"}]""") }
 
-        val tags = repos.flavorTags.getFlavorTags().getOrNull()
+        val tags =
+            koin.load(DataPart.FlavorTags) { get<FlavorTagRepository>().flavorTags() }.getOrNull()
 
         assertEquals("Nutty Cocoa", tags?.single()?.name)
         assertEquals(FlavorTagId("nutty_cocoa"), tags?.single()?.id)
@@ -142,44 +129,53 @@ class CatalogRepositoriesTest {
 
     @Test
     fun `given 401 when a bean is fetched then Unauthorized is returned`() = runTest {
-        val repos = repositories { status(HttpStatusCode.Unauthorized) }
+        val koin = koinWith { status(HttpStatusCode.Unauthorized) }
 
-        assertEquals(DomainError.Unauthorized, repos.beans.getBean(BeanId("b1")).leftOrNull())
+        assertEquals(DomainError.Unauthorized, koin.one(BeanId("b1")).leftOrNull())
     }
 
     @Test
     fun `given 403 when roasters are listed then Forbidden is returned`() = runTest {
-        val repos = repositories { status(HttpStatusCode.Forbidden) }
+        val koin = koinWith { status(HttpStatusCode.Forbidden) }
 
-        assertEquals(DomainError.Forbidden, repos.roasters.getRoasters().leftOrNull())
+        assertEquals(
+            DomainError.Forbidden,
+            koin.load(DataPart.Roasters) { get<RoasterRepository>().roasters() }.leftOrNull(),
+        )
     }
 
     @Test
     fun `given 404 when a bean is fetched then NotFound is returned without throwing`() = runTest {
-        val repos = repositories { status(HttpStatusCode.NotFound) }
+        val koin = koinWith { status(HttpStatusCode.NotFound) }
 
-        assertEquals(DomainError.NotFound, repos.beans.getBean(BeanId("missing")).leftOrNull())
+        assertEquals(DomainError.NotFound, koin.one(BeanId("missing")).leftOrNull())
     }
 
     @Test
     fun `given 422 when listed then Invalid is returned`() = runTest {
-        val repos = repositories { status(HttpStatusCode.UnprocessableEntity) }
+        val koin = koinWith { status(HttpStatusCode.UnprocessableEntity) }
 
-        assertIs<DomainError.Invalid>(repos.flavorTags.getFlavorTags().leftOrNull())
+        assertIs<DomainError.Invalid>(
+            koin.load(DataPart.FlavorTags) { get<FlavorTagRepository>().flavorTags() }.leftOrNull()
+        )
     }
 
     @Test
     fun `given 500 when listed then Unavailable is returned`() = runTest {
-        val repos = repositories { status(HttpStatusCode.InternalServerError) }
+        val koin = koinWith { status(HttpStatusCode.InternalServerError) }
 
-        assertEquals(DomainError.Unavailable(), repos.beans.getBeans().leftOrNull())
+        assertEquals(
+            DomainError.Unavailable(),
+            koin.load(DataPart.Beans) { get<BeanRepository>().beans() }.leftOrNull(),
+        )
     }
 
     @Test
     fun `given a network failure when listed then Unavailable is returned`() = runTest {
-        val repos = repositories { error("connection refused") }
+        val koin = koinWith { error("connection refused") }
 
-        val result: Either<DomainError, *> = repos.roasters.getRoasters()
+        val result: Either<DomainError, *> =
+            koin.load(DataPart.Roasters) { get<RoasterRepository>().roasters() }
 
         val error = assertIs<DomainError.Unavailable>(result.leftOrNull())
         assertEquals("connection refused", error.cause?.message)
@@ -188,20 +184,23 @@ class CatalogRepositoriesTest {
     @Test
     fun `given a failed browser fetch when listed then Unavailable is returned`() = runTest {
         // Ktor's Js engine throws a plain Error, not an Exception.
-        val repos = repositories {
+        val koin = koinWith {
             @Suppress("TooGenericExceptionThrown") throw Error("Fail to fetch")
         }
 
-        val error = assertIs<DomainError.Unavailable>(repos.beans.getBeans().leftOrNull())
+        val error =
+            assertIs<DomainError.Unavailable>(
+                koin.load(DataPart.Beans) { get<BeanRepository>().beans() }.leftOrNull()
+            )
         assertEquals("Fail to fetch", error.cause?.message)
     }
 
     @Test
     fun `given a body that does not match the contract when fetched then Unexpected is returned`() =
         runTest {
-            val repos = repositories { json("""{"unexpected":true}""") }
+            val koin = koinWith { json("""{"unexpected":true}""") }
 
-            val result = repos.beans.getBean(BeanId("b1"))
+            val result = koin.one(BeanId("b1"))
 
             assertIs<DomainError.Unexpected>(result.leftOrNull())
         }
@@ -209,8 +208,10 @@ class CatalogRepositoriesTest {
     @Test
     fun `given a fatal error when listed then it is not mistaken for a network failure`() =
         runTest {
-            val repos = repositories { throw AssertionError("fatal") }
+            val koin = koinWith { throw AssertionError("fatal") }
 
-            assertFailsWith<AssertionError> { repos.beans.getBeans() }
+            assertFailsWith<AssertionError> {
+                koin.load(DataPart.Beans) { get<BeanRepository>().beans() }
+            }
         }
 }

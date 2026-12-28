@@ -2,15 +2,15 @@ package com.spiderbiggen.tazza.presentation.recipes
 
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
-import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.DomainError
-import com.spiderbiggen.tazza.domain.models.RecipeBook
+import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeRecipeRepository
+import com.spiderbiggen.tazza.presentation.FakeSource
 import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.navigation.RecipeFormKey
@@ -42,13 +42,21 @@ class RecipeFormViewModelTest {
     private val recipes = FakeRecipeRepository(listOf(own, builtIn))
     private val auth = FakeAuthRepository()
     private val savedState = SavedStateHandle()
-    private var book: Either<DomainError, RecipeBook> =
-        sampleBook.copy(recipes = recipes.recipes).right()
+    private val source = FakeSource(sampleBook.copy(recipes = recipes.recipes).right(), sampleBook)
+    private var book by source::answer
 
     private val ownKey = RecipeFormKey(own.id, isNew = false)
 
     private fun TestScope.loaded(key: RecipeFormKey) =
-        RecipeFormViewModel(key, { book }, recipes, auth, savedState, MapRecipeFormUiState()) {
+        RecipeFormViewModel(
+                key,
+                { source.stored },
+                source,
+                recipes,
+                auth,
+                savedState,
+                MapRecipeFormUiState(),
+            ) {
                 now
             }
             .also {
@@ -169,4 +177,39 @@ class RecipeFormViewModelTest {
         advanceUntilIdle()
         assertEquals(SendStatus.Idle, viewModel.content.status)
     }
+
+    private fun bookWith(name: String) =
+        sampleBook.copy(recipes = listOf(own.copy(name = name), builtIn))
+
+    @Test
+    fun `given newer values when the form is untouched then it follows and else it stays`() =
+        runTest {
+            val viewModel = loaded(ownKey)
+            source.store(bookWith("Newer"))
+            advanceUntilIdle()
+            assertEquals("Newer", viewModel.content.form.input[RecipeField.Name])
+
+            viewModel.content.form[RecipeField.Dose].show("19")
+            Snapshot.sendApplyNotifications()
+            advanceUntilIdle()
+            val added = pourOverMethod.copy(id = MethodId("added"))
+            source.store(bookWith("Newest").let { it.copy(methods = it.methods + added) })
+            advanceUntilIdle()
+
+            val form = viewModel.content.form
+            assertEquals(
+                "Newer" to "19",
+                form.input.let { it[RecipeField.Name] to it[RecipeField.Dose] },
+            )
+            assertEquals(added, form.book.methods.last())
+        }
+
+    @Test
+    fun `given an untouched form when the app was ended then it takes over newer values`() =
+        runTest {
+            loaded(ownKey)
+            book = bookWith("Newer").right()
+
+            assertEquals("Newer", loaded(ownKey).content.form.input[RecipeField.Name])
+        }
 }

@@ -22,7 +22,6 @@ import coil3.annotation.DelicateCoilApi
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.models.UserId
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBeanRepository
 import com.spiderbiggen.tazza.presentation.fakeRepositories
@@ -42,14 +41,12 @@ import org.robolectric.annotation.Config
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AdminAppTest {
-    private val changes = CatalogChanges()
     private val beans =
         FakeBeanRepository(
             listOf(
                 nameOnlyBean.copy(name = "Yirgacheffe", createdBy = UserId("someone else")),
                 nameOnlyBean.copy(id = BeanId("sidamo"), name = "Sidamo"),
-            ),
-            changes,
+            )
         )
     private val auth = FakeAuthRepository(isLoggedIn = false)
 
@@ -57,7 +54,7 @@ class AdminAppTest {
     @BeforeTest
     fun setUp() {
         SingletonImageLoader.reset()
-        startKoin { modules(presentationModule, fakeRepositories(beans, auth, changes = changes)) }
+        startKoin { modules(presentationModule, fakeRepositories(beans, auth)) }
     }
 
     @AfterTest fun tearDown() = stopKoin()

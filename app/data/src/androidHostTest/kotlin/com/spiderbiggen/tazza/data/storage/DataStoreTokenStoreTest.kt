@@ -20,7 +20,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assume.assumeFalse
 
@@ -109,6 +112,27 @@ class DataStoreTokenStoreTest {
             withOtherKey.save(token)
             assertEquals(token, withOtherKey.get())
         }
+
+    @Test
+    fun `given an observer when a token is saved then it sees that`() = runTest {
+        val store = store(File(dir, "token"), newAead())
+        val seen = Channel<AuthToken?>(Channel.UNLIMITED)
+        val observing = launch { store.tokens.collect(seen::send) }
+        assertNull(seen.receive())
+
+        store.save(token)
+
+        assertEquals(token, seen.receive())
+        observing.cancel()
+    }
+
+    @Test
+    fun `given a file that cannot be read when observed then there is no token`() = runTest {
+        // A directory gives an IOException, which is not the same as a damaged file.
+        val file = File(dir, "token").apply { mkdirs() }
+
+        assertNull(store(file, newAead()).tokens.first())
+    }
 
     @Test
     fun `given a damaged file when reading then there is no token`() = runTest {

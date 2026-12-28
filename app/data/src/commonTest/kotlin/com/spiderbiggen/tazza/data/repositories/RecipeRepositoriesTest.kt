@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.data.load
 import com.spiderbiggen.tazza.data.testKoin
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.BrewerModelId
@@ -18,6 +19,7 @@ import com.spiderbiggen.tazza.domain.models.RecipeId
 import com.spiderbiggen.tazza.domain.models.RecipeStep
 import com.spiderbiggen.tazza.domain.models.StepType
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
+import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
@@ -32,6 +34,8 @@ import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 
@@ -52,6 +56,11 @@ class RecipeRepositoriesTest {
         )
 
     private val requests = mutableListOf<HttpRequestData>()
+
+    /** Without the lists that are loaded again after an edit. */
+    private val writes
+        get() = requests.filter { it.method != HttpMethod.Get }
+
     private val changed = Instant.parse("2026-12-02T08:00:00Z")
 
     private fun recipe(id: String, isBuiltIn: Boolean, extra: String = "") =
@@ -80,7 +89,7 @@ class RecipeRepositoriesTest {
             val koin =
                 koin("/api/v1/recipes" to public, "/api/v1/me/recipes" to "[${recipe("3", false)}]")
 
-            val loaded = koin.get<RecipeRepository>().getRecipes()
+            val loaded = koin.load(DataPart.Recipes) { get<RecipeRepository>().recipes() }
 
             assertEquals(listOf(minimal("1", true), minimal("3", false)).right(), loaded)
         }
@@ -105,7 +114,10 @@ class RecipeRepositoriesTest {
                 "/api/v1/me/recipes" to "[${recipe("1", false, extra)}]",
             )
 
-        assertEquals(listOf(full).right(), koin.get<RecipeRepository>().getRecipes())
+        assertEquals(
+            listOf(full).right(),
+            koin.load(DataPart.Recipes) { get<RecipeRepository>().recipes() },
+        )
     }
 
     private val full =
@@ -132,8 +144,8 @@ class RecipeRepositoriesTest {
         assertEquals(Unit.right(), recipes.saveRecipe(full))
         assertEquals(Unit.right(), recipes.deleteRecipe(full.id))
 
-        assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), requests.map { it.method })
-        val sent = Json.parseToJsonElement(requests.first().body.toByteArray().decodeToString())
+        assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), writes.map { it.method })
+        val sent = Json.parseToJsonElement(writes.first().body.toByteArray().decodeToString())
         val steps =
             listOf("bloom", "pour", "wait", "stir", "press", "pre_infuse", "extract", "stop")
                 .withIndex()
@@ -154,16 +166,25 @@ class RecipeRepositoriesTest {
     fun `given one list that fails when recipes are loaded then that is returned`() = runTest {
         val koin = koin("/api/v1/recipes" to "[]")
 
-        assertEquals(DomainError.NotFound.left(), koin.get<RecipeRepository>().getRecipes())
+        assertEquals(
+            DomainError.NotFound.left(),
+            koin.load(DataPart.Recipes) { get<RecipeRepository>().recipes() },
+        )
     }
 
     @Test
     fun `given own methods when loaded then they are mapped`() = runTest {
         val koin =
-            koin("/api/v1/me/methods" to """[{"id":"m9","name":"Moka pot","category":"other"}]""")
+            koin(
+                "/api/v1/methods" to "[]",
+                "/api/v1/me/methods" to """[{"id":"m9","name":"Moka pot","category":"other"}]""",
+            )
 
         val expected = Method(MethodId("m9"), "Moka pot", MethodCategory.Other)
-        assertEquals(listOf(expected).right(), koin.get<MethodRepository>().getOwnMethods())
+        assertEquals(
+            listOf(expected).right(),
+            koin.load(DataPart.Methods) { get<MethodRepository>().ownMethods() },
+        )
     }
 
     @Test
@@ -174,7 +195,11 @@ class RecipeRepositoriesTest {
               "bean_offsets":[{"bean_id":"b1","amount":-1.5}]},
              {"method_id":"m2","grind":{"main":14.0},"set_at":"2026-12-02T08:00:00Z"}]
             """
-        val koin = koin("/api/v1/me/grinders/g1/references" to body)
+        val grinder =
+            """{"id":"g1","grinder_id":"n1","created_at":"2026-12-01T08:00:00Z",
+                "updated_at":"2026-12-01T08:00:00Z"}"""
+        val koin =
+            koin("/api/v1/me/grinders" to "[$grinder]", "/api/v1/me/grinders/g1/references" to body)
 
         assertEquals(
             listOf(
@@ -187,7 +212,9 @@ class RecipeRepositoriesTest {
                     GrindReference(MethodId("m2"), GrindSetting(14.0), changed),
                 )
                 .right(),
-            koin.get<GrinderRepository>().getReferences(UserGrinderId("g1")),
+            koin
+                .load(DataPart.OwnGrinders) { get<GrinderRepository>().references() }
+                .map { it[UserGrinderId("g1")] },
         )
     }
 
@@ -213,10 +240,10 @@ class RecipeRepositoriesTest {
         assertEquals(Unit.right(), methods.saveMethod(moka))
         assertEquals(Unit.right(), methods.deleteMethod(moka.id))
 
-        assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), requests.map { it.method })
+        assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), writes.map { it.method })
         assertEquals(
             Json.parseToJsonElement("""{"category":"other","name":"Moka pot"}"""),
-            Json.parseToJsonElement(requests.first().body.toByteArray().decodeToString()),
+            Json.parseToJsonElement(writes.first().body.toByteArray().decodeToString()),
         )
     }
 }

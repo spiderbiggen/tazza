@@ -1,6 +1,7 @@
 package com.spiderbiggen.tazza.presentation.brews
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
@@ -18,6 +19,8 @@ import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBrewRepository
+import com.spiderbiggen.tazza.presentation.FakeSource
+import com.spiderbiggen.tazza.presentation.clear
 import com.spiderbiggen.tazza.presentation.preview.completeBean
 import com.spiderbiggen.tazza.presentation.preview.espressoMethod
 import com.spiderbiggen.tazza.presentation.preview.finerNudge
@@ -28,6 +31,7 @@ import com.spiderbiggen.tazza.presentation.preview.sampleStart
 import com.spiderbiggen.tazza.presentation.preview.twoGrindersStart
 import com.spiderbiggen.tazza.presentation.preview.with
 import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.shown
 import com.spiderbiggen.tazza.presentation.type
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -38,8 +42,11 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -49,8 +56,8 @@ import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LogBrewViewModelTest {
-    private var start: Either<DomainError, BrewStart> = sampleStart.right()
-    private var starts = 0
+    private val source = FakeSource<BrewStart?>(sampleStart.right(), null)
+    private var start by source::answer
     private val startedFrom = mutableListOf<BagId?>()
     private var attempts = 0
     private val brews = FakeBrewRepository()
@@ -64,9 +71,9 @@ class LogBrewViewModelTest {
             BrewSource(completeBean.id, openBag.id, plan, brewId),
             { _, bagId ->
                 startedFrom += bagId
-                starts++
-                start
+                source.stored
             },
+            source,
             brews,
             auth,
             savedState,
@@ -176,7 +183,7 @@ class LogBrewViewModelTest {
     }
 
     @Test
-    fun `given a loaded form when shown again then it is not loaded again`() = runTest {
+    fun `given a changed form when shown again then it stays as it is`() = runTest {
         val viewModel = viewModel()
         val shown = show(viewModel.state)
         advanceUntilIdle()
@@ -187,7 +194,6 @@ class LogBrewViewModelTest {
         show(viewModel.state)
         advanceUntilIdle()
 
-        assertEquals(1, starts)
         assertEquals("17", viewModel.content.form.dose)
     }
 
@@ -279,7 +285,8 @@ class LogBrewViewModelTest {
         val viewModel =
             LogBrewViewModel(
                 BrewSource(completeBean.id, null),
-                { _, _ -> start },
+                { _, _ -> source.stored },
+                source,
                 brews,
                 auth,
                 savedState,
@@ -542,14 +549,14 @@ class LogBrewViewModelTest {
                 viewModel.content.start.methods.first().grinders.single().id,
                 form.grinderId,
             )
-            assertEquals("" to null, form.main to form.newGrinderId)
+            assertEquals("", form.main)
         }
 
     @Test
     fun `given one or several grinders when another is added then the typed values are kept`() =
         runTest {
             listOf(sampleStart, twoGrindersStart).forEach { before ->
-                savedState.remove<String>("form")
+                savedState.clear()
                 start = before.right()
                 val viewModel = viewModel()
                 val type = {
@@ -607,6 +614,7 @@ class LogBrewViewModelTest {
             val ended = loaded()
             ended.texts.notes.type("Fast")
             val id = assertNotNull(ended.startAddingGrinder())
+            ended.viewModelScope.cancel()
 
             start = sampleStart.withNew(id).right()
             val restored = loaded()
@@ -618,6 +626,64 @@ class LogBrewViewModelTest {
             )
             assertEquals(form, loaded().content.form)
         }
+
+    private fun startWith(setting: Double) =
+        sampleStart.with(
+            grinders = listOf(oneDialGrinder.copy(grind = GrindSetting(setting), doseG = 18.0))
+        )
+
+    @Test
+    fun `given newer values when the form is untouched then it follows and else it stays`() =
+        runTest {
+            val viewModel = loaded()
+            source.store(startWith(12.0))
+            advanceUntilIdle()
+            assertEquals("12", viewModel.content.form.main)
+            assertEquals("12", viewModel.texts.main.text.toString())
+
+            viewModel.texts.dose.type("17")
+            advanceUntilIdle()
+            source.store(startWith(11.0))
+            advanceUntilIdle()
+            assertEquals("12" to "17", viewModel.content.form.run { main to dose })
+
+            start = startWith(11.0).right()
+            assertEquals("12" to "17", loaded().content.form.run { main to dose })
+        }
+
+    @Test
+    fun `given an untouched form when the app was ended then it takes over newer values`() =
+        runTest {
+            loaded()
+            start = startWith(12.0).right()
+
+            assertEquals("12", loaded().content.form.main)
+        }
+
+    @Test
+    fun `given a running save when newer values arrive then the form keeps what was sent`() =
+        runTest {
+            val viewModel = loaded()
+            viewModel.save()
+            source.store(startWith(12.0))
+            advanceUntilIdle()
+
+            assertTrue(viewModel.content.isDone)
+            assertEquals("14", viewModel.content.form.main)
+        }
+
+    @Test
+    fun `given stored values when the server is slow or gone then the form is there`() = runTest {
+        source.store(sampleStart)
+        start = DomainError.Unavailable().left()
+        source.gate = CompletableDeferred()
+        val viewModel = loaded()
+        assertTrue(viewModel.content.canSave)
+
+        source.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(viewModel.content.canSave)
+    }
 
     private companion object {
         const val VERSION_INDEX = 14

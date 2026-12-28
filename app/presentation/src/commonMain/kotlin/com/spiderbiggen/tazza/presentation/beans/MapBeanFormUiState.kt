@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.presentation.beans
 import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.Origin
 import com.spiderbiggen.tazza.domain.models.Roaster
+import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FormProgress
 import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.components.Choices
@@ -20,11 +21,13 @@ internal data class BeanFormOptions(
 
 /** Works out what the bean form shows. */
 internal class MapBeanFormUiState {
+    /** The [loadError] only counts while the values are not there. */
     operator fun invoke(
         key: BeanFormKey,
         form: BeanForm,
         options: BeanFormOptions,
         progress: FormProgress,
+        loadError: ErrorMessage? = null,
     ): BeanFormUiState {
         val status = progress.status
         val hasForm = key.id == null || form.isStarted
@@ -38,7 +41,7 @@ internal class MapBeanFormUiState {
             hasForm = hasForm,
             canEdit = canEdit,
             canSave = canEdit && form.canSave && progress.photo != PhotoStatus.Uploading,
-            loadError = progress.loadError,
+            loadError = loadError.takeUnless { hasForm },
             isSending = status == SendStatus.Sending,
             sendError = status.error(),
             savedBean = form.ids?.bean?.takeIf { status == SendStatus.Done },

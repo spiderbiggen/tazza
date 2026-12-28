@@ -12,21 +12,29 @@ import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.GrinderScale
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
+import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.domain.repositories.ModelRepository
+import com.spiderbiggen.tazza.domain.repositories.Refresher
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.presentation.photos.PhotoForm
 import com.spiderbiggen.tazza.presentation.photos.deleteReplaced
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** Where the catalog form reads and writes, so it is the same for every kind. */
 internal interface CatalogStore {
     /** What the form for a new row starts with. */
     val newForm: CatalogForm
 
-    /** The values of the row with this [id], or [DomainError.NotFound]. */
-    suspend fun load(id: String): Either<DomainError, CatalogForm>
+    /** The values of the row with this [id], or null when it is not there. */
+    fun observe(id: String): Flow<Stored<CatalogForm?>>
+
+    /** Asks the server for newer values, and gives why it could not give those. */
+    suspend fun refresh(id: String): Map<DataPart, DomainError>
 
     /** Stores a complete [form] under this [id]. */
     suspend fun save(id: String, form: CatalogForm): Either<DomainError, Unit>
@@ -38,10 +46,17 @@ internal interface CatalogStore {
 internal class RoasterStore(
     private val roasters: RoasterRepository,
     private val images: ImageRepository,
+    private val refresher: Refresher,
 ) : CatalogStore {
     override val newForm = CatalogForm()
 
-    override suspend fun load(id: String) = roasters.getRoaster(RoasterId(id)).map { it.toForm() }
+    override fun observe(id: String) =
+        roasters.roasters().map { all -> all.formOf({ it.id.value == id }) { it.toForm() } }
+
+    override suspend fun refresh(id: String) =
+        refresher
+            .refreshRoaster(RoasterId(id))
+            .fold({ mapOf(DataPart.Roasters to it) }, { mapOf() })
 
     override suspend fun save(id: String, form: CatalogForm) =
         form
@@ -59,6 +74,7 @@ internal class RoasterStore(
 internal class GrinderModelStore(
     private val grinders: GrinderRepository,
     private val models: ModelRepository,
+    private val refresher: Refresher,
 ) : CatalogStore {
     /** The values that fit most grinders. */
     override val newForm =
@@ -71,10 +87,10 @@ internal class GrinderModelStore(
             )
         )
 
-    override suspend fun load(id: String) =
-        grinders.getModels().flatMap { all ->
-            all.find { it.id.value == id }?.toForm()?.right() ?: DomainError.NotFound.left()
-        }
+    override fun observe(id: String) =
+        grinders.models().map { all -> all.formOf({ it.id.value == id }) { it.toForm() } }
+
+    override suspend fun refresh(id: String) = refresher.refresh(setOf(DataPart.GrinderModels))
 
     override suspend fun save(id: String, form: CatalogForm) =
         form.toGrinder(id).orIncomplete().flatMap { models.saveGrinder(it) }
@@ -86,19 +102,29 @@ internal class GrinderModelStore(
 internal class BrewerModelStore(
     private val brewers: BrewerRepository,
     private val models: ModelRepository,
+    private val refresher: Refresher,
 ) : CatalogStore {
     override val newForm = CatalogForm()
 
-    override suspend fun load(id: String) =
-        brewers.getModels().flatMap { all ->
-            all.find { it.id.value == id }?.toForm()?.right() ?: DomainError.NotFound.left()
-        }
+    override fun observe(id: String) =
+        brewers.models().map { all -> all.formOf({ it.id.value == id }) { it.toForm() } }
+
+    override suspend fun refresh(id: String) = refresher.refresh(setOf(DataPart.BrewerModels))
 
     override suspend fun save(id: String, form: CatalogForm) =
         form.toBrewer(id).orIncomplete().flatMap { models.saveBrewer(it) }
 
     override suspend fun delete(id: String, form: CatalogForm) =
         models.deleteBrewer(BrewerModelId(id))
+}
+
+/** The form of the row that [isWanted], for which the other rows do not have to be there. */
+private fun <T> Stored<List<T>>.formOf(
+    isWanted: (T) -> Boolean,
+    toForm: (T) -> CatalogForm,
+): Stored<CatalogForm?> {
+    val form = value.find(isWanted)?.let(toForm)
+    return Stored(form, isComplete || form != null)
 }
 
 /** True when the form can be stored as a row of this [kind]. */

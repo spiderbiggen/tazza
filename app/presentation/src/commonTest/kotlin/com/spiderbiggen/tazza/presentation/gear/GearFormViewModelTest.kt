@@ -9,11 +9,11 @@ import com.spiderbiggen.tazza.domain.models.UserBrewer
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBrewerRepository
 import com.spiderbiggen.tazza.presentation.FakeGear
+import com.spiderbiggen.tazza.presentation.FakeRefresher
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
@@ -31,8 +31,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -56,7 +58,7 @@ class GearFormViewModelTest {
             "Burr at 6",
         )
 
-    private val changes = CatalogChanges()
+    private val refresher = FakeRefresher(gear = gear)
 
     private fun TestScope.viewModel(
         key: GearFormKey = GearFormKey(GearKind.Grinder, id.value, true)
@@ -65,7 +67,7 @@ class GearFormViewModelTest {
                 key,
                 GrinderStore(gear),
                 auth,
-                changes,
+                refresher,
                 savedState,
                 MapGearFormUiState(),
             ) {
@@ -195,15 +197,46 @@ class GearFormViewModelTest {
         advanceUntilIdle()
         viewModel.texts.nickname.type("Kitchen")
         val added = aliasedModel.copy(id = GrinderModelId("added"), name = "Added")
-        gear.models = listOf(aliasedModel, added).right()
 
-        changes.announce()
+        gear.modelRows.change { listOf(aliasedModel, added) }
         advanceUntilIdle()
 
         val models = assertIs<Choices.Loaded<GearModel>>(viewModel.state.value.models)
         assertEquals(listOf("smart", "added"), models.items.map { it.id })
         assertEquals("Kitchen", viewModel.state.value.form.nickname)
     }
+
+    @Test
+    fun `given stored models when the server is slow or gone then they can be chosen`() = runTest {
+        gear.modelRows.load()
+        gear.models = DomainError.Unavailable().left()
+        refresher.gate = CompletableDeferred()
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertEquals(Choices.Loaded(sampleGearModels), viewModel.state.value.models)
+
+        refresher.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(Choices.Loaded(sampleGearModels), viewModel.state.value.models)
+    }
+
+    @Test
+    fun `given newer values when the form is untouched then it follows and else it stays`() =
+        runTest {
+            gear.own = listOf(stored)
+            val viewModel = existing()
+            advanceUntilIdle()
+            gear.ownRows.change { listOf(stored.copy(nickname = "Newer")) }
+            advanceUntilIdle()
+            assertEquals("Newer", viewModel.texts.nickname.text.toString())
+
+            viewModel.texts.notes.type("Mine")
+            advanceUntilIdle()
+            gear.ownRows.change { listOf(stored.copy(nickname = "Newest")) }
+            advanceUntilIdle()
+            assertEquals("Newer", viewModel.texts.nickname.text.toString())
+            assertEquals("Mine", viewModel.texts.notes.text.toString())
+        }
 
     private fun TestScope.existing() =
         viewModel(GearFormKey(GearKind.Grinder, stored.id.value, false))
@@ -311,7 +344,7 @@ class GearFormViewModelTest {
                     GearFormKey(GearKind.Brewer, "b", isNew),
                     BrewerStore(brewers),
                     auth,
-                    changes,
+                    FakeRefresher(brewers = brewers),
                     SavedStateHandle(),
                     MapGearFormUiState(),
                 )

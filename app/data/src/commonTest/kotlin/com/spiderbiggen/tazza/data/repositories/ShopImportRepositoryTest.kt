@@ -6,7 +6,6 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.ShopImportId
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.repositories.ShopImportRepository
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -14,6 +13,7 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
@@ -22,12 +22,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 class ShopImportRepositoryTest {
     private val requests = mutableListOf<HttpRequestData>()
+
+    /** Without the lists that are loaded again after an edit. */
+    private val writes
+        get() = requests.filter { it.method != HttpMethod.Get }
+
     private var status = HttpStatusCode.OK
     private var body =
         """{"id":"i","roaster_name":"Kiln","roaster_id":"r","is_complete":false,"beans":[
@@ -45,7 +48,7 @@ class ShopImportRepositoryTest {
         )
     private val imports = koin.get<ShopImportRepository>()
 
-    private suspend fun sent() = requests.single().body.toByteArray().decodeToString()
+    private suspend fun sent() = writes.single().body.toByteArray().decodeToString()
 
     @Test
     fun `given a shop when read then its products are beans to add`() = runTest {
@@ -81,20 +84,16 @@ class ShopImportRepositoryTest {
     }
 
     @Test
-    fun `given chosen beans when added then the catalog has changed`() = runTest {
+    fun `given chosen beans when added then the catalog is loaded again`() = runTest {
         body = "[]"
-        var isChanged = false
-        val waiting = launch {
-            koin.get<CatalogChanges>().changes.first()
-            isChanged = true
-        }
-        testScheduler.runCurrent()
-
         val added = imports.addBeans(ShopImportId("i"), "Kiln", setOf(BeanId("a")))
-        waiting.join()
 
-        assertTrue(added.isRight() && isChanged)
-        assertEquals("/api/v1/imports/shopify/i/commit", requests.single().url.encodedPath)
+        assertTrue(added.isRight())
+        assertEquals(
+            setOf("/api/v1/beans", "/api/v1/roasters"),
+            (requests - writes.toSet()).map { it.url.encodedPath }.toSet(),
+        )
+        assertEquals("/api/v1/imports/shopify/i/commit", writes.single().url.encodedPath)
         assertContains(sent(), "Kiln")
         assertContains(sent(), "\"a\"")
     }

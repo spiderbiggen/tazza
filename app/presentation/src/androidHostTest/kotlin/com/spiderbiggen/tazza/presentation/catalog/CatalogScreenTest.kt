@@ -34,6 +34,7 @@ import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.models.UserId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.components.LoadingIndicatorDelay
 import com.spiderbiggen.tazza.presentation.gear.GearKind
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.bambinoPlus
@@ -357,6 +358,7 @@ class CatalogScreenTest {
     fun `given a load when shown then there is a loading indicator`() = runComposeUiTest {
         show(CatalogContent.Loading)
 
+        mainClock.advanceTimeBy(LoadingIndicatorDelay.inWholeMilliseconds)
         onNodeWithContentDescription("Loading").assertIsDisplayed()
     }
 

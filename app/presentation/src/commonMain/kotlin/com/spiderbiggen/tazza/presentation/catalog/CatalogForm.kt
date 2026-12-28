@@ -8,6 +8,7 @@ import com.spiderbiggen.tazza.domain.models.GrinderScale
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.TempControl
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.FormTexts
 import com.spiderbiggen.tazza.presentation.brews.parseNumber
 import com.spiderbiggen.tazza.presentation.components.commaSeparated
 import com.spiderbiggen.tazza.presentation.components.show
@@ -82,20 +83,20 @@ internal fun CatalogForm.dial(
 
 /** The text fields of the form, starting with the texts of [form]. */
 @Stable
-internal class CatalogTexts(form: CatalogForm = CatalogForm()) {
+internal class CatalogTexts(form: CatalogForm = CatalogForm()) : FormTexts<CatalogForm> {
     private val fields =
         CatalogField.entries.associateWith { TextFieldState(form.texts[it].orEmpty()) }
 
     operator fun get(field: CatalogField): TextFieldState = fields.getValue(field)
 
     /** The [form] with the texts that are in the fields now. */
-    fun copyInto(form: CatalogForm): CatalogForm =
+    override fun copyInto(form: CatalogForm): CatalogForm =
         form.copy(
             texts = fields.mapValues { it.value.text.toString() }.filterValues { it.isNotEmpty() }
         )
 
     /** Puts the texts of [form] in the fields. */
-    fun show(form: CatalogForm) = fields.forEach { (field, state) ->
+    override fun show(form: CatalogForm) = fields.forEach { (field, state) ->
         state.show(form.texts[field].orEmpty())
     }
 }

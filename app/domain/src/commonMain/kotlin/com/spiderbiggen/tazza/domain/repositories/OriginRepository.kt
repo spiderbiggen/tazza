@@ -1,10 +1,10 @@
 package com.spiderbiggen.tazza.domain.repositories
 
-import arrow.core.Either
-import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.Origin
+import com.spiderbiggen.tazza.domain.models.Stored
+import kotlinx.coroutines.flow.Flow
 
 /** Read access to the known origins of coffee. A bean may have another. */
 interface OriginRepository {
-    suspend fun getOrigins(): Either<DomainError, List<Origin>>
+    fun origins(): Flow<Stored<List<Origin>>>
 }

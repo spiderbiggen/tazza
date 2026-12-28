@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.presentation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -29,3 +30,6 @@ internal fun TextFieldState.type(text: String) {
     setTextAndPlaceCursorAtEnd(text)
     Snapshot.sendApplyNotifications()
 }
+
+/** Forgets what was kept, for a form that is opened anew. */
+internal fun SavedStateHandle.clear() = keys().toList().forEach { remove<Any>(it) }

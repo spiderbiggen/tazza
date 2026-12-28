@@ -1,5 +1,6 @@
 package com.spiderbiggen.tazza.data.repositories
 
+import com.spiderbiggen.tazza.data.load
 import com.spiderbiggen.tazza.data.testKoin
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
@@ -20,6 +21,7 @@ import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
+import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import io.ktor.client.engine.mock.MockEngine
@@ -35,6 +37,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -43,11 +46,21 @@ import kotlinx.serialization.json.jsonObject
 class BrewRepositoriesTest {
     private val requests = mutableListOf<HttpRequestData>()
 
+    /** Without the lists that are loaded again after an edit. */
+    private val writes
+        get() = requests.filter { it.method != HttpMethod.Get }
+
     private fun koin(body: String, status: HttpStatusCode = HttpStatusCode.OK) =
         testKoin(
             MockEngine { request ->
                 requests += request
-                respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+                // Grinders come with their usual settings, which these tests do not have.
+                val isSettings = request.url.encodedPath.endsWith("/references")
+                respond(
+                    if (isSettings) "[]" else body,
+                    status,
+                    headersOf(HttpHeaders.ContentType, "application/json"),
+                )
             }
         )
 
@@ -85,17 +98,11 @@ class BrewRepositoriesTest {
 
     @Test
     fun `given brews when listed then they are mapped and filtered by bean`() = runTest {
-        val brews = koin("[$fullJson]").get<BrewRepository>().getBrews(BeanId("b1"))
+        val brews =
+            koin("[$fullJson]").load(DataPart.Brews) { get<BrewRepository>().brews(BeanId("b1")) }
 
         assertEquals(listOf(full), brews.getOrNull())
         assertEquals("/api/v1/brews", requests.single().url.encodedPath)
-        assertEquals("b1", requests.single().url.parameters["bean_id"])
-    }
-
-    @Test
-    fun `given no bean when brews are listed then there is no filter`() = runTest {
-        koin("[]").get<BrewRepository>().getBrews()
-
         assertEquals(emptySet(), requests.single().url.parameters.names())
     }
 
@@ -104,7 +111,11 @@ class BrewRepositoriesTest {
         val expected = listOf("sour", "balanced", "bitter").zip(BrewRating.entries)
         expected.forEach { (value, rating) ->
             val body = "[${fullJson.replace("sour", value)}]"
-            val brew = koin(body).get<BrewRepository>().getBrews(BeanId("b1")).getOrNull()?.single()
+            val brew =
+                koin(body)
+                    .load(DataPart.Brews) { get<BrewRepository>().brews(BeanId("b1")) }
+                    .getOrNull()
+                    ?.single()
             assertEquals(rating, brew?.rating)
         }
     }
@@ -113,7 +124,10 @@ class BrewRepositoriesTest {
     fun `given an unknown rating when listed then the brew has no rating`() = runTest {
         val body = "[${fullJson.replace("sour", "salty")}]"
 
-        val brews = koin(body).get<BrewRepository>().getBrews(BeanId("b1")).getOrNull()
+        val brews =
+            koin(body)
+                .load(DataPart.Brews) { get<BrewRepository>().brews(BeanId("b1")) }
+                .getOrNull()
 
         assertEquals(listOf(full.copy(rating = null)), brews)
     }
@@ -124,7 +138,7 @@ class BrewRepositoriesTest {
             val result = koin(fullJson).get<BrewRepository>().saveBrew(full.copy(rating = rating))
 
             assertTrue(result.isRight())
-            val request = requests.last()
+            val request = writes.last()
             assertEquals(HttpMethod.Put, request.method)
             assertEquals("/api/v1/brews/w1", request.url.encodedPath)
             val sent = Json.parseToJsonElement(request.body.toByteArray().decodeToString())
@@ -155,7 +169,8 @@ class BrewRepositoriesTest {
         val body =
             names.joinToString(",", "[", "]") { """{"id":"$it","name":"N","category":"$it"}""" }
 
-        val methods = koin(body).get<MethodRepository>().getMethods().getOrNull()
+        val methods =
+            koin(body).load(DataPart.Methods) { get<MethodRepository>().ownMethods() }.getOrNull()
 
         assertEquals(
             names.zip(MethodCategory.entries) { id, category ->
@@ -170,7 +185,7 @@ class BrewRepositoriesTest {
         runTest {
             val body = """[{"id":"1","name":"Siphon","category":"vacuum"}]"""
 
-            val result = koin(body).get<MethodRepository>().getMethods()
+            val result = koin(body).load(DataPart.Methods) { get<MethodRepository>().methods() }
 
             assertIs<DomainError.Unexpected>(result.leftOrNull())
         }
@@ -187,7 +202,10 @@ class BrewRepositoriesTest {
               "fine":{"min":0.0,"max":9.0,"step":0.5}}]
             """
 
-        val models = koin(body).get<GrinderRepository>().getModels().getOrNull()
+        val models =
+            koin(body)
+                .load(DataPart.GrinderModels) { get<GrinderRepository>().models() }
+                .getOrNull()
 
         val single =
             GrinderModel(
@@ -221,7 +239,10 @@ class BrewRepositoriesTest {
              {"id":"g2","grinder_id":"1",$times}]
             """
 
-        val grinders = koin(body).get<GrinderRepository>().getOwnGrinders().getOrNull()
+        val grinders =
+            koin(body)
+                .load(DataPart.OwnGrinders) { get<GrinderRepository>().ownGrinders() }
+                .getOrNull()
 
         val calibrated = Instant.parse("2026-12-02T08:00:00Z")
         assertEquals(
@@ -237,7 +258,7 @@ class BrewRepositoriesTest {
             ),
             grinders,
         )
-        assertEquals("/api/v1/me/grinders", requests.single().url.encodedPath)
+        assertEquals("/api/v1/me/grinders", requests.first().url.encodedPath)
     }
 
     @Test
@@ -245,7 +266,7 @@ class BrewRepositoriesTest {
         val result = koin("", HttpStatusCode.NoContent).get<BrewRepository>().deleteBrew(full.id)
 
         assertTrue(result.isRight())
-        val request = requests.single()
+        val request = writes.single()
         assertEquals(
             HttpMethod.Delete to "/api/v1/brews/w1",
             request.method to request.url.encodedPath,

@@ -2,19 +2,18 @@ package com.spiderbiggen.tazza.presentation.gear
 
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
-import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrindSetting
-import com.spiderbiggen.tazza.domain.models.Home
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.models.UsualGrind
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeGear
+import com.spiderbiggen.tazza.presentation.FakeSource
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.preview.espressoMethod
 import com.spiderbiggen.tazza.presentation.preview.pourOverMethod
@@ -45,12 +44,14 @@ class GrindSettingsViewModelTest {
     private val gear = FakeGear()
     private val auth = FakeAuthRepository()
     private val savedState = SavedStateHandle()
-    private var home: Either<DomainError, Home> = sampleHome.right()
+    private val source = FakeSource(sampleHome.right(), sampleHome)
+    private var home by source::answer
 
     private fun TestScope.viewModel(id: String = "kitchen") =
         GrindSettingsViewModel(
                 UserGrinderId(id),
-                { home },
+                { source.stored },
+                source,
                 gear,
                 auth,
                 savedState,
@@ -189,4 +190,37 @@ class GrindSettingsViewModelTest {
 
         assertEquals(GrindSettingsUiState.Error(ErrorMessage.GearNotFound), viewModel.state.value)
     }
+
+    private fun homeWith(setting: Double) =
+        sampleHome.copy(
+            references =
+                mapOf(
+                    UserGrinderId("kitchen") to
+                        listOf(GrindReference(espressoMethod.id, GrindSetting(setting), now))
+                )
+        )
+
+    @Test
+    fun `given newer settings when the form is untouched then it follows and else it stays`() =
+        runTest {
+            home = homeWith(12.0).right()
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            source.store(homeWith(13.0))
+            advanceUntilIdle()
+            val field = viewModel.content.form.fields.first()
+            assertEquals("13", field.main.text.toString())
+
+            field.main.show("11")
+            Snapshot.sendApplyNotifications()
+            advanceUntilIdle()
+            source.store(homeWith(14.0))
+            advanceUntilIdle()
+            assertEquals("11", viewModel.content.form.fields.first().main.text.toString())
+
+            home = homeWith(14.0).right()
+            val restored = viewModel()
+            advanceUntilIdle()
+            assertEquals("11", restored.content.form.fields.first().main.text.toString())
+        }
 }

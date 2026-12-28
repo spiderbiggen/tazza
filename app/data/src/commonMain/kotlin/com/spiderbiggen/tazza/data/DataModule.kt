@@ -27,12 +27,13 @@ import com.spiderbiggen.tazza.data.repositories.ApiOriginRepository
 import com.spiderbiggen.tazza.data.repositories.ApiRecipeRepository
 import com.spiderbiggen.tazza.data.repositories.ApiRoasterRepository
 import com.spiderbiggen.tazza.data.repositories.ApiShopImportRepository
+import com.spiderbiggen.tazza.data.repositories.DataApis
+import com.spiderbiggen.tazza.data.repositories.RememberedData
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.repositories.ExportRepository
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
@@ -43,6 +44,7 @@ import com.spiderbiggen.tazza.domain.repositories.NoOfflineEdits
 import com.spiderbiggen.tazza.domain.repositories.OfflineEditsRepository
 import com.spiderbiggen.tazza.domain.repositories.OriginRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
+import com.spiderbiggen.tazza.domain.repositories.Refresher
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.domain.repositories.ShopImportRepository
 import io.ktor.client.HttpClient
@@ -68,7 +70,9 @@ fun dataModule(baseUrl: String) = module {
     single { ImportsApi(baseUrl, get<HttpClient>().withImportTimeout()) }
     // For the image loader that `:presentation` makes.
     single<ComponentRegistry> { photoComponents(baseUrl, get()) }
-    single { CatalogChanges() }
+    single { DataApis(get(), get(), get(), get(), get()) }
+    single { RememberedData(get()) }
+    single<Refresher> { get<RememberedData>() }
     single<OfflineEditsRepository> { NoOfflineEdits }
     single<RoasterRepository> { ApiRoasterRepository(get(), get()) }
     single<BeanRepository> { ApiBeanRepository(get(), get()) }
@@ -76,13 +80,13 @@ fun dataModule(baseUrl: String) = module {
     single<FlavorTagRepository> { ApiFlavorTagRepository(get()) }
     single<OriginRepository> { ApiOriginRepository(get()) }
     single<MethodRepository> { ApiMethodRepository(get(), get()) }
-    single<RecipeRepository> { ApiRecipeRepository(get()) }
+    single<RecipeRepository> { ApiRecipeRepository(get(), get()) }
     single<GrinderRepository> { ApiGrinderRepository(get(), get()) }
     single<BrewerRepository> { ApiBrewerRepository(get(), get()) }
     single<ImageRepository> { ApiImageRepository(get()) }
     single<ShopImportRepository> { ApiShopImportRepository(get(), get()) }
-    single<BagRepository> { ApiBagRepository(get()) }
-    single<BrewRepository> { ApiBrewRepository(get()) }
+    single<BagRepository> { ApiBagRepository(get(), get()) }
+    single<BrewRepository> { ApiBrewRepository(get(), get()) }
     single<ExportRepository> { ApiExportRepository(baseUrl, get()) }
     single<AuthRepository> { ApiAuthRepository(get(), get()) }
 }

@@ -8,7 +8,8 @@ import com.spiderbiggen.tazza.domain.models.TokenId
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.models.UserId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
-import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
+import com.spiderbiggen.tazza.domain.repositories.DataPart
+import com.spiderbiggen.tazza.domain.repositories.Refresher
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -69,7 +70,7 @@ class AuthRepositoryTest {
             }
 
             val result = koin.get<AuthRepository>().login("user", "pw", "Pixel")
-            koin.get<RoasterRepository>().getRoasters()
+            koin.get<Refresher>().refresh(setOf(DataPart.Roasters))
 
             assertTrue(result.isRight())
             assertEquals(AuthToken(TokenId("t1"), "s3cret-token"), store.get())
@@ -93,7 +94,7 @@ class AuthRepositoryTest {
         runTest {
             val koin = koin { json("[]") }
 
-            koin.get<RoasterRepository>().getRoasters()
+            koin.get<Refresher>().refresh(setOf(DataPart.Roasters))
 
             assertNull(requests.single().headers[HttpHeaders.Authorization])
         }

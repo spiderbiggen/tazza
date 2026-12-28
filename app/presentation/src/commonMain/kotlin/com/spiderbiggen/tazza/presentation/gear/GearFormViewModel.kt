@@ -5,25 +5,31 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
-import arrow.core.raise.either
-import arrow.core.raise.ensureNotNull
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
+import com.spiderbiggen.tazza.domain.repositories.Refresher
+import com.spiderbiggen.tazza.presentation.EnteredValues
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.Refresh
 import com.spiderbiggen.tazza.presentation.SendStatus
+import com.spiderbiggen.tazza.presentation.StoredForm
 import com.spiderbiggen.tazza.presentation.components.Choices
-import com.spiderbiggen.tazza.presentation.components.toChoices
+import com.spiderbiggen.tazza.presentation.follow
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
 import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.store
+import com.spiderbiggen.tazza.presentation.toErrorMessage
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
+import com.spiderbiggen.tazza.presentation.toShow
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -35,66 +41,95 @@ internal class GearFormViewModel(
     private val key: GearFormKey,
     private val store: GearStore,
     private val auth: AuthRepository,
-    private val changes: CatalogChanges,
-    private val savedState: SavedStateHandle,
+    refresher: Refresher,
+    savedState: SavedStateHandle,
     private val mapState: MapGearFormUiState,
     private val now: () -> Instant = Clock.System::now,
 ) : ViewModel() {
-    private val form = MutableStateFlow(savedState.load(FORM) ?: GearForm(modelId = key.modelId))
-    private val models = MutableStateFlow<Choices<GearModel>>(Choices.Loading)
-    private val calibratedAt = MutableStateFlow<Instant?>(null)
+    private val loaded = MutableStateFlow<Stored<LoadedGear?>?>(null)
+    private val refresh =
+        Refresh(viewModelScope) {
+            val own = if (key.isNew) emptySet() else setOf(store.ownPart)
+            refresher.refresh(own + store.modelPart)
+        }
     private val status = MutableStateFlow<SendStatus>(SendStatus.Idle)
-    val state: StateFlow<GearFormUiState> =
-        stateFrom(form, models, calibratedAt, status, current = ::current)
 
     /** What is in the text fields. Typing in them changes the form in [state]. */
-    val texts = GearTexts(form.value)
+    val texts = GearTexts()
+    private val entered =
+        StoredForm(
+            EnteredValues(savedState, GearForm.serializer()),
+            texts,
+            GearForm(modelId = key.modelId),
+        )
+
+    val state: StateFlow<GearFormUiState> =
+        stateFrom(
+            entered.form,
+            loaded,
+            refresh.status,
+            status,
+            onShown = ::load,
+            current = ::current,
+        )
 
     init {
-        load()
+        val gear =
+            if (key.isNew) store.models().map(::choices)
+            else combine(store.models(), store.own(key.id), ::existing)
+        follow(gear, status) {
+            // Newer values go in the form before the screen shows it.
+            if (it.isComplete) it.value?.own?.let { own -> entered.follow(own.toForm()) }
+            loaded.value = it
+        }
         viewModelScope.launch { auth.logins.collect { onLogin() } }
-        // The user can add a model that is not listed.
-        if (key.isNew) viewModelScope.launch { changes.changes.collect { load() } }
         viewModelScope.launch {
             snapshotFlow { texts.copyInto(GearForm()) }.collect { copyTexts() }
         }
     }
 
     private fun current() =
-        mapState(key, form.value, models.value, calibratedAt.value, status.value)
+        mapState(
+            key,
+            entered.form.value,
+            shownModels(),
+            loaded.value?.value?.own?.calibratedAt,
+            status.value,
+        )
 
-    /** Loads the models to choose from, or the values of existing gear. */
-    fun load() {
-        models.value = Choices.Loading
-        viewModelScope.launch {
-            if (key.isNew) {
-                models.value = store.getModels().toChoices()
-                return@launch
-            }
-            loadStored()
-                .onLeft { error ->
-                    val message = error.toPersonalErrorMessage(ErrorMessage.GearNotFound)
-                    models.value = Choices.Failed(message)
-                }
-                .onRight { (gear, model) -> showStored(gear, model) }
-        }
+    /** Asks the server for newer data. A form that was changed keeps what the user entered. */
+    fun load() = refresh.start()
+
+    /** The user can add a model that is not listed, so what there is can always be chosen from. */
+    private fun choices(models: Stored<List<GearModel>>): Stored<LoadedGear?> = models.map { all ->
+        LoadedGear(all).takeIf { models.isComplete || all.isNotEmpty() }
     }
 
-    private suspend fun loadStored(): Either<DomainError, Pair<OwnGear, GearModel>> = either {
-        val gear = store.getOwn(key.id).bind()
-        val model = store.getModels().bind().find { it.id == gear.modelId }
-        gear to ensureNotNull(model) { DomainError.NotFound }
+    private fun existing(
+        models: Stored<List<GearModel>>,
+        own: Stored<OwnGear?>,
+    ): Stored<LoadedGear?> {
+        val model = models.value.find { it.id == own.value?.modelId }
+        return if (model != null) own.map { LoadedGear(listOf(model), it) }
+        else Stored(null, own.isComplete && (own.value == null || models.isComplete))
     }
 
-    private fun showStored(gear: OwnGear, model: GearModel) {
-        calibratedAt.value = gear.calibratedAt
-        store(form.value.startedFrom(gear))
-        models.value = Choices.Loaded(persistentListOf(model))
-    }
+    private fun shownModels(): Choices<GearModel> =
+        loaded.value
+            .toShow(refresh.status.value.during(status.value), showsPart = key.isNew)
+            ?.fold(
+                {
+                    Choices.Failed(
+                        if (key.isNew) it.toErrorMessage()
+                        else it.toPersonalErrorMessage(ErrorMessage.GearNotFound)
+                    )
+                },
+                { Choices.Loaded(it.models.toImmutableList()) },
+            ) ?: Choices.Loading
 
     /** Applies [change] to what the user entered, unless that is being saved. */
     fun edit(change: (GearForm) -> GearForm) {
-        if (current().canEdit) store(change(texts.copyInto(form.value)))
+        if (current().canEdit) entered.keep(change(entered.current()))
     }
 
     /** Stores the grinder or brewer. */
@@ -125,23 +160,16 @@ internal class GearFormViewModel(
         }
     }
 
-    private fun store(changed: GearForm) {
-        savedState.store(FORM, changed)
-        texts.show(changed)
-        form.value = changed
-    }
-
     /** Brings the form up to date with the fields, or undoes what was typed when it is locked. */
     private fun copyTexts() {
-        if (current().canEdit) edit { it } else texts.show(form.value)
+        if (current().canEdit) edit { it } else texts.show(entered.form.value)
     }
 
     private fun onLogin() {
         status.update { it.afterLogin() }
-        if (models.value == Choices.Failed(ErrorMessage.LoginExpired)) load()
-    }
-
-    private companion object {
-        const val FORM = "form"
+        if (shownModels() == Choices.Failed(ErrorMessage.LoginExpired)) refresh.restart()
     }
 }
+
+/** The [models] to choose from. For existing gear that is only the one of its [own] values. */
+private data class LoadedGear(val models: List<GearModel>, val own: OwnGear? = null)

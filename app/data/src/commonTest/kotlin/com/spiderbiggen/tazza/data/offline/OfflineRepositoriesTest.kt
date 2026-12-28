@@ -1,9 +1,10 @@
 package com.spiderbiggen.tazza.data.offline
 
-import arrow.core.Either
 import arrow.core.right
+import com.spiderbiggen.tazza.data.load
+import com.spiderbiggen.tazza.data.one
+import com.spiderbiggen.tazza.data.read
 import com.spiderbiggen.tazza.domain.models.Bean
-import com.spiderbiggen.tazza.domain.models.BeanFilter
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
@@ -12,7 +13,6 @@ import com.spiderbiggen.tazza.domain.models.BrewerModelId
 import com.spiderbiggen.tazza.domain.models.DialRange
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FinerIs
-import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.domain.models.GrinderModel
@@ -33,6 +33,7 @@ import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
+import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
@@ -44,6 +45,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 
 /** Each repository when the server was there once, and then not any more. */
@@ -51,17 +54,40 @@ class OfflineRepositoriesTest {
     private val server = FakeServer()
     private val koin = server.koin
 
+    private suspend fun bags(bean: BeanId? = null) =
+        koin.read(DataPart.Bags) { get<BagRepository>().bags(bean) }.map { it.id.value }
+
+    private suspend fun brews(bean: BeanId? = null) =
+        koin.read(DataPart.Brews) { get<BrewRepository>().brews(bean) }
+
+    private suspend fun references(id: UserGrinderId) =
+        koin.read(DataPart.OwnGrinders) { get<GrinderRepository>().references() }[id].orEmpty()
+
+    private suspend fun ownGrinders() =
+        koin.read(DataPart.OwnGrinders) { get<GrinderRepository>().ownGrinders() }
+
+    private suspend fun grinderModels() =
+        koin.read(DataPart.GrinderModels) { get<GrinderRepository>().models() }
+
+    private suspend fun ownBrewers() =
+        koin.read(DataPart.OwnBrewers) { get<BrewerRepository>().ownBrewers() }
+
+    private suspend fun recipes() =
+        koin.read(DataPart.Recipes) { get<RecipeRepository>().recipes() }
+
+    private suspend fun beans() = koin.read(DataPart.Beans) { get<BeanRepository>().beans() }
+
     private suspend fun goOffline() {
         server.isDown = true
         server.later()
     }
 
-    /** Checks that [read] gives [expected] with the server, and still without it. */
-    private suspend fun <T> assertKept(expected: T, read: suspend () -> Either<DomainError, T>) {
+    /** Checks that [rows] gives [expected] with the server, and still without it. */
+    private suspend fun <T> assertKept(expected: T, rows: suspend () -> T) {
         server.login()
-        assertEquals(expected.right(), read())
+        assertEquals(expected, rows())
         goOffline()
-        assertEquals(expected.right(), read())
+        assertEquals(expected, rows())
     }
 
     private fun bean(id: String, name: String = "Bean $id") =
@@ -87,17 +113,17 @@ class OfflineRepositoriesTest {
                     )
                 )
             server.login()
-            assertEquals(emptyList<GrindReference>().right(), grinders.getReferences(id))
+            assertEquals(emptyList<GrindReference>(), references(id))
             assertEquals(Unit.right(), grinders.saveReferences(id, usual(12.0)))
-            assertEquals(usual(12.0).right(), grinders.getReferences(id))
+            assertEquals(usual(12.0), references(id))
             goOffline()
 
             assertEquals(Unit.right(), grinders.saveReferences(id, usual(11.0)))
-            assertEquals(usual(11.0).right(), grinders.getReferences(id))
+            assertEquals(usual(11.0), references(id))
 
             server.isDown = false
             server.later()
-            assertEquals(usual(11.0).right(), grinders.getReferences(id))
+            assertEquals(usual(11.0), references(id))
             assertEquals(
                 List(2) { "PUT /api/v1/me/grinders/g1/references" },
                 server.writes.map { it.toString() },
@@ -119,14 +145,12 @@ class OfflineRepositoriesTest {
                             )
                             .toString()
                 )
-            val bags = koin.get<BagRepository>()
-
             assertKept(listOf("p3", "p2", "p1")) {
-                bags.getBags().map { list -> list.map { it.id.value } }
+                bags()
             }
             assertEquals(
-                listOf("p2", "p1").right(),
-                bags.getBags(BeanId("b1")).map { list -> list.map { it.id.value } },
+                listOf("p2", "p1"),
+                bags(BeanId("b1")),
             )
         }
 
@@ -140,7 +164,7 @@ class OfflineRepositoriesTest {
                         "dose_g":18.0,"grind":{"main":12.0},"method_id":"m1",
                         "user_grinder_id":"g1",$TIMES}]"""
             )
-        assertKept(listOf("w1")) { brews.getBrews().map { list -> list.map { it.id.value } } }
+        assertKept(listOf("w1")) { brews().map { it.id.value } }
         val brew =
             Brew(
                 id = BrewId("w2"),
@@ -154,11 +178,11 @@ class OfflineRepositoriesTest {
 
         assertEquals(Unit.right(), brews.saveBrew(brew))
 
-        assertEquals(brew, brews.getBrews().getOrNull()?.first())
-        assertEquals(listOf(brew).right(), brews.getBrews(BeanId("b2")))
+        assertEquals(brew, brews().first())
+        assertEquals(listOf(brew), brews(BeanId("b2")))
 
         assertEquals(Unit.right(), brews.deleteBrew(BrewId("w1")))
-        assertEquals(listOf(brew).right(), brews.getBrews())
+        assertEquals(listOf(brew), brews())
     }
 
     @Test
@@ -176,8 +200,7 @@ class OfflineRepositoriesTest {
             """[{"id":"n1","brand":"Comandante","name":"C40","finer_is":"lower",
                 "setting_type":"single","main":{"min":0.0,"max":40.0,"step":1.0}}]"""
         assertKept(1 to 1) {
-            val own = grinders.getOwnGrinders().getOrNull().orEmpty()
-            grinders.getModels().map { own.size to it.size }
+            ownGrinders().size to grinderModels().size
         }
         val own = UserGrinder(UserGrinderId("g2"), GrinderModelId("n2"), null, null)
         val model =
@@ -194,16 +217,16 @@ class OfflineRepositoriesTest {
         assertEquals(Unit.right(), models.saveGrinder(model))
         assertEquals(Unit.right(), grinders.saveGrinder(own))
 
-        assertEquals(model, grinders.getModels().getOrNull()?.first())
+        assertEquals(model, grinderModels().first())
         assertEquals(
             setOf("g1", "g2"),
-            grinders.getOwnGrinders().getOrNull()?.map { it.id.value }?.toSet(),
+            ownGrinders().map { it.id.value }.toSet(),
         )
-        assertEquals(1, grinders.getReferences(UserGrinderId("g1")).getOrNull()?.size)
-        assertEquals(emptyList<Nothing>().right(), grinders.getReferences(own.id))
+        assertEquals(1, references(UserGrinderId("g1")).size)
+        assertEquals(emptyList<Nothing>(), references(own.id))
 
         assertEquals(Unit.right(), grinders.deleteGrinder(own.id))
-        assertEquals(1, grinders.getOwnGrinders().getOrNull()?.size)
+        assertEquals(1, ownGrinders().size)
         assertIs<DomainError.Unavailable>(models.deleteGrinder(model.id).leftOrNull())
     }
 
@@ -211,7 +234,7 @@ class OfflineRepositoriesTest {
     fun `given brewers when the server is gone then models and own ones can be used`() = runTest {
         val brewers = koin.get<BrewerRepository>()
         val models = koin.get<ModelRepository>()
-        assertKept(emptyList()) { brewers.getOwnBrewers() }
+        assertKept(emptyList()) { ownBrewers() }
         val own = UserBrewer(UserBrewerId("e1"), BrewerModelId("k1"), "mine")
         val model =
             BrewerModel(
@@ -226,10 +249,10 @@ class OfflineRepositoriesTest {
         assertEquals(Unit.right(), models.saveBrewer(model))
         assertEquals(Unit.right(), brewers.saveBrewer(own))
 
-        assertEquals(listOf(model).right(), brewers.getModels())
-        assertEquals(listOf(own).right(), brewers.getOwnBrewers())
+        assertEquals(listOf(model), koin.read(DataPart.BrewerModels) { brewers.models() })
+        assertEquals(listOf(own), ownBrewers())
         assertEquals(Unit.right(), brewers.deleteBrewer(own.id))
-        assertEquals(emptyList<UserBrewer>().right(), brewers.getOwnBrewers())
+        assertEquals(emptyList(), ownBrewers())
         assertIs<DomainError.Unavailable>(models.deleteBrewer(model.id).leftOrNull())
     }
 
@@ -246,34 +269,30 @@ class OfflineRepositoriesTest {
             "[${recipe("c1", "Classic", true)},${recipe("c3", "Of someone else", false)}]"
 
         assertKept(listOf("V60", "Mine", "Classic", "Mine")) {
-            val recipes = koin.get<RecipeRepository>().getRecipes()
-            val names =
-                listOf(methods.getMethods(), methods.getOwnMethods()).flatMap { list ->
-                    list.getOrNull().orEmpty().map { it.name }
-                }
-            recipes.map { list -> names + list.map { it.name } }
+            koin.read(DataPart.Methods) { methods.methods() }.map { it.name } +
+                recipes().map { it.name }
         }
         val recipes = koin.get<RecipeRepository>()
-        val mine = checkNotNull(recipes.getRecipes().getOrNull()).last()
+        val mine = recipes().last()
         val another = mine.copy(id = RecipeId("c4"), name = "Another", isPublic = true)
 
         assertEquals(Unit.right(), recipes.saveRecipe(another))
         assertEquals(Unit.right(), recipes.deleteRecipe(mine.id))
 
-        val stored = recipes.getRecipes().getOrNull()?.last()
-        assertEquals(another, stored?.copy(updatedAt = another.updatedAt))
+        val stored = recipes().last()
+        assertEquals(another, stored.copy(updatedAt = another.updatedAt))
         val moka = Method(MethodId("m3"), "Moka pot", MethodCategory.Other)
         assertEquals(Unit.right(), methods.saveMethod(moka))
         assertEquals(Unit.right(), methods.deleteMethod(MethodId("m2")))
-        assertEquals(listOf(moka).right(), methods.getOwnMethods())
+        assertEquals(listOf(moka), koin.read(DataPart.Methods) { methods.ownMethods() })
     }
 
     @Test
-    fun `given beans when the server is gone then they can be searched and added`() = runTest {
+    fun `given beans when the server is gone then they are kept and can be added`() = runTest {
         val beans = koin.get<BeanRepository>()
         server.responses["/api/v1/beans"] = "[${bean("b1")}]"
         server.responses["/api/v1/beans/b1"] = bean("b1")
-        assertKept(listOf("b1")) { beans.getBeans().map { list -> list.map { it.id.value } } }
+        assertKept(listOf("b1")) { beans().map { it.id.value } }
         val new =
             Bean(
                 id = BeanId("b2"),
@@ -292,15 +311,9 @@ class OfflineRepositoriesTest {
 
         assertEquals(Unit.right(), beans.saveBean(new))
 
-        assertEquals(new.right(), beans.getBean(new.id))
-        assertEquals(
-            listOf("b2", "b1"),
-            beans.getBeans().getOrNull()?.map { it.id.value },
-        )
-        assertEquals(listOf(new).right(), beans.getBeans(BeanFilter(barcode = "123")))
-        val fruity = BeanFilter(process = "washed", flavorTags = setOf(FlavorTagId("fruity")))
-        assertEquals(listOf("b1"), beans.getBeans(fruity).getOrNull()?.map { it.id.value })
-        assertIs<DomainError.Unavailable>(beans.getBean(BeanId("b9")).leftOrNull())
+        assertEquals(listOf("b2", "b1"), beans().map { it.id.value })
+        assertEquals(new, beans().first())
+        assertIs<DomainError.Unavailable>(koin.one(BeanId("b9")).leftOrNull())
         assertIs<DomainError.Unavailable>(beans.deleteBean(new.id).leftOrNull())
     }
 
@@ -311,10 +324,10 @@ class OfflineRepositoriesTest {
         server.responses["/api/v1/roasters/r1"] =
             """{"id":"r1","name":"Manhattan","created_by":"u1",$TIMES}"""
 
-        assertEquals("Fresh", koin.get<BeanRepository>().getBean(BeanId("b1")).getOrNull()?.name)
+        assertEquals("Fresh", koin.one(BeanId("b1")).getOrNull()?.name)
         assertEquals(
             "Manhattan",
-            koin.get<RoasterRepository>().getRoaster(RoasterId("r1")).getOrNull()?.name,
+            koin.one(RoasterId("r1")).getOrNull()?.name,
         )
     }
 
@@ -324,12 +337,12 @@ class OfflineRepositoriesTest {
             goOffline()
 
             assertIs<DomainError.Unavailable>(
-                koin.get<RoasterRepository>().getRoasters().leftOrNull()
+                koin.load(DataPart.Roasters) { get<RoasterRepository>().roasters() }.leftOrNull()
             )
         }
 
     @Test
-    fun `given a roaster with the server when saved and deleted then the catalog hears it`() =
+    fun `given a roaster with the server when saved and deleted then the server has it`() =
         runTest {
             server.login()
             val roasters = koin.get<RoasterRepository>()
@@ -351,10 +364,9 @@ class OfflineRepositoriesTest {
             """[{"country":"Kenya"},{"country":"Kenya","region":"Nyeri"}]"""
 
         assertKept(1 to listOf(null, "Nyeri")) {
-            val tags = koin.get<FlavorTagRepository>().getFlavorTags().getOrNull().orEmpty()
-            koin.get<OriginRepository>().getOrigins().map { list ->
-                tags.size to list.map { it.region }
-            }
+            val tags = koin.read(DataPart.FlavorTags) { get<FlavorTagRepository>().flavorTags() }
+            val origins = koin.read(DataPart.Origins) { get<OriginRepository>().origins() }
+            tags.size to origins.map { it.region }
         }
     }
 }

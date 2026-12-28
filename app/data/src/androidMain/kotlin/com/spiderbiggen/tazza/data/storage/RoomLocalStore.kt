@@ -2,13 +2,21 @@ package com.spiderbiggen.tazza.data.storage
 
 import android.content.Context
 import androidx.room3.Room
+import androidx.room3.deferredTransaction
 import androidx.room3.immediateTransaction
+import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import com.spiderbiggen.tazza.data.offline.LocalStore
 import com.spiderbiggen.tazza.data.offline.LocalTransaction
 import com.spiderbiggen.tazza.data.offline.WaitingEdit
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 
 /** A [LocalStore] in the Room database [name] of the app. Make one, for example in Koin. */
 class RoomLocalStore(context: Context, name: String = "tazza.db") : LocalStore, AutoCloseable {
@@ -21,6 +29,19 @@ class RoomLocalStore(context: Context, name: String = "tazza.db") : LocalStore, 
         database.useWriterConnection { connection ->
             connection.immediateTransaction { RoomTransaction(database).block() }
         }
+
+    // Room only knows which tables changed, so this reads again after every change in them.
+    override fun <T> observe(read: suspend LocalTransaction.() -> T): Flow<T> =
+        database.invalidationTracker
+            .createFlow("stored_row", "stored_value")
+            .conflate()
+            .map {
+                database.useReaderConnection { connection ->
+                    connection.deferredTransaction { RoomTransaction(database).read() }
+                }
+            }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override fun close() = database.close()
 }

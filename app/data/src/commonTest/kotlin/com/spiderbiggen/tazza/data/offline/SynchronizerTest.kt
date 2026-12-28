@@ -2,6 +2,8 @@ package com.spiderbiggen.tazza.data.offline
 
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.data.load
+import com.spiderbiggen.tazza.data.read
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
@@ -10,6 +12,7 @@ import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
+import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
@@ -18,6 +21,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 
 class SynchronizerTest {
@@ -30,13 +34,20 @@ class SynchronizerTest {
     private fun row(id: String, notes: String = "server") =
         """{"id":"$id","bean_id":"b1","notes":"$notes",$TIMES}"""
 
-    private suspend fun notes() = bags.getBags().getOrNull()?.associate { it.id.value to it.notes }
+    /** The bags after a sync, or why there was none. */
+    private suspend fun sync() = server.koin.load(DataPart.Bags) { bags.bags() }
+
+    /** What the device has after a sync, or when there was none after the one before. */
+    private suspend fun notes() =
+        server.koin.read(DataPart.Bags) { bags.bags() }.associate { it.id.value to it.notes }
+
+    private suspend fun loadRoasters() = server.koin.read(DataPart.Roasters) { roasters.roasters() }
 
     /** An app that has the bag p1 and then loses its server. */
     private suspend fun offline() {
         server.login()
         server.changes = mapOf("bags" to "[${row("p1")}]")
-        bags.getBags()
+        sync()
         server.changes = emptyMap()
         server.isDown = true
         server.later()
@@ -53,7 +64,7 @@ class SynchronizerTest {
         server.login()
         server.changes = mapOf("bags" to "[${row("p1")}]")
 
-        val loaded = List(3) { async { bags.getBags() } }.awaitAll()
+        val loaded = List(3) { async { sync() } }.awaitAll()
 
         assertEquals(List(3) { listOf(bag("p1", "server")).right() }, loaded)
         assertEquals(listOf<String?>(null), server.cursors)
@@ -64,7 +75,7 @@ class SynchronizerTest {
         runTest {
             server.login()
             server.changes = mapOf("bags" to "[${row("p1")},${row("p2")}]")
-            bags.getBags()
+            sync()
             val cursor = server.now.toString()
             server.later()
             server.changes =
@@ -79,7 +90,7 @@ class SynchronizerTest {
 
     @Test
     fun `given no login when read or written then Unauthorized is returned`() = runTest {
-        assertEquals(DomainError.Unauthorized.left(), bags.getBags())
+        assertEquals(DomainError.Unauthorized.left(), sync())
         assertEquals(DomainError.Unauthorized.left(), bags.saveBag(bag("p1")))
     }
 
@@ -89,7 +100,7 @@ class SynchronizerTest {
             server.login()
             server.isDown = true
 
-            assertIs<DomainError.Unavailable>(bags.getBags().leftOrNull())
+            assertIs<DomainError.Unavailable>(sync().leftOrNull())
         }
 
     @Test
@@ -111,7 +122,7 @@ class SynchronizerTest {
         assertEquals(listOf<String?>(madeAt, madeAt), server.writes.map { it.editedAt })
 
         server.later()
-        bags.getBags()
+        sync()
         assertEquals(2, server.writes.size)
     }
 
@@ -161,10 +172,10 @@ class SynchronizerTest {
             bags.saveBag(bag("p2"))
             backOnline()
             server.refusals["/api/v1/bags/p2"] = listOf(HttpStatusCode.Unauthorized)
-            assertEquals(DomainError.Unauthorized.left(), bags.getBags())
+            assertEquals(DomainError.Unauthorized.left(), sync())
 
             server.login("t2")
-            assertEquals(setOf("p1", "p2"), notes()?.keys)
+            assertEquals(setOf("p1", "p2"), notes().keys)
             assertEquals(2, server.writes.size)
         }
 
@@ -174,7 +185,7 @@ class SynchronizerTest {
             offline()
             bags.saveBag(bag("p2"))
             server.login("t2")
-            assertIs<DomainError.Unavailable>(bags.getBags().leftOrNull())
+            assertIs<DomainError.Unavailable>(sync().leftOrNull())
 
             backOnline()
             server.userId = "u2"
@@ -218,13 +229,13 @@ class SynchronizerTest {
     fun `given a row that the app cannot read when loaded then all is fetched again`() = runTest {
         server.login()
         server.changes = mapOf("bags" to "[${row("p1")}]")
-        bags.getBags()
+        sync()
         server.store.transaction { putRow("bag", "p2", "{}") }
 
-        assertIs<DomainError.Unexpected>(bags.getBags().leftOrNull())
+        notes()
         server.later()
 
-        assertEquals(setOf("p1"), notes()?.keys)
+        assertEquals(setOf("p1"), notes().keys)
         assertNull(server.cursors.last())
     }
 
@@ -236,7 +247,7 @@ class SynchronizerTest {
             roasters.saveRoaster(roaster)
             backOnline()
 
-            roasters.getRoasters()
+            loadRoasters()
 
             assertEquals(
                 listOf("PUT /api/v1/roasters/r1", "GET /api/v1/roasters"),
@@ -254,7 +265,7 @@ class SynchronizerTest {
             assertEquals("anna", auth.getUser().getOrNull()?.name)
             assertIs<DomainError.Unavailable>(auth.logout().leftOrNull())
 
-            assertEquals(DomainError.Unauthorized.left(), bags.getBags())
+            assertEquals(DomainError.Unauthorized.left(), sync())
             server.store.transaction {
                 assertEquals(emptyList(), edits())
                 assertEquals(emptyList(), rows("bag"))
@@ -282,18 +293,18 @@ class SynchronizerTest {
             server.login()
             server.responses["/api/v1/roasters"] =
                 """[{"id":"r1","name":"Manhattan","created_by":"u1",$TIMES}]"""
-            roasters.getRoasters()
+            loadRoasters()
             server.isDown = true
             server.later()
-            bags.getBags()
+            sync()
             server.isDown = false
             server.sent.clear()
 
-            assertEquals(1, roasters.getRoasters().getOrNull()?.size)
+            assertEquals(1, loadRoasters().size)
             assertEquals(emptyList(), server.sent)
 
             server.later()
-            roasters.getRoasters()
+            loadRoasters()
             assertEquals(1, server.sent.size)
         }
 
@@ -343,9 +354,9 @@ class SynchronizerTest {
                 server.isRefusedByProxy = isProxy
                 server.refusals["/api/v1/bags/p2"] = listOf(HttpStatusCode.Forbidden)
 
-                bags.getBags()
+                sync()
                 server.later()
-                bags.getBags()
+                sync()
 
                 assertEquals(if (isProxy) 2 else 1, server.writes.size)
             }

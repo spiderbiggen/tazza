@@ -30,7 +30,6 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
 import com.spiderbiggen.tazza.presentation.preview.minimalBrew
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
@@ -48,19 +47,17 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AppTest {
-    private val changes = CatalogChanges()
     private val beans =
         FakeBeanRepository(
             List(LAST + 1) {
                 nameOnlyBean.copy(id = BeanId("$it"), name = "Bean $it", process = "Process $it")
-            },
-            changes,
+            }
         )
 
     private val auth = FakeAuthRepository()
     private val brews = FakeBrewRepository()
     private val gear = FakeGear()
-    private val roasters = FakeRoasterRepository(changes = changes)
+    private val roasters = FakeRoasterRepository()
     private val bags = FakeBagRepository()
 
     @OptIn(DelicateCoilApi::class)
@@ -78,7 +75,6 @@ class AppTest {
                     gear,
                     roasters,
                     bags = bags,
-                    changes = changes,
                     imports = FakeShopImportRepository(beans = beans),
                 ),
             )
@@ -113,8 +109,6 @@ class AppTest {
             onNodeWithContentDescription("Go back").click()
             onNodeWithText("Bean $LAST").assertIsDisplayed()
             onNodeWithText("Bean 0").assertDoesNotExist()
-            // Home loaded them too.
-            assertEquals(2, beans.listLoads)
         }
 
     @Test
@@ -238,8 +232,6 @@ class AppTest {
             onNodeWithContentDescription("Go back").click()
             onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Gesha"))
             onNode(hasText("Gesha") and hasText("Fornace")).assertIsDisplayed()
-            // Home, the catalog, and again after the roaster and after the bean were stored.
-            assertEquals(4, beans.listLoads)
         }
 
     @Test
@@ -738,9 +730,12 @@ class AppTest {
     }
 
     /** Gives the first beans these [barcodes]. */
-    private fun addBarcodes(vararg barcodes: String) = barcodes.forEachIndexed { index, code ->
-        beans.beans[index] = beans.beans[index].copy(barcode = code)
-    }
+    private fun addBarcodes(vararg barcodes: String) =
+        beans.rows.change { all ->
+            all.mapIndexed { index, bean ->
+                bean.copy(barcode = barcodes.getOrNull(index) ?: bean.barcode)
+            }
+        }
 
     private companion object {
         const val LAST = 40

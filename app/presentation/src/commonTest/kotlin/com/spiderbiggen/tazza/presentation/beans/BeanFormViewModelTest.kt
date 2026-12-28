@@ -3,11 +3,12 @@ package com.spiderbiggen.tazza.presentation.beans
 import androidx.lifecycle.SavedStateHandle
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.ImageId
 import com.spiderbiggen.tazza.domain.models.RoasterId
-import com.spiderbiggen.tazza.domain.usecases.GetBeanDetailFromRepositories
+import com.spiderbiggen.tazza.domain.usecases.ObserveBeanDetailInRepositories
 import com.spiderbiggen.tazza.domain.usecases.SaveBeanToRepositories
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
@@ -15,7 +16,9 @@ import com.spiderbiggen.tazza.presentation.FakeBeanRepository
 import com.spiderbiggen.tazza.presentation.FakeFlavorTagRepository
 import com.spiderbiggen.tazza.presentation.FakeImageRepository
 import com.spiderbiggen.tazza.presentation.FakeOriginRepository
+import com.spiderbiggen.tazza.presentation.FakeRefresher
 import com.spiderbiggen.tazza.presentation.FakeRoasterRepository
+import com.spiderbiggen.tazza.presentation.clear
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
@@ -36,6 +39,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -49,6 +53,7 @@ class BeanFormViewModelTest {
     private val roasters = FakeRoasterRepository(sampleRoasters.right())
     private val tags = FakeFlavorTagRepository(sampleFlavorTags.right())
     private val origins = FakeOriginRepository()
+    private val refresher = FakeRefresher(beans, roasters, tags, origins)
     private val auth = FakeAuthRepository()
     private val images = FakeImageRepository()
     private val savedState = SavedStateHandle()
@@ -66,12 +71,13 @@ class BeanFormViewModelTest {
         BeanFormViewModel(
                 BeanFormKey(id, barcode),
                 BeanStore(
-                    GetBeanDetailFromRepositories(beans, roasters, tags),
+                    ObserveBeanDetailInRepositories(beans, roasters, tags),
+                    refresher,
                     SaveBeanToRepositories(beans, roasters),
                     beans,
                     images,
                 ),
-                BeanChoices(roasters, tags, origins),
+                BeanChoices(roasters, tags, origins, refresher),
                 auth,
                 savedState,
                 MapBeanFormUiState(),
@@ -281,7 +287,7 @@ class BeanFormViewModelTest {
     fun `given an existing bean when saved unchanged then nothing is lost`() = runTest {
         val plain = stored.copy(roastLevel = null, otherRoastLevel = "omni", roasterId = null)
         listOf(stored, plain).forEach { bean ->
-            savedState.remove<String>("form")
+            savedState.clear()
             beans.saveBean(bean)
             val viewModel = viewModel(bean.id)
             assertFalse(viewModel.state.value.hasForm)
@@ -368,7 +374,7 @@ class BeanFormViewModelTest {
 
         assertTrue(viewModel.state.value.isDeleted)
         assertEquals(null, viewModel.state.value.savedBean)
-        assertEquals(DomainError.NotFound.left(), beans.getBean(stored.id))
+        assertEquals(emptyList<Bean>().right(), beans.beans)
     }
 
     @Test
@@ -493,5 +499,21 @@ class BeanFormViewModelTest {
             advanceUntilIdle()
 
             assertEquals("872", beans.attempts.single().barcode)
+        }
+
+    @Test
+    fun `given newer values when the form is untouched then it follows and else it stays`() =
+        runTest {
+            val viewModel = existing()
+            beans.rows.change { all -> all.map { it.copy(process = "Honey") } }
+            advanceUntilIdle()
+            assertEquals("Honey", viewModel.texts.process.text.toString())
+
+            viewModel.texts.variety.type("Gesha")
+            advanceUntilIdle()
+            beans.rows.change { all -> all.map { it.copy(process = "Natural") } }
+            advanceUntilIdle()
+            assertEquals("Honey", viewModel.texts.process.text.toString())
+            assertEquals("Gesha", viewModel.texts.variety.text.toString())
         }
 }

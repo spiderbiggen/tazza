@@ -2,16 +2,16 @@ package com.spiderbiggen.tazza.presentation.recipes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import arrow.core.Either
-import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.RecipeBook
-import com.spiderbiggen.tazza.domain.usecases.GetRecipeBook
+import com.spiderbiggen.tazza.domain.models.Stored
+import com.spiderbiggen.tazza.domain.repositories.Refresher
+import com.spiderbiggen.tazza.domain.usecases.ObserveRecipeBook
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.Refresh
 import com.spiderbiggen.tazza.presentation.stateFrom
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
+import com.spiderbiggen.tazza.presentation.toShow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 
 /** What the list of recipes shows. */
 internal sealed interface RecipeListUiState {
@@ -22,23 +22,23 @@ internal sealed interface RecipeListUiState {
     data class Content(val book: RecipeBook) : RecipeListUiState
 }
 
-/** Loads the recipes each time [state] is collected again, because the form changes them. */
+/**
+ * Shows the recipes on the device, and asks the server for newer ones each time [state] is
+ * collected again.
+ */
 internal class RecipeListViewModel(
-    private val getBook: GetRecipeBook,
+    observeBook: ObserveRecipeBook,
+    refresher: Refresher,
     private val mapState: MapRecipeListUiState,
 ) : ViewModel() {
-    private val loaded = MutableStateFlow<Either<DomainError, RecipeBook>?>(null)
+    private val book: StateFlow<Stored<RecipeBook>?> =
+        observeBook().stateWhileSubscribed(viewModelScope, null)
+    private val refresh = Refresh(viewModelScope) { refresher.refresh(ObserveRecipeBook.parts) }
     val state: StateFlow<RecipeListUiState> =
-        stateFrom(loaded, onShown = ::load) { mapState(loaded.value) }
-
-    private var loading: Job? = null
-
-    /** Loads the recipes. What is already shown stays until the new ones are there. */
-    fun load() {
-        loading?.cancel()
-        loading = viewModelScope.launch {
-            if (loaded.value?.isLeft() == true) loaded.value = null
-            loaded.value = getBook()
+        stateFrom(book, refresh.status, onShown = ::load) {
+            mapState(book.value.toShow(refresh.status.value))
         }
-    }
+
+    /** Asks the server for newer recipes. The ones that are shown stay until those are there. */
+    fun load() = refresh.start()
 }

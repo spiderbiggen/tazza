@@ -1,28 +1,22 @@
 package com.spiderbiggen.tazza.data.offline
 
 import arrow.core.Either
-import com.spiderbiggen.tazza.data.api.client.CatalogApi
 import com.spiderbiggen.tazza.data.api.model.RoasterFields
 import com.spiderbiggen.tazza.data.mapping.toApiFields
 import com.spiderbiggen.tazza.data.mapping.toDomain
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
-internal class OfflineRoasterRepository(
-    private val rows: OfflineRows,
-    private val api: CatalogApi,
-) : RoasterRepository {
-    override suspend fun getRoasters(): Either<DomainError, List<Roaster>> =
-        rows
-            .shared(RowKind.Roasters) { api.listRoasters() }
-            .map { list -> list.sortedByName { it.name }.map { it.toDomain() } }
-
-    override suspend fun getRoaster(id: RoasterId): Either<DomainError, Roaster> =
-        rows
-            .sharedRow(RowKind.Roasters, id.value) { api.getRoaster(id.value) }
-            .map { it.toDomain() }
+internal class OfflineRoasterRepository(private val rows: OfflineRows) : RoasterRepository {
+    override fun roasters(): Flow<Stored<List<Roaster>>> =
+        rows.stored.shared(RowKind.Roasters).map { stored ->
+            stored.map { list -> list.sortedByName { it.name }.map { it.toDomain() } }
+        }
 
     override suspend fun saveRoaster(roaster: Roaster): Either<DomainError, Unit> =
         rows.put(

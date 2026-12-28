@@ -109,6 +109,9 @@ internal suspend fun <T> LocalTransaction.store(kind: RowKind<T>, rows: List<T>)
  */
 internal suspend fun <T> LocalTransaction.replaceAll(kind: RowKind<T>, rows: List<T>) {
     val edited = edited(kind.name).mapNotNull { id -> row(kind.name, id)?.let { id to it } }
+    if (get(StoredValue.LOADED + kind.name) == null) set(StoredValue.LOADED + kind.name, "true")
+    if (get(StoredValue.UNREADABLE + kind.name) != null)
+        set(StoredValue.UNREADABLE + kind.name, null)
     val json = rows.map { rowJson.encodeToString(kind.serializer, it) }
     if (edited.isEmpty() && rows(kind.name) == json) return
     removeRows(kind.name)

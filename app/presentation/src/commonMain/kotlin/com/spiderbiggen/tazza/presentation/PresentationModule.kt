@@ -3,26 +3,26 @@ package com.spiderbiggen.tazza.presentation
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.usecases.Brewing
-import com.spiderbiggen.tazza.domain.usecases.GetBagDetail
-import com.spiderbiggen.tazza.domain.usecases.GetBagDetailFromRepositories
-import com.spiderbiggen.tazza.domain.usecases.GetBags
-import com.spiderbiggen.tazza.domain.usecases.GetBagsFromRepositories
-import com.spiderbiggen.tazza.domain.usecases.GetBeanBrews
-import com.spiderbiggen.tazza.domain.usecases.GetBeanBrewsFromRepositories
-import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
-import com.spiderbiggen.tazza.domain.usecases.GetBeanDetailFromRepositories
-import com.spiderbiggen.tazza.domain.usecases.GetBeans
-import com.spiderbiggen.tazza.domain.usecases.GetBeansFromRepositories
-import com.spiderbiggen.tazza.domain.usecases.GetBrewStart
-import com.spiderbiggen.tazza.domain.usecases.GetBrewStartFromRepositories
-import com.spiderbiggen.tazza.domain.usecases.GetCatalog
-import com.spiderbiggen.tazza.domain.usecases.GetCatalogFromRepositories
-import com.spiderbiggen.tazza.domain.usecases.GetGear
-import com.spiderbiggen.tazza.domain.usecases.GetGearFromRepositories
-import com.spiderbiggen.tazza.domain.usecases.GetHome
-import com.spiderbiggen.tazza.domain.usecases.GetHomeFromRepositories
-import com.spiderbiggen.tazza.domain.usecases.GetRecipeBook
-import com.spiderbiggen.tazza.domain.usecases.GetRecipeBookFromRepositories
+import com.spiderbiggen.tazza.domain.usecases.ObserveBagDetail
+import com.spiderbiggen.tazza.domain.usecases.ObserveBagDetailInRepositories
+import com.spiderbiggen.tazza.domain.usecases.ObserveBags
+import com.spiderbiggen.tazza.domain.usecases.ObserveBagsInRepositories
+import com.spiderbiggen.tazza.domain.usecases.ObserveBeanBrews
+import com.spiderbiggen.tazza.domain.usecases.ObserveBeanBrewsInRepositories
+import com.spiderbiggen.tazza.domain.usecases.ObserveBeanDetail
+import com.spiderbiggen.tazza.domain.usecases.ObserveBeanDetailInRepositories
+import com.spiderbiggen.tazza.domain.usecases.ObserveBeans
+import com.spiderbiggen.tazza.domain.usecases.ObserveBeansInRepositories
+import com.spiderbiggen.tazza.domain.usecases.ObserveBrewStart
+import com.spiderbiggen.tazza.domain.usecases.ObserveBrewStartInRepositories
+import com.spiderbiggen.tazza.domain.usecases.ObserveCatalog
+import com.spiderbiggen.tazza.domain.usecases.ObserveCatalogInRepositories
+import com.spiderbiggen.tazza.domain.usecases.ObserveGear
+import com.spiderbiggen.tazza.domain.usecases.ObserveGearInRepositories
+import com.spiderbiggen.tazza.domain.usecases.ObserveHome
+import com.spiderbiggen.tazza.domain.usecases.ObserveHomeInRepositories
+import com.spiderbiggen.tazza.domain.usecases.ObserveRecipeBook
+import com.spiderbiggen.tazza.domain.usecases.ObserveRecipeBookInRepositories
 import com.spiderbiggen.tazza.domain.usecases.SaveBean
 import com.spiderbiggen.tazza.domain.usecases.SaveBeanToRepositories
 import com.spiderbiggen.tazza.presentation.account.AccountViewModel
@@ -124,43 +124,41 @@ private val mappers = module {
  */
 val presentationModule = module {
     includes(mappers)
-    factory<GetBeans> { GetBeansFromRepositories(get(), get()) }
-    factory<GetCatalog> {
-        GetCatalogFromRepositories(get(), get(), get(), get(), get())
+    factory<ObserveBeans> { ObserveBeansInRepositories(get(), get()) }
+    factory<ObserveCatalog> {
+        ObserveCatalogInRepositories(get(), get(), get(), get(), get())
     }
-    factory<GetBeanDetail> { GetBeanDetailFromRepositories(get(), get(), get()) }
-    factory<GetBeanBrews> { GetBeanBrewsFromRepositories(get(), get(), get()) }
-    factory<GetBrewStart> {
-        GetBrewStartFromRepositories(get(), get(), get(), get(), get())
-    }
-    factory<GetBags> { GetBagsFromRepositories(get(), get(), get()) }
-    factory<GetBagDetail> { GetBagDetailFromRepositories(get(), get(), get(), get()) }
-    factory<GetGear> { GetGearFromRepositories(get(), get()) }
+    factory<ObserveBeanDetail> { ObserveBeanDetailInRepositories(get(), get(), get()) }
+    factory<ObserveBeanBrews> { ObserveBeanBrewsInRepositories(get(), get(), get()) }
+    factory<ObserveBrewStart> { ObserveBrewStartInRepositories(get(), get(), get()) }
+    factory<ObserveBags> { ObserveBagsInRepositories(get(), get(), get()) }
+    factory<ObserveBagDetail> { ObserveBagDetailInRepositories(get(), get(), get(), get()) }
+    factory<ObserveGear> { ObserveGearInRepositories(get(), get()) }
     factory { Brewing(get(), get(), get(), get()) }
-    factory<GetHome> { GetHomeFromRepositories(get(), get(), get(), get()) }
-    factory<GetRecipeBook> { GetRecipeBookFromRepositories(get(), get(), get(), get()) }
+    factory<ObserveHome> { ObserveHomeInRepositories(get(), get(), get(), get()) }
+    factory<ObserveRecipeBook> { ObserveRecipeBookInRepositories(get(), get(), get(), get()) }
     factory<SaveBean> { SaveBeanToRepositories(get(), get()) }
-    viewModel { HomeViewModel(get(), get(), get(), get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), get()) }
     viewModel { CatalogViewModel(get(), get(), get(), get(), get(), get()) }
-    factory { BeanStore(get(), get(), get(), get()) }
+    factory { BeanStore(get(), get(), get(), get(), get()) }
     viewModel { (key: BeanFormKey) ->
-        BeanFormViewModel(key, get(), BeanChoices(get(), get(), get()), get(), get(), get())
+        BeanFormViewModel(key, get(), BeanChoices(get(), get(), get(), get()), get(), get(), get())
     }
     viewModel { (id: BeanId) -> BeanDetailViewModel(id, get(), get(), get(), get(), get(), get()) }
     viewModel { (key: LogBrewKey) ->
         val source = BrewSource(key.beanId, key.bagId, key.plan, key.brewId)
-        LogBrewViewModel(source, get(), get(), get(), get(), get())
+        LogBrewViewModel(source, get(), get(), get(), get(), get(), get())
     }
     viewModel { (key: BrewDetailKey) ->
-        BrewDetailViewModel(key.beanId, key.brewId, get(), get())
+        BrewDetailViewModel(key.beanId, key.brewId, get(), get(), get())
     }
     viewModel { TimerViewModel(get(), get()) }
-    viewModel { BagListViewModel(get(), get(), get()) }
-    viewModel { (id: BagId) -> BagDetailViewModel(id, get(), get(), get()) }
+    viewModel { BagListViewModel(get(), get(), get(), get()) }
+    viewModel { (id: BagId) -> BagDetailViewModel(id, get(), get(), get(), get()) }
     viewModel { (key: BagFormKey) ->
-        BagFormViewModel(key.beanId, key.bagId, get(), get(), get(), get(), get())
+        BagFormViewModel(key.beanId, key.bagId, get(), get(), get(), get(), get(), get())
     }
-    viewModel { GearViewModel(get(), get(), get()) }
+    viewModel { GearViewModel(get(), get(), get(), get()) }
     viewModel { (key: GearFormKey) ->
         val store =
             when (key.kind) {
@@ -170,19 +168,21 @@ val presentationModule = module {
         GearFormViewModel(key, store, get(), get(), get(), get())
     }
     viewModel { (key: GrindSettingsKey) ->
-        GrindSettingsViewModel(key.id, get(), get(), get(), get(), get())
+        GrindSettingsViewModel(key.id, get(), get(), get(), get(), get(), get())
     }
-    viewModel { RecipeListViewModel(get(), get()) }
-    viewModel { (key: MethodFormKey) -> MethodFormViewModel(key, get(), get(), get(), get()) }
+    viewModel { RecipeListViewModel(get(), get(), get()) }
+    viewModel { (key: MethodFormKey) ->
+        MethodFormViewModel(key, get(), get(), get(), get(), get())
+    }
     viewModel { (key: RecipeFormKey) ->
-        RecipeFormViewModel(key, get(), get(), get(), get(), get())
+        RecipeFormViewModel(key, get(), get(), get(), get(), get(), get())
     }
     viewModel { (key: CatalogFormKey) ->
         val store =
             when (key.kind) {
-                CatalogKind.Roaster -> RoasterStore(get(), get())
-                CatalogKind.Grinder -> GrinderModelStore(get(), get())
-                CatalogKind.Brewer -> BrewerModelStore(get(), get())
+                CatalogKind.Roaster -> RoasterStore(get(), get(), get())
+                CatalogKind.Grinder -> GrinderModelStore(get(), get(), get())
+                CatalogKind.Brewer -> BrewerModelStore(get(), get(), get())
             }
         CatalogFormViewModel(key, store, get(), get(), get(), get())
     }

@@ -21,6 +21,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.time.TestTimeSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -38,10 +39,30 @@ internal data class Sent(val method: HttpMethod, val path: String, val editedAt:
     override fun toString() = "${method.value} $path"
 }
 
+/** Keeps an answer on its way. */
+internal class Hold {
+    /** Completes once an answer waits. */
+    val reached = CompletableDeferred<Unit>()
+    private val released = CompletableDeferred<Unit>()
+
+    fun release() = released.complete(Unit)
+
+    suspend fun await() {
+        reached.complete(Unit)
+        released.await()
+    }
+}
+
 /** A server that can be unreachable, with an app that keeps its rows on the device. */
 internal class FakeServer {
     var isDown = false
     var userId = "u1"
+
+    /** The answers to a GET of these paths are made at once, but wait until they are released. */
+    val held = mutableMapOf<String, Hold>()
+
+    /** The paths that give 404. */
+    val missing = mutableSetOf<String>()
 
     /** The rows of the user, or what changed in them, by their name in a sync. */
     var changes = mapOf<String, String>()
@@ -106,7 +127,8 @@ internal class FakeServer {
         val path = request.url.encodedPath
         sent += Sent(request.method, path, request.headers["Edited-At"])
         return when {
-            request.method == HttpMethod.Get -> read(request, path)
+            path in missing -> json("""{"error":"no"}""", HttpStatusCode.NotFound)
+            request.method == HttpMethod.Get -> read(request, path).also { held[path]?.await() }
             else -> write(request, path)
         }
     }

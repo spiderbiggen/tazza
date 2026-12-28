@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.spiderbiggen.tazza.design.TazzaTheme
@@ -28,10 +26,10 @@ import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorText
+import com.spiderbiggen.tazza.presentation.components.LoadingIndicator
 import com.spiderbiggen.tazza.presentation.resources.Res
 import com.spiderbiggen.tazza.presentation.resources.brews_empty
 import com.spiderbiggen.tazza.presentation.resources.brews_title
-import com.spiderbiggen.tazza.presentation.resources.loading
 import com.spiderbiggen.tazza.presentation.resources.open_brew
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
@@ -85,11 +83,7 @@ internal fun LazyListScope.brewHistory(
     }
     when (state) {
         BrewsUiState.LoggedOut -> Unit
-        BrewsUiState.Loading ->
-            item(key = "brews-loading") {
-                val description = stringResource(Res.string.loading)
-                CircularProgressIndicator(Modifier.semantics { contentDescription = description })
-            }
+        BrewsUiState.Loading -> item(key = "brews-loading") { LoadingIndicator() }
         is BrewsUiState.Error ->
             item(key = "brews-error") { BrewsError(state.message, errorActions) }
         is BrewsUiState.Content ->

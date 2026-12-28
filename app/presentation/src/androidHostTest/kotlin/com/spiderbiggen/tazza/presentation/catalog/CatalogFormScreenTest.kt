@@ -28,6 +28,7 @@ import com.spiderbiggen.tazza.domain.models.TempControl
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FormProgress
 import com.spiderbiggen.tazza.presentation.SendStatus
+import com.spiderbiggen.tazza.presentation.components.LoadingIndicatorDelay
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,7 +53,8 @@ class CatalogFormScreenTest {
         return MapCatalogFormUiState()(
             CatalogFormKey(shown.kind, "id", shown.isNew),
             shown.form,
-            FormProgress(shown.loadError, status, shown.photo),
+            FormProgress(status, shown.photo),
+            shown.loadError,
         )
     }
 
@@ -159,6 +161,7 @@ class CatalogFormScreenTest {
     fun `given an existing row that is not loaded when shown then there is no form`() =
         runComposeUiTest {
             show(CatalogFormUiState(CatalogKind.Brewer, isNew = false))
+            mainClock.advanceTimeBy(LoadingIndicatorDelay.inWholeMilliseconds)
             onNodeWithContentDescription("Loading").assertIsDisplayed()
             onNodeWithText("Save").assertDoesNotExist()
 

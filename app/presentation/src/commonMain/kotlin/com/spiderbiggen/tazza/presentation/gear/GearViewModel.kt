@@ -2,14 +2,16 @@ package com.spiderbiggen.tazza.presentation.gear
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import arrow.core.Either
-import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.Gear
+import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
-import com.spiderbiggen.tazza.domain.usecases.GetGear
+import com.spiderbiggen.tazza.domain.repositories.Refresher
+import com.spiderbiggen.tazza.domain.usecases.ObserveGear
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.Refresh
 import com.spiderbiggen.tazza.presentation.stateFrom
-import kotlinx.coroutines.Job
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
+import com.spiderbiggen.tazza.presentation.toShow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -25,26 +27,30 @@ internal sealed interface GearUiState {
     data class Error(val message: ErrorMessage) : GearUiState
 }
 
-/** Loads the user's gear each time [state] is collected again, because the forms change it. */
+/**
+ * Shows the user's gear on the device, and asks the server for newer data each time [state] is
+ * collected again.
+ */
 internal class GearViewModel(
-    private val getGear: GetGear,
+    observeGear: ObserveGear,
+    private val refresher: Refresher,
     private val auth: AuthRepository,
     private val mapState: MapGearUiState,
 ) : ViewModel() {
     private val isLoggedIn = MutableStateFlow(true)
-    private val loaded = MutableStateFlow<Either<DomainError, Gear>?>(null)
+    private val gear: StateFlow<Stored<Gear>?> =
+        observeGear().stateWhileSubscribed(viewModelScope, null)
+    private val refresh = Refresh(viewModelScope) { refresher.refresh(ObserveGear.parts) }
     val state: StateFlow<GearUiState> =
-        stateFrom(isLoggedIn, loaded, onShown = ::load) { mapState(isLoggedIn.value, loaded.value) }
+        stateFrom(isLoggedIn, gear, refresh.status, onShown = ::load) {
+            mapState(isLoggedIn.value, gear.value.toShow(refresh.status.value))
+        }
 
-    private var loading: Job? = null
-
-    /** Loads the gear. What is already shown stays until the new data is there. */
+    /** Asks the server for newer data. What is already shown stays until that is there. */
     fun load() {
-        loading?.cancel()
-        loading = viewModelScope.launch {
+        viewModelScope.launch {
             isLoggedIn.value = auth.isLoggedIn()
-            if (!isLoggedIn.value || loaded.value?.isLeft() == true) loaded.value = null
-            if (isLoggedIn.value) loaded.value = getGear()
+            if (isLoggedIn.value) refresh.start()
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.spiderbiggen.tazza.data.offline
 
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 
 /**
  * What this device keeps to work without the server: rows as the API has them, the edits that wait
@@ -10,6 +11,12 @@ import kotlin.time.Instant
 interface LocalStore {
     /** Runs [block], whose changes are stored together or not at all. Only one runs at a time. */
     suspend fun <T> transaction(block: suspend LocalTransaction.() -> T): T
+
+    /**
+     * What [read] gives now, and again each time a transaction changed that. It only reads, and
+     * never waits for more than a transaction.
+     */
+    fun <T> observe(read: suspend LocalTransaction.() -> T): Flow<T>
 }
 
 /** What can be done with a [LocalStore]. A row is JSON, and belongs to a kind such as "bag". */

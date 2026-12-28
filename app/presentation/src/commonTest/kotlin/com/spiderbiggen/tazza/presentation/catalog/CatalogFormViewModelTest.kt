@@ -22,7 +22,9 @@ import com.spiderbiggen.tazza.presentation.FakeBrewerRepository
 import com.spiderbiggen.tazza.presentation.FakeGear
 import com.spiderbiggen.tazza.presentation.FakeImageRepository
 import com.spiderbiggen.tazza.presentation.FakeModelRepository
+import com.spiderbiggen.tazza.presentation.FakeRefresher
 import com.spiderbiggen.tazza.presentation.FakeRoasterRepository
+import com.spiderbiggen.tazza.presentation.clear
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
 import com.spiderbiggen.tazza.presentation.preview.aliasedModel
@@ -39,6 +41,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -57,13 +60,14 @@ class CatalogFormViewModelTest {
     private val auth = FakeAuthRepository()
     private val images = FakeImageRepository()
     private val savedState = SavedStateHandle()
+    private val refresher = FakeRefresher(roasters = roasters, gear = gear, brewers = brewers)
 
     private fun TestScope.viewModel(kind: CatalogKind, id: String? = null): CatalogFormViewModel {
         val store =
             when (kind) {
-                CatalogKind.Roaster -> RoasterStore(roasters, images)
-                CatalogKind.Grinder -> GrinderModelStore(gear, models)
-                CatalogKind.Brewer -> BrewerModelStore(brewers, models)
+                CatalogKind.Roaster -> RoasterStore(roasters, images, refresher)
+                CatalogKind.Grinder -> GrinderModelStore(gear, models, refresher)
+                CatalogKind.Brewer -> BrewerModelStore(brewers, models, refresher)
             }
         val key = CatalogFormKey(kind, id ?: "new", isNew = id == null)
         return CatalogFormViewModel(key, store, auth, savedState, images, MapCatalogFormUiState())
@@ -220,7 +224,7 @@ class CatalogFormViewModelTest {
             )
 
         rows.forEach { (kind, id) ->
-            savedState.remove<String>("form")
+            savedState.clear()
             val form = viewModel(kind, id)
             assertTrue(form.now.canSave, "$kind")
             save(form)
@@ -244,9 +248,10 @@ class CatalogFormViewModelTest {
             assertEquals(ErrorMessage.Unavailable, form.now.loadError)
 
             roasters.roasters = listOf(kiln).right()
-            roasters.latency = 1.seconds
+            refresher.gate = CompletableDeferred()
             form.load()
             assertNull(shown(form.state).loadError)
+            refresher.gate?.complete(Unit)
             advanceUntilIdle()
             assertEquals(kiln.name, form.texts[CatalogField.Name].text.toString())
         }
@@ -323,7 +328,7 @@ class CatalogFormViewModelTest {
                 CatalogKind.Roaster to kiln.id.value,
             )
         rows.forEach { (kind, id) ->
-            savedState.remove<String>("form")
+            savedState.clear()
             val form = viewModel(kind, id)
             form.delete()
             advanceUntilIdle()
@@ -358,7 +363,7 @@ class CatalogFormViewModelTest {
             assertEquals(ImageId("photo-1"), roasters.attempts.last().logo)
             assertEquals(listOf("old"), images.deleted)
 
-            savedState.remove<String>("form")
+            savedState.clear()
             val again = viewModel(CatalogKind.Roaster, kiln.id.value)
             again.edit { it.copy(photo = it.photo.with(null)) }
             save(again)
@@ -390,4 +395,19 @@ class CatalogFormViewModelTest {
 
         assertEquals(PhotoStatus.Idle, form.now.photo)
     }
+
+    @Test
+    fun `given newer values when the form is untouched then it follows and else it stays`() =
+        runTest {
+            val form = viewModel(CatalogKind.Roaster, kiln.id.value)
+            roasters.rows.change { listOf(kiln.copy(country = "Norway")) }
+            advanceUntilIdle()
+            assertEquals("Norway", form.texts[CatalogField.Country].text.toString())
+
+            type(form, CatalogField.Name to "Kiln")
+            roasters.rows.change { listOf(kiln.copy(country = "Denmark")) }
+            advanceUntilIdle()
+            assertEquals("Norway", form.texts[CatalogField.Country].text.toString())
+            assertEquals("Kiln", form.texts[CatalogField.Name].text.toString())
+        }
 }

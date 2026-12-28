@@ -11,6 +11,7 @@ import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeGear
+import com.spiderbiggen.tazza.presentation.FakeRefresher
 import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.navigation.MethodFormKey
@@ -42,6 +43,7 @@ class MethodFormViewModelTest {
                 MethodFormKey(id, isNew),
                 gear,
                 auth,
+                FakeRefresher(gear = gear),
                 savedState,
                 MapMethodFormUiState(),
             )
@@ -131,4 +133,19 @@ class MethodFormViewModelTest {
         advanceUntilIdle()
         assertEquals(SendStatus.Idle, viewModel.state.value.status)
     }
+
+    @Test
+    fun `given newer values when the form is untouched then it follows and else it stays`() =
+        runTest {
+            val viewModel = loaded()
+            gear.methodRows.change { listOf(moka.copy(name = "Newer")) }
+            advanceUntilIdle()
+            assertEquals("Newer", viewModel.name.text.toString())
+
+            viewModel.choose(MethodCategory.Espresso)
+            gear.methodRows.change { listOf(moka.copy(name = "Newest")) }
+            advanceUntilIdle()
+            assertEquals("Newer", viewModel.name.text.toString())
+            assertEquals(MethodCategory.Espresso, viewModel.state.value.category)
+        }
 }

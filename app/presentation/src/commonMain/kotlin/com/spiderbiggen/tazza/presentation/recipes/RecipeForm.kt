@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.presentation.recipes
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -37,7 +38,10 @@ internal class RangeFields(input: RangeInput) {
 
 /** The fields of a recipe, starting with [start], and what the [book] has to choose from. */
 @Stable
-internal class RecipeForm(val book: RecipeBook, private val start: RecipeInput) {
+internal class RecipeForm(book: RecipeBook, private val start: RecipeInput) {
+    /** It can be replaced by a newer one while the fields stay as they are. */
+    var book by mutableStateOf(book)
+
     private val texts =
         RecipeField.entries.associateWith { TextFieldState(start.texts[it].orEmpty()) }
 
@@ -46,10 +50,14 @@ internal class RecipeForm(val book: RecipeBook, private val start: RecipeInput) 
     val steps = start.steps.map(::StepFields).toMutableStateList()
 
     /** By the id of the model, also of grinders that the user does not have. */
-    private val ranges =
-        (book.grinders.map { it.id } + start.ranges.keys).distinct().associateWith {
-            RangeFields(start.ranges[it] ?: RangeInput())
-        }
+    private val ranges by derivedStateOf {
+        val models = (this.book.grinders.map { it.id } + start.ranges.keys).distinct()
+        models.associateWith(::fieldsFor)
+    }
+    private val rangeFields = mutableMapOf<GrinderModelId, RangeFields>()
+
+    private fun fieldsFor(model: GrinderModelId) =
+        rangeFields.getOrPut(model) { RangeFields(start.ranges[model] ?: RangeInput()) }
 
     /** All that is entered now. */
     val input: RecipeInput
@@ -66,7 +74,7 @@ internal class RecipeForm(val book: RecipeBook, private val start: RecipeInput) 
 
     operator fun get(field: RecipeField): TextFieldState = texts.getValue(field)
 
-    fun range(model: GrinderModelId): RangeFields = ranges.getValue(model)
+    fun range(model: GrinderModelId): RangeFields = fieldsFor(model)
 
     /** Chooses [method]. A brewer that does not go with it is left out. */
     fun chooseMethod(method: Method) {

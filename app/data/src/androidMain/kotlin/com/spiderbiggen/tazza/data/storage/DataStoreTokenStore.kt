@@ -9,17 +9,17 @@ import com.spiderbiggen.tazza.domain.repositories.TokenStore
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 
 /** [TokenStore] on a [DataStore] whose file is encrypted, see [createEncryptedTokenDataStore]. */
 internal class DataStoreTokenStore(private val dataStore: DataStore<AuthToken?>) : TokenStore {
     // A file that cannot be read at all counts as no token.
-    override suspend fun get(): AuthToken? =
-        try {
-            dataStore.data.first()
-        } catch (@Suppress("SwallowedException") e: IOException) {
-            null
-        }
+    override val tokens: Flow<AuthToken?> =
+        dataStore.data.catch { e -> if (e is IOException) emit(null) else throw e }
+
+    override suspend fun get(): AuthToken? = tokens.first()
 
     override suspend fun save(token: AuthToken) {
         dataStore.updateData { token }

@@ -5,24 +5,26 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.BeanId
-import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.models.isSameBarcode
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
-import com.spiderbiggen.tazza.domain.usecases.GetCatalog
+import com.spiderbiggen.tazza.domain.repositories.DataPart
+import com.spiderbiggen.tazza.domain.repositories.Refresher
+import com.spiderbiggen.tazza.domain.usecases.ObserveCatalog
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.Refresh
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.stateFrom
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.store
-import kotlinx.coroutines.Job
+import com.spiderbiggen.tazza.presentation.toShow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** What the catalog screen shows for this [selection]. */
@@ -62,49 +64,55 @@ internal sealed interface FoundBarcode {
 }
 
 /**
- * Loads the catalog when created and after a change in it, so returning to it does not load it
- * again. Searching and filtering happen here, on what was loaded.
+ * Shows the catalog on the device, and asks the server for a newer one each time [state] is
+ * collected again. Searching and filtering happen here.
  */
 internal class CatalogViewModel(
-    private val getCatalog: GetCatalog,
-    private val changes: CatalogChanges,
-    private val bags: BagRepository,
+    observeCatalog: ObserveCatalog,
+    bags: BagRepository,
+    private val refresher: Refresher,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
     private val mapState: MapCatalogUiState,
 ) : ViewModel() {
     private val selection = MutableStateFlow(storedSelection())
 
-    /** Null while the catalog is loading. */
-    private val catalog = MutableStateFlow<Either<DomainError, LoadedCatalog>?>(null)
+    private val catalog: StateFlow<Stored<LoadedCatalog?>?> =
+        observeCatalog()
+            .map { stored -> stored.map { it?.let(::LoadedCatalog) } }
+            .stateWhileSubscribed(viewModelScope, null)
+    private val refresh = Refresh(viewModelScope) { refresher.refresh(ObserveCatalog.parts) }
 
-    private val personal = MutableStateFlow(PersonalPart())
+    /** The beans of the user's open bags, or null when those are not known. */
+    private val openBagBeans: StateFlow<Set<BeanId>?> =
+        bags
+            .bags()
+            .map { stored ->
+                val open = stored.value.filter { !it.isFinished }
+                open.map { it.beanId }.toSet().takeIf { stored.isComplete }
+            }
+            .stateWhileSubscribed(viewModelScope, null)
+    private val bagsRefresh = Refresh(viewModelScope) { refresher.refresh(setOf(DataPart.Bags)) }
+
+    private val user = MutableStateFlow<User?>(null)
 
     /** What is in the search field. Typing in it changes the selection in [state]. */
     val search = TextFieldState(selection.value.query)
 
-    /**
-     * The catalog and the selection. Each time the screen is shown the user and their bags are
-     * loaded, and the catalog too when it could not be updated before.
-     */
+    /** The catalog and the selection. */
     val state: StateFlow<CatalogUiState> =
-        stateFrom(selection, catalog, personal, onShown = ::onShown) {
-            mapState(selection.value, catalog.value, personal.value)
+        stateFrom(
+            selection,
+            catalog,
+            refresh.status,
+            openBagBeans,
+            user,
+            onShown = ::onShown,
+        ) {
+            mapState(selection.value, shownCatalog(), PersonalPart(openBagBeans.value, user.value))
         }
-
-    private var loading: Job? = null
-
-    /** True from a change in the catalog until the catalog has been loaded since. */
-    private var isOutdated = false
 
     init {
-        load()
-        viewModelScope.launch {
-            changes.changes.collect {
-                isOutdated = true
-                load()
-            }
-        }
         viewModelScope.launch {
             snapshotFlow { search.text.toString() }
                 .collect { text ->
@@ -112,6 +120,8 @@ internal class CatalogViewModel(
                 }
         }
     }
+
+    private fun shownCatalog() = catalog.value.toShow(refresh.status.value, showsPart = true)
 
     /** True when this device has a login. The server may still reject it. */
     suspend fun isLoggedIn(): Boolean = auth.isLoggedIn()
@@ -126,7 +136,7 @@ internal class CatalogViewModel(
 
     /** Looks for beans with this [barcode]. When several have it, the catalog shows those. */
     fun find(barcode: String): FoundBarcode {
-        val beans = catalog.value?.getOrNull()?.catalog?.beans.orEmpty().map { it.bean }
+        val beans = catalog.value?.value?.catalog?.beans.orEmpty().map { it.bean }
         val found = beans.filter { bean ->
             bean.barcode?.let { isSameBarcode(it, barcode) } == true
         }
@@ -141,44 +151,15 @@ internal class CatalogViewModel(
         }
     }
 
-    /** Loads the catalog again, unless a load is still running. */
-    fun retry() {
-        if (loading?.isActive == true) return
-        if (catalog.value?.isLeft() == true) catalog.value = null
-        load()
-    }
-
-    /** Loads the catalog. What is already shown stays until the new one is there. */
-    private fun load() {
-        // One that started before the change may not have it.
-        loading?.cancel()
-        loading = viewModelScope.launch {
-            val loaded = getCatalog().map(::LoadedCatalog)
-            if (loaded.isRight()) isOutdated = false
-            if (loaded.isRight() || catalog.value?.isRight() != true) catalog.value = loaded
-        }
-    }
+    /** Asks the server for the catalog again. */
+    fun retry() = refresh.start()
 
     private fun onShown() {
-        if (isOutdated && loading?.isActive != true) load()
-        loadPersonal()
-    }
-
-    private fun loadPersonal() {
+        refresh.start()
         viewModelScope.launch {
-            if (!auth.isLoggedIn()) {
-                personal.value = PersonalPart()
-                return@launch
-            }
-            launch {
-                val open = bags.getBags().getOrNull()?.filter { !it.isFinished }
-                val beans = open?.map { it.beanId }?.toSet()
-                personal.update { it.copy(openBagBeans = beans) }
-            }
-            launch {
-                val user = auth.getUser().getOrNull()
-                personal.update { it.copy(user = user) }
-            }
+            val isLoggedIn = auth.isLoggedIn()
+            if (isLoggedIn) bagsRefresh.start()
+            user.value = if (isLoggedIn) auth.getUser().getOrNull() else null
         }
     }
 
