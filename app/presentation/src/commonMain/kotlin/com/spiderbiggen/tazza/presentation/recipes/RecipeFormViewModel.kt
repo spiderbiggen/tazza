@@ -5,15 +5,19 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
+import arrow.core.flatMap
+import arrow.core.left
+import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.RecipeBook
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.usecases.GetRecipeBook
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.components.SaveStatus
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.navigation.RecipeFormKey
+import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlin.time.Clock
@@ -21,7 +25,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What the recipe form shows. */
@@ -35,28 +39,8 @@ internal sealed interface RecipeFormUiState {
         val form: RecipeForm,
         val isNew: Boolean,
         val status: SendStatus = SendStatus.Idle,
-    ) : RecipeFormUiState {
-        val canEdit: Boolean
-            get() = status is SendStatus.Failed || status == SendStatus.Idle
-    }
-}
-
-/** How far storing or deleting something is. */
-internal sealed interface SendStatus {
-    data object Idle : SendStatus
-
-    data object Sending : SendStatus
-
-    data object Done : SendStatus
-
-    data class Failed(val message: ErrorMessage) : SendStatus
-
-    /** What is left of it after a login, which solves [ErrorMessage.LoginExpired]. */
-    fun afterLogin(): SendStatus = if (this == Failed(ErrorMessage.LoginExpired)) Idle else this
-
-    /** The same for the save button of a form that [canSave] or not. */
-    fun toSaveStatus(canSave: Boolean) =
-        SaveStatus(canSave, this == Sending, (this as? Failed)?.message)
+        val canEdit: Boolean = true,
+    ) : RecipeFormUiState
 }
 
 /** The form for the user's own recipe that the [key] tells about. */
@@ -66,10 +50,13 @@ internal class RecipeFormViewModel(
     private val recipes: RecipeRepository,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
+    private val mapState: MapRecipeFormUiState,
     private val now: () -> Instant = Clock.System::now,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow<RecipeFormUiState>(RecipeFormUiState.Loading)
-    val state: StateFlow<RecipeFormUiState> = mutableState.asStateFlow()
+    private val loaded = MutableStateFlow<Either<DomainError, RecipeForm>?>(null)
+    private val status = MutableStateFlow<SendStatus>(SendStatus.Idle)
+    val state: StateFlow<RecipeFormUiState> =
+        stateFrom(loaded, status) { mapState(key.isNew, loaded.value, status.value) }
 
     private var keeping: Job? = null
 
@@ -79,40 +66,41 @@ internal class RecipeFormViewModel(
     }
 
     fun load() {
-        mutableState.value = RecipeFormUiState.Loading
+        loaded.value = null
         viewModelScope.launch {
-            mutableState.value =
-                getBook().fold({ RecipeFormUiState.Error(it.toMessage()) }) { book ->
-                    when (val input = storedInput() ?: book.startInput()) {
-                        null -> RecipeFormUiState.Error(ErrorMessage.RecipeNotFound)
-                        else -> RecipeFormUiState.Content(kept(book, input), key.isNew)
-                    }
+            loaded.value =
+                getBook().flatMap { book ->
+                    val input = storedInput() ?: book.startInput()
+                    input?.let { kept(book, it).right() } ?: DomainError.NotFound.left()
                 }
         }
     }
 
     /** Stores the recipe, unless something in it is missing or wrong. */
     fun save() {
-        val content = mutableState.value as? RecipeFormUiState.Content ?: return
-        val recipe = content.form.input.toRecipe(key.id, content.form.book, now())
-        if (recipe != null) send(content) { recipes.saveRecipe(recipe) }
+        val form = loaded.value?.getOrNull() ?: return
+        val recipe = form.input.toRecipe(key.id, form.book, now())
+        if (recipe != null) send { recipes.saveRecipe(recipe) }
     }
 
     /** Deletes the stored recipe. */
     fun delete() {
-        val content = mutableState.value as? RecipeFormUiState.Content ?: return
-        if (!key.isNew) send(content) { recipes.deleteRecipe(key.id) }
+        if (!key.isNew && loaded.value?.isRight() == true) send { recipes.deleteRecipe(key.id) }
     }
 
-    private fun send(
-        content: RecipeFormUiState.Content,
-        request: suspend () -> Either<DomainError, Unit>,
-    ) {
-        if (!content.canEdit) return
-        mutableState.value = content.copy(status = SendStatus.Sending)
+    private fun send(request: suspend () -> Either<DomainError, Unit>) {
+        if (!status.value.allowsEdit()) return
+        status.value = SendStatus.Sending
         viewModelScope.launch {
-            val status = request().fold({ SendStatus.Failed(it.toMessage()) }, { SendStatus.Done })
-            mutableState.value = content.copy(status = status)
+            status.value =
+                request()
+                    .fold(
+                        {
+                            val message = it.toPersonalErrorMessage(ErrorMessage.RecipeNotFound)
+                            SendStatus.Failed(message)
+                        },
+                        { SendStatus.Done },
+                    )
         }
     }
 
@@ -140,16 +128,11 @@ internal class RecipeFormViewModel(
     private fun storedInput(): RecipeInput? = savedState.load(INPUT)
 
     private fun onLogin() {
-        val current = mutableState.value
-        if (current == RecipeFormUiState.Error(ErrorMessage.LoginExpired)) load()
-        if (current is RecipeFormUiState.Content) {
-            mutableState.value = current.copy(status = current.status.afterLogin())
-        }
+        if (loaded.value?.leftOrNull() == DomainError.Unauthorized) load()
+        status.update { it.afterLogin() }
     }
 
     private companion object {
         const val INPUT = "input"
     }
 }
-
-private fun DomainError.toMessage() = toPersonalErrorMessage(ErrorMessage.RecipeNotFound)

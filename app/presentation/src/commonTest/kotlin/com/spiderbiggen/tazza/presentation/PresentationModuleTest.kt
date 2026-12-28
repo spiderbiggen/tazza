@@ -78,6 +78,7 @@ class PresentationModuleTest {
     fun `given a bean id when the detail view model is resolved then it loads that bean`() =
         runTest {
             val viewModel = koin.get<BeanDetailViewModel> { parametersOf(nameOnlyBean.id) }
+            show(viewModel.state)
             advanceUntilIdle()
 
             val expected = BeanDetail(nameOnlyBean, null, emptyList())
@@ -103,6 +104,7 @@ class PresentationModuleTest {
         runTest {
             val viewModel =
                 koin.get<BeanFormViewModel> { parametersOf(BeanFormKey(), SavedStateHandle()) }
+            show(viewModel.state)
             viewModel.texts.name.type("Gesha")
             viewModel.save()
             advanceUntilIdle()
@@ -115,6 +117,7 @@ class PresentationModuleTest {
         GearKind.entries.forEach { kind ->
             val key = GearFormKey(kind, "new", isNew = true)
             val viewModel = koin.get<GearFormViewModel> { parametersOf(key, SavedStateHandle()) }
+            show(viewModel.state)
             viewModel.edit { it.copy(modelId = aliasedModel.id.value) }
             viewModel.save()
             advanceUntilIdle()
@@ -128,6 +131,7 @@ class PresentationModuleTest {
         CatalogKind.entries.forEach { kind ->
             val key = CatalogFormKey(kind, "gone", isNew = false)
             val viewModel = koin.get<CatalogFormViewModel> { parametersOf(key, SavedStateHandle()) }
+            show(viewModel.state)
             advanceUntilIdle()
 
             assertEquals(ErrorMessage.NotInCatalog, viewModel.state.value.loadError)
@@ -138,6 +142,7 @@ class PresentationModuleTest {
     fun `given fake repositories when the login view model is resolved then it can log in`() =
         runTest {
             val viewModel = koin.get<LoginViewModel> { parametersOf(SavedStateHandle()) }
+            show(viewModel.state)
             viewModel.username.type("barista")
             viewModel.password.type("pw")
             viewModel.submit()

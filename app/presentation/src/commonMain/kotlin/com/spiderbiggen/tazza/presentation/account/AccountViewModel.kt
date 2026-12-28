@@ -10,16 +10,13 @@ import com.spiderbiggen.tazza.domain.repositories.ExportKind
 import com.spiderbiggen.tazza.domain.repositories.ExportRepository
 import com.spiderbiggen.tazza.domain.repositories.OfflineEditsRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.afterLogin
-import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
+import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import com.spiderbiggen.tazza.presentation.today
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,37 +43,41 @@ internal data class AccountUiState(
     val saved: ExportKind? = null,
     val exportError: ErrorMessage? = null,
     val logout: Logout? = null,
-) {
-    val isIdle: Boolean
-        get() = exporting == null && (logout == null || logout == Logout.Failed)
-}
+    /** Whether an export or the logout can be started. */
+    val isIdle: Boolean = true,
+)
 
 /** Saves exports and logs out. */
 internal class AccountViewModel(
     private val auth: AuthRepository,
     private val exports: ExportRepository,
     private val offline: OfflineEditsRepository,
+    private val mapState: MapAccountUiState,
     private val currentDay: () -> LocalDate = ::today,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(AccountUiState())
+    private val username = MutableStateFlow<String?>(null)
+    private val export = MutableStateFlow<ExportStatus>(ExportStatus.Idle)
+    private val logout = MutableStateFlow<Logout?>(null)
     val state: StateFlow<AccountUiState> =
-        combine(mutableState, offline.edits) { state, edits -> state.copy(unsent = edits.waiting) }
-            .onStart { viewModelScope.launch { loadUser() } }
-            .stateWhileSubscribed(viewModelScope, AccountUiState())
+        stateFrom(
+            username,
+            offline.edits,
+            export,
+            logout,
+            onShown = { viewModelScope.launch { loadUser() } },
+            current = ::current,
+        )
 
     init {
-        viewModelScope.launch {
-            auth.logins.collect {
-                mutableState.update {
-                    it.copy(exportError = it.exportError.afterLogin())
-                }
-            }
-        }
+        viewModelScope.launch { auth.logins.collect { export.update { it.afterLogin() } } }
     }
+
+    private fun current() =
+        mapState(username.value, offline.edits.value.waiting, export.value, logout.value)
 
     /** Without the server the name may not be known. The rest of the screen does not need it. */
     private suspend fun loadUser() {
-        auth.getUser().onRight { user -> mutableState.update { it.copy(username = user.name) } }
+        auth.getUser().onRight { user -> username.value = user.name }
     }
 
     /** The name to suggest for an export of this [kind]. */
@@ -92,17 +93,12 @@ internal class AccountViewModel(
 
     /** Saves an export of this [kind] in [file]. Leaving the screen ends it. */
     fun export(kind: ExportKind, file: SavedFile) {
-        if (!mutableState.value.isIdle) return
-        mutableState.update { it.copy(exporting = kind, saved = null, exportError = null) }
+        if (!current().isIdle) return
+        export.value = ExportStatus.Running(kind)
         viewModelScope.launch {
             val error = save(kind, file)
-            mutableState.update {
-                it.copy(
-                    exporting = null,
-                    saved = kind.takeIf { error == null },
-                    exportError = error,
-                )
-            }
+            export.value =
+                if (error == null) ExportStatus.Saved(kind) else ExportStatus.Failed(error)
         }
     }
 
@@ -120,18 +116,15 @@ internal class AccountViewModel(
     }
 
     fun logout() {
-        if (!mutableState.value.isIdle) return
-        mutableState.update { it.copy(logout = Logout.Running) }
+        if (!current().isIdle) return
+        logout.value = Logout.Running
         viewModelScope.launch {
-            val outcome =
+            logout.value =
                 when {
                     auth.logout().isRight() -> Logout.Done
                     auth.isLoggedIn() -> Logout.Failed
                     else -> Logout.OnlyHere
                 }
-            mutableState.update {
-                it.copy(logout = outcome)
-            }
         }
     }
 }

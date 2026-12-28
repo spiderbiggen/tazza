@@ -20,10 +20,14 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.FlavorTagId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.FormProgress
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.components.Choices
+import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.photos.PhotoForm
 import com.spiderbiggen.tazza.presentation.preview.kilnRoaster
 import com.spiderbiggen.tazza.presentation.preview.sampleBeanForm
@@ -52,6 +56,24 @@ class BeanFormScreenTest {
             Choices.Loaded(sampleFlavorTags),
         )
 
+    /** The state as the mapper has it, with what follows from the form and the request. */
+    private fun mapped(shown: BeanFormUiState): BeanFormUiState {
+        val status =
+            when {
+                shown.isSending -> SendStatus.Sending
+                else -> shown.sendError?.let(SendStatus::Failed) ?: SendStatus.Idle
+            }
+        return MapBeanFormUiState()(
+            BeanFormKey(
+                if (shown.isNew) null else BeanId("id"),
+                if (shown.isUnknownBarcode) "870" else null,
+            ),
+            shown.form,
+            BeanFormOptions(shown.roasters, shown.flavorTags, shown.origins),
+            FormProgress(shown.loadError, status, shown.photo),
+        )
+    }
+
     private fun ComposeUiTest.show(shown: BeanFormUiState) {
         state = shown
         texts.show(shown.form)
@@ -77,7 +99,7 @@ class BeanFormScreenTest {
                     .collect { actions.onEdit { texts.copyInto(it) } }
             }
             CompositionLocalProvider(LocalBarcodeScanner provides { ScanResult.Scanned("871") }) {
-                TazzaTheme { BeanFormScreen(state, texts, actions) }
+                TazzaTheme { BeanFormScreen(mapped(state), texts, actions) }
             }
         }
     }

@@ -7,6 +7,8 @@ import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.presentation.DeviceName
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
+import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.shown
 import com.spiderbiggen.tazza.presentation.type
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -14,9 +16,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -27,8 +31,9 @@ class LoginViewModelTest {
     private val auth = FakeAuthRepository(isLoggedIn = false)
     private val savedState = SavedStateHandle()
 
-    private fun viewModel(username: String = "barista", password: String = "pw") =
-        LoginViewModel(auth, DeviceName("Pixel"), savedState).also {
+    private fun TestScope.viewModel(username: String = "barista", password: String = "pw") =
+        LoginViewModel(auth, DeviceName("Pixel"), savedState, MapLoginUiState()).also {
+            show(it.state)
             it.username.type(username)
             it.password.type(password)
         }
@@ -39,10 +44,11 @@ class LoginViewModelTest {
 
     @Test
     fun `given valid credentials when submitted then the device is logged in`() = runTest {
+        auth.latency = 1.seconds
         val viewModel = viewModel(username = "barista ")
 
         viewModel.submit()
-        assertTrue(viewModel.state.value.isSubmitting)
+        assertTrue(shown(viewModel.state).isSubmitting)
         advanceUntilIdle()
 
         assertTrue(viewModel.state.value.isLoggedIn)
@@ -73,8 +79,9 @@ class LoginViewModelTest {
         assertTrue(viewModel.state.value.canSubmit)
 
         auth.loginResult = Unit.right()
+        auth.latency = 1.seconds
         viewModel.submit()
-        assertEquals(null, viewModel.state.value.error)
+        assertEquals(null, shown(viewModel.state).error)
         advanceUntilIdle()
 
         assertTrue(viewModel.state.value.isLoggedIn)
@@ -135,7 +142,7 @@ class LoginViewModelTest {
             viewModel()
             advanceUntilIdle()
 
-            val restored = LoginViewModel(auth, DeviceName("Pixel"), savedState)
+            val restored = LoginViewModel(auth, DeviceName("Pixel"), savedState, MapLoginUiState())
 
             assertEquals("barista", restored.username.text.toString())
             assertEquals("", restored.password.text.toString())

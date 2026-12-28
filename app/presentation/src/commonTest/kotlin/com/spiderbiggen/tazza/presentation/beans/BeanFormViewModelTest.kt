@@ -24,6 +24,8 @@ import com.spiderbiggen.tazza.presentation.preview.kilnRoaster
 import com.spiderbiggen.tazza.presentation.preview.sampleFlavorTags
 import com.spiderbiggen.tazza.presentation.preview.sampleOrigins
 import com.spiderbiggen.tazza.presentation.preview.sampleRoasters
+import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.shown
 import com.spiderbiggen.tazza.presentation.type
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -31,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -59,22 +62,24 @@ class BeanFormViewModelTest {
             flavorTags = listOf(sampleFlavorTags.first().id),
         )
 
-    private fun viewModel(id: BeanId? = null, barcode: String? = null) =
+    private fun TestScope.viewModel(id: BeanId? = null, barcode: String? = null) =
         BeanFormViewModel(
-            BeanFormKey(id, barcode),
-            BeanStore(
-                GetBeanDetailFromRepositories(beans, roasters, tags),
-                SaveBeanToRepositories(beans, roasters),
-                beans,
-                images,
-            ),
-            BeanChoices(roasters, tags, origins),
-            auth,
-            savedState,
-        ) {
-            idsMade++
-            NewBeanIds(id ?: BeanId("bean-$idsMade"), RoasterId("roaster-$idsMade"))
-        }
+                BeanFormKey(id, barcode),
+                BeanStore(
+                    GetBeanDetailFromRepositories(beans, roasters, tags),
+                    SaveBeanToRepositories(beans, roasters),
+                    beans,
+                    images,
+                ),
+                BeanChoices(roasters, tags, origins),
+                auth,
+                savedState,
+                MapBeanFormUiState(),
+            ) {
+                idsMade++
+                NewBeanIds(id ?: BeanId("bean-$idsMade"), RoasterId("roaster-$idsMade"))
+            }
+            .also { show(it.state) }
 
     private fun TestScope.named() =
         viewModel().also {
@@ -133,8 +138,9 @@ class BeanFormViewModelTest {
         val viewModel = viewModel()
 
         viewModel.texts.name.type("Gesha")
+        beans.latency = 1.seconds
         viewModel.save()
-        assertTrue(viewModel.state.value.isSending)
+        assertTrue(shown(viewModel.state).isSending)
         viewModel.save()
         advanceUntilIdle()
         viewModel.save()
@@ -381,8 +387,9 @@ class BeanFormViewModelTest {
     fun `given a chosen photo when it is uploaded then the bean is stored with it`() = runTest {
         val viewModel = named()
 
+        images.latency = 1.seconds
         viewModel.photos.upload { byteArrayOf(1) }
-        assertEquals(PhotoStatus.Uploading, viewModel.state.value.photo)
+        assertEquals(PhotoStatus.Uploading, shown(viewModel.state).photo)
         assertFalse(viewModel.state.value.canSave)
         advanceUntilIdle()
         assertEquals(PhotoStatus.Idle, viewModel.state.value.photo)

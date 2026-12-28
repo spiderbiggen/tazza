@@ -11,11 +11,12 @@ import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.afterLogin
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.components.toChoices
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.navigation.GearFormKey
+import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlin.time.Clock
@@ -23,7 +24,6 @@ import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -37,13 +37,18 @@ internal class GearFormViewModel(
     private val auth: AuthRepository,
     private val changes: CatalogChanges,
     private val savedState: SavedStateHandle,
+    private val mapState: MapGearFormUiState,
     private val now: () -> Instant = Clock.System::now,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(GearFormUiState(key.kind, key.isNew, storedForm()))
-    val state: StateFlow<GearFormUiState> = mutableState.asStateFlow()
+    private val form = MutableStateFlow(savedState.load(FORM) ?: GearForm(modelId = key.modelId))
+    private val models = MutableStateFlow<Choices<GearModel>>(Choices.Loading)
+    private val calibratedAt = MutableStateFlow<Instant?>(null)
+    private val status = MutableStateFlow<SendStatus>(SendStatus.Idle)
+    val state: StateFlow<GearFormUiState> =
+        stateFrom(form, models, calibratedAt, status, current = ::current)
 
     /** What is in the text fields. Typing in them changes the form in [state]. */
-    val texts = GearTexts(state.value.form)
+    val texts = GearTexts(form.value)
 
     init {
         load()
@@ -55,19 +60,21 @@ internal class GearFormViewModel(
         }
     }
 
+    private fun current() =
+        mapState(key, form.value, models.value, calibratedAt.value, status.value)
+
     /** Loads the models to choose from, or the values of existing gear. */
     fun load() {
-        mutableState.update { it.copy(models = Choices.Loading) }
+        models.value = Choices.Loading
         viewModelScope.launch {
             if (key.isNew) {
-                val models = store.getModels().toChoices()
-                mutableState.update { it.copy(models = models) }
+                models.value = store.getModels().toChoices()
                 return@launch
             }
             loadStored()
                 .onLeft { error ->
                     val message = error.toPersonalErrorMessage(ErrorMessage.GearNotFound)
-                    mutableState.update { it.copy(models = Choices.Failed(message)) }
+                    models.value = Choices.Failed(message)
                 }
                 .onRight { (gear, model) -> showStored(gear, model) }
         }
@@ -80,24 +87,20 @@ internal class GearFormViewModel(
     }
 
     private fun showStored(gear: OwnGear, model: GearModel) {
-        mutableState.update {
-            it.copy(
-                models = Choices.Loaded(persistentListOf(model)),
-                calibratedAt = gear.calibratedAt,
-            )
-        }
-        store(state.value.form.startedFrom(gear))
+        calibratedAt.value = gear.calibratedAt
+        store(form.value.startedFrom(gear))
+        models.value = Choices.Loaded(persistentListOf(model))
     }
 
     /** Applies [change] to what the user entered, unless that is being saved. */
     fun edit(change: (GearForm) -> GearForm) {
-        if (state.value.canEdit) store(change(texts.copyInto(state.value.form)))
+        if (current().canEdit) store(change(texts.copyInto(form.value)))
     }
 
     /** Stores the grinder or brewer. */
     fun save() {
         copyTexts()
-        val current = state.value
+        val current = current()
         if (!current.canSave) return
         val gear = current.form.toGear(key.id, current.calibratedAt, now) ?: return
         send { store.save(gear) }
@@ -105,38 +108,38 @@ internal class GearFormViewModel(
 
     /** Deletes the existing grinder or brewer. */
     fun delete() {
-        if (!key.isNew && state.value.canEdit) send { store.delete(key.id) }
+        if (!key.isNew && current().canEdit) send { store.delete(key.id) }
     }
 
     private fun send(request: suspend () -> Either<DomainError, Unit>) {
-        mutableState.update { it.copy(isSending = true, sendError = null) }
+        status.value = SendStatus.Sending
         viewModelScope.launch {
-            val error = request().leftOrNull()?.toPersonalErrorMessage(ErrorMessage.GearNotFound)
-            mutableState.update {
-                it.copy(isSending = false, sendError = error, isDone = error == null)
-            }
+            status.value =
+                request()
+                    .fold(
+                        {
+                            SendStatus.Failed(it.toPersonalErrorMessage(ErrorMessage.GearNotFound))
+                        },
+                        { SendStatus.Done },
+                    )
         }
     }
 
-    private fun store(form: GearForm) {
-        savedState.store(FORM, form)
-        texts.show(form)
-        mutableState.update { it.copy(form = form) }
+    private fun store(changed: GearForm) {
+        savedState.store(FORM, changed)
+        texts.show(changed)
+        form.value = changed
     }
 
     /** Brings the form up to date with the fields, or undoes what was typed when it is locked. */
     private fun copyTexts() {
-        if (state.value.canEdit) edit { it } else texts.show(state.value.form)
+        if (current().canEdit) edit { it } else texts.show(form.value)
     }
 
     private fun onLogin() {
-        mutableState.update {
-            it.copy(sendError = it.sendError.afterLogin())
-        }
-        if (state.value.models == Choices.Failed(ErrorMessage.LoginExpired)) load()
+        status.update { it.afterLogin() }
+        if (models.value == Choices.Failed(ErrorMessage.LoginExpired)) load()
     }
-
-    private fun storedForm(): GearForm = savedState.load(FORM) ?: GearForm(modelId = key.modelId)
 
     private companion object {
         const val FORM = "form"

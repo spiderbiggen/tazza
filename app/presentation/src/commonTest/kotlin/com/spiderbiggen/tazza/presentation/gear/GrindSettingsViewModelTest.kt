@@ -19,6 +19,7 @@ import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.preview.espressoMethod
 import com.spiderbiggen.tazza.presentation.preview.pourOverMethod
 import com.spiderbiggen.tazza.presentation.preview.sampleHome
+import com.spiderbiggen.tazza.presentation.show
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -26,12 +27,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
@@ -43,8 +47,18 @@ class GrindSettingsViewModelTest {
     private val savedState = SavedStateHandle()
     private var home: Either<DomainError, Home> = sampleHome.right()
 
-    private fun viewModel(id: String = "kitchen") =
-        GrindSettingsViewModel(UserGrinderId(id), { home }, gear, auth, savedState) { now }
+    private fun TestScope.viewModel(id: String = "kitchen") =
+        GrindSettingsViewModel(
+                UserGrinderId(id),
+                { home },
+                gear,
+                auth,
+                savedState,
+                MapGrindSettingsUiState(),
+            ) {
+                now
+            }
+            .also { show(it.state) }
 
     private val GrindSettingsViewModel.content
         get() = assertIs<GrindSettingsUiState.Content>(state.value)
@@ -61,7 +75,9 @@ class GrindSettingsViewModelTest {
         assertFalse(espresso.isSet)
 
         pour.set()
+        gear.latency = 1.seconds
         viewModel.save()
+        runCurrent()
         assertFalse(viewModel.content.canEdit)
         advanceUntilIdle()
 

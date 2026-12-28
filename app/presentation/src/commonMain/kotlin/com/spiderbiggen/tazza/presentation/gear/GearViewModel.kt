@@ -2,16 +2,16 @@ package com.spiderbiggen.tazza.presentation.gear
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import arrow.core.Either
+import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.Gear
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.usecases.GetGear
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
-import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
+import com.spiderbiggen.tazza.presentation.stateFrom
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 /** What the Gear screen shows. */
@@ -26,11 +26,15 @@ internal sealed interface GearUiState {
 }
 
 /** Loads the user's gear each time [state] is collected again, because the forms change it. */
-internal class GearViewModel(private val getGear: GetGear, private val auth: AuthRepository) :
-    ViewModel() {
-    private val mutableState = MutableStateFlow<GearUiState>(GearUiState.Loading)
+internal class GearViewModel(
+    private val getGear: GetGear,
+    private val auth: AuthRepository,
+    private val mapState: MapGearUiState,
+) : ViewModel() {
+    private val isLoggedIn = MutableStateFlow(true)
+    private val loaded = MutableStateFlow<Either<DomainError, Gear>?>(null)
     val state: StateFlow<GearUiState> =
-        mutableState.onStart { load() }.stateWhileSubscribed(viewModelScope, GearUiState.Loading)
+        stateFrom(isLoggedIn, loaded, onShown = ::load) { mapState(isLoggedIn.value, loaded.value) }
 
     private var loading: Job? = null
 
@@ -38,19 +42,9 @@ internal class GearViewModel(private val getGear: GetGear, private val auth: Aut
     fun load() {
         loading?.cancel()
         loading = viewModelScope.launch {
-            if (!auth.isLoggedIn()) {
-                mutableState.value = GearUiState.LoggedOut
-                return@launch
-            }
-            if (mutableState.value !is GearUiState.Content) {
-                mutableState.value = GearUiState.Loading
-            }
-            mutableState.value =
-                getGear()
-                    .fold(
-                        { GearUiState.Error(it.toPersonalErrorMessage()) },
-                        { GearUiState.Content(it) },
-                    )
+            isLoggedIn.value = auth.isLoggedIn()
+            if (!isLoggedIn.value || loaded.value?.isLeft() == true) loaded.value = null
+            if (isLoggedIn.value) loaded.value = getGear()
         }
     }
 }

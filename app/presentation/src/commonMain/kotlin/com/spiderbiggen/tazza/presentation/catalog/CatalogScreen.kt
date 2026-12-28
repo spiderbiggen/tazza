@@ -170,7 +170,7 @@ private fun CatalogBeansPreview() {
 @Composable
 private fun CatalogNothingFoundPreview() {
     val selection = CatalogSelection("tea")
-    val content = CatalogContent.Loaded(CatalogMatches())
+    val content = CatalogContent.Loaded(CatalogMatches(isEmpty = true))
     TazzaTheme {
         CatalogScreen(
             CatalogUiState(selection, content),

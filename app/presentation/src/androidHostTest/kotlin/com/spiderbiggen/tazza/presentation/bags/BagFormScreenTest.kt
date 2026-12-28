@@ -44,6 +44,7 @@ class BagFormScreenTest {
                     stored,
                     sampleToday,
                     form,
+                    canSave = form.canSave,
                     saveError = saveError,
                 )
             val actions =

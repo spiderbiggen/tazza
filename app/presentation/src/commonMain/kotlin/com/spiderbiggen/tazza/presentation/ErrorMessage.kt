@@ -55,9 +55,6 @@ internal enum class ErrorMessage(val resource: StringResource) {
     Unknown(Res.string.error_unknown),
 }
 
-/** What is left of an error after a login, which solves [ErrorMessage.LoginExpired]. */
-internal fun ErrorMessage?.afterLogin(): ErrorMessage? = takeIf { it != ErrorMessage.LoginExpired }
-
 /**
  * Maps an error to what the user is told. Pass [notFound] when a missing row has a message of its
  * own.

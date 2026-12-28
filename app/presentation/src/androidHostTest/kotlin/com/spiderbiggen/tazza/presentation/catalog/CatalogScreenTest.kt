@@ -58,9 +58,12 @@ class CatalogScreenTest {
     private var selection by mutableStateOf(CatalogSelection())
 
     private fun ComposeUiTest.show(content: CatalogContent) = setContent {
+        // As the mapper does.
+        val hasFilter = selection != selection.withoutBeanFilters()
+        val shown = (content as? CatalogContent.Loaded)?.copy(hasBeanFilter = hasFilter) ?: content
         TazzaTheme {
             CatalogScreen(
-                CatalogUiState(selection, content),
+                CatalogUiState(selection, shown),
                 TextFieldState(selection.query),
                 CatalogActions(
                     onBeanClick = { called += it },
@@ -322,7 +325,7 @@ class CatalogScreenTest {
     @Test
     fun `given nothing found when shown then it says why and offers to add something`() =
         runComposeUiTest {
-            val nothing = CatalogContent.Loaded(CatalogMatches())
+            val nothing = CatalogContent.Loaded(CatalogMatches(isEmpty = true))
             selection = CatalogSelection("tea")
             show(nothing)
             onNodeWithText("No match for \u201Ctea\u201D").assertIsDisplayed()

@@ -2,17 +2,17 @@ package com.spiderbiggen.tazza.presentation.bags
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.Bags
+import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.usecases.GetBags
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
-import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
+import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.today
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
@@ -32,11 +32,15 @@ internal sealed interface BagListUiState {
 internal class BagListViewModel(
     private val getBags: GetBags,
     private val auth: AuthRepository,
+    private val mapState: MapBagListUiState,
     private val currentDay: () -> LocalDate = ::today,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow<BagListUiState>(BagListUiState.Loading)
+    private val isLoggedIn = MutableStateFlow(true)
+    private val loaded = MutableStateFlow<Either<DomainError, Bags>?>(null)
     val state: StateFlow<BagListUiState> =
-        mutableState.onStart { load() }.stateWhileSubscribed(viewModelScope, BagListUiState.Loading)
+        stateFrom(isLoggedIn, loaded, onShown = ::load) {
+            mapState(isLoggedIn.value, loaded.value, currentDay())
+        }
 
     private var loading: Job? = null
 
@@ -44,19 +48,9 @@ internal class BagListViewModel(
     fun load() {
         loading?.cancel()
         loading = viewModelScope.launch {
-            if (!auth.isLoggedIn()) {
-                mutableState.value = BagListUiState.LoggedOut
-                return@launch
-            }
-            if (mutableState.value !is BagListUiState.Content) {
-                mutableState.value = BagListUiState.Loading
-            }
-            mutableState.value =
-                getBags()
-                    .fold(
-                        { BagListUiState.Error(it.toPersonalErrorMessage()) },
-                        { BagListUiState.Content(it, currentDay()) },
-                    )
+            isLoggedIn.value = auth.isLoggedIn()
+            if (!isLoggedIn.value || loaded.value?.isLeft() == true) loaded.value = null
+            if (isLoggedIn.value) loaded.value = getBags()
         }
     }
 }

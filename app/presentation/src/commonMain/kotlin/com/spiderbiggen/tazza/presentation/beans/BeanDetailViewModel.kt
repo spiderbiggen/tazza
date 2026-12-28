@@ -2,8 +2,11 @@ package com.spiderbiggen.tazza.presentation.beans
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import arrow.core.Either
+import com.spiderbiggen.tazza.domain.models.BeanBrews
 import com.spiderbiggen.tazza.domain.models.BeanDetail
 import com.spiderbiggen.tazza.domain.models.BeanId
+import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
@@ -11,16 +14,11 @@ import com.spiderbiggen.tazza.domain.usecases.GetBeanBrews
 import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
-import com.spiderbiggen.tazza.presentation.brews.toUiState
-import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
-import com.spiderbiggen.tazza.presentation.toErrorMessage
-import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
+import com.spiderbiggen.tazza.presentation.brews.MapBrewsUiState
+import com.spiderbiggen.tazza.presentation.stateFrom
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 /** What the bean detail screen shows. */
@@ -42,30 +40,32 @@ internal class BeanDetailViewModel(
     private val auth: AuthRepository,
     private val getBeanBrews: GetBeanBrews,
     private val changes: CatalogChanges,
+    private val mapState: MapBeanDetailUiState,
+    private val mapBrews: MapBrewsUiState,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow<BeanDetailUiState>(BeanDetailUiState.Loading)
-    val state: StateFlow<BeanDetailUiState> = mutableState.asStateFlow()
+    private val loaded = MutableStateFlow<Either<DomainError, BeanDetail>?>(null)
+    val state: StateFlow<BeanDetailUiState> = stateFrom(loaded) { mapState(loaded.value) }
 
     private val user = MutableStateFlow<User?>(null)
 
     /** True when the user may change the bean. The server still refuses it when others use it. */
     val canChange: StateFlow<Boolean> =
-        combine(state, user) { shown, user ->
-                val bean = (shown as? BeanDetailUiState.Content)?.detail?.bean
-                bean != null && user?.mayChange(bean.createdBy) == true
-            }
-            .stateWhileSubscribed(viewModelScope, false)
+        stateFrom(loaded, user) {
+            val bean = loaded.value?.getOrNull()?.bean
+            bean != null && user.value?.mayChange(bean.createdBy) == true
+        }
 
-    private val mutableBrews = MutableStateFlow<BrewsUiState>(BrewsUiState.LoggedOut)
+    private val hasLogin = MutableStateFlow(false)
+    private val loadedBrews = MutableStateFlow<Either<DomainError, BeanBrews>?>(null)
 
     /**
      * The user's brews. They load each time the screen starts collecting, because a brew may have
      * been logged or the user logged in since.
      */
     val brews: StateFlow<BrewsUiState> =
-        mutableBrews
-            .onStart { loadBrews() }
-            .stateWhileSubscribed(viewModelScope, BrewsUiState.LoggedOut)
+        stateFrom(hasLogin, loadedBrews, onShown = ::loadBrews) {
+            mapBrews(hasLogin.value, loadedBrews.value)
+        }
 
     private var loading: Job? = null
     private var loadingBrews: Job? = null
@@ -91,19 +91,9 @@ internal class BeanDetailViewModel(
     fun loadBrews() {
         loadingBrews?.cancel()
         loadingBrews = viewModelScope.launch {
-            if (!isLoggedIn()) {
-                mutableBrews.value = BrewsUiState.LoggedOut
-                return@launch
-            }
-            if (mutableBrews.value !is BrewsUiState.Content) {
-                mutableBrews.value = BrewsUiState.Loading
-            }
-            mutableBrews.value =
-                getBeanBrews(id)
-                    .fold(
-                        { BrewsUiState.Error(it.toPersonalErrorMessage()) },
-                        { it.toUiState() },
-                    )
+            hasLogin.value = isLoggedIn()
+            if (!hasLogin.value || loadedBrews.value?.isLeft() == true) loadedBrews.value = null
+            if (hasLogin.value) loadedBrews.value = getBeanBrews(id)
         }
     }
 
@@ -117,20 +107,7 @@ internal class BeanDetailViewModel(
     private fun load() {
         // One that started before a change may not have it.
         loading?.cancel()
-        if (state.value !is BeanDetailUiState.Content) {
-            mutableState.value = BeanDetailUiState.Loading
-        }
-        loading = viewModelScope.launch {
-            mutableState.value =
-                getBeanDetail(id)
-                    .fold(
-                        {
-                            BeanDetailUiState.Error(
-                                it.toErrorMessage(notFound = ErrorMessage.BeanNotFound)
-                            )
-                        },
-                        { BeanDetailUiState.Content(it) },
-                    )
-        }
+        if (loaded.value?.isLeft() == true) loaded.value = null
+        loading = viewModelScope.launch { loaded.value = getBeanDetail(id) }
     }
 }

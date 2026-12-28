@@ -4,6 +4,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import arrow.core.Either
 import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.right
@@ -15,8 +16,9 @@ import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.usecases.GetHome
 import com.spiderbiggen.tazza.domain.usecases.grindSettings
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.afterLogin
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.load
+import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlin.time.Clock
@@ -24,7 +26,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What the screen with the grind settings of a grinder shows. */
@@ -36,13 +38,11 @@ internal sealed interface GrindSettingsUiState {
     /** The [form], and [sendError] when it could not be stored. */
     data class Content(
         val form: GrindSettingsForm,
+        val canEdit: Boolean = true,
         val isSending: Boolean = false,
         val sendError: ErrorMessage? = null,
         val isDone: Boolean = false,
-    ) : GrindSettingsUiState {
-        val canEdit: Boolean
-            get() = !isSending && !isDone
-    }
+    ) : GrindSettingsUiState
 }
 
 /** The usual settings of the user's grinder with this [id]. */
@@ -52,10 +52,13 @@ internal class GrindSettingsViewModel(
     private val grinders: GrinderRepository,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
+    private val mapState: MapGrindSettingsUiState,
     private val now: () -> Instant = Clock.System::now,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow<GrindSettingsUiState>(GrindSettingsUiState.Loading)
-    val state: StateFlow<GrindSettingsUiState> = mutableState.asStateFlow()
+    private val loaded = MutableStateFlow<Either<DomainError, GrindSettingsForm>?>(null)
+    private val status = MutableStateFlow<SendStatus>(SendStatus.Idle)
+    val state: StateFlow<GrindSettingsUiState> =
+        stateFrom(loaded, status) { mapState(loaded.value, status.value) }
 
     private var saving: Job? = null
 
@@ -65,23 +68,18 @@ internal class GrindSettingsViewModel(
     }
 
     fun load() {
-        mutableState.value = GrindSettingsUiState.Loading
+        loaded.value = null
         viewModelScope.launch {
-            getHome()
-                .flatMap { it.grindSettings(id)?.right() ?: DomainError.NotFound.left() }
-                .fold(
-                    {
-                        val message = it.toPersonalErrorMessage(ErrorMessage.GearNotFound)
-                        mutableState.value = GrindSettingsUiState.Error(message)
-                    },
-                    { show(GrindSettingsForm(it, storedTexts())) },
-                )
+            loaded.value =
+                getHome()
+                    .flatMap { it.grindSettings(id)?.right() ?: DomainError.NotFound.left() }
+                    .map { GrindSettingsForm(it, storedTexts()) }
+                    .onRight(::keep)
         }
     }
 
-    private fun show(form: GrindSettingsForm) {
-        mutableState.value = GrindSettingsUiState.Content(form)
-        // What is typed survives the system ending the app.
+    /** What is typed in the [form] survives the system ending the app. */
+    private fun keep(form: GrindSettingsForm) {
         saving?.cancel()
         saving = viewModelScope.launch {
             snapshotFlow { form.typed }.collect { savedState.store(TYPED, it) }
@@ -90,28 +88,26 @@ internal class GrindSettingsViewModel(
 
     /** Stores the settings, unless one of them is wrong. */
     fun save() {
-        val content = mutableState.value as? GrindSettingsUiState.Content ?: return
-        val form = content.form
-        if (!content.canEdit || !form.isValid) return
+        val form = loaded.value?.getOrNull() ?: return
+        if (!status.value.allowsEdit() || !form.isValid) return
         val references = form.settings.referencesFor(form.usual, now())
-        mutableState.value = content.copy(isSending = true, sendError = null)
+        status.value = SendStatus.Sending
         viewModelScope.launch {
-            val error =
+            status.value =
                 grinders
                     .saveReferences(id, references)
-                    .leftOrNull()
-                    ?.toPersonalErrorMessage(ErrorMessage.GearNotFound)
-            mutableState.value =
-                content.copy(isSending = false, sendError = error, isDone = error == null)
+                    .fold(
+                        {
+                            SendStatus.Failed(it.toPersonalErrorMessage(ErrorMessage.GearNotFound))
+                        },
+                        { SendStatus.Done },
+                    )
         }
     }
 
     private fun onLogin() {
-        val current = mutableState.value
-        if (current == GrindSettingsUiState.Error(ErrorMessage.LoginExpired)) load()
-        if (current is GrindSettingsUiState.Content) {
-            mutableState.value = current.copy(sendError = current.sendError.afterLogin())
-        }
+        if (loaded.value?.leftOrNull() == DomainError.Unauthorized) load()
+        status.update { it.afterLogin() }
     }
 
     private fun storedTexts(): Map<MethodId, DialTexts>? = savedState.load(TYPED)

@@ -11,8 +11,10 @@ import com.spiderbiggen.tazza.domain.models.MethodId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeGear
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.components.show
 import com.spiderbiggen.tazza.presentation.navigation.MethodFormKey
+import com.spiderbiggen.tazza.presentation.show
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -36,9 +38,17 @@ class MethodFormViewModelTest {
     private val savedState = SavedStateHandle()
 
     private fun TestScope.loaded(isNew: Boolean = false, id: MethodId = moka.id) =
-        MethodFormViewModel(MethodFormKey(id, isNew), gear, auth, savedState).also {
-            advanceUntilIdle()
-        }
+        MethodFormViewModel(
+                MethodFormKey(id, isNew),
+                gear,
+                auth,
+                savedState,
+                MapMethodFormUiState(),
+            )
+            .also {
+                show(it.state)
+                advanceUntilIdle()
+            }
 
     @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
 

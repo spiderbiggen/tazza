@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
+import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.DomainError
@@ -13,17 +14,16 @@ import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
 import com.spiderbiggen.tazza.domain.usecases.GetBrewStart
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.afterLogin
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.newId
-import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
+import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
 import kotlin.time.Clock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -36,6 +36,9 @@ internal sealed interface LogBrewUiState {
     data class Content(
         val start: BrewStart,
         val form: LogBrewForm,
+        /** False from the moment the brew is sent, so what is stored is what the user sees. */
+        val canEdit: Boolean = true,
+        val canSave: Boolean = false,
         val isSaving: Boolean = false,
         val saveError: ErrorMessage? = null,
         /** Why a grinder that may have been added is not here yet. */
@@ -45,14 +48,7 @@ internal sealed interface LogBrewUiState {
         val isDeleted: Boolean = false,
         /** Whether the brew was logged before. */
         val isCorrection: Boolean = false,
-    ) : LogBrewUiState {
-        /** False from the moment the brew is sent, so what is stored is what the user sees. */
-        val canEdit: Boolean
-            get() = !isSaving && !isDone
-
-        val canSave: Boolean
-            get() = canEdit && form.canSave(start)
-    }
+    ) : LogBrewUiState
 }
 
 /** The form to log a brew from [source], or to correct one. */
@@ -62,9 +58,12 @@ internal class LogBrewViewModel(
     private val brews: BrewRepository,
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
+    private val mapState: MapLogBrewUiState,
     private val newAttempt: () -> SaveAttempt = ::createAttempt,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow<LogBrewUiState>(LogBrewUiState.Loading)
+    private val loaded = MutableStateFlow<Either<DomainError, LoadedStart>?>(null)
+    private val form = MutableStateFlow(LogBrewForm())
+    private val status = MutableStateFlow<SendStatus>(SendStatus.Idle)
 
     /**
      * Loads what the form starts from when the screen starts collecting, so a load that failed for
@@ -72,7 +71,7 @@ internal class LogBrewViewModel(
      * grinder that was added.
      */
     val state: StateFlow<LogBrewUiState> =
-        mutableState.onStart { load() }.stateWhileSubscribed(viewModelScope, LogBrewUiState.Loading)
+        stateFrom(loaded, form, status, onShown = ::load, current = ::current)
 
     /** What is in the text fields. Typing in them changes the form in [state]. */
     val texts = LogBrewTexts()
@@ -80,17 +79,16 @@ internal class LogBrewViewModel(
     private var loading: Job? = null
 
     init {
-        viewModelScope.launch {
-            auth.logins.collect {
-                updateContent {
-                    it.copy(saveError = it.saveError.afterLogin())
-                }
-            }
-        }
+        viewModelScope.launch { auth.logins.collect { status.update { it.afterLogin() } } }
         viewModelScope.launch {
             snapshotFlow { texts.copyInto(LogBrewForm()) }.collect { copyTexts() }
         }
     }
+
+    private fun current() =
+        mapState(isCorrection = source.brewId != null, loaded.value, form.value, status.value)
+
+    private fun content() = current() as? LogBrewUiState.Content
 
     /**
      * Loads what the form starts from, unless that is there or on its way. It is loaded again after
@@ -98,57 +96,42 @@ internal class LogBrewViewModel(
      */
     fun load() {
         if (loading?.isActive == true) return
-        (mutableState.value as? LogBrewUiState.Content)?.let {
+        content()?.let {
             if (it.form.newGrinderId != null) loadAddedGrinder()
             return
         }
-        mutableState.value = LogBrewUiState.Loading
+        loaded.value = null
         loading = viewModelScope.launch {
-            mutableState.value =
-                getStart(source.beanId, source.bagId)
-                    .fold(
-                        {
-                            LogBrewUiState.Error(
-                                it.toPersonalErrorMessage(ErrorMessage.BeanNotFound)
-                            )
-                        },
-                        { loaded ->
-                            val start = loaded.forSource(source)
-                            if (start == null) LogBrewUiState.Error(ErrorMessage.BrewNotFound)
-                            else {
-                                val form =
-                                    storedForm().startedFrom(start, source).withAddedGrinder(start)
-                                savedState.store(FORM, form)
-                                texts.show(form)
-                                LogBrewUiState.Content(
-                                    start,
-                                    form,
-                                    isCorrection = source.brewId != null,
-                                )
-                            }
-                        },
-                    )
+            loaded.value =
+                getStart(source.beanId, source.bagId).map { found ->
+                    val start = found.forSource(source)
+                    if (start != null) {
+                        val stored = savedState.load(FORM) ?: LogBrewForm()
+                        store(stored.startedFrom(start, source).withAddedGrinder(start))
+                    }
+                    LoadedStart(start)
+                }
         }
     }
 
     /** Gives the id to add a grinder with, by which this form recognises it afterwards. */
     fun startAddingGrinder(): UserGrinderId? {
         edit { if (it.newGrinderId == null) it.copy(newGrinderId = UserGrinderId(newId())) else it }
-        val content = mutableState.value as? LogBrewUiState.Content
-        return content?.form?.newGrinderId
+        return content()?.form?.newGrinderId
     }
 
     /** Loads the grinders again while the form stays, and chooses the new one if it is there. */
     private fun loadAddedGrinder() {
-        updateContent { it.copy(grinderError = null) }
+        loaded.update { old -> old?.map { it.copy(grinderError = null) } }
         loading = viewModelScope.launch {
             getStart(source.beanId, source.bagId)
                 .onLeft { error ->
-                    updateContent { it.copy(grinderError = error.toPersonalErrorMessage()) }
+                    val message = error.toPersonalErrorMessage()
+                    loaded.update { old -> old?.map { it.copy(grinderError = message) } }
                 }
-                .onRight { loaded ->
-                    val start = loaded.forSource(source) ?: loaded
-                    updateContent { it.copy(start = start) }
+                .onRight { found ->
+                    val start = found.forSource(source) ?: found
+                    loaded.value = LoadedStart(start).right()
                     edit { it.withAddedGrinder(start) }
                 }
         }
@@ -156,7 +139,7 @@ internal class LogBrewViewModel(
 
     /** Applies [change] to what the user entered, unless that is being saved. */
     fun edit(change: (LogBrewForm) -> LogBrewForm) {
-        val content = mutableState.value as? LogBrewUiState.Content
+        val content = content()
         if (content?.canEdit == true) store(change(texts.copyInto(content.form)))
     }
 
@@ -166,8 +149,7 @@ internal class LogBrewViewModel(
      */
     fun save() {
         copyTexts()
-        val content =
-            (mutableState.value as? LogBrewUiState.Content)?.takeIf { it.canSave } ?: return
+        val content = content()?.takeIf { it.canSave } ?: return
         val attempt = content.form.attempt ?: newAttempt()
         val brew = content.form.toBrew(source.beanId, content.start, attempt) ?: return
         store(content.form.copy(attempt = attempt))
@@ -176,50 +158,39 @@ internal class LogBrewViewModel(
 
     /** Deletes the brew that is corrected. */
     fun delete() {
-        val content = mutableState.value as? LogBrewUiState.Content
         val id = source.brewId
-        if (id != null && content?.canEdit == true) send(isDeletion = true) { brews.deleteBrew(id) }
+        if (id != null && content()?.canEdit == true)
+            send(SendStatus.Deleted) { brews.deleteBrew(id) }
     }
 
     private fun send(
-        isDeletion: Boolean = false,
+        success: SendStatus = SendStatus.Done,
         request: suspend () -> Either<DomainError, Unit>,
     ) {
-        updateContent { it.copy(isSaving = true, saveError = null) }
+        status.value = SendStatus.Sending
         viewModelScope.launch {
-            val result = request()
-            updateContent { current ->
-                result
+            status.value =
+                request()
                     .fold(
                         {
-                            val message = it.toPersonalErrorMessage(ErrorMessage.BrewNotFound)
-                            current.copy(saveError = message)
+                            SendStatus.Failed(it.toPersonalErrorMessage(ErrorMessage.BrewNotFound))
                         },
-                        { current.copy(isDone = true, isDeleted = isDeletion) },
+                        { success },
                     )
-                    .copy(isSaving = false)
-            }
         }
     }
 
-    private fun store(form: LogBrewForm) {
-        savedState.store(FORM, form)
-        texts.show(form)
-        updateContent { it.copy(form = form) }
+    private fun store(changed: LogBrewForm) {
+        savedState.store(FORM, changed)
+        texts.show(changed)
+        form.value = changed
     }
 
     /** Brings the form up to date with the fields, or undoes what was typed during a save. */
     private fun copyTexts() {
-        val content = mutableState.value as? LogBrewUiState.Content ?: return
+        val content = content() ?: return
         if (content.canEdit) edit { it } else texts.show(content.form)
     }
-
-    private fun storedForm(): LogBrewForm = savedState.load(FORM) ?: LogBrewForm()
-
-    private fun updateContent(change: (LogBrewUiState.Content) -> LogBrewUiState.Content) =
-        mutableState.update {
-            if (it is LogBrewUiState.Content) change(it) else it
-        }
 
     private companion object {
         const val FORM = "form"

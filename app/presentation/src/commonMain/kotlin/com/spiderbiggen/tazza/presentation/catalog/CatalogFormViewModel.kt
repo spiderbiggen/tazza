@@ -9,15 +9,16 @@ import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.afterLogin
+import com.spiderbiggen.tazza.presentation.FormProgress
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.photos.PhotoUploader
+import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toCatalogErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,91 +32,83 @@ internal class CatalogFormViewModel(
     private val auth: AuthRepository,
     private val savedState: SavedStateHandle,
     images: ImageRepository,
+    private val mapState: MapCatalogFormUiState,
 ) : ViewModel() {
-    private val mutableState: MutableStateFlow<CatalogFormUiState>
-    val state: StateFlow<CatalogFormUiState>
+    private val form =
+        MutableStateFlow(
+            savedState.load<CatalogForm>(FORM) ?: if (key.isNew) store.newForm else CatalogForm()
+        )
+    private val progress = MutableStateFlow(FormProgress())
+    val state: StateFlow<CatalogFormUiState> = stateFrom(form, progress, current = ::current)
 
     /** What is in the text fields. Typing in them changes the form in [state]. */
-    val texts: CatalogTexts
+    val texts = CatalogTexts(form.value)
 
     /** Uploads the logo of a roaster and puts it in the form. */
     val photos =
         PhotoUploader(
             images,
             viewModelScope,
-            onStatus = { status -> mutableState.update { it.copy(photo = status) } },
+            onStatus = { status -> progress.update { it.copy(photo = status) } },
             onUploaded = { id -> edit { it.copy(photo = it.photo.with(id)) } },
         )
 
     init {
-        val saved = savedState.load<CatalogForm>(FORM)
-        val form = saved ?: if (key.isNew) store.newForm else CatalogForm()
-        mutableState = MutableStateFlow(CatalogFormUiState(key.kind, key.isNew, form))
-        state = mutableState.asStateFlow()
-        texts = CatalogTexts(form)
         load()
-        viewModelScope.launch { auth.logins.collect { onLogin() } }
+        viewModelScope.launch { auth.logins.collect { progress.update { it.afterLogin() } } }
         viewModelScope.launch {
             snapshotFlow { texts.copyInto(CatalogForm()) }.collect { copyTexts() }
         }
     }
 
+    private fun current() = mapState(key, form.value, progress.value)
+
     /** Loads the values of an existing row, unless they were filled in before. */
     fun load() {
-        if (state.value.hasForm) return
-        mutableState.update { it.copy(loadError = null) }
+        if (current().hasForm) return
+        progress.update { it.copy(loadError = null) }
         viewModelScope.launch {
             store
                 .load(key.id)
-                .onLeft { error -> mutableState.update { it.copy(loadError = error.toMessage()) } }
+                .onLeft { error -> progress.update { it.copy(loadError = error.toMessage()) } }
                 .onRight(::keep)
         }
     }
 
     /** Applies [change] to what the user entered, unless that is being saved. */
     fun edit(change: (CatalogForm) -> CatalogForm) {
-        if (state.value.canEdit) keep(change(texts.copyInto(state.value.form)))
+        if (current().canEdit) keep(change(texts.copyInto(form.value)))
     }
 
     fun save() {
         copyTexts()
-        val current = state.value
+        val current = current()
         if (current.canSave) send { store.save(key.id, current.form) }
     }
 
     /** Deletes the existing row. */
     fun delete() {
-        val current = state.value
+        val current = current()
         if (!key.isNew && current.canEdit) send { store.delete(key.id, current.form) }
     }
 
     private fun send(request: suspend () -> Either<DomainError, Unit>) {
-        mutableState.update { it.copy(isSending = true, sendError = null) }
+        progress.update { it.copy(status = SendStatus.Sending) }
         viewModelScope.launch {
-            val result = request()
-            mutableState.update {
-                it.copy(
-                    isSending = false,
-                    isDone = result.isRight(),
-                    sendError = result.leftOrNull()?.toMessage(),
-                )
-            }
+            val status = request().fold({ SendStatus.Failed(it.toMessage()) }, { SendStatus.Done })
+            progress.update { it.copy(status = status) }
         }
     }
 
-    private fun keep(form: CatalogForm) {
-        savedState.store(FORM, form)
-        texts.show(form)
-        mutableState.update { it.copy(form = form) }
+    private fun keep(changed: CatalogForm) {
+        savedState.store(FORM, changed)
+        texts.show(changed)
+        form.value = changed
     }
 
     /** Brings the form up to date with the fields, or undoes what was typed when it is locked. */
     private fun copyTexts() {
-        if (state.value.canEdit) edit { it } else texts.show(state.value.form)
-    }
-
-    private fun onLogin() = mutableState.update {
-        it.copy(sendError = it.sendError.afterLogin(), photo = it.photo.afterLogin())
+        if (current().canEdit) edit { it } else texts.show(form.value)
     }
 
     private companion object {

@@ -35,6 +35,7 @@ class BagListViewModelTest {
                 result
             },
             auth,
+            MapBagListUiState(),
             { sampleToday },
         )
 

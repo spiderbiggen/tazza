@@ -27,7 +27,7 @@ class GearViewModelTest {
     private var loads = 0
     private val auth = FakeAuthRepository()
 
-    private fun viewModel() = GearViewModel({ gear.also { loads++ } }, auth)
+    private fun viewModel() = GearViewModel({ gear.also { loads++ } }, auth, MapGearUiState())
 
     @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
 

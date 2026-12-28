@@ -30,7 +30,6 @@ import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.design.components.TazzaTonalButton
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.ShopImport
-import com.spiderbiggen.tazza.domain.models.ShopProduct
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.bags.BeanRoast
 import com.spiderbiggen.tazza.presentation.beans.originText
@@ -215,13 +214,8 @@ private fun Shop(
 }
 
 private fun LazyListScope.products(state: ShopImportUiState, actions: ShopImportActions) {
-    items(state.products, key = { it.bean.id.value }) { product ->
-        ProductRow(
-            product,
-            isChosen = product.bean.id in state.chosen,
-            enabled = state.canChoose(product),
-            onToggle = { actions.onToggle(product.bean.id) },
-        )
+    items(state.products, key = { it.product.bean.id.value }) { row ->
+        ProductRow(row, onToggle = { actions.onToggle(row.product.bean.id) })
     }
     if (state.otherCount > 0) {
         item(key = "other") {
@@ -239,12 +233,8 @@ private fun LazyListScope.products(state: ShopImportUiState, actions: ShopImport
 }
 
 @Composable
-private fun ProductRow(
-    product: ShopProduct,
-    isChosen: Boolean,
-    enabled: Boolean,
-    onToggle: () -> Unit,
-) {
+private fun ProductRow(row: ShopProductRow, onToggle: () -> Unit) {
+    val (product, isChosen, enabled) = row
     val bean = product.bean
     CatalogRow(
         name = bean.name,
@@ -269,7 +259,12 @@ private fun ProductRow(
 private fun ShopImportPreview() {
     val chosen = persistentSetOf(sampleShop.products.first().bean.id)
     val state =
-        ShopImportUiState(hasAddress = true, sampleShop, hasRoasterName = true, chosen = chosen)
+        MapShopImportUiState()(
+            sampleShop,
+            ShopSelection(chosen),
+            FilledFields(hasAddress = true, hasRoasterName = true),
+            ImportRequest.Idle,
+        )
     TazzaTheme {
         ShopImportScreen(
             state,
@@ -283,7 +278,7 @@ private fun ShopImportPreview() {
 @PreviewLightDark
 @Composable
 private fun ShopImportErrorPreview() {
-    val state = ShopImportUiState(hasAddress = true, readError = ErrorMessage.ShopUnavailable)
+    val state = ShopImportUiState(canRead = true, readError = ErrorMessage.ShopUnavailable)
     TazzaTheme {
         ShopImportScreen(
             state,

@@ -16,8 +16,11 @@ import com.spiderbiggen.tazza.design.components.TazzaFilterChip
 import com.spiderbiggen.tazza.design.components.TazzaTextField
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.FlavorTag
+import com.spiderbiggen.tazza.domain.models.Origin
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.FormProgress
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.components.DeleteButton
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
@@ -29,6 +32,7 @@ import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
 import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
+import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.photos.PhotoActions
 import com.spiderbiggen.tazza.presentation.photos.PhotoField
 import com.spiderbiggen.tazza.presentation.photos.PhotoPicker
@@ -56,6 +60,7 @@ import com.spiderbiggen.tazza.presentation.resources.origin_blend
 import com.spiderbiggen.tazza.presentation.resources.scan_unknown
 import com.spiderbiggen.tazza.presentation.resources.taste_tags_hint
 import com.spiderbiggen.tazza.presentation.scan.ScanButton
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
@@ -212,11 +217,19 @@ private fun BeanFields(state: BeanFormUiState, texts: BeanFormTexts, actions: Be
 @Composable
 private fun BeanFormPreview(
     form: BeanForm,
+    id: String? = null,
     roasters: Choices<Roaster> = Choices.Loaded(sampleRoasters),
     flavorTags: Choices<FlavorTag> = Choices.Loaded(sampleFlavorTags),
+    origins: ImmutableList<Origin> = persistentListOf(),
     saveError: ErrorMessage? = null,
 ) {
-    val state = BeanFormUiState(form, roasters, flavorTags, sendError = saveError)
+    val state =
+        MapBeanFormUiState()(
+            BeanFormKey(id?.let(::BeanId)),
+            form,
+            BeanFormOptions(roasters, flavorTags, origins),
+            FormProgress(status = saveError?.let(SendStatus::Failed) ?: SendStatus.Idle),
+        )
     TazzaTheme { BeanFormScreen(state, BeanFormTexts(form), BeanFormActions()) }
 }
 
@@ -232,10 +245,13 @@ private fun BeanFormChooseRoasterPreview() =
 
 @PreviewLightDark
 @Composable
-private fun BeanFormOriginPreview() {
-    val state = BeanFormUiState(BeanForm(origin = "yirga"), origins = sampleOrigins)
-    TazzaTheme { BeanFormScreen(state, BeanFormTexts(state.form), BeanFormActions()) }
-}
+private fun BeanFormOriginPreview() =
+    BeanFormPreview(
+        BeanForm(origin = "yirga"),
+        roasters = Choices.Loading,
+        flavorTags = Choices.Loading,
+        origins = sampleOrigins,
+    )
 
 @PreviewLightDark
 @Composable
@@ -249,7 +265,10 @@ private fun BeanFormFailuresPreview() =
 
 @PreviewLightDark
 @Composable
-private fun BeanFormEditPreview() {
-    val state = BeanFormUiState(sampleBeanForm.copy(isStarted = true), isNew = false)
-    TazzaTheme { BeanFormScreen(state, BeanFormTexts(state.form), BeanFormActions()) }
-}
+private fun BeanFormEditPreview() =
+    BeanFormPreview(
+        sampleBeanForm.copy(isStarted = true),
+        id = "bean",
+        roasters = Choices.Loading,
+        flavorTags = Choices.Loading,
+    )

@@ -26,6 +26,9 @@ import com.spiderbiggen.tazza.domain.models.GrinderScale
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.TempControl
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.FormProgress
+import com.spiderbiggen.tazza.presentation.SendStatus
+import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.runner.RunWith
@@ -39,6 +42,20 @@ class CatalogFormScreenTest {
     private val called = mutableListOf<String>()
     private var state by mutableStateOf(CatalogFormUiState(CatalogKind.Roaster))
 
+    /** The state as the mapper has it, with what follows from the form and the request. */
+    private fun mapped(shown: CatalogFormUiState): CatalogFormUiState {
+        val status =
+            when {
+                shown.isSending -> SendStatus.Sending
+                else -> shown.sendError?.let(SendStatus::Failed) ?: SendStatus.Idle
+            }
+        return MapCatalogFormUiState()(
+            CatalogFormKey(shown.kind, "id", shown.isNew),
+            shown.form,
+            FormProgress(shown.loadError, status, shown.photo),
+        )
+    }
+
     private fun ComposeUiTest.show(shown: CatalogFormUiState) {
         state = shown
         val actions =
@@ -50,7 +67,9 @@ class CatalogFormScreenTest {
                 onLogin = { called += "login" },
                 onBack = { called += "back" },
             )
-        setContent { TazzaTheme { CatalogFormScreen(state, CatalogTexts(shown.form), actions) } }
+        setContent {
+            TazzaTheme { CatalogFormScreen(mapped(state), CatalogTexts(shown.form), actions) }
+        }
     }
 
     @Test

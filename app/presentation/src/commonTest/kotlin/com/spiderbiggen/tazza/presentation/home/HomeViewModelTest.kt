@@ -40,7 +40,7 @@ class HomeViewModelTest {
     private val savedState = SavedStateHandle()
 
     private fun viewModel() =
-        HomeViewModel({ home.also { loads++ } }, auth, savedState) { sampleToday }
+        HomeViewModel({ home.also { loads++ } }, auth, savedState, MapHomeUiState()) { sampleToday }
 
     private fun HomeViewModel.recommendation() =
         assertIs<HomeUiState.Content>(state.value).recommendation

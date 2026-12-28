@@ -35,7 +35,7 @@ class BagDetailViewModelTest {
     private val bags = FakeBagRepository()
 
     private fun TestScope.loaded(bag: Bag = openBag) =
-        BagDetailViewModel(bag.id, { result }, bags) { sampleToday }
+        BagDetailViewModel(bag.id, { result }, bags, MapBagDetailUiState()) { sampleToday }
             .also {
                 show(it.state)
                 advanceUntilIdle()

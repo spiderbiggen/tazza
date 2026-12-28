@@ -111,7 +111,7 @@ class BagDetailScreenTest {
 
     @Test
     fun `given a running change when shown then nothing else can be started`() = runComposeUiTest {
-        show(BagDetailUiState.Content(openDetail, sampleToday, isChanging = true))
+        show(BagDetailUiState.Content(openDetail, sampleToday, canChange = false))
 
         onNodeWithContentDescription("Edit bag").assertIsNotEnabled()
         listOf("Finish bag", "Brew this bag").forEach {

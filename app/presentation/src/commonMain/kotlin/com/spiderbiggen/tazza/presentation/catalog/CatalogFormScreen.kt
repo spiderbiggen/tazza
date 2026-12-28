@@ -14,6 +14,8 @@ import com.spiderbiggen.tazza.domain.models.GrinderScale
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.TempControl
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.FormProgress
+import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.components.DeleteButton
 import com.spiderbiggen.tazza.presentation.components.ErrorActions
 import com.spiderbiggen.tazza.presentation.components.ErrorState
@@ -24,6 +26,7 @@ import com.spiderbiggen.tazza.presentation.components.SaveBar
 import com.spiderbiggen.tazza.presentation.components.SaveStatus
 import com.spiderbiggen.tazza.presentation.components.ScreenTitle
 import com.spiderbiggen.tazza.presentation.components.TazzaScreen
+import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.photos.PhotoActions
 import com.spiderbiggen.tazza.presentation.photos.PhotoField
 import com.spiderbiggen.tazza.presentation.photos.PhotoPicker
@@ -173,7 +176,14 @@ private fun CatalogFormUiState.title(): StringResource =
     }
 
 @Composable
-private fun CatalogFormPreview(state: CatalogFormUiState) {
+private fun CatalogFormPreview(
+    kind: CatalogKind,
+    form: CatalogForm,
+    isNew: Boolean = true,
+    status: SendStatus = SendStatus.Idle,
+) {
+    val key = CatalogFormKey(kind, "id", isNew)
+    val state = MapCatalogFormUiState()(key, form, FormProgress(status = status))
     TazzaTheme { CatalogFormScreen(state, CatalogTexts(state.form), CatalogFormActions()) }
 }
 
@@ -181,7 +191,7 @@ private fun CatalogFormPreview(state: CatalogFormUiState) {
 @Composable
 private fun NewRoasterPreview() {
     val form = CatalogForm(mapOf(CatalogField.Name to "Nordlys"))
-    CatalogFormPreview(CatalogFormUiState(CatalogKind.Roaster, form = form))
+    CatalogFormPreview(CatalogKind.Roaster, form)
 }
 
 @PreviewLightDark
@@ -193,7 +203,7 @@ private fun NewGrinderModelPreview() {
             mapOf(CatalogField.Brand to "Two", CatalogField.MainMin to "0"),
             scale = GrinderScale.CoarseFine,
         )
-    CatalogFormPreview(CatalogFormUiState(CatalogKind.Grinder, form = form))
+    CatalogFormPreview(CatalogKind.Grinder, form)
 }
 
 @PreviewLightDark
@@ -207,11 +217,9 @@ private fun EditBrewerModelPreview() {
             isStarted = true,
         )
     CatalogFormPreview(
-        CatalogFormUiState(
-            CatalogKind.Brewer,
-            isNew = false,
-            form = form,
-            sendError = ErrorMessage.UsedByOthers,
-        )
+        CatalogKind.Brewer,
+        form,
+        isNew = false,
+        status = SendStatus.Failed(ErrorMessage.UsedByOthers),
     )
 }

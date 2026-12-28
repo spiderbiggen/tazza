@@ -43,7 +43,7 @@ class AccountViewModelTest {
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.viewModel() =
-        AccountViewModel(auth, exports, offline) { day }
+        AccountViewModel(auth, exports, offline, MapAccountUiState()) { day }
             .also {
                 backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
                     it.state.collect {}

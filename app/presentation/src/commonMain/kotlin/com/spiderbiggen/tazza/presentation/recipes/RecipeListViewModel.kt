@@ -2,15 +2,15 @@ package com.spiderbiggen.tazza.presentation.recipes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import arrow.core.Either
+import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.RecipeBook
 import com.spiderbiggen.tazza.domain.usecases.GetRecipeBook
 import com.spiderbiggen.tazza.presentation.ErrorMessage
-import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
-import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
+import com.spiderbiggen.tazza.presentation.stateFrom
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 /** What the list of recipes shows. */
@@ -23,12 +23,13 @@ internal sealed interface RecipeListUiState {
 }
 
 /** Loads the recipes each time [state] is collected again, because the form changes them. */
-internal class RecipeListViewModel(private val getBook: GetRecipeBook) : ViewModel() {
-    private val mutableState = MutableStateFlow<RecipeListUiState>(RecipeListUiState.Loading)
+internal class RecipeListViewModel(
+    private val getBook: GetRecipeBook,
+    private val mapState: MapRecipeListUiState,
+) : ViewModel() {
+    private val loaded = MutableStateFlow<Either<DomainError, RecipeBook>?>(null)
     val state: StateFlow<RecipeListUiState> =
-        mutableState
-            .onStart { load() }
-            .stateWhileSubscribed(viewModelScope, RecipeListUiState.Loading)
+        stateFrom(loaded, onShown = ::load) { mapState(loaded.value) }
 
     private var loading: Job? = null
 
@@ -36,15 +37,8 @@ internal class RecipeListViewModel(private val getBook: GetRecipeBook) : ViewMod
     fun load() {
         loading?.cancel()
         loading = viewModelScope.launch {
-            if (mutableState.value is RecipeListUiState.Error) {
-                mutableState.value = RecipeListUiState.Loading
-            }
-            mutableState.value =
-                getBook()
-                    .fold(
-                        { RecipeListUiState.Error(it.toPersonalErrorMessage()) },
-                        { RecipeListUiState.Content(it) },
-                    )
+            if (loaded.value?.isLeft() == true) loaded.value = null
+            loaded.value = getBook()
         }
     }
 }

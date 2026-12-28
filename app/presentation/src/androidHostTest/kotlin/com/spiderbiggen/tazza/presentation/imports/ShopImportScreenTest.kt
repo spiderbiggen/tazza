@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runComposeUiTest
 import com.spiderbiggen.tazza.design.TazzaTheme
+import com.spiderbiggen.tazza.domain.models.ShopImport
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.preview.completeBean
 import com.spiderbiggen.tazza.presentation.preview.sampleShop
@@ -28,7 +29,18 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "w411dp-h891dp")
 class ShopImportScreenTest {
     private val calls = mutableListOf<Any>()
-    private val read = ShopImportUiState(hasAddress = true, sampleShop, hasRoasterName = true)
+
+    private fun state(
+        shop: ShopImport? = sampleShop,
+        selection: ShopSelection = ShopSelection(),
+        request: ImportRequest = ImportRequest.Idle,
+    ) =
+        MapShopImportUiState()(
+            shop,
+            selection,
+            FilledFields(hasAddress = true, hasRoasterName = shop != null),
+            request,
+        )
 
     private fun ComposeUiTest.show(state: ShopImportUiState, name: String = "Kiln & Co") =
         setContent {
@@ -54,7 +66,7 @@ class ShopImportScreenTest {
 
     @Test
     fun `given a shop when shown then its coffees can be chosen`() = runComposeUiTest {
-        show(read.copy(chosen = persistentSetOf(completeBean.id)))
+        show(state(selection = ShopSelection(persistentSetOf(completeBean.id))))
 
         onNodeWithText("This roaster is in the catalog. The beans are added to it.").assertExists()
         onNodeWithText("Choose all").performClick()
@@ -74,7 +86,7 @@ class ShopImportScreenTest {
 
     @Test
     fun `given nothing chosen when shown then it cannot be added`() = runComposeUiTest {
-        show(read, name = "Other")
+        show(state(), name = "Other")
 
         onNodeWithText("Choose beans to add").assertIsNotEnabled()
         onNodeWithText("This roaster is in the catalog. The beans are added to it.")
@@ -84,7 +96,7 @@ class ShopImportScreenTest {
     @Test
     fun `given all chosen and others shown when shown then both can be undone`() =
         runComposeUiTest {
-            show(read.copy(chosen = read.all, showsOther = true))
+            show(state(selection = ShopSelection(state().all, showsOther = true)))
 
             onNodeWithText("Choose none").assertExists()
             onNodeWithText("Add 2 beans").assertExists()
@@ -93,7 +105,7 @@ class ShopImportScreenTest {
 
     @Test
     fun `given an expired login when reading then a login is offered`() = runComposeUiTest {
-        show(ShopImportUiState(hasAddress = true, readError = ErrorMessage.LoginExpired))
+        show(state(null, request = ImportRequest.ReadFailed(ErrorMessage.LoginExpired)))
 
         onNodeWithText("Log in").performClick()
         onNodeWithText("Read shop").performClick()
@@ -104,7 +116,7 @@ class ShopImportScreenTest {
     @Test
     fun `given a shop without coffee when shown then it says so`() = runComposeUiTest {
         val others = sampleShop.products.filter { !it.isCoffee }
-        show(read.copy(shop = sampleShop.copy(products = others)))
+        show(state(sampleShop.copy(products = others)))
 
         onNodeWithText("Nothing here looks like coffee.").assertExists()
         onNodeWithText("Choose all").assertDoesNotExist()
