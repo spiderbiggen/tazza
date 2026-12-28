@@ -1,11 +1,11 @@
 package com.spiderbiggen.tazza.presentation.brews
 
-import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BrewStart
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.FakeSource
 import com.spiderbiggen.tazza.presentation.preview.fullBrew
 import com.spiderbiggen.tazza.presentation.preview.minimalBrew
 import com.spiderbiggen.tazza.presentation.preview.sampleStart
@@ -15,6 +15,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -26,14 +27,16 @@ import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BrewDetailViewModelTest {
-    private var start: Either<DomainError, BrewStart> =
-        sampleStart.copy(brews = listOf(fullBrew, minimalBrew)).right()
+    private val stored = sampleStart.copy(brews = listOf(fullBrew, minimalBrew))
+    private val source = FakeSource<BrewStart?>(stored.right(), null)
+    private var start by source::answer
 
     private fun TestScope.loaded() =
         BrewDetailViewModel(
                 minimalBrew.beanId,
                 minimalBrew.id,
-                { _, _ -> start },
+                { _, _ -> source.stored },
+                source,
                 MapBrewDetailUiState(),
             )
             .also {
@@ -70,4 +73,30 @@ class BrewDetailViewModelTest {
 
         assertIs<BrewDetailUiState.Content>(viewModel.state.value)
     }
+
+    @Test
+    fun `given a stored brew when the server is slow or gone then it is shown`() = runTest {
+        source.store(stored)
+        source.gate = CompletableDeferred()
+        start = DomainError.Unavailable().left()
+        val viewModel = loaded()
+        assertIs<BrewDetailUiState.Content>(viewModel.state.value)
+
+        source.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertIs<BrewDetailUiState.Content>(viewModel.state.value)
+    }
+
+    @Test
+    fun `given a brew of another device when it is not stored yet then the server is awaited`() =
+        runTest {
+            source.store(sampleStart)
+            source.gate = CompletableDeferred()
+            val viewModel = loaded()
+            assertEquals(BrewDetailUiState.Loading, viewModel.state.value)
+
+            source.gate?.complete(Unit)
+            advanceUntilIdle()
+            assertIs<BrewDetailUiState.Content>(viewModel.state.value)
+        }
 }

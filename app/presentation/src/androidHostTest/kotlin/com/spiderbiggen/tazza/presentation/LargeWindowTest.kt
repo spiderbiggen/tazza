@@ -17,12 +17,10 @@ import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.spiderbiggen.tazza.domain.models.BeanId
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.koin.core.context.startKoin
@@ -33,20 +31,18 @@ import org.robolectric.annotation.Config
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class LargeWindowTest {
-    private val changes = CatalogChanges()
     private val beans =
         FakeBeanRepository(
             List(2) {
                 nameOnlyBean.copy(id = BeanId("$it"), name = "Bean $it", process = "Process $it")
-            },
-            changes,
+            }
         )
 
     @OptIn(DelicateCoilApi::class)
     @BeforeTest
     fun setUp() {
         SingletonImageLoader.reset()
-        startKoin { modules(presentationModule, fakeRepositories(beans, changes = changes)) }
+        startKoin { modules(presentationModule, fakeRepositories(beans)) }
     }
 
     @AfterTest fun tearDown() = stopKoin()
@@ -87,8 +83,6 @@ class LargeWindowTest {
             onNodeWithText("Bean 1").performClick()
             onNodeWithText("Process 1").assertIsDisplayed()
             onNodeWithText("Process 0").assertDoesNotExist()
-            // The catalog was loaded for Home and once for the list.
-            assertEquals(2, beans.listLoads)
 
             onNodeWithContentDescription("Go back").performClick()
             onNodeWithText("Choose a bean to see it here").assertIsDisplayed()

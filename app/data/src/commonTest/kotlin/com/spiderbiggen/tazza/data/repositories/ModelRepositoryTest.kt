@@ -1,6 +1,8 @@
 package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.right
+import com.spiderbiggen.tazza.data.load
+import com.spiderbiggen.tazza.data.one
 import com.spiderbiggen.tazza.data.testKoin
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanId
@@ -19,7 +21,7 @@ import com.spiderbiggen.tazza.domain.models.TempControl
 import com.spiderbiggen.tazza.domain.models.UserId
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
+import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.ModelRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
@@ -33,9 +35,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -44,6 +45,11 @@ import kotlinx.serialization.json.jsonPrimitive
 /** Changing the shared catalog, and telling the rest of the app about it. */
 class ModelRepositoryTest {
     private val requests = mutableListOf<HttpRequestData>()
+
+    /** Without the lists that are loaded again after an edit. */
+    private val writes
+        get() = requests.filter { it.method != HttpMethod.Get }
+
     private var body = ""
     private var status = HttpStatusCode.OK
 
@@ -95,7 +101,7 @@ class ModelRepositoryTest {
         json.trim().dropLast(1) + ""","id":"$id","created_by":"u"}"""
 
     private suspend fun assertSent(path: String, json: String) {
-        val request = requests.last()
+        val request = writes.last()
         assertEquals(HttpMethod.Put to path, request.method to request.url.encodedPath)
         val sent = Json.parseToJsonElement(request.body.toByteArray().decodeToString())
         assertEquals(Json.parseToJsonElement(json), sent)
@@ -117,13 +123,13 @@ class ModelRepositoryTest {
         body = "[${stored(grinderJson, "g")}]"
         assertEquals(
             listOf(grinder.copy(createdBy = UserId("u"))).right(),
-            koin.get<GrinderRepository>().getModels(),
+            koin.load(DataPart.GrinderModels) { get<GrinderRepository>().models() },
         )
 
         body = "[${stored(brewerJson, "b")}]"
         assertEquals(
             listOf(brewer.copy(createdBy = UserId("u"))).right(),
-            koin.get<BrewerRepository>().getModels(),
+            koin.load(DataPart.BrewerModels) { get<BrewerRepository>().models() },
         )
     }
 
@@ -132,15 +138,23 @@ class ModelRepositoryTest {
         val single = grinder.copy(fine = null, scale = GrinderScale.Single, burrTag = null)
         listOf(single, single.copy(scale = GrinderScale.Clicks, finerIs = FinerIs.Lower)).forEach {
             models.saveGrinder(it)
-            body = "[${stored(requests.last().body.toByteArray().decodeToString(), "g")}]"
-            val listed = koin.get<GrinderRepository>().getModels().getOrNull()?.single()
+            body = "[${stored(writes.last().body.toByteArray().decodeToString(), "g")}]"
+            val listed =
+                koin
+                    .load(DataPart.GrinderModels) { get<GrinderRepository>().models() }
+                    .getOrNull()
+                    ?.single()
             assertEquals(it.copy(createdBy = UserId("u")), listed)
         }
         MethodCategory.entries.zip(TempControl.entries + TempControl.None).forEach {
             val model = brewer.copy(category = it.first, tempControl = it.second)
             models.saveBrewer(model)
-            body = "[${stored(requests.last().body.toByteArray().decodeToString(), "b")}]"
-            val listed = koin.get<BrewerRepository>().getModels().getOrNull()?.single()
+            body = "[${stored(writes.last().body.toByteArray().decodeToString(), "b")}]"
+            val listed =
+                koin
+                    .load(DataPart.BrewerModels) { get<BrewerRepository>().models() }
+                    .getOrNull()
+                    ?.single()
             assertEquals(model.copy(createdBy = UserId("u")), listed)
         }
     }
@@ -152,11 +166,11 @@ class ModelRepositoryTest {
             "created_at":"2026-12-01T08:00:00Z","updated_at":"2026-12-01T08:00:00Z"}"""
         val beans = koin.get<BeanRepository>()
 
-        val loaded = beans.getBean(bean.id).getOrNull()
+        val loaded = koin.one(bean.id).getOrNull()
         assertEquals(bean.copy(otherRoastLevel = "omni", createdBy = UserId("u")), loaded)
         beans.saveBean(checkNotNull(loaded))
 
-        val sent = Json.parseToJsonElement(requests.last().body.toByteArray().decodeToString())
+        val sent = Json.parseToJsonElement(writes.last().body.toByteArray().decodeToString())
         assertEquals("omni", sent.jsonObject["roast_level"]?.jsonPrimitive?.content)
     }
 
@@ -169,8 +183,8 @@ class ModelRepositoryTest {
         models.deleteBrewer(brewer.id)
 
         val expected = listOf("/api/v1/roasters/r", "/api/v1/grinders/g", "/api/v1/brewers/b")
-        assertEquals(expected, requests.map { it.url.encodedPath })
-        assertEquals(setOf(HttpMethod.Delete), requests.map { it.method }.toSet())
+        assertEquals(expected, writes.map { it.url.encodedPath })
+        assertEquals(setOf(HttpMethod.Delete), writes.map { it.method }.toSet())
 
         status = HttpStatusCode.Conflict
         assertEquals(
@@ -196,39 +210,41 @@ class ModelRepositoryTest {
             barcode = null,
         )
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun `given each change when it is made then it is announced only after a success`() = runTest {
-        val times = """"created_at":"2026-12-01T08:00:00Z","updated_at":"2026-12-01T08:00:00Z""""
-        val shared = """"name":"Gesha","created_by":"u",$times"""
-        val roasters = koin.get<RoasterRepository>()
-        val changes =
-            listOf(
-                """{"id":"b1","is_blend":false,$shared}""" to
-                    suspend { koin.get<BeanRepository>().saveBean(bean) },
-                "" to suspend { koin.get<BeanRepository>().deleteBean(bean.id) },
-                """{"id":"r",$shared}""" to
-                    suspend { roasters.saveRoaster(Roaster(RoasterId("r"), "N", null, null)) },
-                "" to suspend { roasters.deleteRoaster(RoasterId("r")) },
-                stored(grinderJson, "g") to suspend { models.saveGrinder(grinder) },
-                "" to suspend { models.deleteGrinder(grinder.id) },
-                stored(brewerJson, "b") to suspend { models.saveBrewer(brewer) },
-                "" to suspend { models.deleteBrewer(brewer.id) },
-            )
-        var announced = 0
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            koin.get<CatalogChanges>().changes.collect { announced++ }
-        }
+    fun `given each change when it is made then its list is loaded only after a success`() =
+        runTest {
+            val times =
+                """"created_at":"2026-12-01T08:00:00Z","updated_at":"2026-12-01T08:00:00Z""""
+            val shared = """"name":"Gesha","created_by":"u",$times"""
+            val beans = koin.get<BeanRepository>()
+            val roasters = koin.get<RoasterRepository>()
+            val changes =
+                listOf(
+                    """{"id":"b1","is_blend":false,$shared}""" to suspend { beans.saveBean(bean) },
+                    "" to suspend { beans.deleteBean(bean.id) },
+                    """{"id":"r",$shared}""" to
+                        suspend { roasters.saveRoaster(Roaster(RoasterId("r"), "N", null, null)) },
+                    "" to suspend { roasters.deleteRoaster(RoasterId("r")) },
+                    stored(grinderJson, "g") to suspend { models.saveGrinder(grinder) },
+                    "" to suspend { models.deleteGrinder(grinder.id) },
+                    stored(brewerJson, "b") to suspend { models.saveBrewer(brewer) },
+                    "" to suspend { models.deleteBrewer(brewer.id) },
+                )
 
-        changes.forEachIndexed { index, (response, change) ->
-            body = response
-            status = HttpStatusCode.InternalServerError
-            change()
-            assertEquals(index, announced)
+            val loaded = changes.flatMap { (response, change) ->
+                body = response
+                status = HttpStatusCode.InternalServerError
+                change()
+                assertEquals(emptyList(), requests.filter { it.method == HttpMethod.Get })
 
-            status = if (response.isEmpty()) HttpStatusCode.NoContent else HttpStatusCode.OK
-            change()
-            assertEquals(index + 1, announced)
+                status = if (response.isEmpty()) HttpStatusCode.NoContent else HttpStatusCode.OK
+                change()
+                val lists = requests.filter { it.method == HttpMethod.Get }
+                requests.clear()
+                lists.map { it.url.encodedPath }
+            }
+
+            val kinds = listOf("beans", "roasters", "grinders", "brewers")
+            assertEquals(kinds.flatMap { kind -> List(2) { "/api/v1/$kind" } }, loaded)
         }
-    }
 }

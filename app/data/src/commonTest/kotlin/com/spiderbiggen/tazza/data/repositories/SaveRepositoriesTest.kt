@@ -38,6 +38,10 @@ import org.koin.core.Koin
 class SaveRepositoriesTest {
     private val requests = mutableListOf<HttpRequestData>()
 
+    /** Without the lists that are loaded again after an edit. */
+    private val writes
+        get() = requests.filter { it.method != HttpMethod.Get }
+
     private val times =
         """"created_at":"2026-12-01T08:00:00Z","updated_at":"2026-12-01T08:00:00Z""""
 
@@ -72,9 +76,9 @@ class SaveRepositoriesTest {
     private val minimalGrinder =
         UserGrinder(UserGrinderId("g1"), GrinderModelId("m1"), null, null, null)
 
-    /** The body of the only request, which must be a PUT to [path]. Null means not set. */
+    /** The body of the only write, which must be a PUT to [path]. Null means not set. */
     private suspend fun sentTo(path: String): JsonObject {
-        val request = requests.single()
+        val request = writes.single()
         assertEquals(HttpMethod.Put, request.method)
         assertEquals(path, request.url.encodedPath)
         val body = Json.parseToJsonElement(request.body.toByteArray().decodeToString())

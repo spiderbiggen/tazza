@@ -24,6 +24,7 @@ import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.GrindSetting
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
+import com.spiderbiggen.tazza.presentation.components.LoadingIndicatorDelay
 import com.spiderbiggen.tazza.presentation.preview.blendBean
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
 import com.spiderbiggen.tazza.presentation.preview.fullBrew
@@ -124,6 +125,7 @@ class BeanDetailScreenTest {
         runComposeUiTest {
             show(BeanDetailUiState.Loading)
 
+            mainClock.advanceTimeBy(LoadingIndicatorDelay.inWholeMilliseconds)
             onNodeWithContentDescription("Loading").assertIsDisplayed()
             onNodeWithContentDescription("Go back").performClick()
 
@@ -230,6 +232,7 @@ class BeanDetailScreenTest {
             showBrews(BrewsUiState.Loading)
 
             onNodeWithText("Pink Bourbon").assertIsDisplayed()
+            mainClock.advanceTimeBy(LoadingIndicatorDelay.inWholeMilliseconds)
             onNodeWithContentDescription("Loading").assertExists()
         }
 

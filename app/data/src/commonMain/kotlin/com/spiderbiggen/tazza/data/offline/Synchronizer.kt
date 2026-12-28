@@ -59,6 +59,8 @@ internal class Synchronizer(
 
     private val mutex = Mutex()
     private var latest: Attempt? = null
+
+    val sharedEdits = EditCounts()
     private val mutableEdits = MutableStateFlow(OfflineEdits())
 
     /** How many edits wait or were refused. It is known once the store was used. */
@@ -126,16 +128,26 @@ internal class Synchronizer(
                         store.transaction {
                             addEdit(edit)
                             apply(edit, server = null)
+                            sharedEdits.add(edit)
                         }
                         later.schedule()
                     },
                     ifRight = { row ->
                         // The server can be reached again.
                         latest = latest?.takeIf { it.result.isRight() }
-                        store.transaction { apply(edit, row) }
+                        store.transaction {
+                            apply(edit, row)
+                            sharedEdits.add(edit)
+                        }
                     },
                 )
         }
+    }
+
+    /** Like [sync], also when one just ran. */
+    suspend fun syncAgain(): Either<DomainError, Unit> {
+        exclusively { latest = null }
+        return sync()
     }
 
     /** Forgets everything, for when the user logs out. */
@@ -177,7 +189,10 @@ internal class Synchronizer(
                 val sent = client.photos.upload(edit).flatMap { client.edits.send(it) }
                 val error = sent.leftOrNull()
                 if (error?.keepsEdit == true) raise(error)
-                store.transaction { finish(edit, sent) }
+                store.transaction {
+                    finish(edit, sent)
+                    sharedEdits.add(edit)
+                }
             }
     }
 
@@ -202,6 +217,20 @@ internal class Synchronizer(
     }
 }
 
+/**
+ * How often this app edited the rows of a kind. When that differs before and after a request for
+ * them, the answer may be older than the edit. Only use it in a transaction of the store.
+ */
+internal class EditCounts {
+    private val counts = mutableMapOf<String, Int>()
+
+    fun of(kind: RowKind<*>): Int = counts[kind.name] ?: 0
+
+    fun add(edit: WaitingEdit) {
+        counts[edit.kind] = (counts[edit.kind] ?: 0) + 1
+    }
+}
+
 /** The names of the values that a [Synchronizer] keeps in a [LocalStore]. */
 internal object StoredValue {
     /** The user that the store belongs to. */
@@ -215,6 +244,14 @@ internal object StoredValue {
 
     /** Set once the store has all rows of the user. */
     const val HAS_SYNCED = "has_synced"
+
+    /** Followed by the name of a kind: set once all rows of it were loaded. */
+    const val LOADED = "loaded:"
+
+    /**
+     * Followed by the name of a kind: set when its rows were removed because nobody can read them.
+     */
+    const val UNREADABLE = "unreadable:"
 
     /** How many edits the server refused since the user last looked. */
     const val REFUSED = "refused"

@@ -11,6 +11,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -23,13 +28,32 @@ import com.spiderbiggen.tazza.presentation.resources.go_back
 import com.spiderbiggen.tazza.presentation.resources.loading
 import com.spiderbiggen.tazza.presentation.resources.log_in
 import com.spiderbiggen.tazza.presentation.resources.retry
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
-/** Centred progress indicator for a first load. */
+/** How long a screen may be empty before it says that it is loading. */
+internal val LoadingIndicatorDelay = 300.milliseconds
+
+/** Centred [LoadingIndicator] for a first load. */
 @Composable
 internal fun LoadingState(modifier: Modifier = Modifier) {
-    val description = stringResource(Res.string.loading)
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+}
+
+/**
+ * Progress indicator that only appears after [LoadingIndicatorDelay]. Reading what is on the device
+ * takes less than that, so an indicator would only flash.
+ */
+@Composable
+internal fun LoadingIndicator() {
+    var isLate by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LoadingIndicatorDelay)
+        isLate = true
+    }
+    if (isLate) {
+        val description = stringResource(Res.string.loading)
         CircularProgressIndicator(Modifier.semantics { contentDescription = description })
     }
 }

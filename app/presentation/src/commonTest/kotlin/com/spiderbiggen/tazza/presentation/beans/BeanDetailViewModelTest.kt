@@ -1,19 +1,19 @@
 package com.spiderbiggen.tazza.presentation.beans
 
-import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BeanBrews
 import com.spiderbiggen.tazza.domain.models.BeanDetail
-import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.models.UserId
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
+import com.spiderbiggen.tazza.domain.usecases.ObserveBeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBrewRepository
+import com.spiderbiggen.tazza.presentation.FakeRefresher
+import com.spiderbiggen.tazza.presentation.FakeSource
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
 import com.spiderbiggen.tazza.presentation.brews.MapBrewsUiState
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
@@ -29,41 +29,43 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BeanDetailViewModelTest {
-    private var result: Either<DomainError, BeanDetail> = completeDetail.right()
-    private val requested = mutableListOf<BeanId>()
-
     private val auth = FakeAuthRepository()
     private val brewLog = FakeBrewRepository()
     private var nudge: GrindNudge? = null
-    private val changes = CatalogChanges()
+    private val brewRefresher = FakeRefresher(brews = brewLog)
+    private val source =
+        FakeSource<BeanDetail?>(
+            completeDetail.right(),
+            null,
+            ObserveBeanDetail.parts,
+            others = brewRefresher,
+        )
+    private var result by source::answer
 
     private fun TestScope.viewModel() =
         BeanDetailViewModel(
                 completeDetail.bean.id,
-                { id ->
-                    requested += id
-                    delay(1.seconds)
-                    result
-                },
+                { source.stored },
                 auth,
-                { id -> brewLog.getBrews(id).map { BeanBrews(it, nudge) } },
-                changes,
+                { id ->
+                    brewLog.brews(id).map { stored -> stored.map { BeanBrews(it, nudge) } }
+                },
+                source,
                 MapBeanDetailUiState(),
                 MapBrewsUiState(),
             )
@@ -75,13 +77,14 @@ class BeanDetailViewModelTest {
 
     @Test
     fun `given a bean when created then loading is followed by that bean`() = runTest {
+        source.gate = CompletableDeferred()
         val viewModel = viewModel()
-        assertEquals(BeanDetailUiState.Loading, viewModel.state.value)
+        assertEquals(BeanDetailUiState.Loading, shown(viewModel.state))
 
+        source.gate?.complete(Unit)
         advanceUntilIdle()
 
         assertEquals(BeanDetailUiState.Content(completeDetail), viewModel.state.value)
-        assertEquals(listOf(completeDetail.bean.id), requested)
     }
 
     @Test
@@ -107,8 +110,10 @@ class BeanDetailViewModelTest {
         advanceUntilIdle()
 
         result = completeDetail.right()
+        source.gate = CompletableDeferred()
         viewModel.retry()
         assertEquals(BeanDetailUiState.Loading, shown(viewModel.state))
+        source.gate?.complete(Unit)
         advanceUntilIdle()
 
         assertEquals(BeanDetailUiState.Content(completeDetail), viewModel.state.value)
@@ -123,7 +128,7 @@ class BeanDetailViewModelTest {
         advanceUntilIdle()
 
         assertEquals(BrewsUiState.LoggedOut, viewModel.brews.value)
-        assertEquals(0, brewLog.loads)
+        assertEquals(emptyList(), brewRefresher.requests)
     }
 
     @Test
@@ -221,7 +226,6 @@ class BeanDetailViewModelTest {
                     BrewsUiState.Content(persistentListOf(fullBrew, minimalBrew)),
                 )
             assertEquals<List<BrewsUiState>>(expected, states)
-            assertEquals(1, requested.size)
         }
 
     @Test
@@ -235,24 +239,44 @@ class BeanDetailViewModelTest {
             show(viewModel.brews)
             advanceUntilIdle()
 
-            assertEquals(1, brewLog.loads)
+            assertEquals(1, brewRefresher.requests.size)
         }
 
     @Test
-    fun `given a change in the catalog when it is announced then the bean loads in place`() =
-        runTest {
-            val viewModel = viewModel()
-            advanceUntilIdle()
-            val corrected = completeDetail.copy(bean = completeDetail.bean.copy(process = "Honey"))
-            result = corrected.right()
+    fun `given a shown bean when it changes on the device then the change is shown`() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        val corrected = completeDetail.copy(bean = completeDetail.bean.copy(process = "Honey"))
 
-            changes.announce()
-            runCurrent()
-            assertTrue(viewModel.state.value is BeanDetailUiState.Content)
-            advanceUntilIdle()
+        source.store(corrected)
+        advanceUntilIdle()
 
-            assertEquals(BeanDetailUiState.Content(corrected), viewModel.state.value)
-        }
+        assertEquals(BeanDetailUiState.Content(corrected), viewModel.state.value)
+    }
+
+    @Test
+    fun `given a stored bean when the server is slow or gone then it is shown`() = runTest {
+        source.store(completeDetail)
+        source.gate = CompletableDeferred()
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertEquals(BeanDetailUiState.Content(completeDetail), viewModel.state.value)
+
+        result = DomainError.Unavailable().left()
+        source.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(BeanDetailUiState.Content(completeDetail), viewModel.state.value)
+    }
+
+    @Test
+    fun `given a stored bean when it was deleted meanwhile then that is said`() = runTest {
+        source.store(completeDetail)
+        result = DomainError.NotFound.left()
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        assertEquals(BeanDetailUiState.Error(ErrorMessage.BeanNotFound), viewModel.state.value)
+    }
 
     @Test
     fun `given each user when shown then only the creator and an admin may change the bean`() =

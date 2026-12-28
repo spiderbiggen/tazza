@@ -9,8 +9,8 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 
 class SaveBeanTest {
-    private val beans = FakeBeans(emptyList<Nothing>().right())
-    private val roasters = FakeRoasters { emptyList<Nothing>().right() }
+    private val beans = FakeBeans()
+    private val roasters = FakeRoasters()
     private val saveBean = SaveBeanToRepositories(beans, roasters)
     private val nordlys = roaster("new", "Nordlys")
     private val failure = DomainError.Unavailable().left()

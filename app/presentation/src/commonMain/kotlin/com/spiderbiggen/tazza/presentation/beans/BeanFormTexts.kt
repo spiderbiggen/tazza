@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.presentation.beans
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Stable
+import com.spiderbiggen.tazza.presentation.FormTexts
 import com.spiderbiggen.tazza.presentation.components.show
 
 /**
@@ -9,7 +10,7 @@ import com.spiderbiggen.tazza.presentation.components.show
  * typed; the view model copies it into its [BeanForm].
  */
 @Stable
-internal class BeanFormTexts(form: BeanForm = BeanForm()) {
+internal class BeanFormTexts(form: BeanForm = BeanForm()) : FormTexts<BeanForm> {
     val name = TextFieldState(form.name)
     val roaster = TextFieldState(form.roaster)
     val origin = TextFieldState(form.origin)
@@ -19,7 +20,7 @@ internal class BeanFormTexts(form: BeanForm = BeanForm()) {
     val barcode = TextFieldState(form.barcode)
 
     /** The [form] with the texts that are in the fields now. */
-    fun copyInto(form: BeanForm): BeanForm =
+    override fun copyInto(form: BeanForm): BeanForm =
         form.copy(
             name = name.text.toString(),
             roaster = roaster.text.toString(),
@@ -31,7 +32,7 @@ internal class BeanFormTexts(form: BeanForm = BeanForm()) {
         )
 
     /** Puts the texts of [form] in the fields. */
-    fun show(form: BeanForm) {
+    override fun show(form: BeanForm) {
         name.show(form.name)
         roaster.show(form.roaster)
         origin.show(form.origin)

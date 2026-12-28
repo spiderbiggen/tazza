@@ -11,28 +11,40 @@ import com.spiderbiggen.tazza.domain.models.FlavorTag
 import com.spiderbiggen.tazza.domain.models.Origin
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
+import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
+import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.FlavorTagRepository
 import com.spiderbiggen.tazza.domain.repositories.OriginRepository
+import com.spiderbiggen.tazza.domain.repositories.Refresher
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
+import com.spiderbiggen.tazza.presentation.EnteredValues
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FormProgress
+import com.spiderbiggen.tazza.presentation.Refresh
 import com.spiderbiggen.tazza.presentation.SendStatus
+import com.spiderbiggen.tazza.presentation.StoredForm
 import com.spiderbiggen.tazza.presentation.components.Choices
 import com.spiderbiggen.tazza.presentation.components.toChoices
+import com.spiderbiggen.tazza.presentation.follow
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.newId
 import com.spiderbiggen.tazza.presentation.photos.PhotoStatus
 import com.spiderbiggen.tazza.presentation.photos.PhotoUploader
 import com.spiderbiggen.tazza.presentation.stateFrom
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
 import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toCatalogErrorMessage
+import com.spiderbiggen.tazza.presentation.toShow
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -66,6 +78,7 @@ internal class BeanChoices(
     val roasters: RoasterRepository,
     val flavorTags: FlavorTagRepository,
     val origins: OriginRepository,
+    val refresher: Refresher,
 )
 
 /**
@@ -77,20 +90,40 @@ internal class BeanFormViewModel(
     private val store: BeanStore,
     private val choices: BeanChoices,
     private val auth: AuthRepository,
-    private val savedState: SavedStateHandle,
+    savedState: SavedStateHandle,
     private val mapState: MapBeanFormUiState,
     private val newIds: () -> NewBeanIds = {
         NewBeanIds(key.id ?: BeanId(newId()), RoasterId(newId()))
     },
 ) : ViewModel() {
     private val id = key.id
-    private val form = MutableStateFlow(storedForm())
-    private val options = MutableStateFlow(BeanFormOptions())
     private val progress = MutableStateFlow(FormProgress())
-    val state: StateFlow<BeanFormUiState> = stateFrom(form, options, progress, current = ::current)
+    private val stored = MutableStateFlow<Stored<BeanForm?>?>(null)
+    private val refresh = Refresh(viewModelScope) { id?.let { store.refresh(it) }.orEmpty() }
+    private val roasters = Suggested(choices.roasters.roasters(), DataPart.Roasters)
+    private val flavorTags = Suggested(choices.flavorTags.flavorTags(), DataPart.FlavorTags)
+    private val origins = Suggested(choices.origins.origins(), DataPart.Origins)
 
     /** What is in the text fields. Typing in them changes the form in [state]. */
-    val texts = BeanFormTexts(form.value)
+    val texts = BeanFormTexts()
+    private val entered =
+        StoredForm(
+            EnteredValues(savedState, BeanForm.serializer()),
+            texts,
+            BeanForm(name = key.name.orEmpty(), barcode = key.barcode.orEmpty()),
+        )
+    val state: StateFlow<BeanFormUiState> =
+        stateFrom(
+            entered.form,
+            progress,
+            stored,
+            refresh.status,
+            roasters.changes,
+            flavorTags.changes,
+            origins.changes,
+            onShown = ::onShown,
+            current = ::current,
+        )
 
     /** Uploads a photo and puts it in the form. */
     val photos =
@@ -102,12 +135,10 @@ internal class BeanFormViewModel(
         )
 
     init {
-        load()
-        loadRoasters()
-        loadFlavorTags()
-        viewModelScope.launch {
-            choices.origins.getOrigins().onRight { origins ->
-                options.update { it.copy(origins = origins.toImmutableList()) }
+        if (id != null) {
+            follow(store.observe(id), progress.map { it.status }) {
+                it.value?.let(entered::follow)
+                stored.value = it
             }
         }
         viewModelScope.launch { auth.logins.collect { progress.update { it.afterLogin() } } }
@@ -116,41 +147,36 @@ internal class BeanFormViewModel(
         }
     }
 
-    private fun current() = mapState(key, form.value, options.value, progress.value)
+    private fun current(): BeanFormUiState {
+        val options = BeanFormOptions(roasters.toChoices(), flavorTags.toChoices(), origins.items())
+        return mapState(key, entered.form.value, options, progress.value, loadError())
+    }
 
-    /** Loads the values of an existing bean, unless they were filled in before. */
+    /** Why the values of an existing bean are not there. */
+    private fun loadError(): ErrorMessage? =
+        stored.value.toShow(refresh.status.value)?.leftOrNull()?.toMessage()
+
+    private fun onShown() {
+        load()
+        loadRoasters()
+        loadFlavorTags()
+        origins.refresh.start()
+    }
+
+    /** Asks the server for newer values. A form that was changed keeps what the user entered. */
     fun load() {
-        if (id == null || current().hasForm) return
-        progress.update { it.copy(loadError = null) }
-        viewModelScope.launch {
-            store
-                .load(id)
-                .onLeft { error -> progress.update { it.copy(loadError = error.toMessage()) } }
-                .onRight(::keep)
-        }
+        if (id != null) refresh.start()
     }
 
-    /** Loads the roasters to choose from. */
-    fun loadRoasters() {
-        options.update { it.copy(roasters = Choices.Loading) }
-        viewModelScope.launch {
-            val loaded = choices.roasters.getRoasters().toChoices()
-            options.update { it.copy(roasters = loaded) }
-        }
-    }
+    /** Asks the server for the roasters to choose from. */
+    fun loadRoasters() = roasters.refresh.start()
 
-    /** Loads the flavour tags to choose from. */
-    fun loadFlavorTags() {
-        options.update { it.copy(flavorTags = Choices.Loading) }
-        viewModelScope.launch {
-            val loaded = choices.flavorTags.getFlavorTags().toChoices()
-            options.update { it.copy(flavorTags = loaded) }
-        }
-    }
+    /** Asks the server for the flavour tags to choose from. */
+    fun loadFlavorTags() = flavorTags.refresh.start()
 
     /** Applies [change] to what the user entered, unless that is being saved. */
     fun edit(change: (BeanForm) -> BeanForm) {
-        if (current().canEdit) keep(change(texts.copyInto(form.value)))
+        if (current().canEdit) entered.keep(change(entered.current()))
     }
 
     /**
@@ -160,16 +186,16 @@ internal class BeanFormViewModel(
     fun save() {
         copyTexts()
         if (!current().canSave) return
-        val ids = form.value.ids ?: newIds()
-        val sent = form.value.copy(ids = ids)
-        keep(sent)
+        val ids = entered.form.value.ids ?: newIds()
+        val sent = entered.form.value.copy(ids = ids)
+        entered.keep(sent)
         send { store.save(sent, ids) }
     }
 
     /** Deletes the existing bean. */
     fun delete() {
         if (id == null || !current().canEdit) return
-        val shown = form.value
+        val shown = entered.form.value
         send(SendStatus.Deleted) { store.delete(id, shown) }
     }
 
@@ -184,23 +210,23 @@ internal class BeanFormViewModel(
         }
     }
 
-    private fun keep(changed: BeanForm) {
-        savedState.store(FORM, changed)
-        texts.show(changed)
-        form.value = changed
-    }
-
     /** Brings the form up to date with the fields, or undoes what was typed during a save. */
     private fun copyTexts() {
-        if (current().canEdit) edit { it } else texts.show(form.value)
+        if (current().canEdit) edit { it } else texts.show(entered.form.value)
     }
 
-    private fun storedForm(): BeanForm =
-        savedState.load(FORM)
-            ?: BeanForm(name = key.name.orEmpty(), barcode = key.barcode.orEmpty())
+    /** The rows of one [part] of the catalog to choose from. */
+    private inner class Suggested<T>(rows: Flow<Stored<List<T>>>, part: DataPart) {
+        private val stored: StateFlow<Stored<List<T>>?> =
+            rows.stateWhileSubscribed(viewModelScope, null)
+        val refresh = Refresh(viewModelScope) { choices.refresher.refresh(setOf(part)) }
 
-    private companion object {
-        const val FORM = "form"
+        /** Emits when there is something else to choose from. */
+        val changes: Flow<*> = combine(stored, refresh.status, ::Pair)
+
+        fun toChoices(): Choices<T> = stored.value.toChoices(refresh.status.value)
+
+        fun items(): ImmutableList<T> = stored.value?.value.orEmpty().toImmutableList()
     }
 }
 

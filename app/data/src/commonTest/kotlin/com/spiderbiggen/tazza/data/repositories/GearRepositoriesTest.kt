@@ -2,6 +2,7 @@ package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.left
 import arrow.core.right
+import com.spiderbiggen.tazza.data.load
 import com.spiderbiggen.tazza.data.testKoin
 import com.spiderbiggen.tazza.domain.models.BrewerModel
 import com.spiderbiggen.tazza.domain.models.BrewerModelId
@@ -12,6 +13,7 @@ import com.spiderbiggen.tazza.domain.models.UserBrewer
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
+import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -23,6 +25,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -31,6 +34,10 @@ import kotlinx.serialization.json.jsonObject
 /** Brewers, and deleting own gear. */
 class GearRepositoriesTest {
     private val requests = mutableListOf<HttpRequestData>()
+
+    /** Without the lists that are loaded again after an edit. */
+    private val writes
+        get() = requests.filter { it.method != HttpMethod.Get }
 
     private fun koin(body: String, status: HttpStatusCode = HttpStatusCode.OK) =
         testKoin(
@@ -58,7 +65,8 @@ class GearRepositoriesTest {
              {"id":"3","brand":"Hario","name":"V60","category":"filter","temp_control":"adjustable"}]
             """
 
-        val models = brewers(body).getModels().getOrNull()
+        val models =
+            koin(body).load(DataPart.BrewerModels) { get<BrewerRepository>().models() }.getOrNull()
 
         assertEquals(
             listOf(
@@ -99,7 +107,10 @@ class GearRepositoriesTest {
              {"id":"b2","brewer_id":"m1",$times}]
             """
 
-        assertEquals(listOf(full, minimal).right(), brewers(body).getOwnBrewers())
+        assertEquals(
+            listOf(full, minimal).right(),
+            koin(body).load(DataPart.OwnBrewers) { get<BrewerRepository>().ownBrewers() },
+        )
         assertEquals("/api/v1/me/brewers", requests.single().url.encodedPath)
     }
 
@@ -116,7 +127,7 @@ class GearRepositoriesTest {
                 val saved = brewers(response, HttpStatusCode.Created).saveBrewer(brewer)
                 assertEquals(Unit.right(), saved)
 
-                val request = requests.last()
+                val request = writes.last()
                 assertEquals(HttpMethod.Put, request.method)
                 assertEquals("/api/v1/me/brewers/${brewer.id.value}", request.url.encodedPath)
                 val sent = Json.parseToJsonElement(request.body.toByteArray().decodeToString())
@@ -137,9 +148,9 @@ class GearRepositoriesTest {
         assertEquals(listOf(Unit.right(), Unit.right()), listOf(brewer, grinder))
         assertEquals(
             listOf("/api/v1/me/brewers/b1", "/api/v1/me/grinders/g1"),
-            requests.map { it.url.encodedPath },
+            writes.map { it.url.encodedPath },
         )
-        assertEquals(setOf(HttpMethod.Delete), requests.map { it.method }.toSet())
+        assertEquals(setOf(HttpMethod.Delete), writes.map { it.method }.toSet())
     }
 
     @Test

@@ -2,15 +2,17 @@ package com.spiderbiggen.tazza.presentation.bags
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.Bags
-import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
-import com.spiderbiggen.tazza.domain.usecases.GetBags
+import com.spiderbiggen.tazza.domain.repositories.Refresher
+import com.spiderbiggen.tazza.domain.usecases.ObserveBags
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.Refresh
 import com.spiderbiggen.tazza.presentation.stateFrom
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
+import com.spiderbiggen.tazza.presentation.toShow
 import com.spiderbiggen.tazza.presentation.today
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -28,29 +30,31 @@ internal sealed interface BagListUiState {
     data class Error(val message: ErrorMessage) : BagListUiState
 }
 
-/** Loads the bags each time [state] is collected again, because a brew changes what is left. */
+/**
+ * Shows the bags on the device, and asks the server for newer ones each time [state] is collected
+ * again.
+ */
 internal class BagListViewModel(
-    private val getBags: GetBags,
+    observeBags: ObserveBags,
+    private val refresher: Refresher,
     private val auth: AuthRepository,
     private val mapState: MapBagListUiState,
     private val currentDay: () -> LocalDate = ::today,
 ) : ViewModel() {
     private val isLoggedIn = MutableStateFlow(true)
-    private val loaded = MutableStateFlow<Either<DomainError, Bags>?>(null)
+    private val bags: StateFlow<Stored<Bags>?> =
+        observeBags().stateWhileSubscribed(viewModelScope, null)
+    private val refresh = Refresh(viewModelScope) { refresher.refresh(ObserveBags.parts) }
     val state: StateFlow<BagListUiState> =
-        stateFrom(isLoggedIn, loaded, onShown = ::load) {
-            mapState(isLoggedIn.value, loaded.value, currentDay())
+        stateFrom(isLoggedIn, bags, refresh.status, onShown = ::load) {
+            mapState(isLoggedIn.value, bags.value.toShow(refresh.status.value), currentDay())
         }
 
-    private var loading: Job? = null
-
-    /** Loads the bags. Ones that are already shown stay until the new ones are there. */
+    /** Asks the server for newer bags. The ones that are shown stay until those are there. */
     fun load() {
-        loading?.cancel()
-        loading = viewModelScope.launch {
+        viewModelScope.launch {
             isLoggedIn.value = auth.isLoggedIn()
-            if (!isLoggedIn.value || loaded.value?.isLeft() == true) loaded.value = null
-            if (isLoggedIn.value) loaded.value = getBags()
+            if (isLoggedIn.value) refresh.start()
         }
     }
 }

@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 /** What every [LocalStore] must do. */
@@ -106,6 +108,47 @@ abstract class LocalStoreTest {
             assertEquals(emptyList(), edits())
             assertNull(get("cursor"))
         }
+    }
+
+    @Test
+    fun `given an observer when a transaction changes or fails then it only sees new content`() =
+        runTest {
+            val seen = Channel<List<String>>(Channel.UNLIMITED)
+            val observing = launch { store.observe { rows("bag") }.collect(seen::send) }
+            assertEquals(emptyList(), seen.receive())
+
+            store.transaction { putRow("bag", "a", "1") }
+            assertEquals(listOf("1"), seen.receive())
+
+            assertFailsWith<IllegalStateException> {
+                store.transaction {
+                    putRow("bag", "b", "failed")
+                    error("no")
+                }
+            }
+            store.transaction { putRow("brew", "a", "of another kind") }
+            store.transaction {
+                removeRows("bag")
+                putRow("bag", "a", "1")
+            }
+            store.transaction { putRow("bag", "c", "2") }
+            // The first after the failure, so nothing was seen in between.
+            assertEquals(listOf("1", "2"), seen.receive())
+            observing.cancel()
+        }
+
+    @Test
+    fun `given an observer of a value when it is set and cleared then it sees both`() = runTest {
+        val seen = Channel<String?>(Channel.UNLIMITED)
+        val observing = launch { store.observe { get("cursor") }.collect(seen::send) }
+        assertNull(seen.receive())
+
+        store.transaction { set("cursor", "1") }
+        assertEquals("1", seen.receive())
+
+        store.transaction { clear() }
+        assertNull(seen.receive())
+        observing.cancel()
     }
 }
 

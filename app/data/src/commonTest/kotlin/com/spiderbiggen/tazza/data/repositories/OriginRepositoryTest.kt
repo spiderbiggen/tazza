@@ -1,7 +1,9 @@
 package com.spiderbiggen.tazza.data.repositories
 
+import com.spiderbiggen.tazza.data.load
 import com.spiderbiggen.tazza.data.testKoin
 import com.spiderbiggen.tazza.domain.models.Origin
+import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.OriginRepository
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -21,7 +23,7 @@ class OriginRepositoryTest {
             respond(body, headers = headersOf(HttpHeaders.ContentType, "application/json"))
         }
 
-        val origins = testKoin(engine).get<OriginRepository>().getOrigins()
+        val origins = testKoin(engine).load(DataPart.Origins) { get<OriginRepository>().origins() }
 
         assertEquals(listOf(Origin("Kenya", null), Origin("Kenya", "Nyeri")), origins.getOrNull())
         assertEquals(listOf("/api/v1/origins"), paths)

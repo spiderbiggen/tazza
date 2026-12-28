@@ -24,9 +24,8 @@ import kotlinx.serialization.Serializable
  * app.
  *
  * [isStarted] tells that the starting values are filled in, so they never overwrite the user's.
- * [attempt] is set by the first attempt to save, or by the brew that is corrected. [newGrinderId]
- * is the id of the grinder the user went to add, until the form knows whether they did. [recipeId]
- * is the recipe they started from.
+ * [attempt] is set by the first attempt to save, or by the brew that is corrected. [recipeId] is
+ * the recipe they started from.
  */
 @Serializable
 internal data class LogBrewForm(
@@ -42,7 +41,6 @@ internal data class LogBrewForm(
     val notes: String = "",
     val isStarted: Boolean = false,
     val attempt: SaveAttempt? = null,
-    val newGrinderId: UserGrinderId? = null,
     val bagId: BagId? = null,
     val methodId: MethodId? = null,
     val brewerId: UserBrewerId? = null,
@@ -94,12 +92,9 @@ internal fun LogBrewForm.withGrinder(grinder: GrinderStart, previous: GrinderSta
         .withGrind(grinder.grind)
 }
 
-/** Chooses the grinder the user went to add, if they did. */
-internal fun LogBrewForm.withAddedGrinder(start: BrewStart): LogBrewForm {
-    val added = method(start).grinders.find { it.id == newGrinderId }
-    val form = if (added == null) this else withGrinder(added, previous = grinder(start))
-    return form.copy(newGrinderId = null)
-}
+/** Chooses the grinder with this [id] that the user added, or gives null while it is not there. */
+internal fun LogBrewForm.withAddedGrinder(id: UserGrinderId, start: BrewStart): LogBrewForm? =
+    method(start).grinders.find { it.id == id }?.let { withGrinder(it, previous = grinder(start)) }
 
 /** Fills in [grind], or clears the dials when there is none. */
 internal fun LogBrewForm.withGrind(grind: GrindSetting?): LogBrewForm =

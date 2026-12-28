@@ -33,11 +33,12 @@ private fun GrindSetting.toTexts(offsets: Map<BeanId, Double> = emptyMap()) =
 
 /** The usual setting for the method of [grind], which starts with [typed]: null when not set. */
 @Stable
-internal class UsualGrindField(
-    val grind: MethodGrind,
-    private val settings: GrindSettings,
-    typed: DialTexts?,
-) {
+internal class UsualGrindField(grind: MethodGrind, settings: GrindSettings, typed: DialTexts?) {
+    var grind by mutableStateOf(grind)
+        private set
+
+    private var settings by mutableStateOf(settings)
+
     val main = TextFieldState(typed?.main.orEmpty())
     val fine = TextFieldState(typed?.fine.orEmpty())
 
@@ -62,6 +63,12 @@ internal class UsualGrindField(
 
     val isValid: Boolean
         get() = !isSet || setting != null
+
+    /** Takes over what is known now, and keeps what was typed. */
+    fun update(grind: MethodGrind, settings: GrindSettings) {
+        this.grind = grind
+        this.settings = settings
+    }
 
     /** Starts with a setting that suits the method. */
     fun set() {
@@ -100,18 +107,36 @@ internal class UsualGrindField(
 /** The usual settings of a grinder. It starts with what was [typed] before, or what is stored. */
 @Stable
 internal class GrindSettingsForm(
-    val settings: GrindSettings,
+    settings: GrindSettings,
     typed: Map<MethodId, DialTexts>? = null,
 ) {
-    val fields: List<UsualGrindField> =
-        settings.methods.map {
-            val stored = it.usual?.let { usual -> usual.grind.toTexts(usual.beanOffsets) }
-            UsualGrindField(
-                it,
-                settings,
-                if (typed == null) stored else typed[it.method.id],
-            )
-        }
+    var settings by mutableStateOf(settings)
+        private set
+
+    var fields: List<UsualGrindField> by
+        mutableStateOf(
+            settings.methods.map {
+                UsualGrindField(
+                    it,
+                    settings,
+                    if (typed == null) it.stored() else typed[it.method.id],
+                )
+            }
+        )
+        private set
+
+    /** Takes over the methods and beans that there are now, and keeps what was typed. */
+    fun update(settings: GrindSettings) {
+        val old = fields.associateBy { it.grind.method.id }
+        fields =
+            settings.methods.map { grind ->
+                old[grind.method.id]?.also { it.update(grind, settings) }
+                    ?: UsualGrindField(grind, settings, grind.stored())
+            }
+        this.settings = settings
+    }
+
+    private fun MethodGrind.stored(): DialTexts? = usual?.let { it.grind.toTexts(it.beanOffsets) }
 
     val isValid: Boolean
         get() = fields.all { it.isValid }

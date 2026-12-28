@@ -1,18 +1,25 @@
 package com.spiderbiggen.tazza.data.offline
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** Keeps everything in memory, for tests. */
 class InMemoryLocalStore : LocalStore {
     private val mutex = Mutex()
-    private var content = Content()
+    private val content = MutableStateFlow(Content())
 
     override suspend fun <T> transaction(block: suspend LocalTransaction.() -> T): T =
         mutex.withLock {
-            val changed = copyOf(content)
-            changed.block().also { content = changed }
+            val changed = copyOf(content.value)
+            changed.block().also { content.value = changed }
         }
+
+    override fun <T> observe(read: suspend LocalTransaction.() -> T): Flow<T> =
+        content.map { copyOf(it).read() }.distinctUntilChanged()
 }
 
 private class Content(

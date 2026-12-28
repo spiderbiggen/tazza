@@ -9,24 +9,23 @@ import com.spiderbiggen.tazza.domain.models.BrewerModelId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.GrinderModelId
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.domain.repositories.ModelRepository
 
 internal class ApiModelRepository(
     private val api: CatalogApi,
-    private val changes: CatalogChanges,
+    private val data: RememberedData,
 ) : ModelRepository {
     override suspend fun saveGrinder(model: GrinderModel): Either<DomainError, Unit> =
         apiCall({ api.putGrinder(model.id.value, model.toApiFields()) }) {}
-            .onRight { changes.announce() }
+            .onRight { data.grinderModels.refresh() }
 
     override suspend fun deleteGrinder(id: GrinderModelId): Either<DomainError, Unit> =
-        apiCall({ api.deleteGrinder(id.value) }) {}.onRight { changes.announce() }
+        apiCall({ api.deleteGrinder(id.value) }) {}.onRight { data.grinderModels.refresh() }
 
     override suspend fun saveBrewer(model: BrewerModel): Either<DomainError, Unit> =
         apiCall({ api.putBrewer(model.id.value, model.toApiFields()) }) {}
-            .onRight { changes.announce() }
+            .onRight { data.brewerModels.refresh() }
 
     override suspend fun deleteBrewer(id: BrewerModelId): Either<DomainError, Unit> =
-        apiCall({ api.deleteBrewer(id.value) }) {}.onRight { changes.announce() }
+        apiCall({ api.deleteBrewer(id.value) }) {}.onRight { data.brewerModels.refresh() }
 }

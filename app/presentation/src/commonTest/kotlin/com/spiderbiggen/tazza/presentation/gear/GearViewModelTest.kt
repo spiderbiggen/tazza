@@ -1,18 +1,19 @@
 package com.spiderbiggen.tazza.presentation.gear
 
-import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.DomainError
-import com.spiderbiggen.tazza.domain.models.Gear
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
+import com.spiderbiggen.tazza.presentation.FakeSource
 import com.spiderbiggen.tazza.presentation.preview.sampleGear
 import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.shown
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -23,11 +24,11 @@ import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GearViewModelTest {
-    private var gear: Either<DomainError, Gear> = sampleGear.right()
-    private var loads = 0
+    private val source = FakeSource(sampleGear.right(), sampleGear)
+    private var gear by source::answer
     private val auth = FakeAuthRepository()
 
-    private fun viewModel() = GearViewModel({ gear.also { loads++ } }, auth, MapGearUiState())
+    private fun viewModel() = GearViewModel({ source.stored }, source, auth, MapGearUiState())
 
     @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
 
@@ -40,7 +41,7 @@ class GearViewModelTest {
         val shown = show(viewModel.state)
         advanceUntilIdle()
         assertEquals(GearUiState.LoggedOut, viewModel.state.value)
-        assertEquals(0, loads)
+        assertEquals(0, source.loads)
 
         shown.cancel()
         advanceUntilIdle()
@@ -79,6 +80,21 @@ class GearViewModelTest {
         viewModel.load()
         advanceUntilIdle()
 
+        assertEquals(GearUiState.Content(sampleGear), viewModel.state.value)
+    }
+
+    @Test
+    fun `given stored gear when the server is slow or gone then it is shown`() = runTest {
+        source.store(sampleGear)
+        source.gate = CompletableDeferred()
+        val viewModel = viewModel()
+        show(viewModel.state)
+        advanceUntilIdle()
+        assertEquals(GearUiState.Content(sampleGear), viewModel.state.value)
+
+        gear = DomainError.Unavailable().left()
+        source.gate?.complete(Unit)
+        advanceUntilIdle()
         assertEquals(GearUiState.Content(sampleGear), viewModel.state.value)
     }
 }

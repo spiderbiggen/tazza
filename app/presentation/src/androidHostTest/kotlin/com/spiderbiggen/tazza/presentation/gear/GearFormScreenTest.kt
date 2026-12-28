@@ -144,7 +144,7 @@ class GearFormScreenTest {
         GearFormUiState(
             GearKind.Grinder,
             isNew = false,
-            form = GearForm().startedFrom(storedGrinder),
+            form = storedGrinder.toForm(),
             models = Choices.Loaded(persistentListOf(sampleGearModels.first())),
             calibratedAt = storedGrinder.calibratedAt,
         )

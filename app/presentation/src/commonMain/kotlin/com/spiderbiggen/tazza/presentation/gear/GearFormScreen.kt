@@ -212,7 +212,7 @@ private fun NewGrinderPreview() {
 @PreviewLightDark
 @Composable
 private fun EditGrinderPreview() {
-    val form = GearForm(isStarted = false).startedFrom(storedGrinder)
+    val form = storedGrinder.toForm()
     val state =
         GearFormUiState(
             GearKind.Grinder,

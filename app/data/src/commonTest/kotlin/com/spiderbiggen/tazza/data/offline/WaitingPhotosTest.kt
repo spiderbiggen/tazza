@@ -10,9 +10,10 @@ import com.spiderbiggen.tazza.domain.models.Photo
 import com.spiderbiggen.tazza.domain.models.PhotoSize
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
-import com.spiderbiggen.tazza.domain.repositories.BagRepository
+import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.ImageRepository
 import com.spiderbiggen.tazza.domain.repositories.OfflineEditsRepository
+import com.spiderbiggen.tazza.domain.repositories.Refresher
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
@@ -23,6 +24,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 
 class WaitingPhotosTest {
@@ -36,7 +39,7 @@ class WaitingPhotosTest {
 
     private suspend fun offline() {
         server.login()
-        server.koin.get<BagRepository>().getBags()
+        server.koin.get<Refresher>().refresh(setOf(DataPart.Bags))
         server.isDown = true
         server.later()
     }
@@ -80,7 +83,7 @@ class WaitingPhotosTest {
             assertEquals("file:///${photo.value}", shown.url("http://api.test", server.files))
             roasters.saveRoaster(roaster("r1", photo))
             roasters.saveRoaster(roaster("r2", photo))
-            assertEquals(photo, roasters.getRoaster(RoasterId("r1")).getOrNull()?.logo)
+            assertEquals(photo, roasters.roasters().first().value.first().logo)
 
             backOnline()
             assertEquals(Unit.right(), offline.send())

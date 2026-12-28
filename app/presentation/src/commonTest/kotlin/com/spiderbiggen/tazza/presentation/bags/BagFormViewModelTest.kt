@@ -1,16 +1,18 @@
 package com.spiderbiggen.tazza.presentation.bags
 
 import androidx.lifecycle.SavedStateHandle
-import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanDetail
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.usecases.ObserveBeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
 import com.spiderbiggen.tazza.presentation.FakeBagRepository
+import com.spiderbiggen.tazza.presentation.FakeRefresher
+import com.spiderbiggen.tazza.presentation.FakeSource
 import com.spiderbiggen.tazza.presentation.preview.completeDetail
 import com.spiderbiggen.tazza.presentation.preview.finishedBag
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
@@ -23,8 +25,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -34,8 +38,15 @@ import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BagFormViewModelTest {
-    private var bean: Either<DomainError, BeanDetail> = completeDetail.right()
     private val bags = FakeBagRepository(listOf(finishedBag).right())
+    private val source =
+        FakeSource<BeanDetail?>(
+            completeDetail.right(),
+            null,
+            ObserveBeanDetail.parts,
+            others = FakeRefresher(bags = bags),
+        )
+    private var bean by source::answer
     private val auth = FakeAuthRepository()
     private val savedState = SavedStateHandle()
 
@@ -43,7 +54,8 @@ class BagFormViewModelTest {
         BagFormViewModel(
                 completeDetail.bean.id,
                 bagId,
-                { bean },
+                { source.stored },
+                source,
                 bags,
                 auth,
                 savedState,
@@ -259,5 +271,41 @@ class BagFormViewModelTest {
 
         assertEquals(emptyList(), bags.deleted)
         assertFalse(viewModel.content.isDone)
+    }
+
+    @Test
+    fun `given newer values when the form is untouched then it follows and else it stays`() =
+        runTest {
+            val viewModel = loaded(finishedBag.id)
+            bags.rows.change { listOf(finishedBag.copy(notes = "Newer")) }
+            advanceUntilIdle()
+            assertEquals("Newer", viewModel.texts.notes.text.toString())
+
+            viewModel.texts.notes.type("Mine")
+            advanceUntilIdle()
+            bags.rows.change { listOf(finishedBag.copy(notes = "Newest", priceCents = 1)) }
+            advanceUntilIdle()
+            assertEquals("Mine", viewModel.texts.notes.text.toString())
+
+            val restored = loaded(finishedBag.id)
+            assertEquals("Mine", restored.texts.notes.text.toString())
+        }
+
+    @Test
+    fun `given an untouched form when the app was ended then it takes over newer values`() =
+        runTest {
+            loaded(finishedBag.id)
+            bags.bags = listOf(finishedBag.copy(notes = "Newer")).right()
+
+            assertEquals("Newer", loaded(finishedBag.id).texts.notes.text.toString())
+        }
+
+    @Test
+    fun `given a stored bag when the server is slow then it can be corrected`() = runTest {
+        source.store(completeDetail)
+        bags.rows.load()
+        source.gate = CompletableDeferred()
+
+        assertTrue(loaded(finishedBag.id).content.canEdit)
     }
 }

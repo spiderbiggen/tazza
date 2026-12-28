@@ -5,11 +5,13 @@ import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
 import com.spiderbiggen.tazza.domain.models.BrewId
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.Stored
+import kotlinx.coroutines.flow.Flow
 
 /** The brew log of the logged-in user. */
 interface BrewRepository {
     /** The user's brews, newest first. With a [beanId], only those of that bean. */
-    suspend fun getBrews(beanId: BeanId? = null): Either<DomainError, List<Brew>>
+    fun brews(beanId: BeanId? = null): Flow<Stored<List<Brew>>>
 
     /**
      * Stores [brew], replacing the one with the same id. Sending a brew again after a lost response

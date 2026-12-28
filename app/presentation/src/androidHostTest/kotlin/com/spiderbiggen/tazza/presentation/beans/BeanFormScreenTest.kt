@@ -27,6 +27,7 @@ import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FormProgress
 import com.spiderbiggen.tazza.presentation.SendStatus
 import com.spiderbiggen.tazza.presentation.components.Choices
+import com.spiderbiggen.tazza.presentation.components.LoadingIndicatorDelay
 import com.spiderbiggen.tazza.presentation.navigation.BeanFormKey
 import com.spiderbiggen.tazza.presentation.photos.PhotoForm
 import com.spiderbiggen.tazza.presentation.preview.kilnRoaster
@@ -70,7 +71,8 @@ class BeanFormScreenTest {
             ),
             shown.form,
             BeanFormOptions(shown.roasters, shown.flavorTags, shown.origins),
-            FormProgress(shown.loadError, status, shown.photo),
+            FormProgress(status, shown.photo),
+            shown.loadError,
         )
     }
 
@@ -300,6 +302,7 @@ class BeanFormScreenTest {
     fun `given an existing bean that is not loaded when shown then there is no form`() =
         runComposeUiTest {
             show(BeanFormUiState(isNew = false))
+            mainClock.advanceTimeBy(LoadingIndicatorDelay.inWholeMilliseconds)
             onNodeWithContentDescription("Loading").assertIsDisplayed()
             onNodeWithText("Save").assertDoesNotExist()
 

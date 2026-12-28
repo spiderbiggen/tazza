@@ -17,11 +17,13 @@ import com.spiderbiggen.tazza.data.offline.OfflineMethodRepository
 import com.spiderbiggen.tazza.data.offline.OfflineModelRepository
 import com.spiderbiggen.tazza.data.offline.OfflineOriginRepository
 import com.spiderbiggen.tazza.data.offline.OfflineRecipeRepository
+import com.spiderbiggen.tazza.data.offline.OfflineRefresher
 import com.spiderbiggen.tazza.data.offline.OfflineRoasterRepository
 import com.spiderbiggen.tazza.data.offline.OfflineRows
 import com.spiderbiggen.tazza.data.offline.PhotoFiles
 import com.spiderbiggen.tazza.data.offline.SendLater
 import com.spiderbiggen.tazza.data.offline.StoreOwner
+import com.spiderbiggen.tazza.data.offline.StoredRows
 import com.spiderbiggen.tazza.data.offline.SyncClient
 import com.spiderbiggen.tazza.data.offline.SynchronizedEdits
 import com.spiderbiggen.tazza.data.offline.Synchronizer
@@ -41,6 +43,7 @@ import com.spiderbiggen.tazza.domain.repositories.ModelRepository
 import com.spiderbiggen.tazza.domain.repositories.OfflineEditsRepository
 import com.spiderbiggen.tazza.domain.repositories.OriginRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
+import com.spiderbiggen.tazza.domain.repositories.Refresher
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import io.ktor.client.HttpClient
 import org.koin.dsl.module
@@ -56,20 +59,22 @@ fun offlineModule(baseUrl: String) = module {
     single { WaitingPhotos(get(), get(), ApiImageRepository(get())) }
     single { SyncClient(get(), EditSender(baseUrl, get()), get()) }
     single { Synchronizer(get(), get(), get(), get()) }
-    single { OfflineRows(get(), get(), get(), get()) }
+    single { StoredRows(get(), get(), get()) }
+    single { OfflineRows(get(), get(), get()) }
+    single<Refresher> { OfflineRefresher(get(), get(), get(), get()) }
     single<OfflineEditsRepository> { SynchronizedEdits(get()) }
     single<ImageRepository> { OfflineImageRepository(ApiImageRepository(get()), get(), get()) }
     single<ComponentRegistry> { photoComponents(baseUrl, get(), get<PhotoFiles>()) }
     single<AuthRepository> { OfflineAuthRepository(ApiAuthRepository(get(), get()), get(), get()) }
     single<BagRepository> { OfflineBagRepository(get()) }
     single<BrewRepository> { OfflineBrewRepository(get()) }
-    single<GrinderRepository> { OfflineGrinderRepository(get(), get()) }
-    single<BrewerRepository> { OfflineBrewerRepository(get(), get()) }
-    single<MethodRepository> { OfflineMethodRepository(get(), get()) }
-    single<RecipeRepository> { OfflineRecipeRepository(get(), get()) }
-    single<BeanRepository> { OfflineBeanRepository(get(), get()) }
-    single<RoasterRepository> { OfflineRoasterRepository(get(), get()) }
+    single<GrinderRepository> { OfflineGrinderRepository(get()) }
+    single<BrewerRepository> { OfflineBrewerRepository(get()) }
+    single<MethodRepository> { OfflineMethodRepository(get()) }
+    single<RecipeRepository> { OfflineRecipeRepository(get()) }
+    single<BeanRepository> { OfflineBeanRepository(get()) }
+    single<RoasterRepository> { OfflineRoasterRepository(get()) }
     single<ModelRepository> { OfflineModelRepository(get()) }
-    single<FlavorTagRepository> { OfflineFlavorTagRepository(get(), get()) }
-    single<OriginRepository> { OfflineOriginRepository(get(), get()) }
+    single<FlavorTagRepository> { OfflineFlavorTagRepository(get()) }
+    single<OriginRepository> { OfflineOriginRepository(get()) }
 }

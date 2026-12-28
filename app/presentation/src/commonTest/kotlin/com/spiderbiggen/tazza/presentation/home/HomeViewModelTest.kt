@@ -1,15 +1,14 @@
 package com.spiderbiggen.tazza.presentation.home
 
 import androidx.lifecycle.SavedStateHandle
-import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.DomainError
-import com.spiderbiggen.tazza.domain.models.Home
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
+import com.spiderbiggen.tazza.presentation.FakeSource
 import com.spiderbiggen.tazza.presentation.brews.toPlan
 import com.spiderbiggen.tazza.presentation.preview.espressoMethod
 import com.spiderbiggen.tazza.presentation.preview.pourOverMethod
@@ -17,6 +16,7 @@ import com.spiderbiggen.tazza.presentation.preview.sampleGear
 import com.spiderbiggen.tazza.presentation.preview.sampleHome
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.shown
 import com.spiderbiggen.tazza.presentation.timer.toTimerSetup
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -24,8 +24,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -34,13 +36,13 @@ import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
-    private var home: Either<DomainError, Home> = sampleHome.right()
-    private var loads = 0
+    private val source = FakeSource(sampleHome.right(), sampleHome)
+    private var home by source::answer
     private val auth = FakeAuthRepository()
     private val savedState = SavedStateHandle()
 
     private fun viewModel() =
-        HomeViewModel({ home.also { loads++ } }, auth, savedState, MapHomeUiState()) { sampleToday }
+        HomeViewModel({ source.stored }, source, auth, savedState, MapHomeUiState()) { sampleToday }
 
     private fun HomeViewModel.recommendation() =
         assertIs<HomeUiState.Content>(state.value).recommendation
@@ -57,7 +59,7 @@ class HomeViewModelTest {
             val shown = show(viewModel.state)
             advanceUntilIdle()
             assertEquals(HomeUiState.LoggedOut, viewModel.state.value)
-            assertEquals(0, loads)
+            assertEquals(0, source.loads)
 
             shown.cancel()
             advanceUntilIdle()
@@ -80,7 +82,7 @@ class HomeViewModelTest {
             viewModel.chooseMethod(pourOverMethod.id)
             viewModel.chooseGrinder(grinder.grinder.id)
             advanceUntilIdle()
-            assertEquals(1, loads)
+            assertEquals(1, source.loads)
 
             val restored = viewModel()
             show(restored.state)
@@ -182,4 +184,42 @@ class HomeViewModelTest {
 
         assertIs<HomeUiState.Content>(viewModel.state.value)
     }
+
+    @Test
+    fun `given stored data when the server is slow or gone then it shows and choices stay`() =
+        runTest {
+            source.store(sampleHome.copy(bags = sampleHome.bags.reversed()))
+            source.gate = CompletableDeferred()
+            val viewModel = viewModel()
+            show(viewModel.state)
+            advanceUntilIdle()
+            viewModel.chooseMethod(pourOverMethod.id)
+            advanceUntilIdle()
+            assertEquals(pourOverMethod, viewModel.recommendation()?.method)
+
+            home = DomainError.Unavailable().left()
+            source.gate?.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(pourOverMethod, viewModel.recommendation()?.method)
+
+            source.store(sampleHome)
+            advanceUntilIdle()
+            assertEquals(pourOverMethod, viewModel.recommendation()?.method)
+        }
+
+    @Test
+    fun `given stored data when the login is rejected then that shows until a new login`() =
+        runTest {
+            source.store(sampleHome)
+            home = DomainError.Unauthorized.left()
+            val viewModel = viewModel()
+            show(viewModel.state)
+            advanceUntilIdle()
+            assertEquals(HomeUiState.Error(ErrorMessage.LoginExpired), viewModel.state.value)
+
+            home = sampleHome.right()
+            viewModel.load()
+            advanceUntilIdle()
+            assertIs<HomeUiState.Content>(viewModel.state.value)
+        }
 }

@@ -2,21 +2,23 @@ package com.spiderbiggen.tazza.presentation.beans
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.BeanBrews
 import com.spiderbiggen.tazza.domain.models.BeanDetail
 import com.spiderbiggen.tazza.domain.models.BeanId
-import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
-import com.spiderbiggen.tazza.domain.usecases.GetBeanBrews
-import com.spiderbiggen.tazza.domain.usecases.GetBeanDetail
+import com.spiderbiggen.tazza.domain.repositories.Refresher
+import com.spiderbiggen.tazza.domain.usecases.ObserveBeanBrews
+import com.spiderbiggen.tazza.domain.usecases.ObserveBeanDetail
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.Refresh
 import com.spiderbiggen.tazza.presentation.brews.BrewsUiState
 import com.spiderbiggen.tazza.presentation.brews.MapBrewsUiState
+import com.spiderbiggen.tazza.presentation.refreshWithBean
 import com.spiderbiggen.tazza.presentation.stateFrom
-import kotlinx.coroutines.Job
+import com.spiderbiggen.tazza.presentation.stateWhileSubscribed
+import com.spiderbiggen.tazza.presentation.toShow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -31,69 +33,66 @@ internal sealed interface BeanDetailUiState {
 }
 
 /**
- * Loads the bean with this [id] when created and after a change in the catalog, and the user's
- * brews of it each time [brews] is collected again.
+ * Shows the bean with this [id] and the user's brews of it as they are on the device. It asks the
+ * server for newer data each time [state] or [brews] is collected again.
  */
 internal class BeanDetailViewModel(
     private val id: BeanId,
-    private val getBeanDetail: GetBeanDetail,
+    observeBeanDetail: ObserveBeanDetail,
     private val auth: AuthRepository,
-    private val getBeanBrews: GetBeanBrews,
-    private val changes: CatalogChanges,
+    observeBeanBrews: ObserveBeanBrews,
+    private val refresher: Refresher,
     private val mapState: MapBeanDetailUiState,
     private val mapBrews: MapBrewsUiState,
 ) : ViewModel() {
-    private val loaded = MutableStateFlow<Either<DomainError, BeanDetail>?>(null)
-    val state: StateFlow<BeanDetailUiState> = stateFrom(loaded) { mapState(loaded.value) }
+    private val detail: StateFlow<Stored<BeanDetail?>?> =
+        observeBeanDetail(id).stateWhileSubscribed(viewModelScope, null)
+    private val refresh =
+        Refresh(viewModelScope) { refresher.refreshWithBean(id, ObserveBeanDetail.parts) }
+    val state: StateFlow<BeanDetailUiState> =
+        stateFrom(detail, refresh.status, onShown = refresh::start) {
+            mapState(detail.value.toShow(refresh.status.value))
+        }
 
     private val user = MutableStateFlow<User?>(null)
 
     /** True when the user may change the bean. The server still refuses it when others use it. */
     val canChange: StateFlow<Boolean> =
-        stateFrom(loaded, user) {
-            val bean = loaded.value?.getOrNull()?.bean
+        stateFrom(detail, user) {
+            val bean = detail.value?.value?.bean
             bean != null && user.value?.mayChange(bean.createdBy) == true
         }
 
     private val hasLogin = MutableStateFlow(false)
-    private val loadedBrews = MutableStateFlow<Either<DomainError, BeanBrews>?>(null)
+    private val ownBrews: StateFlow<Stored<BeanBrews>?> =
+        observeBeanBrews(id).stateWhileSubscribed(viewModelScope, null)
+    private val brewsRefresh = Refresh(viewModelScope) { refresher.refresh(ObserveBeanBrews.parts) }
 
-    /**
-     * The user's brews. They load each time the screen starts collecting, because a brew may have
-     * been logged or the user logged in since.
-     */
+    /** The user's brews of the bean. */
     val brews: StateFlow<BrewsUiState> =
-        stateFrom(hasLogin, loadedBrews, onShown = ::loadBrews) {
-            mapBrews(hasLogin.value, loadedBrews.value)
+        stateFrom(hasLogin, ownBrews, brewsRefresh.status, onShown = ::loadBrews) {
+            mapBrews(hasLogin.value, ownBrews.value.toShow(brewsRefresh.status.value))
         }
 
-    private var loading: Job? = null
-    private var loadingBrews: Job? = null
-
     init {
-        load()
         loadUser()
         viewModelScope.launch { auth.logins.collect { loadUser() } }
-        viewModelScope.launch { changes.changes.collect { load() } }
     }
 
-    /** Loads the bean again, unless a load is still running. */
+    /** Asks the server for the bean again. */
     fun retry() {
-        if (loading?.isActive == true) return
-        load()
+        refresh.start()
         loadUser()
     }
 
     /** True when this device has a login. The server may still reject it. */
     suspend fun isLoggedIn(): Boolean = auth.isLoggedIn()
 
-    /** Loads the brews. Ones that are already shown stay until the new ones are there. */
+    /** Asks the server for newer brews. The ones that are shown stay until those are there. */
     fun loadBrews() {
-        loadingBrews?.cancel()
-        loadingBrews = viewModelScope.launch {
+        viewModelScope.launch {
             hasLogin.value = isLoggedIn()
-            if (!hasLogin.value || loadedBrews.value?.isLeft() == true) loadedBrews.value = null
-            if (hasLogin.value) loadedBrews.value = getBeanBrews(id)
+            if (hasLogin.value) brewsRefresh.start()
         }
     }
 
@@ -101,13 +100,5 @@ internal class BeanDetailViewModel(
         viewModelScope.launch {
             user.value = if (isLoggedIn()) auth.getUser().getOrNull() else null
         }
-    }
-
-    /** Loads the bean. One that is already shown stays until the new one is there. */
-    private fun load() {
-        // One that started before a change may not have it.
-        loading?.cancel()
-        if (loaded.value?.isLeft() == true) loaded.value = null
-        loading = viewModelScope.launch { loaded.value = getBeanDetail(id) }
     }
 }

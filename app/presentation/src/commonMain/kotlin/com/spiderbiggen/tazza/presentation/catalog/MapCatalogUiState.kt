@@ -8,7 +8,7 @@ import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.presentation.toErrorMessage
 
 /** The filter options follow from the whole [catalog], so not from what is typed. */
-internal class LoadedCatalog(val catalog: Catalog) {
+internal data class LoadedCatalog(val catalog: Catalog) {
     val options = catalog.beanFilterOptions()
 }
 

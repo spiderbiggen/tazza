@@ -1,6 +1,5 @@
 package com.spiderbiggen.tazza.presentation.bags
 
-import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.Bag
@@ -8,20 +7,25 @@ import com.spiderbiggen.tazza.domain.models.BagDetail
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeBagRepository
+import com.spiderbiggen.tazza.presentation.FakeSource
 import com.spiderbiggen.tazza.presentation.preview.finishedBag
 import com.spiderbiggen.tazza.presentation.preview.finishedDetail
 import com.spiderbiggen.tazza.presentation.preview.openBag
 import com.spiderbiggen.tazza.presentation.preview.openDetail
 import com.spiderbiggen.tazza.presentation.preview.sampleToday
 import com.spiderbiggen.tazza.presentation.show
+import com.spiderbiggen.tazza.presentation.shown
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -31,11 +35,20 @@ import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BagDetailViewModelTest {
-    private var result: Either<DomainError, BagDetail> = openDetail.right()
+    private val source = FakeSource<BagDetail?>(openDetail.right(), null)
+    private var result by source::answer
     private val bags = FakeBagRepository()
 
+    /** The detail with the bag as it was saved last. */
+    private val detail =
+        combine(source.stored, bags.rows.stored) { detail, saved ->
+            detail.map { shown ->
+                shown?.copy(bag = saved.value.find { it.id == shown.bag.id } ?: shown.bag)
+            }
+        }
+
     private fun TestScope.loaded(bag: Bag = openBag) =
-        BagDetailViewModel(bag.id, { result }, bags, MapBagDetailUiState()) { sampleToday }
+        BagDetailViewModel(bag.id, { detail }, source, bags, MapBagDetailUiState()) { sampleToday }
             .also {
                 show(it.state)
                 advanceUntilIdle()
@@ -114,5 +127,18 @@ class BagDetailViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ErrorMessage.BagNotFound, viewModel.content.changeError)
+    }
+
+    @Test
+    fun `given a stored bag when the server is slow or gone then it is shown`() = runTest {
+        source.store(openDetail)
+        source.gate = CompletableDeferred()
+        val viewModel = loaded()
+        assertEquals(openDetail, viewModel.content.detail)
+
+        result = DomainError.Unavailable().left()
+        source.gate?.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(openDetail, viewModel.content.detail)
     }
 }

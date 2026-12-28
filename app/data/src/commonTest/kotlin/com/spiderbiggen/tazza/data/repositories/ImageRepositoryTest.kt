@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.data.repositories
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.data.network.url
+import com.spiderbiggen.tazza.data.one
 import com.spiderbiggen.tazza.data.testKoin
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanId
@@ -32,6 +33,11 @@ import kotlinx.coroutines.test.runTest
 
 class ImageRepositoryTest {
     private val requests = mutableListOf<HttpRequestData>()
+
+    /** Without the lists that are loaded again after an edit. */
+    private val writes
+        get() = requests.filter { it.method != HttpMethod.Get }
+
     private var status = HttpStatusCode.OK
     private var body =
         """{"id":"p","width":1,"height":1,"created_by":"u","created_at":"2026-12-24T00:00:00Z"}"""
@@ -109,16 +115,16 @@ class ImageRepositoryTest {
                 "created_at":"2026-12-24T00:00:00Z","updated_at":"2026-12-24T00:00:00Z"}"""
         val beans = koin.get<BeanRepository>()
         beans.saveBean(bean)
-        assertContains(requests.last().body.toByteArray().decodeToString(), """"image_id": "p"""")
-        assertEquals(ImageId("p"), beans.getBean(BeanId("b")).getOrNull()?.photo)
+        assertContains(writes.last().body.toByteArray().decodeToString(), """"image_id": "p"""")
+        assertEquals(ImageId("p"), koin.one(BeanId("b")).getOrNull()?.photo)
 
         body =
             """{"id":"r","name":"Kiln","logo_image_id":"p","created_by":"u",
                 "created_at":"2026-12-24T00:00:00Z","updated_at":"2026-12-24T00:00:00Z"}"""
         val roasters = koin.get<RoasterRepository>()
         roasters.saveRoaster(Roaster(RoasterId("r"), "Kiln", null, null, logo = ImageId("p")))
-        val sent = requests.last().body.toByteArray().decodeToString()
+        val sent = writes.last().body.toByteArray().decodeToString()
         assertContains(sent, """"logo_image_id": "p"""")
-        assertEquals(ImageId("p"), roasters.getRoaster(RoasterId("r")).getOrNull()?.logo)
+        assertEquals(ImageId("p"), koin.one(RoasterId("r")).getOrNull()?.logo)
     }
 }

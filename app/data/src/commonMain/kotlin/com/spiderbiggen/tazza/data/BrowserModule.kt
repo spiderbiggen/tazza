@@ -13,5 +13,5 @@ import org.koin.dsl.module
 fun browserModule() = module {
     // Stays empty, so requests have no `Authorization` header and the server reads the cookie.
     single<TokenStore> { InMemoryTokenStore() }
-    single<AuthRepository> { BrowserAuthRepository(get()) }
+    single<AuthRepository> { BrowserAuthRepository(get(), get()) }
 }

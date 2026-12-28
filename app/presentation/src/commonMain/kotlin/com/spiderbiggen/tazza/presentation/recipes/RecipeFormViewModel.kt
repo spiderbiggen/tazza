@@ -5,21 +5,24 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
-import arrow.core.flatMap
-import arrow.core.left
-import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.RecipeBook
+import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
-import com.spiderbiggen.tazza.domain.usecases.GetRecipeBook
+import com.spiderbiggen.tazza.domain.repositories.Refresher
+import com.spiderbiggen.tazza.domain.usecases.ObserveRecipeBook
+import com.spiderbiggen.tazza.presentation.EnteredValues
 import com.spiderbiggen.tazza.presentation.ErrorMessage
+import com.spiderbiggen.tazza.presentation.Refresh
 import com.spiderbiggen.tazza.presentation.SendStatus
+import com.spiderbiggen.tazza.presentation.follow
+import com.spiderbiggen.tazza.presentation.isLoginRejected
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.navigation.RecipeFormKey
 import com.spiderbiggen.tazza.presentation.stateFrom
-import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toPersonalErrorMessage
+import com.spiderbiggen.tazza.presentation.toShow
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.Job
@@ -46,46 +49,64 @@ internal sealed interface RecipeFormUiState {
 /** The form for the user's own recipe that the [key] tells about. */
 internal class RecipeFormViewModel(
     private val key: RecipeFormKey,
-    private val getBook: GetRecipeBook,
+    observeBook: ObserveRecipeBook,
+    refresher: Refresher,
     private val recipes: RecipeRepository,
     private val auth: AuthRepository,
-    private val savedState: SavedStateHandle,
+    savedState: SavedStateHandle,
     private val mapState: MapRecipeFormUiState,
     private val now: () -> Instant = Clock.System::now,
 ) : ViewModel() {
-    private val loaded = MutableStateFlow<Either<DomainError, RecipeForm>?>(null)
+    private val form = MutableStateFlow<Stored<RecipeForm?>?>(null)
+    private val entered = EnteredValues(savedState, RecipeInput.serializer())
+    private val refresh = Refresh(viewModelScope) { refresher.refresh(ObserveRecipeBook.parts) }
     private val status = MutableStateFlow<SendStatus>(SendStatus.Idle)
     val state: StateFlow<RecipeFormUiState> =
-        stateFrom(loaded, status) { mapState(key.isNew, loaded.value, status.value) }
+        stateFrom(form, refresh.status, status, onShown = ::load) {
+            val shown = form.value.toShow(refresh.status.value.during(status.value))
+            mapState(key.isNew, shown, status.value)
+        }
 
     private var keeping: Job? = null
 
     init {
-        load()
+        follow(observeBook(), status, ::show)
         viewModelScope.launch { auth.logins.collect { onLogin() } }
     }
 
-    fun load() {
-        loaded.value = null
-        viewModelScope.launch {
-            loaded.value =
-                getBook().flatMap { book ->
-                    val input = storedInput() ?: book.startInput()
-                    input?.let { kept(book, it).right() } ?: DomainError.NotFound.left()
-                }
+    /** Asks the server for newer data. A form that was changed keeps what the user entered. */
+    fun load() = refresh.start()
+
+    private fun show(book: Stored<RecipeBook>) {
+        // Without the rest, a choice of the recipe could seem to be gone.
+        if (book.isComplete) form.value = Stored(formFor(book.value), isComplete = true)
+        else if (form.value?.value == null) form.value = Stored(null, isComplete = false)
+    }
+
+    /** The form with what the [book] has now, or null when the recipe is gone. */
+    private fun formFor(book: RecipeBook): RecipeForm? {
+        val shown = form.value?.value
+        val start = book.startInput()?.let { RecipeForm(book, it) }
+        return when {
+            start != null && entered.isUntouched(shown?.input ?: entered.kept) ->
+                // As the fields give it, or it would look like a change.
+                if (shown?.input == start.input) shown.also { it.book = book }
+                else start.also { entered.startFrom(it.input) }.also(::keep)
+            shown != null -> shown.also { it.book = book }
+            else -> entered.kept?.let { RecipeForm(book, it) }?.also(::keep)
         }
     }
 
     /** Stores the recipe, unless something in it is missing or wrong. */
     fun save() {
-        val form = loaded.value?.getOrNull() ?: return
+        val form = form.value?.value ?: return
         val recipe = form.input.toRecipe(key.id, form.book, now())
         if (recipe != null) send { recipes.saveRecipe(recipe) }
     }
 
     /** Deletes the stored recipe. */
     fun delete() {
-        if (!key.isNew && loaded.value?.isRight() == true) send { recipes.deleteRecipe(key.id) }
+        if (!key.isNew && form.value?.value != null) send { recipes.deleteRecipe(key.id) }
     }
 
     private fun send(request: suspend () -> Either<DomainError, Unit>) {
@@ -115,24 +136,16 @@ internal class RecipeFormViewModel(
         }
     }
 
-    /** The form with this [input]. What is typed in it survives the system ending the app. */
-    private fun kept(book: RecipeBook, input: RecipeInput): RecipeForm {
-        val form = RecipeForm(book, input)
+    /** What is typed in the [form] survives the system ending the app. */
+    private fun keep(form: RecipeForm) {
         keeping?.cancel()
         keeping = viewModelScope.launch {
-            snapshotFlow { form.input }.collect { savedState.store(INPUT, it) }
+            snapshotFlow { form.input }.collect(entered::keep)
         }
-        return form
     }
-
-    private fun storedInput(): RecipeInput? = savedState.load(INPUT)
 
     private fun onLogin() {
-        if (loaded.value?.leftOrNull() == DomainError.Unauthorized) load()
+        if (refresh.status.value.isLoginRejected) refresh.restart()
         status.update { it.afterLogin() }
-    }
-
-    private companion object {
-        const val INPUT = "input"
     }
 }

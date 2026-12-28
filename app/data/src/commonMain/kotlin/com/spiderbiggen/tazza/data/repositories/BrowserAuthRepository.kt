@@ -17,7 +17,10 @@ import kotlinx.coroutines.flow.asSharedFlow
  * Logs a browser in with a cookie that the server sets, and that no script can read. So only the
  * server knows whether there is a login, and only it can end one.
  */
-internal class BrowserAuthRepository(private val api: AuthApi) : AuthRepository {
+internal class BrowserAuthRepository(
+    private val api: AuthApi,
+    private val data: RememberedData,
+) : AuthRepository {
     private val mutableLogins = MutableSharedFlow<Unit>()
     override val logins: SharedFlow<Unit> = mutableLogins.asSharedFlow()
 
@@ -39,9 +42,15 @@ internal class BrowserAuthRepository(private val api: AuthApi) : AuthRepository 
         apiCall({ api.createSession(CreateToken(deviceName, password, username)) }) {}
             .onRight {
                 mayBeLoggedIn = true
+                // After an expired login this can be another user.
+                data.clear()
                 mutableLogins.emit(Unit)
             }
 
     override suspend fun logout(): Either<DomainError, Unit> =
-        apiCall({ api.deleteSession() }) {}.onRight { mayBeLoggedIn = false }
+        apiCall({ api.deleteSession() }) {}
+            .onRight {
+                mayBeLoggedIn = false
+                data.clear()
+            }
 }

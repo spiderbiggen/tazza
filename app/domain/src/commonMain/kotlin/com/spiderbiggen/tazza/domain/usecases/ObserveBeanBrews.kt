@@ -1,59 +1,65 @@
 package com.spiderbiggen.tazza.domain.usecases
 
-import arrow.core.Either
 import arrow.core.raise.nullable
 import com.spiderbiggen.tazza.domain.models.BeanBrews
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Brew
-import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindNudge
 import com.spiderbiggen.tazza.domain.models.GrinderModel
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodCategory
+import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.repositories.BrewRepository
+import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 /**
- * Loads the user's brews of one bean. Only a failure to load the brews themselves is returned; when
- * the rest cannot be loaded there is no nudge or name.
+ * The user's brews of one bean, which are complete without what the rest needs: while that is not
+ * there, there is no nudge or name.
  */
-fun interface GetBeanBrews {
-    suspend operator fun invoke(beanId: BeanId): Either<DomainError, BeanBrews>
-}
+fun interface ObserveBeanBrews {
+    operator fun invoke(beanId: BeanId): Flow<Stored<BeanBrews>>
 
-/** The [GetBeanBrews] that reads from the repositories. */
-class GetBeanBrewsFromRepositories(
-    private val brews: BrewRepository,
-    private val methods: MethodRepository,
-    private val grinders: GrinderRepository,
-) : GetBeanBrews {
-    override suspend fun invoke(beanId: BeanId): Either<DomainError, BeanBrews> = coroutineScope {
-        val builtIn = async { methods.getMethods() }
-        val ownMethods = async { methods.getOwnMethods() }
-        val models = async { grinders.getModels() }
-        val own = async { grinders.getOwnGrinders() }
-        brews.getBrews(beanId).map { brews ->
-            val all =
-                builtIn.await().getOrNull().orEmpty() + ownMethods.await().getOrNull().orEmpty()
-            val nudge = nullable {
-                espressoNudge(
-                    beanId,
-                    brews,
-                    all,
-                    models.await().getOrNull().bind(),
-                    own.await().getOrNull().bind(),
-                )
-            }
-            BeanBrews(brews, nudge, all.associate { it.id to it.name })
-        }
+    companion object {
+        /** What to refresh for it. */
+        val parts =
+            setOf(
+                DataPart.Brews,
+                DataPart.Methods,
+                DataPart.OwnGrinders,
+                DataPart.GrinderModels,
+            )
     }
 }
 
-private fun espressoNudge(
+/** The [ObserveBeanBrews] that reads from the repositories. */
+class ObserveBeanBrewsInRepositories(
+    private val brews: BrewRepository,
+    private val methods: MethodRepository,
+    private val grinders: GrinderRepository,
+) : ObserveBeanBrews {
+    override fun invoke(beanId: BeanId): Flow<Stored<BeanBrews>> =
+        combine(
+            brews.brews(beanId),
+            methods.methods(),
+            grinders.models(),
+            grinders.ownGrinders(),
+        ) { stored, methods, models, own ->
+            stored.map { brews ->
+                BeanBrews(
+                    brews,
+                    espressoNudge(beanId, brews, methods.value, models.value, own.value),
+                    methods.value.associate { it.id to it.name },
+                )
+            }
+        }
+}
+
+internal fun espressoNudge(
     beanId: BeanId,
     brews: List<Brew>,
     methods: List<Method>,

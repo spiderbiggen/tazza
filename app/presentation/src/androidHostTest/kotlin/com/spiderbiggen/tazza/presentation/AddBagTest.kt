@@ -14,7 +14,6 @@ import androidx.compose.ui.test.runComposeUiTest
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.spiderbiggen.tazza.domain.models.BeanId
-import com.spiderbiggen.tazza.domain.repositories.CatalogChanges
 import com.spiderbiggen.tazza.presentation.preview.nameOnlyBean
 import com.spiderbiggen.tazza.presentation.scan.LocalBarcodeScanner
 import com.spiderbiggen.tazza.presentation.scan.ScanResult
@@ -30,12 +29,8 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AddBagTest {
-    private val changes = CatalogChanges()
     private val beans =
-        FakeBeanRepository(
-            List(10) { nameOnlyBean.copy(id = BeanId("$it"), name = "Bean $it") },
-            changes,
-        )
+        FakeBeanRepository(List(10) { nameOnlyBean.copy(id = BeanId("$it"), name = "Bean $it") })
     private val bags = FakeBagRepository()
 
     @OptIn(DelicateCoilApi::class)
@@ -51,9 +46,8 @@ class AddBagTest {
                     FakeAuthRepository(),
                     FakeBrewRepository(),
                     FakeGear(),
-                    FakeRoasterRepository(changes = changes),
+                    FakeRoasterRepository(),
                     bags = bags,
-                    changes = changes,
                     imports = FakeShopImportRepository(beans = beans),
                 ),
             )
@@ -107,7 +101,9 @@ class AddBagTest {
     @Test
     fun `given a barcode when it is scanned to add a bag then its bean is chosen`() =
         runComposeUiTest {
-            beans.beans[3] = beans.beans[3].copy(barcode = "871")
+            beans.rows.change { all ->
+                all.map { if (it.id == BeanId("3")) it.copy(barcode = "871") else it }
+            }
             show()
             onNodeWithText("Bags").click()
             onNodeWithContentDescription("Add bag").click()

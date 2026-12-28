@@ -6,19 +6,26 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.ImageRepository
+import com.spiderbiggen.tazza.presentation.EnteredValues
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FormProgress
+import com.spiderbiggen.tazza.presentation.Refresh
 import com.spiderbiggen.tazza.presentation.SendStatus
+import com.spiderbiggen.tazza.presentation.StoredForm
+import com.spiderbiggen.tazza.presentation.follow
 import com.spiderbiggen.tazza.presentation.load
 import com.spiderbiggen.tazza.presentation.navigation.CatalogFormKey
 import com.spiderbiggen.tazza.presentation.photos.PhotoUploader
 import com.spiderbiggen.tazza.presentation.stateFrom
 import com.spiderbiggen.tazza.presentation.store
 import com.spiderbiggen.tazza.presentation.toCatalogErrorMessage
+import com.spiderbiggen.tazza.presentation.toShow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -30,19 +37,31 @@ internal class CatalogFormViewModel(
     private val key: CatalogFormKey,
     private val store: CatalogStore,
     private val auth: AuthRepository,
-    private val savedState: SavedStateHandle,
+    savedState: SavedStateHandle,
     images: ImageRepository,
     private val mapState: MapCatalogFormUiState,
 ) : ViewModel() {
-    private val form =
-        MutableStateFlow(
-            savedState.load<CatalogForm>(FORM) ?: if (key.isNew) store.newForm else CatalogForm()
-        )
     private val progress = MutableStateFlow(FormProgress())
-    val state: StateFlow<CatalogFormUiState> = stateFrom(form, progress, current = ::current)
+    private val stored = MutableStateFlow<Stored<CatalogForm?>?>(null)
+    private val refresh = Refresh(viewModelScope) { store.refresh(key.id) }
 
     /** What is in the text fields. Typing in them changes the form in [state]. */
-    val texts = CatalogTexts(form.value)
+    val texts = CatalogTexts()
+    private val entered =
+        StoredForm(
+            EnteredValues(savedState, CatalogForm.serializer()),
+            texts,
+            if (key.isNew) store.newForm else CatalogForm(),
+        )
+    val state: StateFlow<CatalogFormUiState> =
+        stateFrom(
+            entered.form,
+            progress,
+            stored,
+            refresh.status,
+            onShown = ::load,
+            current = ::current,
+        )
 
     /** Uploads the logo of a roaster and puts it in the form. */
     val photos =
@@ -54,30 +73,32 @@ internal class CatalogFormViewModel(
         )
 
     init {
-        load()
+        if (!key.isNew) {
+            follow(store.observe(key.id), progress.map { it.status }) {
+                it.value?.let(entered::follow)
+                stored.value = it
+            }
+        }
         viewModelScope.launch { auth.logins.collect { progress.update { it.afterLogin() } } }
         viewModelScope.launch {
             snapshotFlow { texts.copyInto(CatalogForm()) }.collect { copyTexts() }
         }
     }
 
-    private fun current() = mapState(key, form.value, progress.value)
+    private fun current() = mapState(key, entered.form.value, progress.value, loadError())
 
-    /** Loads the values of an existing row, unless they were filled in before. */
+    /** Why the values of an existing row are not there. */
+    private fun loadError(): ErrorMessage? =
+        stored.value.toShow(refresh.status.value)?.leftOrNull()?.toMessage()
+
+    /** Asks the server for newer values. A form that was changed keeps what the user entered. */
     fun load() {
-        if (current().hasForm) return
-        progress.update { it.copy(loadError = null) }
-        viewModelScope.launch {
-            store
-                .load(key.id)
-                .onLeft { error -> progress.update { it.copy(loadError = error.toMessage()) } }
-                .onRight(::keep)
-        }
+        if (!key.isNew) refresh.start()
     }
 
     /** Applies [change] to what the user entered, unless that is being saved. */
     fun edit(change: (CatalogForm) -> CatalogForm) {
-        if (current().canEdit) keep(change(texts.copyInto(form.value)))
+        if (current().canEdit) entered.keep(change(entered.current()))
     }
 
     fun save() {
@@ -100,19 +121,9 @@ internal class CatalogFormViewModel(
         }
     }
 
-    private fun keep(changed: CatalogForm) {
-        savedState.store(FORM, changed)
-        texts.show(changed)
-        form.value = changed
-    }
-
     /** Brings the form up to date with the fields, or undoes what was typed when it is locked. */
     private fun copyTexts() {
-        if (current().canEdit) edit { it } else texts.show(form.value)
-    }
-
-    private companion object {
-        const val FORM = "form"
+        if (current().canEdit) edit { it } else texts.show(entered.form.value)
     }
 }
 
