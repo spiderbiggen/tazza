@@ -1,7 +1,7 @@
 package com.spiderbiggen.tazza.data
 
 import coil3.ComponentRegistry
-import com.spiderbiggen.tazza.data.network.InMemoryTokenStore
+import com.spiderbiggen.tazza.data.network.NoTokenStore
 import com.spiderbiggen.tazza.data.network.photoComponents
 import com.spiderbiggen.tazza.data.repositories.ApiImageRepository
 import com.spiderbiggen.tazza.data.repositories.BrowserAuthRepository
@@ -21,8 +21,7 @@ import org.koin.dsl.module
  * so the page has to be on the origin of the API.
  */
 fun browserModule(baseUrl: String) = module {
-    // Stays empty, so requests have no `Authorization` header and the server reads the cookie.
-    single<TokenStore> { InMemoryTokenStore() }
+    single<TokenStore> { NoTokenStore }
     single { CatalogMemory(get(), get()) }
     single<RowSource> { get<CatalogMemory>() }
     single<Refresher> { get<CatalogMemory>() }
