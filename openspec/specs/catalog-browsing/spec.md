@@ -86,10 +86,10 @@ The row of a bean SHALL offer to add a bag of it, and the row of a grinder or br
 - **THEN** the beans are shown with the roaster's name as the search
 
 ### Requirement: Catalog loading and failures
-The catalog SHALL show a loading indicator during its first load. When the beans cannot be loaded, it SHALL show a readable message without technical details, and a retry. When another part cannot be loaded, it SHALL show the rest and say that a part is missing, with a retry.
+The catalog SHALL show a loading indicator during its first load, which on Android is only until the device has the whole catalog. When the beans cannot be loaded and the device has none, it SHALL show a readable message without technical details, and a retry. When another part cannot be loaded and the device does not have it, it SHALL show the rest and say that a part is missing, with a retry.
 
 #### Scenario: Server unreachable
-- **WHEN** the server cannot be reached
+- **WHEN** the server cannot be reached and the device has no beans
 - **THEN** the screen says so and offers a retry
 
 #### Scenario: Retry succeeds
@@ -97,8 +97,16 @@ The catalog SHALL show a loading indicator during its first load. When the beans
 - **THEN** the loading indicator is shown, followed by the catalog
 
 #### Scenario: Roasters fail to load
-- **WHEN** everything but the roasters loads
+- **WHEN** everything but the roasters loads, and the device has no roasters
 - **THEN** beans are shown without roaster names, with a line that a part of the catalog is missing
+
+#### Scenario: Catalog on the device
+- **WHEN** the Android app loaded the whole catalog before and the user opens it again after a restart
+- **THEN** it is shown at once, and new beans appear when the server has answered
+
+#### Scenario: Only the user's own beans on the device
+- **WHEN** the device has the beans of the user's bags, but never loaded the whole catalog
+- **THEN** the loading indicator is shown until the server answers, and those beans are shown if it cannot be reached
 
 ### Requirement: Catalog kept in place
 Going back to the catalog SHALL show it as the user left it, with its search, filters and scroll position, and without a loading state. On Android the search and filters SHALL survive the system ending the app's process.
