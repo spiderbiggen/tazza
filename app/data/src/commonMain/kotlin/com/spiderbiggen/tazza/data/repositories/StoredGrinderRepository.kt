@@ -1,10 +1,13 @@
-package com.spiderbiggen.tazza.data.offline
+package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.Either
 import com.spiderbiggen.tazza.data.api.model.UserGrinderFields
 import com.spiderbiggen.tazza.data.mapping.toApi
 import com.spiderbiggen.tazza.data.mapping.toApiFields
 import com.spiderbiggen.tazza.data.mapping.toDomain
+import com.spiderbiggen.tazza.data.rows.RowKind
+import com.spiderbiggen.tazza.data.rows.RowSource
+import com.spiderbiggen.tazza.data.rows.put
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.GrindReference
 import com.spiderbiggen.tazza.domain.models.GrinderModel
@@ -18,23 +21,23 @@ import kotlinx.serialization.builtins.ListSerializer
 
 private typealias ApiGrindReference = com.spiderbiggen.tazza.data.api.model.GrindReference
 
-internal class OfflineGrinderRepository(private val rows: OfflineRows) : GrinderRepository {
+internal class StoredGrinderRepository(private val rows: RowSource) : GrinderRepository {
     override fun models(): Flow<Stored<List<GrinderModel>>> =
-        rows.stored.shared(RowKind.Grinders).map { stored ->
+        rows.rows(RowKind.Grinders).map { stored ->
             stored.map { list ->
                 list.sortedByName { "${it.brand} ${it.name}" }.map { it.toDomain() }
             }
         }
 
     override fun ownGrinders(): Flow<Stored<List<UserGrinder>>> =
-        rows.stored.personal(RowKind.UserGrinders).map { stored ->
+        rows.rows(RowKind.UserGrinders).map { stored ->
             stored.map { list ->
                 list.sortedWith(compareBy({ it.createdAt }, { it.id })).map { it.toDomain() }
             }
         }
 
     override fun references(): Flow<Stored<Map<UserGrinderId, List<GrindReference>>>> =
-        rows.stored.personal(RowKind.References).map { stored ->
+        rows.rows(RowKind.References).map { stored ->
             stored.map { list ->
                 list.associate { row ->
                     UserGrinderId(row.userGrinderId) to row.references.map { it.toDomain() }

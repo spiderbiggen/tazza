@@ -5,6 +5,7 @@ import arrow.core.raise.either
 import com.spiderbiggen.tazza.data.api.client.AuthApi
 import com.spiderbiggen.tazza.data.api.model.Me
 import com.spiderbiggen.tazza.data.network.apiCall
+import com.spiderbiggen.tazza.data.rows.rowJson
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.TokenId
 import com.spiderbiggen.tazza.domain.repositories.TokenStore

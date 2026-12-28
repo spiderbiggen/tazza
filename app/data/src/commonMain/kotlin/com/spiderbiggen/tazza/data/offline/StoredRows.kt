@@ -1,5 +1,7 @@
 package com.spiderbiggen.tazza.data.offline
 
+import com.spiderbiggen.tazza.data.rows.RowKind
+import com.spiderbiggen.tazza.data.rows.RowOwner
 import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.repositories.TokenStore
 import kotlinx.coroutines.channels.ProducerScope
@@ -20,11 +22,18 @@ internal class StoredRows(
     private val synchronizer: Synchronizer,
     private val tokens: TokenStore,
 ) {
+    fun <T> rows(kind: RowKind<T>): Flow<Stored<List<T>>> =
+        when (kind.owner) {
+            RowOwner.User -> personal(kind)
+            RowOwner.Everyone -> shared(kind)
+            RowOwner.App -> builtIn(kind)
+        }
+
     /**
      * The user's own rows on this device. There are none while it is not known whether they are of
      * the user who is logged in, and they are complete once a sync has brought them.
      */
-    fun <T> personal(kind: RowKind<T>): Flow<Stored<List<T>>> =
+    private fun <T> personal(kind: RowKind<T>): Flow<Stored<List<T>>> =
         combine(
                 tokens.tokens.map { it?.id?.value }.distinctUntilChanged(),
                 observe(kind) { rows -> OwnedRows(rows, get(StoredValue.TOKEN), isSynced(kind)) },
@@ -38,11 +47,11 @@ internal class StoredRows(
      * The shared rows on this device. They are complete once [OfflineRows.refresh] has loaded them
      * all; before that there can be some that the user's own rows refer to.
      */
-    fun <T> shared(kind: RowKind<T>): Flow<Stored<List<T>>> =
+    private fun <T> shared(kind: RowKind<T>): Flow<Stored<List<T>>> =
         observe(kind) { rows -> Stored(rows, get(StoredValue.LOADED + kind.name) != null) }
 
     /** Built-in rows, which come both with a sync and with [OfflineRows.refresh]. */
-    fun <T> builtIn(kind: RowKind<T>): Flow<Stored<List<T>>> =
+    private fun <T> builtIn(kind: RowKind<T>): Flow<Stored<List<T>>> =
         observe(kind) { rows ->
             Stored(rows, isSynced(kind) || get(StoredValue.LOADED + kind.name) != null)
         }

@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.flatMap
 import com.spiderbiggen.tazza.data.api.client.CatalogApi
 import com.spiderbiggen.tazza.data.api.client.RecipesApi
+import com.spiderbiggen.tazza.data.rows.RowKind
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.RoasterId

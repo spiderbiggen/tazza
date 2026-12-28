@@ -5,9 +5,11 @@ import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.domain.models.Bag
 import com.spiderbiggen.tazza.domain.models.BagId
+import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.Catalog
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.Stored
+import com.spiderbiggen.tazza.domain.repositories.BagRepository
 import com.spiderbiggen.tazza.domain.usecases.ObserveCatalog
 import com.spiderbiggen.tazza.presentation.ErrorMessage
 import com.spiderbiggen.tazza.presentation.FakeAuthRepository
@@ -30,6 +32,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -204,6 +207,33 @@ class CatalogViewModelTest {
         assertEquals(allNames, viewModel.names)
         assertEquals(false, viewModel.loaded.hasBags)
     }
+
+    @Test
+    fun `given bags that are never known when shown then nothing is marked or filtered on them`() =
+        runTest {
+            val unknown =
+                object : BagRepository by bags {
+                    override fun bags(beanId: BeanId?) =
+                        flowOf(Stored(emptyList<Bag>(), isComplete = false))
+                }
+            // The refresh of the bags succeeds, because there is nothing to ask for.
+            val viewModel =
+                CatalogViewModel(
+                    { source.stored },
+                    unknown,
+                    source,
+                    auth,
+                    savedState,
+                    MapCatalogUiState(),
+                )
+            show(viewModel.state)
+            viewModel.select { it.copy(isInBags = true) }
+            advanceUntilIdle()
+
+            assertEquals(false, viewModel.loaded.hasBags)
+            assertEquals(allNames, viewModel.names)
+            assertTrue(viewModel.loaded.matches.beans.none { it.isInBags })
+        }
 
     @Test
     fun `given a search and filter when the app was ended then they still apply`() = runTest {

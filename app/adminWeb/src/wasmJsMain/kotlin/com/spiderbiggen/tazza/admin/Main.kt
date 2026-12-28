@@ -16,20 +16,20 @@ import org.koin.dsl.module
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    val baseUrl =
+        resolveWebApiBaseUrl(
+            origin = window.location.origin,
+            hostname = window.location.hostname,
+            search = window.location.search,
+        )
     startKoin {
         modules(
             module {
                 single<HttpClientEngine> { Js.create() }
                 single { DeviceName("Admin view") }
             },
-            dataModule(
-                resolveWebApiBaseUrl(
-                    origin = window.location.origin,
-                    hostname = window.location.hostname,
-                    search = window.location.search,
-                )
-            ),
-            browserModule(),
+            dataModule(baseUrl),
+            browserModule(baseUrl),
             presentationModule,
         )
     }

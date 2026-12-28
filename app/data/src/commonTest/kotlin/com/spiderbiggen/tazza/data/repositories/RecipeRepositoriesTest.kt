@@ -3,7 +3,7 @@ package com.spiderbiggen.tazza.data.repositories
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.data.load
-import com.spiderbiggen.tazza.data.testKoin
+import com.spiderbiggen.tazza.data.offline.FakeServer
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.BrewerModelId
 import com.spiderbiggen.tazza.domain.models.DomainError
@@ -23,14 +23,8 @@ import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.MethodRepository
 import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.client.engine.mock.toByteArray
-import io.ktor.client.request.HttpRequestData
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -41,25 +35,10 @@ import kotlinx.serialization.json.Json
 
 /** Recipes, own methods and grind references. */
 class RecipeRepositoriesTest {
-    /** Answers each path with its body, and any other with a 404. */
-    private fun koin(vararg bodies: Pair<String, String>) =
-        testKoin(
-            MockEngine { request ->
-                requests += request
-                val body = bodies.toMap()[request.url.encodedPath]
-                respond(
-                    body ?: """{"error":"no"}""",
-                    if (body == null) HttpStatusCode.NotFound else HttpStatusCode.OK,
-                    headersOf(HttpHeaders.ContentType, "application/json"),
-                )
-            }
-        )
+    private val server = FakeServer()
+    private val koin = server.koin
 
-    private val requests = mutableListOf<HttpRequestData>()
-
-    /** Without the lists that are loaded again after an edit. */
-    private val writes
-        get() = requests.filter { it.method != HttpMethod.Get }
+    @BeforeTest fun logIn() = runTest { server.login() }
 
     private val changed = Instant.parse("2026-12-02T08:00:00Z")
 
@@ -86,8 +65,8 @@ class RecipeRepositoriesTest {
     fun `given public and own recipes when loaded then those that others share are left out`() =
         runTest {
             val public = "[${recipe("1", true)},${recipe("2", false)},${recipe("3", false)}]"
-            val koin =
-                koin("/api/v1/recipes" to public, "/api/v1/me/recipes" to "[${recipe("3", false)}]")
+            server.responses["/api/v1/recipes"] = public
+            server.changes = mapOf("recipes" to "[${recipe("3", false)}]")
 
             val loaded = koin.load(DataPart.Recipes) { get<RecipeRepository>().recipes() }
 
@@ -108,11 +87,7 @@ class RecipeRepositoriesTest {
             "time_s":165.0,"rest":{"from_day":7,"to_day":28},"notes":"Swirl","steps":[$steps],
             "grind_ranges":[{"grinder_id":"g1","min":22.0,"max":28.0}],
             """
-        val koin =
-            koin(
-                "/api/v1/recipes" to "[]",
-                "/api/v1/me/recipes" to "[${recipe("1", false, extra)}]",
-            )
+        server.changes = mapOf("recipes" to "[${recipe("1", false, extra)}]")
 
         assertEquals(
             listOf(full).right(),
@@ -139,13 +114,13 @@ class RecipeRepositoriesTest {
 
     @Test
     fun `given a recipe with every field when saved and deleted then all are sent`() = runTest {
-        val recipes = koin("/api/v1/me/recipes/1" to recipe("1", false)).get<RecipeRepository>()
+        val recipes = koin.get<RecipeRepository>()
 
         assertEquals(Unit.right(), recipes.saveRecipe(full))
         assertEquals(Unit.right(), recipes.deleteRecipe(full.id))
 
-        assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), writes.map { it.method })
-        val sent = Json.parseToJsonElement(writes.first().body.toByteArray().decodeToString())
+        assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), server.writes.map { it.method })
+        val sent = Json.parseToJsonElement(server.bodies.first())
         val steps =
             listOf("bloom", "pour", "wait", "stir", "press", "pre_infuse", "extract", "stop")
                 .withIndex()
@@ -164,7 +139,7 @@ class RecipeRepositoriesTest {
 
     @Test
     fun `given one list that fails when recipes are loaded then that is returned`() = runTest {
-        val koin = koin("/api/v1/recipes" to "[]")
+        server.missing += "/api/v1/recipes"
 
         assertEquals(
             DomainError.NotFound.left(),
@@ -174,11 +149,8 @@ class RecipeRepositoriesTest {
 
     @Test
     fun `given own methods when loaded then they are mapped`() = runTest {
-        val koin =
-            koin(
-                "/api/v1/methods" to "[]",
-                "/api/v1/me/methods" to """[{"id":"m9","name":"Moka pot","category":"other"}]""",
-            )
+        server.changes =
+            mapOf("methods" to """[{"id":"m9","name":"Moka pot","category":"other"}]""")
 
         val expected = Method(MethodId("m9"), "Moka pot", MethodCategory.Other)
         assertEquals(
@@ -198,8 +170,11 @@ class RecipeRepositoriesTest {
         val grinder =
             """{"id":"g1","grinder_id":"n1","created_at":"2026-12-01T08:00:00Z",
                 "updated_at":"2026-12-01T08:00:00Z"}"""
-        val koin =
-            koin("/api/v1/me/grinders" to "[$grinder]", "/api/v1/me/grinders/g1/references" to body)
+        server.changes =
+            mapOf(
+                "user_grinders" to "[$grinder]",
+                "grind_references" to """[{"user_grinder_id":"g1","references":$body}]""",
+            )
 
         assertEquals(
             listOf(
@@ -221,7 +196,6 @@ class RecipeRepositoriesTest {
     @Test
     fun `given references when saved then they replace those of the grinder`() = runTest {
         val path = "/api/v1/me/grinders/g1/references"
-        val koin = koin(path to "[]")
         val reference =
             GrindReference(MethodId("m1"), GrindSetting(14.0), changed, mapOf(BeanId("b1") to 1.0))
 
@@ -229,21 +203,25 @@ class RecipeRepositoriesTest {
             koin.get<GrinderRepository>().saveReferences(UserGrinderId("g1"), listOf(reference))
 
         assertEquals(Unit.right(), saved)
+        assertEquals("PUT $path", server.writes.single().toString())
+        assertEquals(
+            listOf(reference),
+            koin.get<GrinderRepository>().references().first().value[UserGrinderId("g1")],
+        )
     }
 
     @Test
     fun `given an own method when saved and deleted then it is sent`() = runTest {
-        val row = """{"id":"m9","name":"Moka pot","category":"other"}"""
-        val methods = koin("/api/v1/me/methods/m9" to row).get<MethodRepository>()
+        val methods = koin.get<MethodRepository>()
         val moka = Method(MethodId("m9"), "Moka pot", MethodCategory.Other)
 
         assertEquals(Unit.right(), methods.saveMethod(moka))
         assertEquals(Unit.right(), methods.deleteMethod(moka.id))
 
-        assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), writes.map { it.method })
+        assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), server.writes.map { it.method })
         assertEquals(
             Json.parseToJsonElement("""{"category":"other","name":"Moka pot"}"""),
-            Json.parseToJsonElement(writes.first().body.toByteArray().decodeToString()),
+            Json.parseToJsonElement(server.bodies.first()),
         )
     }
 }

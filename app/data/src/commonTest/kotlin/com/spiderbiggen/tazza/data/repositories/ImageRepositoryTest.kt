@@ -115,7 +115,7 @@ class ImageRepositoryTest {
                 "created_at":"2026-12-24T00:00:00Z","updated_at":"2026-12-24T00:00:00Z"}"""
         val beans = koin.get<BeanRepository>()
         beans.saveBean(bean)
-        assertContains(writes.last().body.toByteArray().decodeToString(), """"image_id": "p"""")
+        assertContains(writes.last().body.toByteArray().decodeToString(), """"image_id":"p"""")
         assertEquals(ImageId("p"), koin.one(BeanId("b")).getOrNull()?.photo)
 
         body =
@@ -124,7 +124,7 @@ class ImageRepositoryTest {
         val roasters = koin.get<RoasterRepository>()
         roasters.saveRoaster(Roaster(RoasterId("r"), "Kiln", null, null, logo = ImageId("p")))
         val sent = writes.last().body.toByteArray().decodeToString()
-        assertContains(sent, """"logo_image_id": "p"""")
+        assertContains(sent, """"logo_image_id":"p"""")
         assertEquals(ImageId("p"), koin.one(RoasterId("r")).getOrNull()?.logo)
     }
 }

@@ -3,6 +3,7 @@ package com.spiderbiggen.tazza.data.offline
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.data.network.url
+import com.spiderbiggen.tazza.data.rows.RowKind
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.ImageId
 import com.spiderbiggen.tazza.domain.models.OfflineEdits
