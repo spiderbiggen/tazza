@@ -21,6 +21,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 
@@ -231,13 +232,30 @@ class SynchronizerTest {
         server.changes = mapOf("bags" to "[${row("p1")}]")
         sync()
         server.store.transaction { putRow("bag", "p2", "{}") }
+        server.cursors.clear()
 
         notes()
         server.later()
 
         assertEquals(setOf("p1"), notes().keys)
-        assertNull(server.cursors.last())
+        // The first one, because fetching in the background may have ended before the last sync.
+        assertNull(server.cursors.first())
     }
+
+    @Test
+    fun `given a row that the app cannot read when it is watched then all is fetched by itself`() =
+        runTest {
+            server.login()
+            server.changes = mapOf("bags" to "[${row("p1")}]")
+            sync()
+            server.store.transaction { putRow("bag", "p2", "{}") }
+            server.cursors.clear()
+
+            val stored = bags.bags().first { it.isComplete }
+
+            assertEquals(listOf("p1"), stored.value.map { it.id.value })
+            assertEquals(listOf<String?>(null), server.cursors)
+        }
 
     @Test
     fun `given a roaster added offline when the catalog is loaded then it is sent before`() =
