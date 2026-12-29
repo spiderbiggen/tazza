@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon of the release build, but the bean is a bug. A themed icon has no colours of its own, so
+     the shape has to tell the two apart. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M70,56h3.5a6.5,6.5 0 0 1,0 13H68"
+        android:strokeWidth="4.6"
+        android:strokeColor="#FFF8F0" />
+    <path
+        android:fillColor="#FFF8F0"
+        android:pathData="M32,52h40v7a18,18 0 0 1,-18 18h-4a18,18 0 0 1,-18 -18z" />
+    <group
+        android:pivotX="53"
+        android:pivotY="37.5"
+        android:rotation="38">
+        <path
+            android:fillColor="#E0A265"
+            android:fillType="evenOdd"
+            android:pathData="M53,26.9a7.6,10.6 0 1 1,0 21.2a7.6,10.6 0 1 1,0 -21.2zM51.7,29.7c-4.6,4 4.6,11 0,15.6a1.3,1.3 0 0 0,2.6 0c4.6,-4.6 -4.6,-11.6 0,-15.6a1.3,1.3 0 0 0,-2.6 0z" />
+        <path
+            android:pathData="M46,33L41,30.5M45,38H39.5M46,42.5L43,44.2M60,33L65,30.5M61,38H66.5M60,42.5L63,44.2M50.5,28L48,23.5M55.5,28L58,23.5"
+            android:strokeWidth="2.4"
+            android:strokeColor="#E0A265"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
