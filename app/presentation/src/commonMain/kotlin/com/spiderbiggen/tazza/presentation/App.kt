@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -101,6 +102,7 @@ private fun Navigation() {
     val navigator = remember(backStack) { Navigator(backStack) }
     val hasTwoPanes = currentWindowWidth() == WindowWidth.Expanded
     navigator.hasTwoPanes = hasTwoPanes
+    val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     NavDisplay(
         backStack = backStack,
         onBack = navigator::goBack,
@@ -110,11 +112,11 @@ private fun Navigation() {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-        transitionSpec = { slideOpen() },
-        popTransitionSpec = { slideClosed() },
+        transitionSpec = { slideOpen(slide) },
+        popTransitionSpec = { slideClosed(slide) },
         predictivePopTransitionSpec = { slideWithGesture() },
         sceneStrategies =
-            if (hasTwoPanes) listOf(TwoPaneSceneStrategy, SinglePaneSceneStrategy())
+            if (hasTwoPanes) listOf(TwoPaneSceneStrategy(navigator), SinglePaneSceneStrategy())
             else listOf(SinglePaneSceneStrategy()),
         entryProvider =
             entryProvider {
@@ -168,7 +170,7 @@ private fun EntryProviderScope<NavKey>.homeEntry(navigator: Navigator) {
 }
 
 private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
-    entry<CatalogKey>(metadata = listPane(Res.string.pane_choose_bean)) {
+    entry<CatalogKey>(metadata = listPane(MainScreen.Catalog, Res.string.pane_choose_bean)) {
         WithMainBar(navigator, MainScreen.Catalog) {
             CatalogScreen(
                 CatalogLinks(
@@ -221,7 +223,7 @@ private fun EntryProviderScope<NavKey>.beanEntries(navigator: Navigator) {
 }
 
 private fun EntryProviderScope<NavKey>.bagEntries(navigator: Navigator) {
-    entry<BagListKey>(metadata = listPane(Res.string.pane_choose_bag)) {
+    entry<BagListKey>(metadata = listPane(MainScreen.Bags, Res.string.pane_choose_bag)) {
         WithMainBar(navigator, MainScreen.Bags) {
             BagListScreen(
                 BagListActions(

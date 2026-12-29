@@ -86,4 +86,44 @@ class NavigatorTest {
 
         assertEquals(listOf(CatalogKey, bean, form), backStack)
     }
+
+    @Test
+    fun `given a move when it is made then each screen knows the other one`() {
+        assertEquals(null, navigator.otherSideOf(CatalogKey, isGesture = false))
+
+        navigator.showMain(BagListKey)
+        assertEquals(BagListKey, navigator.otherSideOf(CatalogKey, isGesture = false))
+        assertEquals(CatalogKey, navigator.otherSideOf(BagListKey, isGesture = false))
+
+        navigator.goBack()
+        assertEquals(CatalogKey, navigator.otherSideOf(BagListKey, isGesture = false))
+        assertEquals(BagListKey, navigator.otherSideOf(CatalogKey, isGesture = false))
+
+        navigator.open(CatalogKey, BeanFormKey())
+        navigator.replace(BeanFormKey(), bean)
+        assertEquals(BeanFormKey(), navigator.otherSideOf(bean, isGesture = false))
+    }
+
+    @Test
+    fun `given the back gesture when nothing has changed yet then the screen below comes`() {
+        navigator.showMain(BagListKey)
+
+        assertEquals(CatalogKey, navigator.otherSideOf(BagListKey, isGesture = true))
+        assertEquals(BagListKey, navigator.otherSideOf(CatalogKey, isGesture = true))
+    }
+
+    @Test
+    fun `given a bean beside the list when they are left then they count as the list`() {
+        val screens = mutableListOf<NavKey>(HomeKey, CatalogKey)
+        val wide = Navigator(screens).apply { hasTwoPanes = true }
+        wide.open(CatalogKey, bean)
+        assertEquals(CatalogKey, wide.shown)
+        // Going back only closes the bean, so the list stays.
+        assertEquals(CatalogKey, wide.otherSideOf(CatalogKey, isGesture = true))
+
+        wide.showMain(HomeKey)
+
+        assertEquals(CatalogKey, wide.otherSideOf(HomeKey, isGesture = false))
+        assertEquals(HomeKey, wide.otherSideOf(CatalogKey, isGesture = false))
+    }
 }
