@@ -115,6 +115,8 @@ android {
             buildConfigField("String", "API_BASE_URL", "\"${releaseApiBaseUrl}\"")
         }
         debug {
+            // Lets it be on a device next to the release build.
+            applicationIdSuffix = ".debug"
             // The emulator's alias for the host machine; the API listens on :8080 by default.
             buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080\"")
         }
