@@ -26,4 +26,4 @@ Each group ends with `./gradlew spotlessApply detekt testAndroidHostTest` passin
 
 ## 4. No token in the browser
 
-- [ ] 4.1 Add `NoTokenStore`, bind it in `browserModule` and move `InMemoryTokenStore` to `commonTest`; verify with a test that requests of the browser have no `Authorization` header, and that the admin view still logs in
+- [x] 4.1 Add `NoTokenStore`, bind it in `browserModule` and move `InMemoryTokenStore` to `commonTest`; verify with a test that requests of the browser have no `Authorization` header, and that the admin view still logs in

@@ -2,10 +2,15 @@ package com.spiderbiggen.tazza.data.repositories
 
 import com.spiderbiggen.tazza.data.browserModule
 import com.spiderbiggen.tazza.data.dataModule
+import com.spiderbiggen.tazza.domain.models.AuthToken
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.TokenId
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.models.UserId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
+import com.spiderbiggen.tazza.domain.repositories.DataPart
+import com.spiderbiggen.tazza.domain.repositories.Refresher
+import com.spiderbiggen.tazza.domain.repositories.TokenStore
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -18,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -43,7 +49,7 @@ class BrowserAuthRepositoryTest {
         )
     }
 
-    private val auth: AuthRepository = koinApplication {
+    private val koin = koinApplication {
         modules(
             module { single<HttpClientEngine> { engine } },
             dataModule("http://api.test"),
@@ -51,7 +57,7 @@ class BrowserAuthRepositoryTest {
         )
     }
         .koin
-        .get()
+    private val auth = koin.get<AuthRepository>()
 
     @Test
     fun `given a page that was just loaded when the cookie is still valid then it is logged in`() =
@@ -119,5 +125,19 @@ class BrowserAuthRepositoryTest {
         assertFalse(auth.isLoggedIn())
         assertEquals("/api/v1/auth/session", requests.last().url.encodedPath)
         assertEquals(HttpMethod.Delete, requests.last().method)
+    }
+
+    @Test
+    fun `given a login when requests are made then they have no token`() = runTest {
+        assertTrue(auth.login("a", "pw", "Admin").isRight())
+        // Nothing does this in a browser, and it must not matter when something does.
+        koin.get<TokenStore>().save(AuthToken(TokenId("t1"), "secret"))
+
+        auth.getUser()
+        koin.get<Refresher>().refresh(setOf(DataPart.Beans))
+
+        assertEquals(3, requests.size)
+        assertTrue(requests.none { HttpHeaders.Authorization in it.headers })
+        assertNull(koin.get<TokenStore>().get())
     }
 }
