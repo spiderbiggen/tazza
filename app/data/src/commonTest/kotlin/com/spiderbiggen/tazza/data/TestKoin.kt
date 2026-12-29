@@ -32,12 +32,16 @@ internal fun platformModule(
     single<TokenStore> { tokenStore }
 }
 
-internal fun testKoin(
-    engine: HttpClientEngine,
-    tokenStore: TokenStore = InMemoryTokenStore(),
-): Koin = koinApplication {
-    modules(platformModule(engine, tokenStore), dataModule("http://api.test"))
-}
+/** An app in a browser, in which [changes] replaces bindings. */
+internal fun testKoin(engine: HttpClientEngine, changes: Module = module {}): Koin =
+    koinApplication {
+        modules(
+            platformModule(engine),
+            dataModule("http://api.test"),
+            browserModule("http://api.test"),
+            changes,
+        )
+    }
     .koin
 
 /** What [rows] has after [part] was refreshed, or why the server did not give it. */

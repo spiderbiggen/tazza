@@ -3,28 +3,24 @@ package com.spiderbiggen.tazza.data.repositories
 import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.data.load
-import com.spiderbiggen.tazza.data.testKoin
+import com.spiderbiggen.tazza.data.offline.FakeServer
 import com.spiderbiggen.tazza.domain.models.BrewerModel
 import com.spiderbiggen.tazza.domain.models.BrewerModelId
 import com.spiderbiggen.tazza.domain.models.DomainError
+import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.MethodCategory
 import com.spiderbiggen.tazza.domain.models.TempControl
 import com.spiderbiggen.tazza.domain.models.UserBrewer
 import com.spiderbiggen.tazza.domain.models.UserBrewerId
+import com.spiderbiggen.tazza.domain.models.UserGrinder
 import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
 import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.client.engine.mock.toByteArray
-import io.ktor.client.request.HttpRequestData
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpMethod
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -33,22 +29,11 @@ import kotlinx.serialization.json.jsonObject
 
 /** Brewers, and deleting own gear. */
 class GearRepositoriesTest {
-    private val requests = mutableListOf<HttpRequestData>()
+    private val server = FakeServer()
+    private val koin = server.koin
+    private val brewers = koin.get<BrewerRepository>()
 
-    /** Without the lists that are loaded again after an edit. */
-    private val writes
-        get() = requests.filter { it.method != HttpMethod.Get }
-
-    private fun koin(body: String, status: HttpStatusCode = HttpStatusCode.OK) =
-        testKoin(
-            MockEngine { request ->
-                requests += request
-                respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
-            }
-        )
-
-    private fun brewers(body: String, status: HttpStatusCode = HttpStatusCode.OK) =
-        koin(body, status).get<BrewerRepository>()
+    @BeforeTest fun logIn() = runTest { server.login() }
 
     private val times =
         """"created_at":"2026-12-01T08:00:00Z","updated_at":"2026-12-01T08:00:00Z""""
@@ -64,9 +49,10 @@ class GearRepositoriesTest {
              {"id":"2","brand":"Gaggia","name":"Classic","category":"immersion","temp_control":"fixed"},
              {"id":"3","brand":"Hario","name":"V60","category":"filter","temp_control":"adjustable"}]
             """
+        server.responses["/api/v1/brewers"] = body
 
         val models =
-            koin(body).load(DataPart.BrewerModels) { get<BrewerRepository>().models() }.getOrNull()
+            koin.load(DataPart.BrewerModels) { get<BrewerRepository>().models() }.getOrNull()
 
         assertEquals(
             listOf(
@@ -94,9 +80,8 @@ class GearRepositoriesTest {
                     TempControl.Adjustable,
                 ),
             ),
-            models,
+            models?.sortedBy { it.id.value },
         )
-        assertEquals("/api/v1/brewers", requests.single().url.encodedPath)
     }
 
     @Test
@@ -106,12 +91,12 @@ class GearRepositoriesTest {
             [{"id":"b1","brewer_id":"m1","nickname":"Kitchen","notes":"54 mm",$times},
              {"id":"b2","brewer_id":"m1",$times}]
             """
+        server.changes = mapOf("user_brewers" to body)
 
         assertEquals(
             listOf(full, minimal).right(),
-            koin(body).load(DataPart.OwnBrewers) { get<BrewerRepository>().ownBrewers() },
+            koin.load(DataPart.OwnBrewers) { get<BrewerRepository>().ownBrewers() },
         )
-        assertEquals("/api/v1/me/brewers", requests.single().url.encodedPath)
     }
 
     @Test
@@ -123,14 +108,11 @@ class GearRepositoriesTest {
                     minimal to """{"brewer_id":"m1"}""",
                 )
             expected.forEach { (brewer, fields) ->
-                val response = """{"id":"b1","brewer_id":"m1",$times}"""
-                val saved = brewers(response, HttpStatusCode.Created).saveBrewer(brewer)
-                assertEquals(Unit.right(), saved)
+                assertEquals(Unit.right(), brewers.saveBrewer(brewer))
 
-                val request = writes.last()
-                assertEquals(HttpMethod.Put, request.method)
-                assertEquals("/api/v1/me/brewers/${brewer.id.value}", request.url.encodedPath)
-                val sent = Json.parseToJsonElement(request.body.toByteArray().decodeToString())
+                val path = "/api/v1/me/brewers/${brewer.id.value}"
+                assertEquals("PUT $path", server.writes.last().toString())
+                val sent = Json.parseToJsonElement(server.bodies.last())
                 assertEquals(
                     Json.parseToJsonElement(fields).jsonObject.toMap(),
                     sent.jsonObject.filterValues { it != JsonNull },
@@ -140,27 +122,61 @@ class GearRepositoriesTest {
 
     @Test
     fun `given own gear when deleted then the requests name it`() = runTest {
-        val koin = koin("", HttpStatusCode.NoContent)
-
-        val brewer = koin.get<BrewerRepository>().deleteBrewer(full.id)
+        val brewer = brewers.deleteBrewer(full.id)
         val grinder = koin.get<GrinderRepository>().deleteGrinder(UserGrinderId("g1"))
 
         assertEquals(listOf(Unit.right(), Unit.right()), listOf(brewer, grinder))
         assertEquals(
-            listOf("/api/v1/me/brewers/b1", "/api/v1/me/grinders/g1"),
-            writes.map { it.url.encodedPath },
+            listOf("DELETE /api/v1/me/brewers/b1", "DELETE /api/v1/me/grinders/g1"),
+            server.writes.map { it.toString() },
         )
-        assertEquals(setOf(HttpMethod.Delete), writes.map { it.method }.toSet())
     }
 
     @Test
     fun `given gear that is gone when deleted then that is returned`() = runTest {
-        val koin = koin("""{"error":"no"}""", HttpStatusCode.NotFound)
+        server.missing += setOf("/api/v1/me/brewers/b1", "/api/v1/me/grinders/g1")
 
-        val brewer = koin.get<BrewerRepository>().deleteBrewer(full.id)
+        val brewer = brewers.deleteBrewer(full.id)
         val grinder = koin.get<GrinderRepository>().deleteGrinder(UserGrinderId("g1"))
 
         assertEquals(DomainError.NotFound.left(), brewer)
         assertEquals(DomainError.NotFound.left(), grinder)
+    }
+
+    private val minimalGrinder =
+        UserGrinder(UserGrinderId("g1"), GrinderModelId("m1"), null, null, null)
+
+    @Test
+    fun `given a full grinder when saved then every field is sent`() = runTest {
+        val grinder =
+            minimalGrinder.copy(
+                nickname = "Kitchen",
+                calibratedAt = Instant.parse("2026-12-02T08:00:00Z"),
+                notes = "Burr at 6",
+            )
+
+        koin.get<GrinderRepository>().saveGrinder(grinder)
+
+        val expected =
+            """
+            {"grinder_id":"m1","nickname":"Kitchen","calibrated_at":"2026-12-02T08:00:00Z",
+             "notes":"Burr at 6"}
+            """
+        assertEquals("PUT /api/v1/me/grinders/g1", server.writes.single().toString())
+        assertEquals(
+            Json.parseToJsonElement(expected),
+            Json.parseToJsonElement(server.bodies.single()),
+        )
+    }
+
+    @Test
+    fun `given a grinder with only a model when saved then nothing else is set`() = runTest {
+        koin.get<GrinderRepository>().saveGrinder(minimalGrinder)
+
+        assertEquals("PUT /api/v1/me/grinders/g1", server.writes.single().toString())
+        assertEquals(
+            Json.parseToJsonElement("""{"grinder_id":"m1"}"""),
+            Json.parseToJsonElement(server.bodies.single()),
+        )
     }
 }

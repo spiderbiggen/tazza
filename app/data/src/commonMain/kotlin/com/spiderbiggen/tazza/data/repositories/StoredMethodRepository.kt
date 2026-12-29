@@ -1,10 +1,13 @@
-package com.spiderbiggen.tazza.data.offline
+package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.Either
 import com.spiderbiggen.tazza.data.api.model.Method as ApiMethod
 import com.spiderbiggen.tazza.data.api.model.MethodFields
 import com.spiderbiggen.tazza.data.mapping.toApiFields
 import com.spiderbiggen.tazza.data.mapping.toDomain
+import com.spiderbiggen.tazza.data.rows.RowKind
+import com.spiderbiggen.tazza.data.rows.RowSource
+import com.spiderbiggen.tazza.data.rows.put
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.Method
 import com.spiderbiggen.tazza.domain.models.MethodId
@@ -14,11 +17,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
-internal class OfflineMethodRepository(private val rows: OfflineRows) : MethodRepository {
+internal class StoredMethodRepository(private val rows: RowSource) : MethodRepository {
     override fun methods(): Flow<Stored<List<Method>>> =
         combine(
-            rows.stored.builtIn(RowKind.SharedMethods),
-            rows.stored.personal(RowKind.Methods),
+            rows.rows(RowKind.SharedMethods),
+            rows.rows(RowKind.Methods),
         ) { builtIn, own ->
             Stored(
                 builtIn.value.toMethods() + own.value.toMethods(),
@@ -27,7 +30,7 @@ internal class OfflineMethodRepository(private val rows: OfflineRows) : MethodRe
         }
 
     override fun ownMethods(): Flow<Stored<List<Method>>> =
-        rows.stored.personal(RowKind.Methods).map { stored -> stored.map { it.toMethods() } }
+        rows.rows(RowKind.Methods).map { stored -> stored.map { it.toMethods() } }
 
     override suspend fun saveMethod(method: Method): Either<DomainError, Unit> =
         rows.put(

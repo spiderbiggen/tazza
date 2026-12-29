@@ -6,14 +6,10 @@ import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.FlavorTagId
-import com.spiderbiggen.tazza.domain.models.GrinderModelId
 import com.spiderbiggen.tazza.domain.models.RoastLevel
 import com.spiderbiggen.tazza.domain.models.Roaster
 import com.spiderbiggen.tazza.domain.models.RoasterId
-import com.spiderbiggen.tazza.domain.models.UserGrinder
-import com.spiderbiggen.tazza.domain.models.UserGrinderId
 import com.spiderbiggen.tazza.domain.repositories.BeanRepository
-import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -26,7 +22,6 @@ import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -34,7 +29,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.koin.core.Koin
 
-/** Storing beans, roasters and own grinders. */
+/** Storing beans and roasters. */
 class SaveRepositoriesTest {
     private val requests = mutableListOf<HttpRequestData>()
 
@@ -56,7 +51,6 @@ class SaveRepositoriesTest {
     private val beanResponse =
         """{"id":"b1","name":"Gesha","is_blend":false,"created_by":"u",$times}"""
     private val roasterResponse = """{"id":"r1","name":"Nordlys","created_by":"u",$times}"""
-    private val grinderResponse = """{"id":"g1","grinder_id":"m1",$times}"""
 
     private val minimalBean =
         Bean(
@@ -73,8 +67,6 @@ class SaveRepositoriesTest {
             barcode = null,
         )
     private val minimalRoaster = Roaster(RoasterId("r1"), "Nordlys", null, null)
-    private val minimalGrinder =
-        UserGrinder(UserGrinderId("g1"), GrinderModelId("m1"), null, null, null)
 
     /** The body of the only write, which must be a PUT to [path]. Null means not set. */
     private suspend fun sentTo(path: String): JsonObject {
@@ -139,37 +131,10 @@ class SaveRepositoriesTest {
         assertEquals(json("""{"name":"Nordlys"}"""), sentTo("/api/v1/roasters/r1"))
     }
 
-    @Test
-    fun `given a full grinder when saved then every field is sent`() = runTest {
-        val grinder =
-            minimalGrinder.copy(
-                nickname = "Kitchen",
-                calibratedAt = Instant.parse("2026-12-02T08:00:00Z"),
-                notes = "Burr at 6",
-            )
-
-        koin(grinderResponse).get<GrinderRepository>().saveGrinder(grinder)
-
-        val expected =
-            """
-            {"grinder_id":"m1","nickname":"Kitchen","calibrated_at":"2026-12-02T08:00:00Z",
-             "notes":"Burr at 6"}
-            """
-        assertEquals(json(expected), sentTo("/api/v1/me/grinders/g1"))
-    }
-
-    @Test
-    fun `given a grinder with only a model when saved then nothing else is set`() = runTest {
-        koin(grinderResponse).get<GrinderRepository>().saveGrinder(minimalGrinder)
-
-        assertEquals(json("""{"grinder_id":"m1"}"""), sentTo("/api/v1/me/grinders/g1"))
-    }
-
     private suspend fun saveEach(koin: Koin): List<DomainError?> =
         listOf(
                 koin.get<BeanRepository>().saveBean(minimalBean),
                 koin.get<RoasterRepository>().saveRoaster(minimalRoaster),
-                koin.get<GrinderRepository>().saveGrinder(minimalGrinder),
             )
             .map { it.leftOrNull() }
 
@@ -182,7 +147,7 @@ class SaveRepositoriesTest {
                 HttpStatusCode.UnprocessableEntity to DomainError.Invalid("HTTP 422"),
             )
         expected.forEach { (status, error) ->
-            assertEquals(List(3) { error }, saveEach(koin("""{"error":"no"}""", status)))
+            assertEquals(List(2) { error }, saveEach(koin("""{"error":"no"}""", status)))
         }
     }
 

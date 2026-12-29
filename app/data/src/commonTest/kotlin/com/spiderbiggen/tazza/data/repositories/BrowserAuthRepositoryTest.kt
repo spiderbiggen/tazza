@@ -47,7 +47,7 @@ class BrowserAuthRepositoryTest {
         modules(
             module { single<HttpClientEngine> { engine } },
             dataModule("http://api.test"),
-            browserModule(),
+            browserModule("http://api.test"),
         )
     }
         .koin

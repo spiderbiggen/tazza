@@ -6,16 +6,22 @@ import arrow.core.left
 import arrow.core.right
 import com.spiderbiggen.tazza.data.api.infrastructure.HttpResponse
 import com.spiderbiggen.tazza.data.network.apiCall
+import com.spiderbiggen.tazza.data.rows.RowKind
+import com.spiderbiggen.tazza.data.rows.RowOwner
+import com.spiderbiggen.tazza.data.rows.RowSource
 import com.spiderbiggen.tazza.domain.models.DomainError
-import kotlinx.serialization.SerializationStrategy
+import com.spiderbiggen.tazza.domain.models.Stored
+import kotlinx.coroutines.flow.Flow
 
 /** The rows that the repositories read and write, which also works without the server. */
 internal class OfflineRows(
     private val store: LocalStore,
     private val synchronizer: Synchronizer,
+    private val stored: StoredRows,
+) : RowSource {
     /** What is on this device, without asking the server. */
-    val stored: StoredRows,
-) {
+    override fun <T> rows(kind: RowKind<T>): Flow<Stored<List<T>>> = stored.rows(kind)
+
     /** Replaces the shared rows by those that [load] gives. */
     suspend fun <T> refresh(
         kind: RowKind<T>,
@@ -64,24 +70,16 @@ internal class OfflineRows(
         }
     }
 
-    /** Stores a row that the user edited, by sending these [fields] to the server or later. */
-    suspend fun <T> put(
+    /** Sends the row to the server, now or later. */
+    override suspend fun put(
         kind: RowKind<*>,
         id: String,
-        serializer: SerializationStrategy<T>,
-        fields: T,
-    ): Either<DomainError, Unit> = edit(kind, id, rowJson.encodeToString(serializer, fields))
+        body: String,
+    ): Either<DomainError, Unit> = synchronizer.edit(kind, id, body)
 
     /** Deletes a row. For a shared one the server has to answer whether that is allowed. */
-    suspend fun delete(kind: RowKind<*>, id: String): Either<DomainError, Unit> =
-        edit(kind, id, body = null, canWait = !kind.isShared)
-
-    private suspend fun edit(
-        kind: RowKind<*>,
-        id: String,
-        body: String?,
-        canWait: Boolean = true,
-    ): Either<DomainError, Unit> = synchronizer.edit(kind, id, body, canWait)
+    override suspend fun delete(kind: RowKind<*>, id: String): Either<DomainError, Unit> =
+        synchronizer.edit(kind, id, body = null, canWait = kind.owner != RowOwner.Everyone)
 
     /**
      * Sends the edits that wait first, or [call] misses what the user just added. When that shows

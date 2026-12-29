@@ -1,9 +1,12 @@
-package com.spiderbiggen.tazza.data.offline
+package com.spiderbiggen.tazza.data.repositories
 
 import arrow.core.Either
 import com.spiderbiggen.tazza.data.api.model.BeanFields
 import com.spiderbiggen.tazza.data.mapping.toApiFields
 import com.spiderbiggen.tazza.data.mapping.toDomain
+import com.spiderbiggen.tazza.data.rows.RowKind
+import com.spiderbiggen.tazza.data.rows.RowSource
+import com.spiderbiggen.tazza.data.rows.put
 import com.spiderbiggen.tazza.domain.models.Bean
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
@@ -12,9 +15,9 @@ import com.spiderbiggen.tazza.domain.repositories.BeanRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-internal class OfflineBeanRepository(private val rows: OfflineRows) : BeanRepository {
+internal class StoredBeanRepository(private val rows: RowSource) : BeanRepository {
     override fun beans(): Flow<Stored<List<Bean>>> =
-        rows.stored.shared(RowKind.Beans).map { stored ->
+        rows.rows(RowKind.Beans).map { stored ->
             stored.map { list -> list.sortedByName { it.name }.map { it.toDomain() } }
         }
 

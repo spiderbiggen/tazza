@@ -1,10 +1,10 @@
-package com.spiderbiggen.tazza.data.repositories
+package com.spiderbiggen.tazza.data.rows
 
 import arrow.core.left
 import arrow.core.right
-import com.spiderbiggen.tazza.data.browserModule
-import com.spiderbiggen.tazza.data.dataModule
-import com.spiderbiggen.tazza.data.platformModule
+import com.spiderbiggen.tazza.data.testKoin
+import com.spiderbiggen.tazza.domain.models.Bag
+import com.spiderbiggen.tazza.domain.models.BagId
 import com.spiderbiggen.tazza.domain.models.BeanId
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.Roaster
@@ -13,8 +13,13 @@ import com.spiderbiggen.tazza.domain.models.ShopImportId
 import com.spiderbiggen.tazza.domain.models.Stored
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.BagRepository
+import com.spiderbiggen.tazza.domain.repositories.BeanRepository
+import com.spiderbiggen.tazza.domain.repositories.BrewRepository
+import com.spiderbiggen.tazza.domain.repositories.BrewerRepository
 import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.GrinderRepository
+import com.spiderbiggen.tazza.domain.repositories.MethodRepository
+import com.spiderbiggen.tazza.domain.repositories.RecipeRepository
 import com.spiderbiggen.tazza.domain.repositories.Refresher
 import com.spiderbiggen.tazza.domain.repositories.RoasterRepository
 import com.spiderbiggen.tazza.domain.repositories.ShopImportRepository
@@ -26,46 +31,41 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.assertIs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.koin.dsl.koinApplication
 
 private const val TIMES =
     """"created_at":"2026-12-01T08:00:00Z","updated_at":"2026-12-01T08:00:00Z""""
 
 /** An app in a browser, which has no store. */
-class RememberedDataTest {
+class CatalogMemoryTest {
     private val responses = mutableMapOf<String, String>()
     private val failing = mutableMapOf<String, HttpStatusCode>()
     private val requests = mutableListOf<String>()
+    private val editTimes = mutableListOf<String?>()
 
-    private val koin = koinApplication {
-        modules(
-            platformModule(
-                MockEngine { request ->
-                    val path = request.url.encodedPath
-                    requests += "${request.method.value} $path"
-                    val body =
-                        when (request.method) {
-                            HttpMethod.Get -> responses[path]
-                            HttpMethod.Put -> roaster(path.substringAfterLast('/'))
-                            else -> "[]"
-                        }
-                    respond(
-                        body ?: "[]",
-                        failing[path] ?: HttpStatusCode.OK,
-                        headersOf(HttpHeaders.ContentType, "application/json"),
-                    )
-                }
-            ),
-            dataModule("http://api.test"),
-            browserModule(),
+    private val koin =
+        testKoin(
+            MockEngine { request ->
+                val path = request.url.encodedPath
+                requests += "${request.method.value} $path"
+                editTimes += request.headers["Edited-At"]
+                val body =
+                    when (request.method) {
+                        HttpMethod.Get -> responses[path]
+                        HttpMethod.Put -> roaster(path.substringAfterLast('/'))
+                        else -> "[]"
+                    }
+                respond(
+                    body ?: "[]",
+                    failing[path] ?: HttpStatusCode.OK,
+                    headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }
         )
-    }
-        .koin
     private val refresher = koin.get<Refresher>()
     private val roasters = koin.get<RoasterRepository>()
 
@@ -110,20 +110,20 @@ class RememberedDataTest {
         responses["/api/v1/roasters"] = "[]"
         roasters.deleteRoaster(RoasterId("r1"))
         assertEquals(Stored(emptyList(), isComplete = true), ids())
+        assertEquals(setOf<String?>(null), editTimes.toSet(), "only an edit that waited has a time")
     }
 
     @Test
     fun `given loaded lists when logged out then nothing is left`() = runTest {
         responses["/api/v1/roasters"] = "[${roaster("r1")}]"
-        responses["/api/v1/bags"] = """[{"id":"p1","bean_id":"b1",$TIMES}]"""
-        refresher.refresh(setOf(DataPart.Roasters, DataPart.Bags))
+        refresher.refresh(setOf(DataPart.Roasters, DataPart.Beans))
 
         koin.get<AuthRepository>().logout()
 
         assertEquals(Stored(emptyList(), isComplete = false), ids())
         assertEquals(
             Stored(emptyList(), isComplete = false),
-            koin.get<BagRepository>().bags().first(),
+            koin.get<BeanRepository>().beans().first(),
         )
     }
 
@@ -145,16 +145,41 @@ class RememberedDataTest {
     }
 
     @Test
-    fun `given every part when refreshed then grinders have their usual settings`() = runTest {
-        responses["/api/v1/me/grinders"] = """[{"id":"g1","grinder_id":"n1",$TIMES}]"""
-        responses["/api/v1/me/grinders/g1/references"] =
-            """[{"method_id":"m1","grind":{"main":12.0},"set_at":"2026-12-01T08:00:00Z"}]"""
+    fun `given a bean the server no longer has when refreshed then it is removed`() = runTest {
+        val beans = koin.get<BeanRepository>()
+        responses["/api/v1/beans"] =
+            """[{"id":"b1","name":"Gesha","is_blend":false,"created_by":"u1",$TIMES}]"""
+        refresher.refresh(setOf(DataPart.Beans))
+        failing["/api/v1/beans/b1"] = HttpStatusCode.NotFound
 
-        assertEquals(emptyMap(), refresher.refresh(DataPart.entries.toSet()))
+        assertEquals(DomainError.NotFound.left(), refresher.refreshBean(BeanId("b1")))
 
-        val references = koin.get<GrinderRepository>().references().first()
-        assertTrue(references.isComplete)
-        assertEquals(listOf("g1"), references.value.keys.map { it.value })
+        assertEquals(Stored(emptyList(), isComplete = true), beans.beans().first())
+    }
+
+    @Test
+    fun `given what is the user's own when used then there is nothing and no request`() = runTest {
+        val own = DataPart.entries.filter { it.isPersonal } + DataPart.Methods + DataPart.Recipes
+
+        assertEquals(emptyMap(), refresher.refresh(own.toSet()))
+
+        val bags = koin.get<BagRepository>()
+        val grinders = koin.get<GrinderRepository>()
+        val flows =
+            listOf(
+                bags.bags(),
+                koin.get<BrewRepository>().brews(),
+                grinders.ownGrinders(),
+                koin.get<BrewerRepository>().ownBrewers(),
+                koin.get<MethodRepository>().methods(),
+                koin.get<RecipeRepository>().recipes(),
+            )
+        flows.forEach { assertEquals(Stored(emptyList(), isComplete = false), it.first()) }
+        assertEquals(Stored(emptyMap(), isComplete = false), grinders.references().first())
+        val bag = Bag(BagId("p1"), BeanId("b1"))
+        assertIs<DomainError.Unexpected>(bags.saveBag(bag).leftOrNull())
+        assertIs<DomainError.Unexpected>(bags.deleteBag(bag.id).leftOrNull())
+        assertEquals(emptyList(), requests)
     }
 
     @Test

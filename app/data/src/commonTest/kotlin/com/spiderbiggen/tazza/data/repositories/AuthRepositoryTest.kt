@@ -10,6 +10,7 @@ import com.spiderbiggen.tazza.domain.models.UserId
 import com.spiderbiggen.tazza.domain.repositories.AuthRepository
 import com.spiderbiggen.tazza.domain.repositories.DataPart
 import com.spiderbiggen.tazza.domain.repositories.Refresher
+import com.spiderbiggen.tazza.domain.repositories.TokenStore
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -29,6 +30,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.koin.dsl.module
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuthRepositoryTest {
@@ -41,7 +43,10 @@ class AuthRepositoryTest {
                 requests += request
                 handler(request)
             },
-            store,
+            module {
+                single<TokenStore> { store }
+                single<AuthRepository> { ApiAuthRepository(get(), get()) }
+            },
         )
 
     private fun MockRequestHandleScope.json(

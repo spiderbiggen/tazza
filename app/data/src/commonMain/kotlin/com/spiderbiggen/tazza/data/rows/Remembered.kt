@@ -1,4 +1,4 @@
-package com.spiderbiggen.tazza.data.repositories
+package com.spiderbiggen.tazza.data.rows
 
 import arrow.core.Either
 import com.spiderbiggen.tazza.domain.models.DomainError

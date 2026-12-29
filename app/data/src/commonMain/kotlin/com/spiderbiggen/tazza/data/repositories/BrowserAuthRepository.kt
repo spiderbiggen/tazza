@@ -4,6 +4,7 @@ import arrow.core.Either
 import com.spiderbiggen.tazza.data.api.client.AuthApi
 import com.spiderbiggen.tazza.data.api.model.CreateToken
 import com.spiderbiggen.tazza.data.network.apiCall
+import com.spiderbiggen.tazza.data.rows.CatalogMemory
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.User
 import com.spiderbiggen.tazza.domain.models.UserId
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.asSharedFlow
  */
 internal class BrowserAuthRepository(
     private val api: AuthApi,
-    private val data: RememberedData,
+    private val catalog: CatalogMemory,
 ) : AuthRepository {
     private val mutableLogins = MutableSharedFlow<Unit>()
     override val logins: SharedFlow<Unit> = mutableLogins.asSharedFlow()
@@ -43,7 +44,7 @@ internal class BrowserAuthRepository(
             .onRight {
                 mayBeLoggedIn = true
                 // After an expired login this can be another user.
-                data.clear()
+                catalog.clear()
                 mutableLogins.emit(Unit)
             }
 
@@ -51,6 +52,6 @@ internal class BrowserAuthRepository(
         apiCall({ api.deleteSession() }) {}
             .onRight {
                 mayBeLoggedIn = false
-                data.clear()
+                catalog.clear()
             }
 }

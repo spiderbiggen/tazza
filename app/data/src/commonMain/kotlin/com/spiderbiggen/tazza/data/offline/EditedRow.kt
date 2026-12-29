@@ -1,6 +1,7 @@
 package com.spiderbiggen.tazza.data.offline
 
 import arrow.core.Either
+import com.spiderbiggen.tazza.data.rows.rowJson
 import com.spiderbiggen.tazza.domain.models.DomainError
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement

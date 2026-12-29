@@ -8,6 +8,7 @@ import arrow.core.right
 import com.spiderbiggen.tazza.data.api.client.SyncApi
 import com.spiderbiggen.tazza.data.api.model.SyncChanges
 import com.spiderbiggen.tazza.data.network.apiCall
+import com.spiderbiggen.tazza.data.rows.RowKind
 import com.spiderbiggen.tazza.domain.models.DomainError
 import com.spiderbiggen.tazza.domain.models.OfflineEdits
 import com.spiderbiggen.tazza.domain.models.TokenId
