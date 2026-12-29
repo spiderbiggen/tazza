@@ -18,6 +18,12 @@ kotlin {
         minSdk = 26
         androidResources { enable = true }
         withHostTest { isIncludeAndroidResources = true }
+        optimization {
+            consumerKeepRules.apply {
+                publish = true
+                file("consumer-rules.pro")
+            }
+        }
     }
     wasmJs { browser() }
 
