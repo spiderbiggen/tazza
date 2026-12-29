@@ -26,7 +26,7 @@ The admin view SHALL ask for a login before it shows anything, unless the browse
 - **THEN** the page says that they are still logged in
 
 ### Requirement: Managing the catalog
-The admin view SHALL let an admin search the catalog, and add, correct and delete its beans, roasters, grinder models and brewer models, and import from a shop. Bags, brews and the user's own gear SHALL NOT be offered.
+The admin view SHALL let an admin search the catalog, and add, correct and delete its beans, roasters, grinder models and brewer models, and import from a shop. Bags, brews and the user's own gear SHALL NOT be offered, and the catalog SHALL NOT mark beans in the admin's bags or filter on them.
 
 #### Scenario: Correct a bean
 - **WHEN** an admin chooses a bean that someone else added
@@ -35,6 +35,10 @@ The admin view SHALL let an admin search the catalog, and add, correct and delet
 #### Scenario: Nothing personal
 - **WHEN** the catalog is shown in the admin view
 - **THEN** it has no button to add a bag or gear
+
+#### Scenario: Admin with bags
+- **WHEN** an admin has an open bag of a bean and opens the catalog in the admin view
+- **THEN** the bean is not marked, and there is no filter for the user's bags
 
 ### Requirement: Safe page
 The page SHALL be served with headers that allow only scripts and requests of its own host, and that keep other sites from showing it in a frame.
