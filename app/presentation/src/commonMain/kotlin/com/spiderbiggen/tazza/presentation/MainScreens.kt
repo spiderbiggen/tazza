@@ -12,6 +12,8 @@ import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.navigation3.runtime.NavKey
 import com.spiderbiggen.tazza.design.components.NavigationIcon
 import com.spiderbiggen.tazza.design.components.TazzaNavigationBar
@@ -49,6 +51,7 @@ internal enum class MainScreen(
 /**
  * A main [screen] with the bar below it, or the rail beside it in a wider window. They are part of
  * the screen, so a list keeps its size, and with it its place, while another screen moves over it.
+ * Between main screens only the content moves.
  */
 @Composable
 internal fun WithMainBar(
@@ -63,15 +66,22 @@ internal fun WithMainBar(
             MainRail(navigator, screen)
             val rail = NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start)
             Column(Modifier.consumeWindowInsets(rail)) {
-                Box(Modifier.weight(1f)) { content() }
+                Box(Modifier.weight(1f).clipToBounds()) {
+                    Box(Modifier.mainMotion(navigator, screen, isVertical = true)) { content() }
+                }
                 OfflineNotice()
             }
         }
     }
 }
 
+/** The chosen screen, also in the bar of the one that still moves out. */
+private fun Navigator.marked(screen: MainScreen): MainScreen =
+    MainScreen.entries.find { it.key == shown } ?: screen
+
 @Composable
 private fun AboveBar(navigator: Navigator, screen: MainScreen, content: @Composable () -> Unit) {
+    val marked = navigator.marked(screen)
     Scaffold(
         bottomBar = {
             Column {
@@ -79,7 +89,7 @@ private fun AboveBar(navigator: Navigator, screen: MainScreen, content: @Composa
                 TazzaNavigationBar {
                     MainScreen.entries.forEach {
                         TazzaNavigationItem(
-                            selected = it == screen,
+                            selected = it == marked,
                             onClick = { navigator.showMain(it.key) },
                             icon = it.icon,
                             label = stringResource(it.label),
@@ -90,17 +100,22 @@ private fun AboveBar(navigator: Navigator, screen: MainScreen, content: @Composa
         },
         // The screen takes care of the other insets.
         contentWindowInsets = WindowInsets(0),
+        // The other screen is visible beside this one while they move.
+        containerColor = Color.Transparent,
     ) { padding ->
-        Box(Modifier.padding(padding).consumeWindowInsets(padding)) { content() }
+        Box(Modifier.padding(padding).consumeWindowInsets(padding).clipToBounds()) {
+            Box(Modifier.mainMotion(navigator, screen, isVertical = false)) { content() }
+        }
     }
 }
 
 @Composable
 private fun MainRail(navigator: Navigator, screen: MainScreen) {
+    val marked = navigator.marked(screen)
     TazzaNavigationRail {
         MainScreen.entries.forEach {
             TazzaNavigationRailItem(
-                selected = it == screen,
+                selected = it == marked,
                 onClick = { navigator.showMain(it.key) },
                 icon = it.icon,
                 label = stringResource(it.label),

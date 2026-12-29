@@ -28,20 +28,25 @@ import androidx.navigation3.runtime.metadata
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import com.spiderbiggen.tazza.presentation.MainScreen
 import com.spiderbiggen.tazza.presentation.components.MessageState
+import com.spiderbiggen.tazza.presentation.mainMotion
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private object ListPane : NavMetadataKey<StringResource>
+/** A main [screen] that is a list, with a [placeholder] for its detail. */
+private data class ListScreen(val screen: MainScreen, val placeholder: StringResource)
+
+private object ListPane : NavMetadataKey<ListScreen>
 
 private object DetailPane : NavMetadataKey<NavKey>
 
 /**
- * For a main screen with a list that has its details next to it. [placeholder] is there until one
+ * For a main [screen] with a list that has its details next to it. [placeholder] is there until one
  * is chosen.
  */
-internal fun listPane(placeholder: StringResource) =
-    mainScreen() + metadata { put(ListPane, placeholder) }
+internal fun listPane(screen: MainScreen, placeholder: StringResource) =
+    mainScreen() + metadata { put(ListPane, ListScreen(screen, placeholder)) }
 
 /** For the screen with this [key], the detail of what is chosen in the list below it. */
 internal fun detailPane(key: NavKey) = metadata { put(DetailPane, key) }
@@ -55,21 +60,22 @@ internal fun NavKey?.isDetailOf(list: NavKey?): Boolean =
     }
 
 /** Shows a list and the detail on top of it next to each other. Only for windows with room. */
-internal object TwoPaneSceneStrategy : SceneStrategy<NavKey> {
+internal class TwoPaneSceneStrategy(private val navigator: Navigator) : SceneStrategy<NavKey> {
     override fun SceneStrategyScope<NavKey>.calculateScene(
         entries: List<NavEntry<NavKey>>
     ): Scene<NavKey>? {
         val detail = entries.lastOrNull()?.takeIf { DetailPane in it.metadata }
         val list = if (detail == null) entries.lastOrNull() else entries.getOrNull(entries.size - 2)
-        val placeholder = list?.metadata?.get(ListPane) ?: return null
-        return TwoPaneScene(list, detail, placeholder, entries.dropLast(1))
+        val listScreen = list?.metadata?.get(ListPane) ?: return null
+        return TwoPaneScene(navigator, list, detail, listScreen, entries.dropLast(1))
     }
 }
 
 private data class TwoPaneScene(
+    val navigator: Navigator,
     val list: NavEntry<NavKey>,
     val detail: NavEntry<NavKey>?,
-    val placeholder: StringResource,
+    val listScreen: ListScreen,
     override val previousEntries: List<NavEntry<NavKey>>,
 ) : Scene<NavKey> {
     /** Of the list only, so it stays where it is when something else is chosen. */
@@ -92,10 +98,13 @@ private data class TwoPaneScene(
                     list.Content()
                 }
             }
-            VerticalDivider(Modifier.fillMaxHeight())
-            Box(Modifier.weight(1f).consumeWindowInsets(insets.only(WindowInsetsSides.Start))) {
-                if (detail == null) MessageState(stringResource(placeholder))
-                else key(detail.contentKey) { detail.Content() }
+            // The list moves by itself, because its rail stays in place.
+            Row(Modifier.mainMotion(navigator, listScreen.screen, isVertical = true)) {
+                VerticalDivider(Modifier.fillMaxHeight())
+                Box(Modifier.weight(1f).consumeWindowInsets(insets.only(WindowInsetsSides.Start))) {
+                    if (detail == null) MessageState(stringResource(listScreen.placeholder))
+                    else key(detail.contentKey) { detail.Content() }
+                }
             }
         }
     }
