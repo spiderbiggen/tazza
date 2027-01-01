@@ -7,7 +7,7 @@ RUN rm -f /page/*.map \
     && find /page -type f \( -name '*.wasm' -o -name '*.js' -o -name '*.html' -o -name '*.cvr' \) \
         -exec gzip -9 -k {} +
 
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine-slim
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine-slim
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=files /page /page
